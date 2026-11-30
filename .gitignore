@@ -23,3 +23,7 @@ tests/data2/
 tests/*.log
 tests/*.png
 tests/*.json
+
+# Playwright installed for the tests
+node_modules/
+package-lock.json

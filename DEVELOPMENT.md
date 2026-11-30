@@ -90,6 +90,12 @@ Working rules that have proved their worth:
 - A new control changes the expected lists in `ui.js` (visible options per tool) and the tooltip checks.
 - Look at a screenshot after layout changes.
 
+## Checks on GitHub
+
+`.github/workflows/tests.yml` runs on every pull request and every push to `main`: a `syntax` job (Python, the
+page's script, the test scripts, the launcher's line endings) and an `editor` job (`tests/run_all.sh`). Do not run
+two copies of `run_all.sh` at once on one machine: they share port 8765 and one keeps the other's server alive.
+
 ## Releases
 
 `.github/workflows/release.yml` publishes a GitHub release when a tag like `v1.0.0` is pushed, or when it is run by

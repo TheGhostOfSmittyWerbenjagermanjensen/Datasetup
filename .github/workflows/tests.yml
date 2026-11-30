@@ -1,0 +1,56 @@
+# Runs the Playwright suites (headless Chromium, stand-in SAM model) and checks the Python and JavaScript syntax.
+# Once per pull request and once for every push to main. To test a branch that has no pull request yet, run it by
+# hand: Actions > tests > Run workflow.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Python
+        run: python -m py_compile mask_studio_server.py tests/*.py
+      - name: Server runs on Python 3.8 syntax
+        run: python -c "import ast,sys; ast.parse(open('mask_studio_server.py').read(), feature_version=(3,8))"
+      - name: JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          html = open('mask-studio.html', encoding='utf-8').read()
+          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
+          assert scripts, 'no inline script found'
+          open('page.js', 'w', encoding='utf-8').write('\n'.join(scripts))
+          PY
+          node --check page.js
+          for f in tests/*.js; do node --check "$f" || exit 1; done
+      - name: The launcher has Windows line endings
+        run: grep -q $'\r$' "Start Mask Studio.bat"
+  editor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: pip install numpy Pillow
+      - name: Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Editor tests
+        run: bash tests/run_all.sh
