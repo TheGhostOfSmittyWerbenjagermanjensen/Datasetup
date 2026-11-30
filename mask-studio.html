@@ -138,7 +138,6 @@ footer b{color:var(--text);font-weight:500}
   <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg>Select<kbd data-key="tool.select"></kbd></button>
   <button class="tool" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/> <path d="M7 22a5 5 0 0 1-2-3.994"/> <circle cx="5" cy="16" r="2"/></svg>Lasso<kbd data-key="tool.lasso"></kbd></button>
   <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg>SAM click<kbd data-key="tool.sam"></kbd></button>
-  <button class="tool" data-tool="box"><svg viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M21 19a2 2 0 0 1-2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h1"/> <path d="M14 3h1"/> <path d="M14 21h1"/> <path d="M3 9v1"/> <path d="M21 9v1"/> <path d="M3 14v1"/> <path d="M21 14v1"/></svg>SAM box<kbd data-key="tool.box"></kbd></button>
   <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg>Pan<kbd data-key="tool.pan"></kbd></button>
   <span class="sep"></span>
   <button id="bPrev" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -194,7 +193,7 @@ footer b{color:var(--text);font-weight:500}
     <label class="c"><span>Strength</span><input type="number" data-k="strength" min="1" max="100" step="1"></label>
     <span id="lassoHint" class="note"></span>
   </div>
-  <div class="og" data-for="sam box">
+  <div class="og" data-for="sam">
     <label class="c"><span>Mask these</span><input type="text" data-k="samInc" placeholder="person, red dress"></label>
     <label class="c"><span>Leave out</span><input type="text" data-k="samExc" placeholder="glasses"></label>
     <label class="c"><span>Confidence</span><input type="range" data-k="samThr" min="5" max="95" step="1"><input type="number" data-k="samThr" min="1" max="99" step="1"></label>
@@ -207,9 +206,6 @@ footer b{color:var(--text);font-weight:500}
     <label class="c"><span>Bridge gaps</span><input type="number" data-k="samGap" min="0" max="500" step="1"></label>
     <label class="c chk"><input type="checkbox" data-k="samStop"><span>Stop at existing mask</span></label>
     <label class="c chk"><input type="checkbox" data-k="samHoles"><span>Fill holes</span></label>
-    <span class="sep"></span>
-    <span id="boxState" class="note">Whole image</span>
-    <button id="bBoxClear" disabled>Clear box</button>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
   <button id="bResetTool" class="rst">↺ Reset</button>
@@ -238,7 +234,7 @@ footer b{color:var(--text);font-weight:500}
 </main>
 
 <aside id="panel">
-  <div id="scope"><span id="scopeText">Actions apply to the whole mask</span><button id="bScopeClear" class="rst" hidden>✕</button></div>
+  <div id="scope"><span id="scopeText">Actions and SAM use the whole mask</span><button id="bScopeClear" class="rst" hidden>✕</button></div>
   <section class="card" data-keys="growPx growSoft">
     <h3>Grow / shrink <button class="rst">↺</button></h3>
     <label class="c"><span>Pixels</span><input type="range" data-k="growPx" min="1" max="200" step="1"><input type="number" data-k="growPx" min="1" max="1000" step="1"></label>
@@ -887,13 +883,6 @@ function draw() {
   if (S.viewMode !== 'mask' && doc.bmp) ctx.drawImage(doc.bmp, ox, oy, dw, dh);
   if (S.viewMode !== 'image') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
   ctx.strokeStyle = '#4a5060'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, dw + 1, dh + 1);
-  const bx = boxDrag ? { x: Math.min(boxDrag.x0, boxDrag.x1), y: Math.min(boxDrag.y0, boxDrag.y1), w: Math.abs(boxDrag.x1 - boxDrag.x0), h: Math.abs(boxDrag.y1 - boxDrag.y0) } : doc.box;
-  if (bx && (tool === 'sam' || tool === 'box')) {
-    const x = ox + bx.x * scale, y = oy + bx.y * scale, w = bx.w * scale, h = bx.h * scale;
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';                       // everything SAM will not look at is dimmed
-    ctx.fillRect(ox, oy, dw, y - oy); ctx.fillRect(ox, y + h, dw, oy + dh - y - h); ctx.fillRect(ox, y, x - ox, h); ctx.fillRect(x + w, y, ox + dw - x - w, h);
-    drawShape({ kind: 'rect', x0: bx.x, y0: bx.y, x1: bx.x + bx.w, y1: bx.y + bx.h }, ox, oy, scale, '#fff', !boxDrag);
-  }
   if (doc.sel && doc.sel.type === 'region') {
     const shapes = doc.sel.shapes;
     if (shapes.length === 1) {                                 // shade the part actions will not touch
@@ -901,7 +890,7 @@ function draw() {
       shapeOutline(shapes[0]).forEach((q, i) => { const x = ox + q.x * scale, y = oy + q.y * scale; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath();
       ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill('evenodd');
     }
-    for (const sh of shapes) drawShape(sh, ox, oy, scale, '#7fe3ff', tool === 'select');
+    for (const sh of shapes) drawShape(sh, ox, oy, scale, '#7fe3ff', tool === 'select' || tool === 'sam');
   }
   if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, '#7fe3ff', false);
   drawLasso(ox, oy, scale);
@@ -1158,17 +1147,22 @@ function pickObject(d, p, add) {
   if (!any) d.sel = null;
   selChanged(d);
 }
+/* Start moving or resizing a selection shape under the pointer. In SAM click only the handles grab, so a click
+   inside the selection is still a click. */
+function grabSelection(d, p, handlesOnly) {
+  if (!d.sel || d.sel.type !== 'region') return false;
+  for (let i = d.sel.shapes.length - 1; i >= 0; i--) {
+    const hit = hitShape(d.sel.shapes[i], p, handlesOnly);
+    if (hit) { const sel = d.sel; beginEdit(sel.shapes[i], hit, p, (sh) => { sel.shapes[i] = sh; sel.cov = null; d.samBlob = null; }, () => selChanged(d)); return true; }
+  }
+  return false;
+}
 function selectDown(p, right, e) {
   const d = doc;
   if (lasso) { lassoDown(p, false, e, S.selMode, 'select', lasso.add); return; }       // a lines / curve outline being placed
   if (right) { selectNone(); return; }
   if (S.selMode === 'objects') { pickObject(d, p, e.shiftKey); return; }
-  if (d.sel && d.sel.type === 'region' && !e.shiftKey) {
-    for (let i = d.sel.shapes.length - 1; i >= 0; i--) {
-      const hit = hitShape(d.sel.shapes[i], p, false);
-      if (hit) { const sel = d.sel; beginEdit(sel.shapes[i], hit, p, (sh) => { sel.shapes[i] = sh; sel.cov = null; }, () => selChanged(d)); return; }
-    }
-  }
+  if (!e.shiftKey && grabSelection(d, p, false)) return;
   if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey };
   else lassoDown(p, false, e, S.selMode, 'select', e.shiftKey);
 }
@@ -1306,7 +1300,7 @@ function lassoHint() {
   $('lassoHint').textContent = S.lassoMode === 'free' ? 'Drag around an area. Right-drag erases it.'
     : 'Click to place points; right-click the first point to erase instead. Enter or double-click closes · Backspace removes a point · Esc cancels.';
   $('selHint').textContent = { rect: 'Drag a box.', free: 'Drag around an area.', poly: 'Click points; Enter or double-click closes.', spline: 'Click points; Enter or double-click closes.',
-    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.') + ' The panel’s actions then apply only there.';
+    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.') + ' Actions and SAM then apply only there.';
 }
 async function finishLasso() {
   const l = lasso, d = doc; lasso = null; requestDraw();
@@ -1591,9 +1585,15 @@ async function samCheck() {
     return false;
   }
 }
-/* The SAM box, in mask pixels, or the whole mask. SAM is shown only this part of the picture, so it can find
-   nothing outside it and sees a small detail at a larger size. */
-function samArea(d) { return d.box || { x: 0, y: 0, w: d.w, h: d.h }; }
+/* Where SAM may work: the whole mask, or the selection. SAM takes a rectangular picture, so it is sent the
+   rectangle around the selection (and so sees a small detail larger), and what it finds is then kept only where
+   the selection is. -> {x, y, w, h, cov} in mask pixels (cov null for the whole mask), or null for an empty selection. */
+function samArea(d) {
+  if (!d.sel) return { x: 0, y: 0, w: d.w, h: d.h, cov: null };
+  const c = selectionCov(d), W = d.w, H = d.h; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) { const o = y * W; for (let x = 0; x < W; x++) if (c[o + x] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, cov: c };
+}
 async function samImage(d, a) {
   const key = `${a.x},${a.y},${a.w},${a.h}`;
   if (d.samBlob && d.samBlob.key === key) return d.samBlob;
@@ -1603,22 +1603,24 @@ async function samImage(d, a) {
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(d.bmp, sx, sy, sw, sh, 0, 0, w, h);
   return (d.samBlob = { key, blob: await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), w, h });
 }
-/* Ask the server, and return what it found as a whole-mask array (0 outside the box). */
-async function samCall(d, path, params) {
-  const a = samArea(d), img = await samImage(d, a);
+/* Ask the server, and return what it found as a whole-mask array (0 outside the selection). */
+async function samCall(d, a, path, params) {
+  const img = await samImage(d, a);
   const qs = new URLSearchParams(params(img, a)).toString();
   let r;
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
   catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
   if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
   const got = await readMaskFile(await r.blob(), a.w, a.h), out = new Uint8Array(d.w * d.h);
-  for (let y = 0; y < a.h; y++) { const o = (a.y + y) * d.w + a.x, s = y * a.w; for (let x = 0; x < a.w; x++) out[o + x] = got[s + x] >= 128 ? 255 : 0; }
+  const c = a.cov;
+  for (let y = 0; y < a.h; y++) { const o = (a.y + y) * d.w + a.x, s = y * a.w; for (let x = 0; x < a.w; x++) out[o + x] = got[s + x] >= 128 && (!c || c[o + x] >= 128) ? 255 : 0; }
   return out;
 }
 /* Tidy what SAM found inside its area: keep only the part connected to the click (pieces closer than `gap` pixels
    count as connected), and/or fill enclosed holes. `click` is in mask pixels, or null for a words search. */
-function tidyFound(d, found, click) {
-  const a = samArea(d), w = a.w, h = a.h, n = w * h;
+function tidyFound(d, found, click, a) {
+  a = a || samArea(d); if (!a) return found;
+  const w = a.w, h = a.h, n = w * h;
   const joined = click && (S.samConnected || S.samStop);
   if (!joined && !S.samHoles) return found;
   let r = extract(found, d.w, a.x, a.y, w, h);
@@ -1662,11 +1664,12 @@ function tidyFound(d, found, click) {
   const res = new Uint8Array(found.length); blit(res, d.w, a.x, a.y, w, h, r);
   return res;
 }
-/* Combine what SAM found with the mask. With a box, "replace" and "keep only overlap" act inside the box only. */
-function combine(d, found, mode) {
-  const m = d.mask, before = m.slice(), g = S.grey, a = samArea(d); let any = false;
+/* Combine what SAM found with the mask. With a selection, "replace" and "keep only overlap" act inside it only. */
+function combine(d, found, mode, a) {
+  const m = d.mask, before = m.slice(), g = S.grey, c = a.cov; let any = false;
   for (let y = a.y; y < a.y + a.h; y++) {
     for (let i = y * d.w + a.x, e = i + a.w; i < e; i++) {
+      if (c && c[i] < 128) continue;
       const f = found[i]; if (f) any = true;
       if (mode === 'add') { if (f && g > m[i]) m[i] = g; }
       else if (mode === 'subtract') { if (f) m[i] = 0; }
@@ -1677,54 +1680,50 @@ function combine(d, found, mode) {
   if (!any) { m.set(before); return 'none'; }
   return commit(d, before) ? 'ok' : 'same';
 }
+const EMPTY_SEL = 'The selection is empty here. Press Esc to drop it and use the whole image.';
 async function samText() {
   if (!doc) return;
   const inc = S.samInc.trim(); if (!inc) { toast('Type what to mask in “Mask these” first.'); return; }
   endStroke(); const d = doc;
   await withBusy('SAM is looking…', async () => {
-    const found = tidyFound(d, await samCall(d, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 })), null);
+    const a = samArea(d); if (!a) { toast(EMPTY_SEL); return; }
+    const found = tidyFound(d, await samCall(d, a, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 })), null, a);
     if (doc !== d) return;
-    const res = combine(d, found, S.samMode);
-    if (res === 'none') toast('SAM found nothing for those words ' + (d.box ? 'inside the box.' : 'in this image.'));
+    const res = combine(d, found, S.samMode, a);
+    if (res === 'none') toast('SAM found nothing for those words ' + (a.cov ? 'inside the selection.' : 'in this image.'));
     else if (res === 'same') toast('Found, but the mask already covers it.');
   });
 }
 async function samClick(x, y, remove) {
   const d = doc, a = samArea(d);
-  if (x < a.x || y < a.y || x >= a.x + a.w || y >= a.y + a.h) { if (d.box) toast('Click inside the box, or clear the box to use the whole image.'); return; }
+  if (!a) { toast(EMPTY_SEL); return; }
+  const fx = Math.floor(x), fy = Math.floor(y);
+  if (fx < a.x || fy < a.y || fx >= a.x + a.w || fy >= a.y + a.h || (a.cov && a.cov[fy * d.w + fx] < 128)) { if (a.cov) toast('Click inside the selection, or press Esc to drop it and use the whole image.'); return; }
   await withBusy('SAM is looking…', async () => {
-    const found = tidyFound(d, await samCall(d, '/point', (img) => ({ points: `${((x - a.x) / a.w * img.w).toFixed(1)},${((y - a.y) / a.h * img.h).toFixed(1)},1` })), { x, y });
+    const found = tidyFound(d, await samCall(d, a, '/point', (img) => ({ points: `${((x - a.x) / a.w * img.w).toFixed(1)},${((y - a.y) / a.h * img.h).toFixed(1)},1` })), { x, y }, a);
     if (doc !== d) return;
-    const res = combine(d, found, remove ? 'subtract' : 'add');
-    if (res === 'none') toast('SAM found no object at that point.');
+    const res = combine(d, found, remove ? 'subtract' : 'add', a);
+    if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
   });
 }
-function setBox(d, b) {
-  if (b) {
-    const x0 = clamp(Math.round(Math.min(b.x0, b.x1)), 0, d.w - 1), y0 = clamp(Math.round(Math.min(b.y0, b.y1)), 0, d.h - 1);
-    const x1 = clamp(Math.round(Math.max(b.x0, b.x1)), 1, d.w), y1 = clamp(Math.round(Math.max(b.y0, b.y1)), 1, d.h);
-    d.box = (x1 - x0 >= 6 && y1 - y0 >= 6) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
-  } else d.box = null;
-  d.samBlob = null; updateUi(); requestDraw();
-}
-function boxShape(d) { return { kind: 'rect', x0: d.box.x, y0: d.box.y, x1: d.box.x + d.box.w, y1: d.box.y + d.box.h }; }
-function clearBox() { if (doc && doc.box) { setBox(doc, null); toast('Box cleared: SAM uses the whole image.'); } }
 
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
   fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
-  box: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
+  select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
+/* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
+function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser') ? 'none' : 'crosshair'; }
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t;
   document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
   $('bResetTool').style.visibility = TOOL_KEYS[t].length ? 'visible' : 'hidden';
-  canvas.style.cursor = t === 'pan' ? 'grab' : (t === 'brush' || t === 'eraser') ? 'none' : 'crosshair';
+  updateCursor();
   requestDraw();
 }
 function toMask(e) { const r = canvas.getBoundingClientRect(); return { cx: e.clientX - r.left, cy: e.clientY - r.top, x: (e.clientX - r.left - view.ox) / view.scale, y: (e.clientY - r.top - view.oy) / view.scale }; }
-let busyClick = false, boxDrag = null;
+let busyClick = false;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', async (e) => {
   if (!doc) return;
@@ -1734,12 +1733,7 @@ canvas.addEventListener('pointerdown', async (e) => {
   if (e.button !== 0 && e.button !== 2) return;
   const right = e.button === 2;
   if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
-  else if (tool === 'box' || (tool === 'sam' && doc.box && !right && hitShape(boxShape(doc), p, true))) {
-    if (right) { clearBox(); return; }
-    const d = doc, sh = d.box && boxShape(d), hit = sh && hitShape(sh, p, tool === 'sam');     // in SAM click only the handles grab; a click inside is a click
-    if (hit) beginEdit(sh, hit, p, (o) => setBox(d, o), () => {});
-    else boxDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
-  }
+  else if (tool === 'sam' && !right && grabSelection(doc, p, true)) { /* adjusting the selection by a handle */ }
   else if (tool === 'select') selectDown(p, right, e);
   else if (tool === 'lasso') lassoDown(p, right, e);
   else if (!busyClick) {
@@ -1752,7 +1746,6 @@ canvas.addEventListener('pointermove', (e) => {
   const p = toMask(e); pointer = { x: p.cx, y: p.cy, inside: true };
   if (panning) { view.ox = panning.ox + e.clientX - panning.x; view.oy = panning.oy + e.clientY - panning.y; requestDraw(); return; }
   if (edit) { moveEdit(p); return; }
-  if (boxDrag) { boxDrag.x1 = p.x; boxDrag.y1 = p.y; }
   if (selDrag) { selDrag.x1 = p.x; selDrag.y1 = p.y; }
   if (lasso && lasso.dragging) { const q = lasso.pts[lasso.pts.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * view.scale >= 1.5) lasso.pts.push({ x: p.x, y: p.y }); }
   if (stroke) {
@@ -1772,11 +1765,6 @@ function pointerEnd() {
   if (selDrag && doc) { const b = selDrag; selDrag = null; if (Math.abs(b.x1 - b.x0) >= 4 && Math.abs(b.y1 - b.y0) >= 4) addShape(doc, { kind: 'rect', x0: Math.min(b.x0, b.x1), y0: Math.min(b.y0, b.y1), x1: Math.max(b.x0, b.x1), y1: Math.max(b.y0, b.y1) }, b.add); requestDraw(); }
   selDrag = null;
   if (lasso && lasso.dragging) finishLasso();
-  if (boxDrag && doc) {
-    const b = boxDrag; boxDrag = null; setBox(doc, b);
-    if (doc.box) { setTool('sam'); toast('Box set. SAM click and Detect from words now work inside it only.'); }
-  }
-  boxDrag = null;
 }
 canvas.addEventListener('pointerup', pointerEnd);
 canvas.addEventListener('pointercancel', pointerEnd);
@@ -1794,7 +1782,7 @@ canvas.addEventListener('wheel', (e) => {
 /* [id, what it does, its original key]. Changed keys are kept in S.keys. */
 const ACTIONS = [
   ['tool.brush', 'Brush', 'b'], ['tool.eraser', 'Eraser', 'e'], ['tool.swap', 'Switch between brush and eraser', 'x'],
-  ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.box', 'SAM box', 'r'], ['tool.pan', 'Pan', 't'],
+  ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.pan', 'Pan', 't'],
   ['size.down', 'Smaller brush', '1'], ['size.up', 'Larger brush', '2'], ['soft.down', 'Harder brush', '3'], ['soft.up', 'Softer brush', '4'],
   ['img.prev', 'Previous image', 'a'], ['img.next', 'Next image', 'd'],
   ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'q'], ['view.fit', 'Fit to window', 'f'],
@@ -1803,15 +1791,15 @@ const ACTIONS = [
   ['grow', 'Grow', 'shift+d'], ['shrink', 'Shrink', 'shift+a'], ['smooth', 'Smooth edges', 'shift+s'],
   ['holes', 'Fill holes', 'shift+f'], ['specks', 'Remove specks', 'shift+r'],
   ['sel.invert', 'Invert selection', 'shift+v'], ['sel.erase', 'Erase inside the selection', 'ctrl+x'],
-  ['sam.detect', 'Detect from words', 'shift+w'], ['box.clear', 'Clear the selection or the SAM box', 'escape'],
+  ['sam.detect', 'Detect from words', 'shift+w'], ['box.clear', 'Clear the selection', 'escape'],
 ];
 /* Other keys that also work, while no action has been given them: the right-hand keys from earlier versions. */
-const ALT_KEYS = { 'img.prev': ['pageup', 'arrowleft'], 'img.next': ['pagedown', 'arrowright'], 'redo': ['ctrl+shift+z'], 'tool.lasso': ['l'], 'tool.pan': ['h'],
+const ALT_KEYS = { 'img.prev': ['pageup', 'arrowleft'], 'img.next': ['pagedown', 'arrowright'], 'redo': ['ctrl+shift+z'], 'tool.lasso': ['l'], 'tool.pan': ['h'], 'tool.select': ['r'],
   'view.peek': ['m'], 'size.down': ['['], 'size.up': [']'], 'soft.down': ['{'], 'soft.up': ['}'], 'grow': ['='], 'shrink': ['-'], 'sam.detect': ['ctrl+enter'] };
 let peekMode = 'overlay', rebinding = null;
 const RUN = {
   'tool.brush': () => setTool('brush'), 'tool.eraser': () => setTool('eraser'), 'tool.swap': () => setTool(tool === 'brush' ? 'eraser' : 'brush'),
-  'tool.fill': () => setTool('fill'), 'tool.select': () => setTool('select'), 'tool.lasso': () => setTool('lasso'), 'tool.sam': () => setTool('sam'), 'tool.box': () => setTool('box'), 'tool.pan': () => setTool('pan'),
+  'tool.fill': () => setTool('fill'), 'tool.select': () => setTool('select'), 'tool.lasso': () => setTool('lasso'), 'tool.sam': () => setTool('sam'), 'tool.pan': () => setTool('pan'),
   'size.down': () => setSetting('size', clamp(Math.round(S.size / 1.15 - 1), 1, 2000)), 'size.up': () => setSetting('size', clamp(Math.round(S.size * 1.15 + 1), 1, 2000)),
   'soft.down': () => setSetting('soft', clamp(S.soft - 10, 0, 100)), 'soft.up': () => setSetting('soft', clamp(S.soft + 10, 0, 100)),
   'img.prev': () => stepImage(-1), 'img.next': () => stepImage(1),
@@ -1822,9 +1810,9 @@ const RUN = {
   'grow': () => $('bGrow').click(), 'shrink': () => $('bShrink').click(), 'smooth': () => $('bSmooth').click(),
   'holes': () => $('bHoles').click(), 'specks': () => $('bSpecks').click(), 'sel.invert': () => invertSelection(), 'sel.erase': () => $('bSelErase').click(),
   'sam.detect': () => samText(),
-  'box.clear': () => { if ((tool === 'sam' || tool === 'box') && doc && doc.box) clearBox(); else if (doc && doc.sel) selectNone(); else clearBox(); },
+  'box.clear': () => selectNone(),
 };
-function keyOf(id) { const o = S.keys && S.keys[id]; return o !== undefined ? o : ACTIONS.find(a => a[0] === id)[2]; }
+function keyOf(id) { const o = S.keys && S.keys[id], a = ACTIONS.find(a => a[0] === id); return o !== undefined ? o : a ? a[2] : ''; }
 function comboOf(e) {
   const k = e.key.toLowerCase();
   if (k === 'control' || k === 'shift' || k === 'alt' || k === 'meta') return '';
@@ -1917,11 +1905,10 @@ function updateUi() {
   const sel = has && doc.sel;
   for (const id of ['bSelInvert', 'bSelNone', 'bSelErase', 'bSelFill']) $(id).disabled = !sel;
   $('scope').classList.toggle('on', !!sel); $('bScopeClear').hidden = !sel;
-  $('scopeText').textContent = !sel ? 'Actions apply to the whole mask' : sel.type === 'objects' ? 'Actions apply to the selected mask areas'
-    : sel.inv ? 'Actions apply outside the selection' : 'Actions apply inside the selection';
+  $('scopeText').textContent = !sel ? 'Actions and SAM use the whole mask' : sel.type === 'objects' ? 'Actions and SAM: the selected mask areas'
+    : sel.inv ? 'Actions and SAM: outside the selection' : 'Actions and SAM: inside the selection';
   $('bPaste').disabled = !has || !clip; $('bPastePrev').disabled = !has || state.cur <= 0;
-  $('bBoxClear').disabled = !has || !doc.box;
-  $('boxState').textContent = has && doc.box ? `Box ${doc.box.w}×${doc.box.h}: SAM works inside it only` : 'No box: SAM uses the whole image';
+  updateCursor();
   if (has) {
     $('sName').textContent = `${doc.entry.rel}${isDirty(doc) ? '  ·  unsaved' : ''}`;
     $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
@@ -2001,7 +1988,7 @@ const TIPS = {
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
   samThr: 'How sure SAM must be before it keeps a match from words. Lower finds more, with more mistakes.',
-  samMode: 'How what SAM finds from words combines with the mask. With a box, this applies inside the box only.',
+  samMode: 'How what SAM finds from words combines with the mask. With a selection, this applies inside it only.',
   viewMode: 'How the mask is shown over the image.',
   viewOpacity: 'How strongly the mask colour, or the dimming, covers the image. Display only.',
   viewColor: 'The colour used to show the mask. Display only; saved masks are always black and white.',
@@ -2030,8 +2017,7 @@ const TIPS = {
   bClear: 'Make the whole mask black.',
   bFillAll: 'Make the whole mask the current grey level.',
   bSamCheck: 'Test whether the SAM server can be reached.',
-  bSamText: 'Ask SAM to find the things named here. With a box drawn, it looks inside the box only.',
-  bBoxClear: 'Remove the box, so SAM uses the whole image again.',
+  bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
   bSettings: 'Defaults, memory, backups and the SAM server address.',
@@ -2040,7 +2026,7 @@ const TIPS = {
   bResetFactory: 'Forget your saved defaults and put every setting back to how Mask Studio shipped.',
   bResetKeys: 'Put every keyboard shortcut back to its default.',
   bEye: 'Show or hide the mask, to see the image underneath.',
-  selMode: 'How to select: drag a box, draw an outline, or click whole mask areas. The panel’s actions then apply only to what is selected.',
+  selMode: 'How to select: drag a box, draw an outline, or click whole mask areas. The panel’s actions and SAM then apply only to what is selected.',
   bSelInvert: 'Select everything that is not selected now.',
   bSelNone: 'Drop the selection, so actions apply to the whole mask again.',
   bSelErase: 'Make the mask black inside the selection.',
@@ -2066,14 +2052,13 @@ const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
   eraser: 'Paint black. Right-click paints.',
   fill: 'Fill an area with the grey level. Right-click fills with black.',
-  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Draw a SAM box first to limit how far it reaches.',
-  box: 'Drag a box around a detail. SAM click and Detect from words then work inside it only, and see it at a larger size. Drag the box or its handles to adjust it; right-click clears it.',
+  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Make a selection first (Select tool) to limit how far it reaches; its handles can be dragged from here too.',
   pan: 'Drag to move the image.',
   lasso: 'Outline an area to fill it with the grey level. Start with the right button to erase it instead.',
-  select: 'Choose where the panel’s actions (grow, shrink, smooth, clean up, erase…) apply: a box, an outline, or whole mask areas. Right-click clears it.',
+  select: 'Choose where the panel’s actions and SAM apply: a box, an outline, or whole mask areas. SAM then works inside it only, and sees it at a larger size. Right-click clears it.',
 };
 const TIP_ACTION = { bSave: 'save', bSaveAll: 'saveall', bUndo: 'undo', bRedo: 'redo', bPrev: 'img.prev', bNext: 'img.next', bFit: 'view.fit', bGrow: 'grow',
-  bEye: 'view.peek', bHoles: 'holes', bSpecks: 'specks', bSelInvert: 'sel.invert', bSelErase: 'sel.erase', bSelNone: 'box.clear', bShrink: 'shrink', bSmooth: 'smooth', bCopy: 'copy', bPaste: 'paste', bPastePrev: 'pasteprev', bSamText: 'sam.detect', bBoxClear: 'box.clear', viewMode: 'view.cycle' };
+  bEye: 'view.peek', bHoles: 'holes', bSpecks: 'specks', bSelInvert: 'sel.invert', bSelErase: 'sel.erase', bSelNone: 'box.clear', bShrink: 'shrink', bSmooth: 'smooth', bCopy: 'copy', bPaste: 'paste', bPastePrev: 'pasteprev', bSamText: 'sam.detect', viewMode: 'view.cycle' };
 function withKey(tip, action) { const k = action && prettyKey(keyOf(action)); return k ? `${tip} (${k})` : tip; }
 function applyTips() {
   for (const [key, tip] of Object.entries(TIPS)) {
@@ -2091,6 +2076,16 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
 
 bindControls(); refreshKeyHints();
+/* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
+document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
+  if (document.activeElement !== el || !e.deltaY) return;
+  e.preventDefault();
+  const step = (parseFloat(el.step) || 1) * (e.shiftKey ? 10 : 1);
+  let v = (parseFloat(el.value) || 0) + (e.deltaY < 0 ? step : -step);
+  if (el.min !== '') v = Math.max(parseFloat(el.min), v);
+  if (el.max !== '') v = Math.min(parseFloat(el.max), v);
+  el.value = v; el.dispatchEvent(new Event('input', { bubbles: true }));
+}, { passive: false }));
 $('bOpen').onclick = openFolder;
 $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
@@ -2111,7 +2106,7 @@ $('bThr').onclick = () => maskOp('Applying…', (m) => { const t = S.thrLevel; r
 $('bInvert').onclick = () => maskOp('Inverting…', (m) => m.map(v => 255 - v), false);
 $('bClear').onclick = () => maskOp('Clearing…', (m) => new Uint8Array(m.length), false);
 $('bFillAll').onclick = () => maskOp('Filling…', (m) => new Uint8Array(m.length).fill(S.grey), false);
-$('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText; $('bBoxClear').onclick = clearBox;
+$('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
 $('bEye').onclick = () => RUN['view.peek'](); $('bExit').onclick = exitApp;
 $('bSettings').onclick = () => togglePop('popSettings'); $('bKeys').onclick = () => togglePop('popKeys');
 $('bResetTool').onclick = () => { resetKeys(TOOL_KEYS[tool]); toast('This tool’s settings are back to your defaults.'); };
@@ -2135,7 +2130,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setBox, keyOf, resetAll, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

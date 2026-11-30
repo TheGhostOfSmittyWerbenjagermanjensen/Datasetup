@@ -17,9 +17,9 @@ There are two ways to run it. Both edit the same files in the same way.
 
 **Brave:** go to `brave://flags/#file-system-access-api`, set it to Enabled, and relaunch. Or use the server.
 
-**Firefox:** use the server. Double-click `Start Mask Studio.bat` and paste your dataset folder's path when it
-asks (or drag the folder onto the `.bat`). It opens `http://127.0.0.1:8765/` in your default browser. Without
-the `.bat`:
+**Firefox:** use the server. Double-click `Start Mask Studio.bat`: it opens `http://127.0.0.1:8765/` in your
+default browser, and you choose the dataset folder there with **Open folder…**. (Dragging a folder onto the
+`.bat` opens that folder straight away.) Without the `.bat`:
 
 ```bat
 python mask_studio_server.py --folder "D:\Datasets\my_set" --open
@@ -36,8 +36,9 @@ bar lists them all and lets you change any of them.
 | Key | Action |
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
-| G / V / W / S / R / T | Fill, select, lasso, SAM click, SAM box, pan |
+| G / V / W / S / T | Fill, select, lasso, SAM click, pan |
 | 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
 | A / D | Previous / next image |
 | Tab | Next view mode |
@@ -47,7 +48,7 @@ bar lists them all and lets you change any of them.
 | Shift+F / Shift+R | Fill holes, remove specks |
 | Shift+V / Ctrl+X | Invert the selection, erase inside it |
 | Shift+W | Detect from words |
-| Esc | Clear the selection, or the SAM box |
+| Esc | Clear the selection |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
 | Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
@@ -57,7 +58,7 @@ bar lists them all and lets you change any of them.
 | Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
 
 The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
-L, H, M, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
+L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 
 ## Layout
 
@@ -68,9 +69,9 @@ L, H, M, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 
 Rest the pointer on any control for a one-line description.
 
-## Selecting where actions apply
+## Selecting where actions and SAM apply
 
-By default the right panel's actions change the whole mask. The **Select** tool limits them:
+By default the right panel's actions, and SAM, use the whole mask. The **Select** tool limits them:
 
 - **Box, freehand outline, straight lines, smooth curve:** draw the area. Hold Shift to add another. Drag
   inside a selection to move it, drag its handles to resize it, and drag a curve's points to reshape it.
@@ -80,7 +81,7 @@ By default the right panel's actions change the whole mask. The **Select** tool 
 - **Invert selection** swaps to everything else. **Erase inside** and **Fill inside** clear or fill it.
 - Esc, right-click, or the ✕ on the panel's top line drops the selection.
 
-The selection limits the panel's actions only. Brush, eraser, fill and lasso still paint anywhere.
+The selection limits the panel's actions and SAM. Brush, eraser, fill and lasso still paint anywhere.
 
 ## Settings and defaults
 
@@ -107,7 +108,7 @@ so they survive a browser that clears its storage. Opened directly from disk, th
   along a brushed border. *Remove specks* deletes isolated dots and thin lines up to that width, such as stray
   patches from SAM. Neither changes anything else: larger holes and larger areas are left exactly as they are.
 - **Whole mask:** blur, black-and-white threshold, invert, clear, fill.
-- **SAM click and SAM box:** see below.
+- **SAM click:** see below.
 
 ## What is kept, and for how long
 
@@ -144,13 +145,18 @@ Nothing else is written, and nothing outside the folder you open.
 A web page cannot run the model, so the local server does. The server needs a Python that has PyTorch, and
 code that can load the model. The page talks to it at `http://127.0.0.1:8765` whichever way you opened the page.
 
-### Limiting SAM with a box
+### Limiting SAM to a selection
 
-SAM sometimes cannot tell where a small detail ends. Choose **SAM box** and drag a box around the detail:
-SAM click and Detect from words then work inside the box only. SAM is sent just that part of the image, so it
-cannot mark anything outside the box and it sees the detail at a larger size. Drag inside the box to move it and
-drag its handles to resize it; the handles also work while SAM click is the active tool. With a box, "Replace mask" and
-"Keep only overlap" change the inside of the box and leave the rest of the mask alone. Esc clears the box.
+SAM sometimes cannot tell where a small detail ends. Make a selection around the detail with the **Select**
+tool (any shape, or clicked mask areas): SAM click and Detect from words then work inside it only.
+
+SAM itself takes a rectangular picture, so it is sent the rectangle around your selection, and what it finds is
+then kept only where the selection is. Two effects follow: nothing outside the selection can be marked, and a
+small detail reaches the model at a larger size. Parts of the image inside that rectangle but outside your
+shape are still visible to SAM, so they can influence what it finds, even though they are never marked.
+
+With a selection, "Replace mask" and "Keep only overlap" change the inside of the selection and leave the rest
+of the mask alone. The selection's handles can be dragged while SAM click is the active tool. Esc drops it.
 
 ### Keeping SAM click to one area
 
