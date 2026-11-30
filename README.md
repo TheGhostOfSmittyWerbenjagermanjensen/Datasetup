@@ -96,7 +96,8 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 ## Tools
 
 - **Brush, eraser:** size, softness, strength and grey level; lighten-only and darken-only modes.
-- **Fill:** by mask value or by image colour, with a threshold, optional feather, and a contiguous switch.
+- **Fill:** by mask value or by image colour (a fuzzy select that fills), with a threshold you can keep adjusting
+  after the click, optional feather, a contiguous switch, and an option to stop at existing mask.
 - **Lasso:** outline an area to fill it. Freehand (drag), straight lines or a smooth curve (click points, then
   Enter or double-click). Anti-aliasing can be switched off, and a feather softens the edge. Starting with
   the right mouse button erases the area instead.
@@ -165,9 +166,26 @@ options bar. Only the area joined to your click is kept. **Bridge gaps** sets ho
 pixels that touch; a higher number also keeps pieces up to that many pixels away. **Fill holes** closes
 enclosed holes in what SAM finds, for clicks and for words.
 
-**Stop at existing mask** makes mask that is already there a wall. When SAM cannot find where a feature
-ends, paint a line along that edge with the brush or lasso, then click inside: the new area stops at your
-line, even a one-pixel one.
+**Stop at** sets a wall that SAM click will not cross. When SAM cannot find where a feature ends, paint a
+line along that edge with the brush or lasso, then click inside: the new area stops at your line, even a
+one-pixel one.
+
+- **Mask I painted:** only what you drew with the brush, lasso or fill in this session counts as a wall.
+  Earlier SAM results do not, so follow-up clicks can keep filling in the same feature.
+- **Any existing mask:** everything already masked is a wall, including earlier SAM results and masks loaded
+  from disk.
+
+### When SAM misses part of a feature
+
+- **Shift-click** another spot on the same feature. This does not start a new search: the last answer is taken
+  back and SAM is asked again with every point so far, which usually gives one fuller result. Shift+right-click
+  marks a spot to leave out. The points are shown as green and red dots, and the whole thing is one undo step.
+- **Fill holes** (Clean up) closes patches left inside a result. Click the area with Select → "Clicking mask
+  areas" first to limit it to that feature, and raise the size as needed.
+- **Fuzzy fill:** the Fill tool with *Sample: Image colours* fills outward from where you click through
+  similar colours, like a fuzzy select that fills. Right after a fill, change **Threshold** and the same fill
+  is redone with the new value, so you can scroll it up or down until the area is right. **Stop at existing
+  mask** keeps it from running past borders you painted.
 
 ### With Fizgig
 

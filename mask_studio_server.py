@@ -259,8 +259,13 @@ class MockSegmenter:
         import numpy as np
         h, w = image.shape[:2]
         yy, xx = np.mgrid[0:h, 0:w]
-        x, y, _ = points[0]
-        return (xx - x) ** 2 + (yy - y) ** 2 <= (min(h, w) / 6) ** 2
+        out = np.zeros((h, w), bool)
+        for label in (1, 0):                      # every "this" point adds a disc, every "not this" point removes one
+            for x, y, l in points:
+                if l == label:
+                    disc = (xx - x) ** 2 + (yy - y) ** 2 <= (min(h, w) / 6) ** 2
+                    out = (out | disc) if label else (out & ~disc)
+        return out
 
 
 def segmenter():

@@ -170,6 +170,7 @@ footer b{color:var(--text);font-weight:500}
     <label class="c"><span>Feather</span><input type="number" data-k="fillFeather" min="0" max="200" step="1"></label>
     <label class="c chk"><input type="checkbox" data-k="fillContig"><span>Contiguous</span></label>
     <label class="c chk"><input type="checkbox" data-k="fillTransp"><span>Fill transparent areas</span></label>
+    <label class="c chk"><input type="checkbox" data-k="fillStop"><span>Stop at existing mask</span></label>
     <label class="c"><span>Grey level</span><input type="number" data-k="grey" min="0" max="255" step="1"></label>
     <label class="c"><span>Strength</span><input type="number" data-k="strength" min="1" max="100" step="1"></label>
   </div>
@@ -204,7 +205,8 @@ footer b{color:var(--text);font-weight:500}
     <span class="sep"></span>
     <label class="c chk"><input type="checkbox" data-k="samConnected"><span>Click: one connected area</span></label>
     <label class="c"><span>Bridge gaps</span><input type="number" data-k="samGap" min="0" max="500" step="1"></label>
-    <label class="c chk"><input type="checkbox" data-k="samStop"><span>Stop at existing mask</span></label>
+    <label class="c"><span>Stop at</span><select data-k="samStop">
+      <option value="off">Nothing</option><option value="manual">Mask I painted</option><option value="all">Any existing mask</option></select></label>
     <label class="c chk"><input type="checkbox" data-k="samHoles"><span>Fill holes</span></label>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
@@ -316,11 +318,11 @@ const MS = window.MS_SERVER || null;       // set when mask_studio_server.py ser
 /* The original values. The user's own defaults (USER) sit on top of these, and the current values (S) on top of both. */
 const FACTORY = {
   size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
-  fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true,
+  fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true, fillStop: false,
   growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
   samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
-  lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: false,
+  lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
   selMode: 'rect', cleanPx: 6,
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   keys: {},                                 // key changes: action id -> key
@@ -390,6 +392,7 @@ function onSetting(k) {
   if (k === 'viewMode') showEye();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (FILL_LIVE.includes(k)) refill();
   requestDraw();
 }
 
@@ -772,9 +775,12 @@ function extract(arr, W, x, y, w, h) {
 function blit(arr, W, x, y, w, h, data) {
   for (let r = 0; r < h; r++) arr.set(data.subarray(r * w, (r + 1) * w), (y + r) * W + x);
 }
-function dropEntry(d, e) { d.bytes -= e.p.d.length; histBytes -= e.p.d.length; }
+function dropEntry(d, e) { const size = e.p.d.length + (e.q ? e.q.d.length : 0); d.bytes -= size; histBytes -= size; }
 /* Record a change: `before` holds the old values (whole mask, or just the hint rectangle's when `packed`). */
-function commit(d, before, hint) {
+/* Record a change. `paint` is true for the hand tools (brush, eraser, lasso, fill): the pixels they set are
+   remembered in d.manual, so SAM can be told to stop at mask the user painted and ignore everything else.
+   Any other change (SAM, panel actions, paste) clears that mark on the pixels it touches. */
+function commit(d, before, hint, paint) {
   const W = d.w, H = d.h, m = d.mask;
   let x0 = hint ? hint.x0 : 0, y0 = hint ? hint.y0 : 0, x1 = hint ? hint.x1 : W - 1, y1 = hint ? hint.y1 : H - 1;
   if (x1 < x0 || y1 < y0) return false;
@@ -786,10 +792,17 @@ function commit(d, before, hint) {
   if (maxX < 0) return false;
   const w = maxX - minX + 1, h = maxY - minY + 1;
   const p = pack(extract(before, W, minX, minY, w, h));
+  if (paint && !d.manual) d.manual = new Uint8Array(W * H);
+  let q = null;
+  if (d.manual) {
+    const man = d.manual; q = pack(extract(man, W, minX, minY, w, h));
+    for (let y = minY; y <= maxY; y++) { const o = y * W; for (let x = minX; x <= maxX; x++) if (m[o + x] !== before[o + x]) man[o + x] = paint && m[o + x] ? 1 : 0; }
+  }
   for (const e of d.redo) dropEntry(d, e);
   d.redo.length = 0;
-  const e = { x: minX, y: minY, w, h, p, prev: d.stateId, id: ++idCounter };
-  d.undo.push(e); d.bytes += p.d.length; histBytes += p.d.length; d.stateId = e.id;
+  const e = { x: minX, y: minY, w, h, p, q, prev: d.stateId, id: ++idCounter };
+  const size = p.d.length + (q ? q.d.length : 0);
+  d.undo.push(e); d.bytes += size; histBytes += size; d.stateId = e.id;
   while (d.undo.length > S.maxSteps) dropEntry(d, d.undo.shift());
   enforceBudget();
   rebuildOverlay(minX, minY, maxX, maxY);
@@ -801,7 +814,9 @@ function step(d, from, to, isUndo) {
   const cur = extract(d.mask, d.w, e.x, e.y, e.w, e.h);
   blit(d.mask, d.w, e.x, e.y, e.w, e.h, unpack(e.p));
   dropEntry(d, e);
-  e.p = pack(cur); d.bytes += e.p.d.length; histBytes += e.p.d.length;
+  e.p = pack(cur);
+  if (e.q && d.manual) { const curQ = extract(d.manual, d.w, e.x, e.y, e.w, e.h); blit(d.manual, d.w, e.x, e.y, e.w, e.h, unpack(e.q)); e.q = pack(curQ); }
+  const size = e.p.d.length + (e.q ? e.q.d.length : 0); d.bytes += size; histBytes += size;
   to.push(e);
   d.stateId = isUndo ? e.prev : e.id;
   rebuildOverlay(e.x, e.y, e.x + e.w - 1, e.y + e.h - 1);
@@ -810,7 +825,7 @@ function step(d, from, to, isUndo) {
 function undo() { if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
 function redo() { if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
 
-function memoryUsed() { let t = histBytes; for (const d of docs.values()) t += d.mask.length; return t; }
+function memoryUsed() { let t = histBytes; for (const d of docs.values()) t += d.mask.length + (d.manual ? d.manual.length : 0); return t; }
 function enforceBudget() {
   const budget = S.memMB * 1048576;
   if (memoryUsed() <= budget) return;
@@ -894,6 +909,10 @@ function draw() {
   }
   if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, '#7fe3ff', false);
   drawLasso(ox, oy, scale);
+  if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
+    const x = ox + q.x * scale, y = oy + q.y * scale;
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;
+  }
   if (pointer.inside && (tool === 'brush' || tool === 'eraser') && !panning) {
     const r = S.size / 2 * scale, hard = r * (1 - S.soft / 100);
     ctx.lineWidth = 1;
@@ -969,7 +988,7 @@ function endStroke() {
   const s = stroke, d = doc; stroke = null;
   d.lastPt = { x: s.x, y: s.y };
   if (s.x1 < 0) return;
-  commit(d, d._base, s);
+  commit(d, d._base, s, true);
   for (let y = s.y0; y <= s.y1; y++) d._cov.fill(0, y * d.w + s.x0, y * d.w + s.x1 + 1);
 }
 
@@ -986,7 +1005,10 @@ function floodSelect(d, sx, sy) {
   if (S.fillSrc === 'image') {
     const px = imageRgba(d), p = (sy * W + sx) * 4, r = px[p], g = px[p + 1], b = px[p + 2], a = px[p + 3], tr = !!S.fillTransp;
     if (!tr && a < 128) return null;
+    if (S.fillStop && d.mask[sy * W + sx] >= 128) return null;
+    const wall = S.fillStop ? d.mask : null;                // a fuzzy fill may be told not to run through mask already there
     match = (i) => {
+      if (wall && wall[i] >= 128) return false;
       const q = i * 4, A = px[q + 3];
       if (!tr && A < 128) return false;
       if (tr && A < 8 && a < 8) return true;               // fully see-through pixels match each other whatever colour they hide
@@ -1028,17 +1050,33 @@ function applySelection(d, sel, target, strength, blend) {
     if (blend === 'lighten' && v < b) v = b; else if (blend === 'darken' && v > b) v = b;
     m[i] = (v + 0.5) | 0;
   }
-  return commit(d, before);
+  return commit(d, before, null, true);
 }
+let lastFill = null;                 // the latest fill click: changing a fill setting right after re-does it
+const FILL_LIVE = ['fillThr', 'fillFeather', 'fillContig', 'fillSrc', 'fillTransp', 'fillStop'];
 async function doFill(x, y, black) {
   const d = doc; x = Math.floor(x); y = Math.floor(y);
   if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
   await withBusy('Filling…', () => {
+    lastFill = { d, x, y, black, applied: false, id: d.stateId };
     let sel = floodSelect(d, x, y);
-    if (!sel) { toast('That spot is see-through in the image. Tick “Fill transparent areas” to fill it.'); return; }
+    if (!sel) { toast(S.fillStop && S.fillSrc === 'image' && d.mask[y * d.w + x] >= 128 ? 'That spot is already masked, and “Stop at existing mask” is on.' : 'That spot is see-through in the image. Tick “Fill transparent areas” to fill it.'); return; }
     if (S.fillFeather > 0) sel = gaussBlur(sel, d.w, d.h, S.fillFeather);
-    if (!applySelection(d, sel, black ? 0 : S.grey, S.strength / 100, S.blend)) toast('Nothing changed: that area already has this value.');
+    lastFill.applied = applySelection(d, sel, black ? 0 : S.grey, S.strength / 100, S.blend);
+    lastFill.id = d.stateId;
+    if (!lastFill.applied) toast('Nothing changed: that area already has this value.');
   });
+}
+/* A fill setting changed. If the last thing done to this image was a fill, take it back and fill again from the
+   same spot with the new setting, so the threshold can be tuned while watching the result. */
+let refillBusy = false, refillAgain = false;
+async function refill() {
+  const f = lastFill;
+  if (!f || tool !== 'fill' || doc !== f.d || doc.stateId !== f.id) return;
+  if (refillBusy) { refillAgain = true; return; }
+  refillBusy = true;
+  try { if (f.applied) undo(); await doFill(f.x, f.y, f.black); }
+  finally { refillBusy = false; if (refillAgain) { refillAgain = false; refill(); } }
 }
 
 /* ============================================================ shapes: boxes and outlines that can be moved and resized */
@@ -1621,14 +1659,17 @@ async function samCall(d, a, path, params) {
 function tidyFound(d, found, click, a) {
   a = a || samArea(d); if (!a) return found;
   const w = a.w, h = a.h, n = w * h;
-  const joined = click && (S.samConnected || S.samStop);
+  const joined = click && (S.samConnected || S.samStop !== 'off');
   if (!joined && !S.samHoles) return found;
   let r = extract(found, d.w, a.x, a.y, w, h);
   if (joined) {
     let reach = r;                                            // where two pieces may join: the area itself, widened by half the gap
     if (S.samGap > 0) { const D = distSq(r, w, h), lim = (S.samGap / 2) * (S.samGap / 2); reach = new Uint8Array(n); for (let i = 0; i < n; i++) reach[i] = D[i] <= lim ? 1 : 0; }
-    const wall = S.samStop;                                   // the mask already there is a wall the new area may not cross
-    if (wall) { const ex = extract(d.mask, d.w, a.x, a.y, w, h); reach = reach.slice(); for (let i = 0; i < n; i++) if (ex[i] >= 128) reach[i] = 0; }
+    const wall = S.samStop !== 'off';                         // a wall the new area may not cross: mask painted by hand, or any mask
+    if (wall) {
+      const ex = extract(d.mask, d.w, a.x, a.y, w, h), man = S.samStop === 'manual' ? (d.manual ? extract(d.manual, d.w, a.x, a.y, w, h) : new Uint8Array(n)) : null;
+      reach = reach.slice(); for (let i = 0; i < n; i++) if (ex[i] >= 128 && (!man || man[i])) reach[i] = 0;
+    }
     let sx = clamp(Math.floor(click.x - a.x), 0, w - 1), sy = clamp(Math.floor(click.y - a.y), 0, h - 1);
     if (!reach[sy * w + sx]) {                                // the click missed what was found: start from the nearest found pixel
       let best = Infinity, bi = -1;
@@ -1694,22 +1735,33 @@ async function samText() {
     else if (res === 'same') toast('Found, but the mask already covers it.');
   });
 }
-async function samClick(x, y, remove) {
+/* One SAM click, or one more point for the last click's query. SAM gives a better answer from several points
+   than from one: with `more` (Shift), the last result is taken back and the object is asked for again with all the
+   points so far - left-clicks say "this", right-clicks say "not this". */
+async function samClick(x, y, remove, more) {
   const d = doc, a = samArea(d);
   if (!a) { toast(EMPTY_SEL); return; }
   const fx = Math.floor(x), fy = Math.floor(y);
   if (fx < a.x || fy < a.y || fx >= a.x + a.w || fy >= a.y + a.h || (a.cov && a.cov[fy * d.w + fx] < 128)) { if (a.cov) toast('Click inside the selection, or press Esc to drop it and use the whole image.'); return; }
+  const q = d.samQ, refine = more && q && q.id === d.stateId;
+  if (more && !refine) toast('Shift-click adds a point to the SAM click just made. There is none to add to, so this starts a new one.');
+  const pts = refine ? q.pts.concat([{ x, y, l: remove ? 0 : 1 }]) : [{ x, y, l: 1 }], erase = refine ? q.erase : remove;
   await withBusy('SAM is looking…', async () => {
-    const found = tidyFound(d, await samCall(d, a, '/point', (img) => ({ points: `${((x - a.x) / a.w * img.w).toFixed(1)},${((y - a.y) / a.h * img.h).toFixed(1)},1` })), { x, y }, a);
+    const raw = await samCall(d, a, '/point', (img) => ({ points: pts.map(p => `${((p.x - a.x) / a.w * img.w).toFixed(1)},${((p.y - a.y) / a.h * img.h).toFixed(1)},${p.l}`).join(';') }));
     if (doc !== d) return;
-    const res = combine(d, found, remove ? 'subtract' : 'add', a);
-    if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
+    if (refine) step(d, d.undo, d.redo, true);                 // the earlier answer goes; the new one replaces it
+    const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a);
+    const res = combine(d, found, erase ? 'subtract' : 'add', a);
+    if (res === 'ok') d.samQ = { pts, erase, id: d.stateId };
+    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, erase, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
+    else if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
+    requestDraw();
   });
 }
 
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
-  fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
+  fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
   select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
 /* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
 function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser') ? 'none' : 'crosshair'; }
@@ -1738,7 +1790,7 @@ canvas.addEventListener('pointerdown', async (e) => {
   else if (tool === 'lasso') lassoDown(p, right, e);
   else if (!busyClick) {
     busyClick = true;
-    try { if (tool === 'fill') await doFill(p.x, p.y, right); else if (tool === 'sam') await samClick(p.x, p.y, right); }
+    try { if (tool === 'fill') await doFill(p.x, p.y, right); else if (tool === 'sam') await samClick(p.x, p.y, right, e.shiftKey); }
     finally { busyClick = false; }
   }
 });
@@ -1972,8 +2024,8 @@ const TIPS = {
   strength: 'The most one stroke or fill changes a pixel. 100 reaches the grey level in one pass; lower values blend toward it.',
   grey: 'The value painted, filled or added by SAM. 255 is white (fully trained), 0 is black, values between train partly.',
   blend: 'Normal sets pixels toward the grey level. Lighten only never darkens what is there; Darken only never lightens it.',
-  fillThr: 'How different a neighbouring pixel may be and still be filled. 0 fills only identical values.',
-  fillSrc: 'What decides the filled area: the mask’s own values, or the colours of the image underneath.',
+  fillThr: 'How different a pixel may be from the one you clicked and still be filled. 0 fills only identical values. Change it right after a fill to adjust that fill.',
+  fillSrc: 'What decides the filled area: the mask’s own values, or the colours of the image underneath (a fuzzy select that fills).',
   fillFeather: 'Softens the edge of the filled area by this many pixels.',
   fillContig: 'On: fill only the connected area you click. Off: fill every matching pixel in the whole mask.',
   fillTransp: 'When sampling image colours: on, see-through parts of the image can be filled; off, they are left alone.',
@@ -2035,7 +2087,8 @@ const TIPS = {
   cleanPx: 'The widest hole, gap, dot or thin line that Fill holes and Remove specks will act on.',
   bHoles: 'Fill enclosed holes and gaps up to this width, such as dots left along a brushed border by Fill. Larger openings are left alone.',
   bSpecks: 'Remove isolated dots and thin lines up to this width, such as stray patches left by SAM. Larger areas are kept exactly as they are.',
-  samStop: 'SAM click will not cross mask that is already there. Paint a line where a feature should end, then click inside it.',
+  samStop: 'A wall SAM click will not cross. Mask I painted: only what you drew with the brush, lasso or fill this session, so earlier SAM results do not block later clicks. Any existing mask: everything already masked.',
+  fillStop: 'When sampling image colours, the fill will not run through areas that are already masked.',
   bExit: 'Close Mask Studio: offers to save unsaved masks, then stops the server and its window.',
   lassoMode: 'Freehand: drag around an area. Straight lines or Smooth curve: click points, then Enter or double-click to close.',
   lassoAA: 'On: the outline’s edge pixels are partly filled, for a smooth edge. Off: every pixel is fully in or out.',
@@ -2052,7 +2105,7 @@ const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
   eraser: 'Paint black. Right-click paints.',
   fill: 'Fill an area with the grey level. Right-click fills with black.',
-  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Make a selection first (Select tool) to limit how far it reaches; its handles can be dragged from here too.',
+  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Shift-click adds a point to the same object when part of it was missed; Shift+right-click marks a spot to leave out. Make a selection first to limit how far it reaches.',
   pan: 'Drag to move the image.',
   lasso: 'Outline an area to fill it with the grey level. Start with the right button to erase it instead.',
   select: 'Choose where the panel’s actions and SAM apply: a box, an outline, or whole mask areas. SAM then works inside it only, and sees it at a larger size. Right-click clears it.',
@@ -2130,7 +2183,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  samArea, keyOf, resetAll, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>
