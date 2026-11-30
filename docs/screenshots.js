@@ -16,8 +16,11 @@ const OUT = path.join(__dirname, 'images');
   const shot = (name, clip) => page.screenshot({ path: path.join(OUT, name), clip });
 
   // the editor: a mask, a selection box, the brush
-  await page.keyboard.press('v'); await drag([380, 180], [760, 720]);
-  await page.keyboard.press('b'); { const [x, y] = await scr(700, 560); await page.mouse.move(x, y); }
+  // the first picture's mask covers the head only; paint part of the coat, so that a half-made mask is in view
+  await page.keyboard.press('v'); await drag([380, 180], [760, 820]);
+  await page.keyboard.press('b'); await page.evaluate(() => { MaskStudio.setSetting('size', 70); MaskStudio.setSetting('soft', 20); });
+  await drag([480, 450], [650, 445]); await drag([655, 500], [470, 505]); await drag([465, 560], [640, 565]); await drag([645, 620], [540, 640]);
+  { const [x, y] = await scr(545, 642); await page.mouse.move(x, y); }
   await page.waitForTimeout(200); await shot('editor.png');
 
   // the top bar and the options bar of the SAM click tool

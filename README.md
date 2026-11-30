@@ -9,7 +9,9 @@ for all of them without loading files one at a time. It runs in your browser, on
 Masks are saved beside their images as `name-masklabel.png`, the naming that OneTrainer, Fizgig and other LoRA
 trainers read. White is trained, black is not, and grey levels count for part.
 
-![The editor: the image list, the tools, a mask in red with a selection box, and the actions panel](docs/images/editor.png)
+![The editor: the image list, the tools, and a mask being painted in red over a figure's yellow coat, inside a selection box](docs/images/editor.png)
+
+*A mask half made: the head is masked already, and the brush is painting the coat. Masked areas are tinted red.*
 
 ## Contents
 
