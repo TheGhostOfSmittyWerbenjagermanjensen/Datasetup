@@ -1,0 +1,59 @@
+# Publishes a GitHub release with a ready-to-use zip of Mask Studio.
+#
+# To make a release, push a version tag:
+#     git tag v1.0.0
+#     git push origin v1.0.0
+# or run this workflow by hand (Actions > Release > Run workflow) and type the version there.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag to release, for example v1.0.0 (created from the chosen branch if it does not exist)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          tag="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+(\.[0-9]+){1,2}([-.][0-9A-Za-z.]+)?$'; then
+            echo "::error::'$tag' is not a version tag like v1.0.0"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check the server script
+        run: python3 -m py_compile mask_studio_server.py
+
+      - name: Build the zip
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          dir="Mask-Studio-$TAG"
+          mkdir "$dir"
+          cp mask-studio.html mask_studio_server.py "Start Mask Studio.bat" README.md THIRD_PARTY_NOTICES.md "$dir/"
+          # The .bat must have Windows line endings to run reliably.
+          if ! grep -q $'\r$' "$dir/Start Mask Studio.bat"; then sed -i 's/$/\r/' "$dir/Start Mask Studio.bat"; fi
+          zip -r "$dir.zip" "$dir"
+          sha256sum "$dir.zip" > "$dir.zip.sha256"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          gh release create "$TAG" "Mask-Studio-$TAG.zip" "Mask-Studio-$TAG.zip.sha256" \
+            --target "$GITHUB_SHA" --title "Mask Studio $TAG" --generate-notes

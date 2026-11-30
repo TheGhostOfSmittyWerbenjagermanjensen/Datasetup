@@ -90,6 +90,12 @@ Working rules that have proved their worth:
 - A new control changes the expected lists in `ui.js` (visible options per tool) and the tooltip checks.
 - Look at a screenshot after layout changes.
 
+## Releases
+
+`.github/workflows/release.yml` publishes a GitHub release when a tag like `v1.0.0` is pushed, or when it is run by
+hand from the Actions tab with a version typed in. The release carries `Mask-Studio-<version>.zip` (the page, the
+server, the launcher, the README and the third-party notices) and its SHA-256. The workflow has not been run yet.
+
 ## What has not been verified
 
 Report these honestly whenever they are relevant:
