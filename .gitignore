@@ -16,3 +16,10 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Test data and logs made by tests/run_all.sh
+tests/data/
+tests/data2/
+tests/*.log
+tests/*.png
+tests/*.json

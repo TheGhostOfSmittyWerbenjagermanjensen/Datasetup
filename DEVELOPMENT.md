@@ -1,0 +1,122 @@
+# Mask Studio: development notes and handoff
+
+How the project is put together, how it is tested, and what has and has not been verified.
+
+## Branches
+
+- `main` is the released state. Development happens on `claude/dev` and reaches `main` by pull request.
+- Never commit `__pycache__/`, `local_settings.json`, `local_settings.bat` or anything in `tests/data*`.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `mask-studio.html` | The whole editor: markup, CSS and about 1,900 lines of plain JavaScript, no dependencies |
+| `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM, settings storage |
+| `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for the Fizgig path |
+| `README.md` | User documentation. Keep it in step with every feature change |
+| `THIRD_PARTY_NOTICES.md` | Lucide icon licence (ISC, some icons MIT) |
+| `tests/` | Playwright suites, test data generator, `run_all.sh` |
+
+## How the page is organised
+
+One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
+storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
+shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
+saving; SAM; tools and pointer; keys; ui state; show/hide; closing; descriptions; wiring.
+
+Things that are easy to get wrong:
+
+- **Two ways to reach the folder.** `fsBackend` uses the browser's File System Access API (Chrome, Edge, Brave
+  with `brave://flags/#file-system-access-api`). `httpBackend` talks to the server (Firefox). `MS` is
+  `window.MS_SERVER`, injected by the server into the page it serves; it is null when the file is opened
+  directly. Everything must work in both.
+- **Never read mask values back from a canvas.** Brave and Firefox add privacy noise to canvas readback. Masks
+  are decoded by `decodePngMask` and written by `encodeGrayPng`; outlines are filled by `rasterPolygon`. A canvas
+  is used only for display, thumbnails, the JPEG sent to SAM, and image-colour sampling for Fill.
+- **A document (`doc`)** is one image's state: `mask` (Uint8Array, `w`×`h`), `undo`/`redo`, `stateId`/`savedId`
+  (dirty when they differ), `sel`, `manual`, `samQ`, `view`. Documents stay in `docs` when you switch image, so
+  unsaved edits and history survive. `bmp`, `rgba` and `samBlob` are dropped when leaving an image.
+- **Every mask change goes through `commit(d, before, hint, paint)`**, which finds the changed rectangle, stores
+  it (run-length packed) and updates the overlay. `paint` is true for hand tools (brush, eraser, lasso, fill)
+  and sets `d.manual`; any other change clears that mark on the pixels it touches. `manual` is part of undo.
+- **Panel actions are pure functions** `(mask, W, H) -> new mask`, run through `applyPure(d, pure, spreads)`,
+  which applies the selection. `spreads` is true for actions that move edges (grow, shrink, smooth, blur, fill
+  holes): with a mask-area selection these run on the selected areas alone and are laid back over the rest.
+- **Selection (`doc.sel`)** is null, `{type:'region', shapes, inv, cov}` or `{type:'objects', cov}`. Shapes are
+  `{kind:'rect', x0,y0,x1,y1}` or `{kind:'free'|'poly'|'spline', pts}`; `selectionCov` rasterises them on demand
+  (set `cov = null` after editing a shape). The selection limits panel actions and SAM, not the paint tools.
+- **SAM** is sent the rectangle around the selection (`samArea`) as a JPEG; the answer is clipped to the
+  selection, tidied (`tidyFound`: connected area, gap bridging, walls, fill holes) and merged (`combine`).
+  Shift-click re-asks with all points so far and replaces the previous answer (`doc.samQ`).
+- **Settings**: `FACTORY` (original values) < `USER` (saved defaults) < `S` (current). Stored in localStorage
+  and, in server mode, in `local_settings.json`. A new setting needs: a `FACTORY` entry, a control with
+  `data-k`, an entry in `TIPS`, and usually an entry in `TOOL_KEYS` or a card's `data-keys` so Reset finds it.
+- **Keys**: `ACTIONS` (id, label, default), `ALT_KEYS` (extra keys that work while unassigned), `RUN` (what each
+  does). Defaults must be reachable with the left hand. Every control needs a tooltip; the suites check this.
+- **Layout**: top bar, an options bar showing only the active tool's group (`.og[data-for]`), right panel of
+  whole-mask actions. The panel must fit without scrolling at 1366×768 (checked in `ui.js` and `sel.js`).
+
+## The server
+
+Standard library only at import time; Pillow/numpy/torch are imported inside the SAM functions. Endpoints:
+
+- `/`: the page, with `MS_SERVER = {token, folder, sam, settings}` injected.
+- `/api/list`, `/api/file`, `/api/mask`, `/api/open`, `/api/pick`, `/api/settings`: folder access. All need the
+  `X-MS-Token` header and get no CORS headers, so only the served page can use them. Paths are confined to the
+  open folder.
+- `/health`, `/text`, `/point`: SAM, CORS-enabled for a page opened from disk. `/point` takes several points.
+- `/ping`, `/bye`, `/forget`: page presence. The server stops itself a few seconds after the last page leaves
+  (`--keep-running` disables this). A reload must not stop it.
+- SAM back ends: `--fizgig DIR` (imports `fizgig.sam3.segment.SAM3Segmenter`), `--sam-module FILE` (adapter with
+  `load(model_path)` returning an object with `masks()` and `point_mask()`), `--mock` (fixed shapes, for tests).
+- `MASK_STUDIO_TEST_PICK` stands in for the folder dialog in tests.
+
+## Testing
+
+```bash
+cd tests && bash run_all.sh
+```
+
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Seven suites, 193 checks at the time
+of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
+read results through `window.MaskStudio`, which exists for that purpose.
+
+Working rules that have proved their worth:
+
+- Run every suite after any change to `mask-studio.html`; a change in one area has broken another more than once.
+- When a check fails, first ask whether the check itself is wrong. Several failures were mistakes in the test's
+  geometry or setup, not in the editor. Say so plainly when that happens.
+- A new control changes the expected lists in `ui.js` (visible options per tool) and the tooltip checks.
+- Look at a screenshot after layout changes.
+
+## What has not been verified
+
+Report these honestly whenever they are relevant:
+
+- Nothing has been run in Firefox or Brave by the developer; only headless Chromium. Both are reported to work in everyday use,
+  including server mode in Firefox.
+- SAM has only been run against the stand-in model here. The real model is reported to load and detect
+  through the server with Fizgig. The effect of multi-point clicks and of cropping to a selection on
+  real results is an expectation, not a measurement.
+- `Start Mask Studio.bat` cannot be run here. Its window closing after Exit, the `local_settings.bat` prompt and
+  drag-a-folder have not been seen working by the developer.
+- The system folder dialog (`/api/pick`: tkinter, then PowerShell/osascript/zenity/kdialog) cannot be shown
+  here; only the request path and the text-entry fallback were exercised.
+
+## Known limits and loose ends
+
+- Hand-painted marks (`manual`) exist for the session only; a mask loaded from disk has none.
+- Grow/shrink/smooth round a mask with many grey levels to 12 levels in the changed fringe.
+- Closing a tab with unsaved work can only show the browser's own leave/stay prompt; Exit offers a save.
+- Unsaved edits live in memory only; there is no crash recovery.
+- No adapter for a SAM installation other than Fizgig has been written.
+- An earlier cause was never found for the page once not opening when the launcher got an empty folder answer;
+  the launcher no longer asks, so it should not recur.
+
+## Conventions
+
+- Keep the README in step with every feature change.
+- Default keys should be reachable with the left hand, every control has a tooltip, and the layout must not need
+  scrolling at 1366×768.
+- State plainly what was and was not tested.
