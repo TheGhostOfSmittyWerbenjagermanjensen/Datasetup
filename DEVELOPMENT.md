@@ -12,8 +12,10 @@ How the project is put together, how it is tested, and what has and has not been
 | File | What it is |
 |---|---|
 | `mask-studio.html` | The whole editor: markup, CSS and about 1,900 lines of plain JavaScript, no dependencies |
-| `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM, settings storage |
-| `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for the Fizgig path |
+| `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
+| `mask_studio_sam_worker.py` | The process that holds the SAM model; started by the server |
+| `sam_engine/` | The SAM 3.1 code (GPL-3.0, third party) and its tokenizer |
+| `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
 | `README.md` | User documentation. Keep it in step with every feature change |
 | `THIRD_PARTY_NOTICES.md` | Lucide icon licence (ISC, some icons MIT) |
 | `tests/` | Playwright suites, test data generator, `run_all.sh` |
@@ -59,18 +61,37 @@ Things that are easy to get wrong:
 
 ## The server
 
-Standard library only at import time; Pillow/numpy/torch are imported inside the SAM functions. Endpoints:
+Standard library only: the server needs nothing installed. Endpoints:
 
-- `/`: the page, with `MS_SERVER = {token, folder, sam, settings}` injected.
-- `/api/list`, `/api/file`, `/api/mask`, `/api/open`, `/api/pick`, `/api/settings`: folder access. All need the
-  `X-MS-Token` header and get no CORS headers, so only the served page can use them. Paths are confined to the
-  open folder.
+- `/`: the page, with `MS_SERVER = {token, folder, sam, samSetup, settings}` injected.
+- `/api/list`, `/api/file`, `/api/mask`, `/api/unmask`, `/api/open`, `/api/pick`, `/api/settings`: folder access.
+  All need the `X-MS-Token` header and get no CORS headers, so only the served page can use them. Paths are
+  confined to the open folder.
+- `/api/sam`, `/api/sam/use`, `/api/sam/setup`, `/api/sam/cancel`: SAM set-up, same token rule.
 - `/health`, `/text`, `/point`: SAM, CORS-enabled for a page opened from disk. `/point` takes several points.
 - `/ping`, `/bye`, `/forget`: page presence. The server stops itself a few seconds after the last page leaves
   (`--keep-running` disables this). A reload must not stop it.
-- SAM back ends: `--fizgig DIR` (imports `fizgig.sam3.segment.SAM3Segmenter`), `--sam-module FILE` (adapter with
-  `load(model_path)` returning an object with `masks()` and `point_mask()`), `--mock` (fixed shapes, for tests).
 - `MASK_STUDIO_TEST_PICK` stands in for the folder dialog in tests.
+
+## SAM
+
+The model never runs in the server. `mask_studio_sam_worker.py` holds it in a process of its own, started on the
+first SAM call with whichever Python `effective()` chooses, and stopped when the server goes (its standard input
+closes). The server forwards `/text` and `/point` to it over a loopback connection with a one-time token.
+
+- **Which Python and model** (`effective()`): the Python found in the folder saved in `local_sam.json`, else
+  Mask Studio's own (`sam_env`, valid once `ready.txt` is in it); the model named in `local_sam.json`, else one
+  found under that folder (`find_model`), else `models/<name>`. `--mock` and `--sam-module` bypass all of this.
+- **Existing installations** are recognised by where their Python sits (`PY_PLACES`). `probe_python` starts that
+  Python once to see what it has (`NEEDS`); results are cached per path.
+- **Own set-up** (`_setup`, a background thread): `venv`, PyTorch from the CUDA 12.8 index when `nvidia-smi`
+  finds a card, the other packages, then the model with a resumable download. `_job` is what the page polls.
+- **`sam_engine/`** is third-party GPL-3.0 code (Fizgig's port of ComfyUI's SAM 3). Keep changes to it minimal,
+  dated in each file's header and listed in `sam_engine/README.md`. Mask Studio's own files stay MIT and only
+  the worker imports it.
+- `--test-sam` (hidden) is for `tests/sam.js`: probes succeed without PyTorch, the worker answers with fixed
+  shapes, and the own set-up only goes through the motions. `MASK_STUDIO_DATA` moves `local_sam.json`, `sam_env`
+  and `models` out of the repository folder.
 
 ## Testing
 
@@ -78,7 +99,7 @@ Standard library only at import time; Pillow/numpy/torch are imported inside the
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Seven suites, 216 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Eight suites, 237 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
@@ -105,8 +126,8 @@ Changes to tests, workflows or documentation alone do not need a new version.
 
 `.github/workflows/release.yml` does the rest. After a merge to `main` that touches `README.md`, it reads the
 version from the badge and, when no release of that version exists, makes the tag `v<version>` and a GitHub
-release carrying `Mask-Studio-v<version>.zip` (the page, the server, the launcher, the README, the licence and the
-third-party notices) and its SHA-256. No tag is pushed by hand. It can also be run from the Actions tab.
+release carrying `Mask-Studio-v<version>.zip` (the page, the server, the SAM worker and engine, the launcher, the
+README, the licence and the third-party notices) and its SHA-256. No tag is pushed by hand. It can also be run from the Actions tab.
 
 ## What has not been verified
 
@@ -114,9 +135,10 @@ Report these honestly whenever they are relevant:
 
 - Nothing has been run in Firefox or Brave by the developer; only headless Chromium. Both are reported to work in everyday use,
   including server mode in Firefox.
-- SAM has only been run against the stand-in model here. The real model is reported to load and detect
-  through the server with Fizgig. The effect of multi-point clicks and of cropping to a selection on
-  real results is an expectation, not a measurement.
+- SAM 3.1 itself has been run here on a processor only (Linux, PyTorch 2.15, transformers 5): the own set-up
+  from start to finish, and click, multi-point and text detections through both routes, on a drawn test picture.
+  Not run by the developer: a graphics card, Windows, the CUDA install choice, a real ComfyUI or Fizgig folder,
+  or photographs.
 - `Start Mask Studio.bat` cannot be run here. Its window closing after Exit, the `local_settings.bat` prompt and
   drag-a-folder have not been seen working by the developer.
 - The system folder dialog (`/api/pick`: tkinter, then PowerShell/osascript/zenity/kdialog) cannot be shown
@@ -128,7 +150,6 @@ Report these honestly whenever they are relevant:
 - Grow/shrink/smooth round a mask with many grey levels to 12 levels in the changed fringe.
 - Closing a tab with unsaved work can only show the browser's own leave/stay prompt; Exit offers a save.
 - Unsaved edits live in memory only; there is no crash recovery.
-- No adapter for a SAM installation other than Fizgig has been written.
 - An earlier cause was never found for the page once not opening when the launcher got an empty folder answer;
   the launcher no longer asks, so it should not recur.
 

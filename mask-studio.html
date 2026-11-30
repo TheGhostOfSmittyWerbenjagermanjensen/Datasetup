@@ -135,6 +135,13 @@ kbd:empty{display:none}
 .keyrow small{color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:5px}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+#popSam{width:440px}
+#popSam .row{display:flex;gap:6px;align-items:center}
+#popSam .row input{flex:1;min-width:0}
+#popSam .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#samProblems{color:var(--warn)}
+#samProblems div{margin-top:4px}
+#samJob progress{width:100%;height:10px}
 footer{grid-column:1/4;display:flex;gap:14px;padding:4px 10px;background:var(--panel);
   border-top:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden}
 footer .grow{flex:1;overflow:hidden;text-overflow:ellipsis}
@@ -320,12 +327,31 @@ footer b{color:var(--text);font-weight:500}
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved masks before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
-  <h3>SAM server</h3>
-  <label class="c two"><span>Address</span><input type="text" data-k="samUrl"></label>
-  <div class="btns"><button id="bSamCheck">Check connection</button></div>
+  <h3>SAM 3.1</h3>
+  <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
+  <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
 </div>
 
+<div id="popSam" class="pop" hidden>
+  <h3>SAM 3.1</h3>
+  <div id="samSetupState" class="note"><span class="dot"></span>Checking…</div>
+  <div id="samNoServer" class="note" hidden>SAM is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="samSetupBody">
+  <h3>Use an existing installation</h3>
+  <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Mask Studio runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
+  <div class="lbl">Program folder</div>
+  <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
+  <div class="lbl">Model file (only needed when it is not inside that folder)</div>
+  <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
+  <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
+  <div id="samProblems" class="note"></div>
+  <h3>Or let Mask Studio set it up</h3>
+  <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's SAM License.</div>
+  <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
+  <div id="samJob" class="note" hidden></div>
+  </div>
+</div>
 <div id="popKeys" class="pop" hidden>
   <h3>Keys</h3>
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
@@ -1721,7 +1747,7 @@ async function samCheck() {
   const el = $('samState');
   try {
     const r = await fetch(samBase() + '/health'); const j = await r.json();
-    if (j.sam === false) { el.innerHTML = '<span class="dot bad"></span>'; el.append('The server is running without SAM. Start it with --fizgig or --sam-module.'); return false; }
+    if (j.sam === false) { el.innerHTML = '<span class="dot bad"></span>'; el.append('The server is running, but SAM is not set up yet. Press Set up SAM.'); return false; }
     serverSeen = true; serverPresence();
     el.innerHTML = '<span class="dot ok"></span>'; el.append(`Connected: ${j.model || 'model'}${j.loaded ? ' on ' + j.device : ' (loads on first use)'}`);
     return true;
@@ -1729,6 +1755,69 @@ async function samCheck() {
     el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is mask_studio_server.py running?');
     return false;
   }
+}
+/* ----- setting SAM up (server mode): an existing installation's folder, or Mask Studio's own environment */
+let samInfo = null, samPoll = 0, samTyped = false, samAsked = false;
+function openSam() { closePops(); $('popSam').hidden = false; samTyped = false; samRefresh(true); }
+async function samApi(path, method) { return (await api(path, { method: method || 'GET' })).json(); }
+async function samRefresh(probe) {
+  const state = $('samSetupState');
+  $('samNoServer').hidden = !!MS; $('samSetupBody').style.display = MS ? '' : 'none';
+  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append('This page was opened straight from disk.'); return; }
+  try { samShow(await samApi('/api/sam' + (probe ? '?probe=1' : ''))); }
+  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
+}
+function samShow(j) {
+  samInfo = j; MS.sam = !!j.ready;
+  const state = $('samSetupState'), fixed = !!j.fixed, job = j.job || {};
+  state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
+  const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
+  if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
+  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Mask Studio’s own' : short(j.python)}. Model: ${short(j.model)}.`);
+  else state.append((j.notes || [])[0] || 'Not ready yet.');
+  $('samSetupBody').style.display = fixed ? 'none' : '';
+  if (!samTyped && document.activeElement !== $('samFolder') && document.activeElement !== $('samModel')) { $('samFolder').value = j.folder || ''; $('samModel').value = j.model_setting || ''; }
+  const prob = $('samProblems'); prob.textContent = '';
+  for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.ready ? (j.notes || []) : (j.notes || []).slice(1))) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
+  const jb = $('samJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
+  if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
+  else if (job.error) { jb.append('Stopped: ' + job.error); jb.style.color = 'var(--warn)'; }
+  else if (job.done) { jb.append(j.ready ? 'Done. SAM is ready.' : 'Done.'); }
+  if (!job.error) jb.style.color = '';
+  $('bSamOwn').disabled = !!job.running; $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
+  $('bSamOwn').textContent = j.own_python && j.own_model ? 'Set up again / repair' : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
+  clearTimeout(samPoll);
+  if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
+  else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
+  wasRunning = !!job.running;
+}
+let wasRunning = false;
+async function samUse() {
+  if (!MS) return;
+  samTyped = false;
+  const q = new URLSearchParams({ folder: $('samFolder').value.trim(), model: $('samModel').value.trim() });
+  await withBusy('Looking at that folder…', async () => { samShow(await samApi('/api/sam/use?' + q, 'POST')); });
+  if (samInfo && samInfo.ready) toast('SAM is ready.');
+}
+async function samOwn() {
+  if (!MS) return;
+  const j = samInfo || {};
+  const what = j.own_python && !j.own_model ? 'download the model (1.75 GB)' : 'make a Python environment and download what is missing (up to about 5 GB)';
+  if (await ask('Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes. Go ahead?', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSam').hidden = false;
+  try { samShow(await samApi('/api/sam/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function samCancel() { try { samShow(await samApi('/api/sam/cancel', 'POST')); } catch (e) {} }
+async function samBrowse(what, field) {
+  if (!MS) return;
+  $('busy').textContent = 'Choose it in the window that opened…'; $('busy').style.display = 'block';
+  try {
+    const j = await samApi('/api/pick?what=' + what + '&start=' + encodeURIComponent($(field).value.trim()), 'POST');
+    if (j.path) { $(field).value = j.path; samTyped = true; }
+    else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.');
+  } catch (e) { toast('Type or paste the path instead.'); }
+  finally { $('busy').style.display = 'none'; }
 }
 /* Where SAM may work: the whole mask, or the selection. SAM takes a rectangular picture, so it is sent the
    rectangle around the selection (and so sees a small detail larger), and what it finds is then kept only where
@@ -1755,6 +1844,7 @@ async function samCall(d, a, path, params) {
   let r;
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
   catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
+  if (r.status === 503 && MS) { openSam(); throw new Error((await r.text()).slice(0, 300)); }
   if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
   const got = await readMaskFile(await r.blob(), a.w, a.h), out = new Uint8Array(d.w * d.h);
   const c = a.cov;
@@ -1875,6 +1965,7 @@ function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t;
+  if (t === 'sam' && MS && MS.samSetup && !MS.sam && !samAsked) { samAsked = true; setTimeout(openSam, 0); }   // first use: say how to set SAM up
   document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
   $('bResetTool').style.visibility = TOOL_KEYS[t].length ? 'visible' : 'hidden';
@@ -2027,7 +2118,7 @@ function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t
 const WHILE_TYPING = ['save', 'saveall', 'sam.detect'];
 window.addEventListener('keydown', (e) => {
   if (rebinding) { rebind(e); return; }
-  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden)) { closePops(); return; }
+  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
     if (e.key === 'Enter') { e.preventDefault(); finishLasso(); return; }
@@ -2178,10 +2269,18 @@ const TIPS = {
   bDelete: 'Delete this image’s mask file from the folder, so the image has no mask. Asks first.',
   bFillAll: 'Make the whole mask the current grey level.',
   bSamCheck: 'Test whether the SAM server can be reached.',
+  bSamSetup: 'Choose where SAM 3.1 comes from: a program that already runs it (ComfyUI, Fizgig), or Mask Studio’s own set-up.',
+  samFolder: 'The top folder of a program that already runs SAM 3.1: the one holding its Python environment and its models.',
+  samModel: 'The SAM 3.1 model file itself. Only needed when it is not somewhere inside the program folder.',
+  bSamBrowse: 'Choose the program folder in a window.',
+  bSamModelBrowse: 'Choose the model file in a window.',
+  bSamUse: 'Remember this folder and model file, and check that SAM can run with them.',
+  bSamOwn: 'Make a Python environment and download the model into Mask Studio’s own folder. Only what is missing is fetched.',
+  bSamCancel: 'Stop the set-up. What was downloaded so far is kept.',
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
-  bSettings: 'Defaults, memory, backups and the SAM server address.',
+  bSettings: 'Defaults, memory, backups and SAM set-up.',
   bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
   bResetUser: 'Put every setting back to the defaults you saved (or the original ones if you saved none).',
   bResetFactory: 'Forget your saved defaults and put every setting back to how Mask Studio shipped.',
@@ -2233,7 +2332,7 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; rebinding = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; rebinding = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
 
@@ -2270,6 +2369,10 @@ $('bDelete').onclick = deleteMask;
 $('bClear').onclick = () => maskOp('Clearing…', (m) => new Uint8Array(m.length), false);
 $('bFillAll').onclick = () => maskOp('Filling…', (m) => new Uint8Array(m.length).fill(S.grey), false);
 $('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
+$('bSamSetup').onclick = openSam; $('bSamUse').onclick = samUse; $('bSamOwn').onclick = samOwn; $('bSamCancel').onclick = samCancel;
+$('bSamBrowse').onclick = () => samBrowse('sam', 'samFolder'); $('bSamModelBrowse').onclick = () => samBrowse('model', 'samModel');
+$('samFolder').onkeydown = $('samModel').onkeydown = (e) => { if (e.key === 'Enter') samUse(); };
+$('samFolder').oninput = $('samModel').oninput = () => { samTyped = true; };
 $('bEye').onclick = () => RUN['view.peek'](); $('bExit').onclick = exitApp;
 $('bSettings').onclick = () => togglePop('popSettings'); $('bKeys').onclick = () => togglePop('popKeys');
 $('bResetTool').onclick = () => { resetKeys(TOOL_KEYS[tool]); toast('This tool’s settings are back to your defaults.'); };

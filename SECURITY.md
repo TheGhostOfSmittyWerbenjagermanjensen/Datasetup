@@ -26,12 +26,13 @@ Only the latest version gets fixes. Please check that the problem still exists t
 
 Mask Studio runs on your own computer. The page reads and writes files in the folder you open; the optional
 server (`mask_studio_server.py`) listens on `127.0.0.1` only, hands the page a token, and serves and writes
-files inside the open folder only. Things worth reporting:
+files inside the open folder only. SAM runs in a helper process the server starts, reachable only from the
+server. Things worth reporting:
 
 - A request that makes the server read, write or delete a file outside the open folder, or anything other than
   an image or a mask.
-- A way for another web page or another origin to use the folder routes (`/api/...`) without the token, or to
-  read the token.
+- A way for another web page or another origin to use the folder or set-up routes (`/api/...`) without the
+  token, or to read the token.
 - An image, mask or settings file that makes the page or the server run code.
 - A personal file path or other private detail that ends up in a saved mask or in a request that leaves the
   computer.

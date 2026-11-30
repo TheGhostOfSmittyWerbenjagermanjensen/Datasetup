@@ -1,6 +1,6 @@
 # Mask Studio
 
-![Version](https://img.shields.io/badge/version-1.0.0-8f73d6)
+![Version](https://img.shields.io/badge/version-1.1.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 A mask editor for folders of image and `-masklabel.png` pairs (the naming Fizgig and OneTrainer use).
@@ -149,12 +149,65 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 - `name-masklabel.png.bak`: a copy of the mask as it was before this tool first overwrote it. Turn this
   off under Settings. Fizgig ignores `.bak` files.
 
-Nothing else is written, and nothing outside the folder you open.
+Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
+keeps your settings (`local_settings.json`), your SAM choice (`local_sam.json`) and, only if you ask for its own
+SAM set-up, the folders `sam_env` and `models`.
 
 ## SAM 3.1 (optional)
 
-A web page cannot run the model, so the local server does. The server needs a Python that has PyTorch, and
-code that can load the model. The page talks to it at `http://127.0.0.1:8765` whichever way you opened the page.
+A web page cannot run the model, so Mask Studio's server does, in a helper process of its own. SAM needs two
+things on your computer: a Python that has PyTorch, and the SAM 3.1 model file
+(`sam3.1_multiplex_fp16.safetensors`, the same file ComfyUI and Fizgig use). The server itself still needs
+nothing installed.
+
+Start Mask Studio through its server, then open **Settings → Set up SAM…**. The panel also opens by itself the
+first time you pick the SAM click tool. There are two ways to give SAM what it needs.
+
+### Use an existing installation (the usual way)
+
+If a program on this computer already runs SAM 3.1, point Mask Studio at it and nothing has to be downloaded.
+
+Give the **top folder of that program**: the folder that holds both its Python environment and its models.
+
+| Program | Folder to give | What Mask Studio finds in it |
+|---|---|---|
+| ComfyUI (portable) | The folder that contains `python_embeded` and `ComfyUI` | `python_embeded\python.exe`, and the model under `ComfyUI\models` |
+| ComfyUI (other installs) | The `ComfyUI` folder, with its `venv` or `.venv` inside | That environment's Python, and the model under `models` |
+| Fizgig | The folder that holds `fizgig.py` | `venv\Scripts\python.exe`, and the model under `user_data\models` |
+
+Mask Studio starts SAM with that program's Python and reads its model file. It installs nothing there and
+changes nothing there. The panel then says what it found, or what is missing:
+
+- **No Python was found:** the folder is not the program's top folder. Go up a level, or pick the folder that
+  has `venv`, `.venv` or `python_embeded` in it.
+- **No model file was found:** the model is kept somewhere else (a shared models folder, for example). Put the
+  file's own path in **Model file**.
+- **That Python is missing what SAM needs:** the program does not have PyTorch, torchvision, transformers,
+  safetensors, numpy, Pillow and SciPy (or OpenCV). Choose another program, or use Mask Studio's own set-up.
+
+The choice is remembered in `local_sam.json` beside the server (Git ignores it). From the command line,
+`--sam "C:\ComfyUI"` gives the same folder; it applies until a choice has been saved from the page.
+
+### Let Mask Studio set it up
+
+For a computer with no such program. **Set up inside Mask Studio** makes a Python environment in a folder named
+`sam_env` beside the server, installs PyTorch and a few packages into it, and downloads the model into
+`models`. It fetches only what is still missing, so with a model file already named in the panel it sets up the
+Python only.
+
+- With an NVIDIA card this is about 5 GB (PyTorch about 3 GB, the model 1.75 GB) and takes several minutes.
+  Without one, a smaller processor-only PyTorch is installed and SAM works but is slow (tens of seconds a
+  click).
+- It needs an internet connection, and the Python that runs the server must be a full Python 3.9 or newer
+  from python.org or similar, not one embedded in another program.
+- Progress is shown in the panel, and it can be cancelled; an interrupted model download carries on from where
+  it stopped.
+- To remove it, delete the `sam_env` and `models` folders.
+
+The model is downloaded from Comfy-Org on Hugging Face. It is Meta's, under Meta's SAM License, and is not
+part of Mask Studio.
+
+When both exist, an existing installation you have named is used in preference to Mask Studio's own.
 
 ### Limiting SAM to a selection
 
@@ -198,23 +251,10 @@ one-pixel one.
   is redone with the new value, so you can scroll it up or down until the area is right. **Stop at existing
   mask** keeps it from running past borders you painted.
 
-### With Fizgig
-
-The first time `Start Mask Studio.bat` runs, it asks for your Fizgig folder and saves the answer in
-`local_settings.bat` beside it. That file is yours: Git ignores it, so updating Mask Studio never touches it.
-Delete it to be asked again. The server then runs on Fizgig's Python and uses Fizgig's SAM 3.1 code and model.
-Without the `.bat`:
-
-```bat
-"C:\Fizgig\venv\Scripts\python.exe" mask_studio_server.py --fizgig "C:\Fizgig"
-```
-
-Add `--model "C:\path\to\sam3.1_multiplex_fp16.safetensors"` if it says the model was not found.
-
 ### Other SAM installations
 
-The server does not depend on Fizgig. Give it an adapter: one Python file that knows how to load and call
-your installation.
+For a model other than SAM 3.1, or an installation Mask Studio cannot use as above, give the server an
+adapter: one Python file that knows how to load and call your installation.
 
 ```bat
 python mask_studio_server.py --sam-module my_adapter.py --model "C:\models\my_sam_file"
@@ -239,8 +279,8 @@ class MySegmenter:
         ...
 ```
 
-No adapter for another program ships with Mask Studio yet. `--mock` starts the server with a fake model that
-returns fixed shapes, to check the page and server are talking.
+`--mock` starts the server with a fake model that returns fixed shapes, to check the page and server are
+talking.
 
 Do not run SAM while a training run is using the same GPU.
 
@@ -260,6 +300,11 @@ Mask Studio was designed, directed and tested by
 ## License
 
 Mask Studio is released under the [MIT License](LICENSE).
+
+The `sam_engine` folder is the exception. It holds the code that runs SAM 3.1, taken from Fizgig's port of
+ComfyUI's SAM 3 support, and is under the **GNU General Public License v3.0** (see
+[`sam_engine/LICENSE`](sam_engine/LICENSE) and [`sam_engine/README.md`](sam_engine/README.md)). It runs in a
+process of its own. If you pass on a copy of Mask Studio that includes that folder, the GPL's terms apply to it.
 
 The toolbar icons are from [Lucide](https://lucide.dev) and keep their own licences: the ISC License, and the MIT
 License for the icons that derive from Feather. Both are reproduced in full in
