@@ -188,7 +188,7 @@ def read_picture(body):
             rgba = im.convert("RGBA")
             base = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
             im = Image.alpha_composite(base, rgba)
-        return np.asarray(im.convert("RGB"))
+        return np.array(im.convert("RGB"))        # a copy PyTorch may write to (a view of the picture is read-only)
 
 
 def mask_png(mask):
