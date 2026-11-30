@@ -1235,10 +1235,23 @@ function applyPure(d, pure, spreads) {
    mask is "open" and left alone; any background not connected to such a spot is a hole.
    A hole is filled to the level of the solid mask around it, and so is the fainter fringe that rings it: mask pixels
    below that level that join the hole, lie within `size` pixels of it, and are nearer to it than to open background
-   (so the mask's own outer edge keeps its softness). A hole in an evenly grey area is therefore filled with that grey. */
+   (so the mask's own outer edge keeps its softness). A hole in an evenly grey area is therefore filled with that grey.
+   Faint dimples are caught the same way: the search is repeated at each level that makes up a real share of the mask
+   (white, or the grey of an evenly grey area), where anything fainter than that level counts as background. */
 function holesArr(m, W, H, size) {
+  const n = W * H, hist = new Uint32Array(256); let total = 0;
+  for (let i = 0; i < n; i++) if (m[i] >= 128) { hist[m[i]]++; total++; }
+  if (!total) return m.slice();
+  const levels = [];
+  for (let v = 129; v < 256; v++) if (hist[v] >= total * 0.01) levels.push(v);
+  levels.sort((p, q) => hist[q] - hist[p]); levels.length = Math.min(levels.length, 6); levels.sort((p, q) => p - q);
+  let out = holesAt(m, W, H, size, 128);
+  for (const t of levels) out = holesAt(out, W, H, size, t);
+  return out;
+}
+function holesAt(m, W, H, size, t) {
   const n = W * H, fg = new Uint8Array(n); let any = false;
-  for (let i = 0; i < n; i++) if (m[i] >= 128) { fg[i] = 1; any = true; }
+  for (let i = 0; i < n; i++) if (m[i] >= t) { fg[i] = 1; any = true; }
   if (!any) return m.slice();
   const D = distSq(fg, W, H), lim = (size / 2) * (size / 2), out = m.slice(), open = new Uint8Array(n), hole = new Uint8Array(n);
   let stack = new Int32Array(1 << 16), top = 0;
@@ -2100,7 +2113,7 @@ const TIPS = {
   bSelFill: 'Set the mask to the current grey level inside the selection.',
   bScopeClear: 'Drop the selection, so actions apply to the whole mask again.',
   cleanPx: 'The widest hole, gap, dot or thin line that Fill holes and Remove specks will act on.',
-  bHoles: 'Fill enclosed holes and gaps up to this width, such as dots left along a brushed border by Fill. The hole and the faint grey ring around it are brought up to the level of the solid mask around them (white inside a white area). Larger openings and the outer edge of the mask are left alone.',
+  bHoles: 'Fill enclosed holes and gaps up to this width, such as dots left along a brushed border by Fill. The hole and the faint grey ring around it, and faint grey dimples such as holes filled by an earlier version, are brought up to the level of the solid mask around them (white inside a white area). Larger openings and the outer edge of the mask are left alone.',
   bSpecks: 'Remove isolated dots and thin lines up to this width, such as stray patches left by SAM. Larger areas are kept exactly as they are.',
   samStop: 'A wall SAM click will not cross. Mask I painted: only what you drew with the brush, lasso or fill this session, so earlier SAM results do not block later clicks. Any existing mask: everything already masked.',
   fillStop: 'When sampling image colours, the fill will not run through areas that are already masked.',

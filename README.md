@@ -108,7 +108,7 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - **Clean up:** *Fill holes* fills enclosed holes and gaps up to a width you set, such as the dots Fill leaves
   along a brushed border. The hole and the faint grey ring around it are raised to the level of the solid mask
   around them, so a hole in a white area becomes plain white (and a hole in an evenly grey area becomes that
-  grey). The ring is followed no further than the set width from the hole, and never closer to the outside of
+  grey). Faint grey dimples enclosed in the mask are raised in the same way. The ring is followed no further than the set width from the hole, and never closer to the outside of
   the mask than to the hole, so a soft outer edge stays soft. *Remove specks* deletes isolated dots and thin
   lines up to that width, such as stray patches from SAM. Larger holes and larger areas are left as they are.
 - **Whole mask:** blur, black-and-white threshold, invert, clear, fill.

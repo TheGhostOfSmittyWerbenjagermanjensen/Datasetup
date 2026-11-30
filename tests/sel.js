@@ -121,6 +121,26 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.keyboard.press('Control+z');
   ok(JSON.stringify(await snapshot()) === JSON.stringify(preRing), 'undo puts the holes and rings back');
 
+  // ---------------- fill holes: faint dimples (never below 128) are raised too
+  await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();
+    const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m[y * W + x] = v; };
+    for (let k = 0; k < 6; k++) rect(100 - 6 + k, 100 - 6 + k, 400 + 6 - k, 400 + 6 - k, 40 + k * 36);
+    rect(100, 100, 400, 400, 255);
+    rect(200, 200, 204, 204, 180); rect(300, 150, 303, 153, 230); rect(102, 300, 105, 303, 200);          // dimples, one near the edge
+    rect(250, 250, 300, 300, 180);                                                                        // a deliberate 50 px grey patch
+    rect(450, 100, 550, 200, 140); rect(490, 140, 493, 143, 131); });                                     // grey area with a fainter dimple
+  const preDim = await snapshot();
+  await set({ cleanPx: 6 }); await press('bHoles');
+  const postDim = await snapshot();
+  r = { a: await at(201, 201), b: await at(301, 151), c: await at(103, 301), patch: await at(275, 275), g: await at(491, 141) };
+  ok(r.a === 255 && r.b === 255 && r.c === 255, 'faint grey dimples in a white area become white', r);
+  ok(r.patch === 180, 'a 50 px grey patch is left alone', r.patch);
+  ok(r.g === 140, 'a dimple in a grey area is raised to that grey', r.g);
+  { const W = await page.evaluate(() => MaskStudio.doc.w); let edge = 0, lowered = 0;
+    for (let i = 0; i < preDim.length; i++) { const x = i % W, y = (i / W) | 0; if (postDim[i] < preDim[i]) lowered++;
+      if (preDim[i] !== postDim[i] && x < 460 && (x < 100 || x >= 400 || y < 100 || y >= 400)) edge++; }
+    ok(edge === 0 && lowered === 0, 'the soft outer edge is still untouched', [edge, lowered]); }
+
   // ---------------- clean up: remove specks
   await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0);
     const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m[y * W + x] = v; };

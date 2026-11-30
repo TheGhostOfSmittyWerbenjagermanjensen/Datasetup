@@ -78,7 +78,7 @@ Standard library only at import time; Pillow/numpy/torch are imported inside the
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Seven suites, 198 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Seven suites, 202 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
