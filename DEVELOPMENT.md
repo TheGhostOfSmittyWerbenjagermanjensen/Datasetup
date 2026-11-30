@@ -98,10 +98,15 @@ two copies of `run_all.sh` at once on one machine: they share port 8765 and one 
 
 ## Releases
 
-`.github/workflows/release.yml` publishes a GitHub release when a tag like `v1.0.0` is pushed, or when it is run by
-hand from the Actions tab with a version typed in. The release carries `Mask-Studio-<version>.zip` (the page, the
-server, the launcher, the README, the licence and the third-party notices) and its SHA-256. Before tagging, update the version badge at the top of
-`README.md`; the workflow stops if the badge and the tag disagree.
+The version is the badge at the top of `README.md`. Raise it in the same pull request as the change it describes:
+the last number for fixes (1.0.0 to 1.0.1), the middle number for new features or changed behaviour (1.0.1 to
+1.1.0), and the first number only for a change that breaks how existing masks, settings or launch commands work.
+Changes to tests, workflows or documentation alone do not need a new version.
+
+`.github/workflows/release.yml` does the rest. After a merge to `main` that touches `README.md`, it reads the
+version from the badge and, when no release of that version exists, makes the tag `v<version>` and a GitHub
+release carrying `Mask-Studio-v<version>.zip` (the page, the server, the launcher, the README, the licence and the
+third-party notices) and its SHA-256. No tag is pushed by hand. It can also be run from the Actions tab.
 
 ## What has not been verified
 

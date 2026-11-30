@@ -1,51 +1,50 @@
-# Publishes a GitHub release with a ready-to-use zip of Mask Studio.
-#
-# To make a release, push a version tag:
-#     git tag v1.0.0
-#     git push origin v1.0.0
-# or run this workflow by hand (Actions > Release > Run workflow) and type the version there.
+# Makes a GitHub release (and its tag, v<version>) for the version in the badge at the top of README.md, with a
+# ready-to-use zip of Mask Studio attached.
+# By itself: after a merge to main that touches README.md, when no release of that version exists yet. So the merge
+# that raises the version badge also makes the release; no tag has to be pushed by hand.
+# By hand: Actions > Release > Run workflow (on main). It does nothing when the release is already there.
+# The notes are GitHub's own list of the pull requests merged since the release before.
+# Needs no secret: it uses the workflow's own token, with write access to the repository's contents (tags, releases).
 name: Release
-
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version tag to release, for example v1.0.0 (created from the chosen branch if it does not exist)'
-        required: true
-
+  push:
+    branches: [main]
+    paths: [README.md, .github/workflows/release.yml]
 permissions:
   contents: write
-
 jobs:
   release:
+    name: Release the version in the README badge
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v7
 
-      - name: Work out the version
+      - name: Read the version
         id: v
         env:
-          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${INPUT_VERSION:-$GITHUB_REF_NAME}"
-          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+(\.[0-9]+){1,2}([-.][0-9A-Za-z.]+)?$'; then
-            echo "::error::'$tag' is not a version tag like v1.0.0"; exit 1
+          # The badge reads .../badge/version-1.2.3-<colour>; a hyphen inside the version is written twice there.
+          ver=$(grep -m1 -oE 'badge/version-([^-)]|--)+-' README.md | sed -E 's#^badge/version-##; s#-$##; s#--#-#g')
+          if ! printf '%s' "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+            echo "::error::No version like 1.2.3 found in the README badge (got '$ver')."; exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Check the README badge shows this version
-        env:
-          TAG: ${{ steps.v.outputs.tag }}
-        run: |
-          want="version-$(printf '%s' "${TAG#v}" | sed 's/-/--/g')-"
-          grep -q "badge/$want" README.md || { echo "::error::The version badge in README.md does not say ${TAG#v}. Update it, then tag again."; exit 1; }
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+          if gh release view "v$ver" > /dev/null 2>&1; then
+            echo "Release v$ver exists already: nothing to do."
+            echo "needed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=yes" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check the server script
+        if: steps.v.outputs.needed == 'yes'
         run: python3 -m py_compile mask_studio_server.py
 
       - name: Build the zip
+        if: steps.v.outputs.needed == 'yes'
         env:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
@@ -58,9 +57,11 @@ jobs:
           sha256sum "$dir.zip" > "$dir.zip.sha256"
 
       - name: Publish the release
+        if: steps.v.outputs.needed == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           gh release create "$TAG" "Mask-Studio-$TAG.zip" "Mask-Studio-$TAG.zip.sha256" \
-            --target "$GITHUB_SHA" --title "Mask Studio $TAG" --generate-notes
+            --target "$GITHUB_SHA" --title "Mask Studio ${TAG#v}" --generate-notes
+          echo "Made release $TAG"
