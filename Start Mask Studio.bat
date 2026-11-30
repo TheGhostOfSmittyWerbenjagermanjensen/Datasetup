@@ -65,6 +65,9 @@ goto done
 :nopython
 echo Python was not found. Install it from https://www.python.org/downloads/ (tick "Add python.exe to PATH"),
 echo or delete local_settings.bat and give your Fizgig folder to use Fizgig's Python.
+pause
+exit /b 1
 
 :done
-pause
+rem The server ended. After an error, keep the window open so the message can be read; otherwise let it close.
+if errorlevel 1 pause

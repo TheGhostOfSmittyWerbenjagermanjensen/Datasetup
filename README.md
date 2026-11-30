@@ -35,12 +35,12 @@ These are the defaults. **Keys** in the top bar lists them all and lets you chan
 | Key | Action |
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
-| G / S / R / H | Fill, SAM click, SAM box, pan |
+| G / L / S / R / H | Fill, lasso, SAM click, SAM box, pan |
 | [ and ], or Alt+wheel | Brush size |
 | { and }, or Shift+wheel | Brush softness |
 | A / D, or ← / →, or PageUp / PageDown | Previous / next image |
 | Tab | Next view mode |
-| M | Show or hide the mask |
+| M, or the eye button | Show or hide the mask |
 | F | Fit to window |
 | = / - / Q | Grow, shrink, smooth edges |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
@@ -48,6 +48,7 @@ These are the defaults. **Keys** in the top bar lists them all and lets you chan
 | Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
 | Ctrl+Enter | Detect from words |
 | Esc | Clear the SAM box |
+| Enter / Backspace / Esc, while placing lasso points | Close the shape, remove the last point, cancel |
 | Wheel, Space-drag, middle-drag | Zoom, pan |
 | Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
 | Shift-click | Straight line from the last brush point |
@@ -74,6 +75,9 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 
 - **Brush, eraser:** size, softness, strength and grey level; lighten-only and darken-only modes.
 - **Fill:** by mask value or by image colour, with a threshold, optional feather, and a contiguous switch.
+- **Lasso:** outline an area to fill it. Freehand (drag), straight lines or a smooth curve (click points, then
+  Enter or double-click). Anti-aliasing can be switched off, and a feather softens the edge. Starting with
+  the right mouse button erases the area instead.
 - **Grow / shrink:** by a pixel count, with a soft or hard new edge.
 - **Smooth edges:** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
 - **Copy mask between images:** copy one image's mask and paste it onto another, resized to fit, as a
@@ -87,6 +91,21 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - Closing or reloading the page discards unsaved edits. The browser asks first.
 - If total memory passes the limit in Settings, the oldest history of images not on screen is dropped first.
   Unsaved masks themselves are never dropped.
+
+## Opening a folder through the server
+
+In server mode, **Open folder…** shows this computer's own folder window (the server opens it, since the
+browser cannot). If no such window can be shown, the page asks for the path as text instead; Shift-click
+**Open folder…** to type or paste a path directly.
+
+## Closing
+
+- **Exit** offers to save unsaved masks, then stops the server; its window closes by itself.
+- Closing the tab or the browser also stops the server, a few seconds after the last Mask Studio tab is gone.
+  A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
+  "leave" or "stay", so use **Exit** when you want to be offered a save.
+- Both the question about unsaved masks and the automatic stop can be turned off under **Settings → Closing**.
+  `--keep-running` on the server's command line also disables the automatic stop.
 
 ## Files it writes
 
@@ -107,6 +126,13 @@ SAM sometimes cannot tell where a small detail ends. Choose **SAM box** and drag
 SAM click and Detect from words then work inside the box only. SAM is sent just that part of the image, so it
 cannot mark anything outside the box and it sees the detail at a larger size. With a box, "Replace mask" and
 "Keep only overlap" change the inside of the box and leave the rest of the mask alone. Esc clears the box.
+
+### Keeping SAM click to one area
+
+When SAM marks stray patches away from what you clicked, tick **Click: one connected area** on the SAM
+options bar. Only the area joined to your click is kept. **Bridge gaps** sets how strictly: 0 keeps only
+pixels that touch; a higher number also keeps pieces up to that many pixels away. **Fill holes** closes
+enclosed holes in what SAM finds, for clicks and for words.
 
 ### With Fizgig
 
@@ -160,3 +186,7 @@ Brave and Firefox can add slight noise to pictures a page reads back from a canv
 writes PNG masks with its own code, so mask values stay exact. A mask stored as something other than PNG
 (WebP, JPEG) is read through the canvas and may be off by a level or two in those browsers; saving it once
 here rewrites it as PNG.
+
+## Credits
+
+Icons are from [Lucide](https://lucide.dev) (ISC License). See `THIRD_PARTY_NOTICES.md`.

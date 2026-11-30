@@ -25,8 +25,10 @@ import io
 import json
 import os
 import secrets
+import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -43,6 +45,12 @@ TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".web
 
 _lock = threading.Lock()
 _state = {"seg": None, "device": "?", "args": None, "folder": "", "token": secrets.token_urlsafe(24), "sam": False}
+
+# Pages that are open: id -> when each last said so. The server stops once there were some and none are left.
+CLIENT_TIMEOUT = 180          # a page that has said nothing for this long is taken to be gone (a crashed browser)
+GRACE = 6                     # after the last page closes: long enough for a reload to say hello again
+_clients, _clients_lock = {}, threading.Lock()
+_stop = {"at": None, "httpd": None, "why": ""}
 
 
 # --------------------------------------------------------------------------------------------- folder access
@@ -136,6 +144,88 @@ def write_settings(body):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
     os.replace(tmp, SETTINGS_FILE)
+
+
+# --------------------------------------------------------------------------------------------- the system's folder dialog
+_TK_PICK = r"""
+import sys
+try:
+    import tkinter as tk
+    from tkinter import filedialog
+except Exception:
+    sys.exit(3)
+root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); root.update()
+path = filedialog.askdirectory(parent=root, initialdir=(sys.argv[1] or None), title='Choose the dataset folder', mustexist=True)
+root.destroy()
+sys.stdout.buffer.write((path or '').encode('utf-8'))
+"""
+_PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            "$d.Description = 'Choose the dataset folder'; if ($args[0]) { $d.SelectedPath = $args[0] }; "
+            "$top = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; "
+            "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) }")
+
+
+def pick_folder(start=""):
+    """Show this computer's own choose-a-folder window. -> the chosen path, "" if it was cancelled, None if no such
+    window could be shown here (the page then asks for the path as text). Each try runs in its own process, so a
+    missing or broken toolkit cannot disturb the server."""
+    test = os.environ.get("MASK_STUDIO_TEST_PICK")            # for the automated checks: stands in for the dialog
+    if test is not None:
+        return None if test == "unavailable" else test
+    start = start if start and os.path.isdir(start) else ""
+    tries = [[sys.executable, "-c", _TK_PICK, start]]
+    if sys.platform == "win32":
+        tries.append(["powershell", "-NoProfile", "-STA", "-Command", "& {" + _PS_PICK + "}", start])
+    elif sys.platform == "darwin":
+        tries.append(["osascript", "-e", 'POSIX path of (choose folder with prompt "Choose the dataset folder")'])
+    else:
+        tries.append(["zenity", "--file-selection", "--directory", "--title=Choose the dataset folder"])
+        tries.append(["kdialog", "--getexistingdirectory", start or os.path.expanduser("~")])
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    for cmd in tries:
+        try:
+            r = subprocess.run(cmd, capture_output=True, creationflags=flags)
+        except OSError:
+            continue
+        out = r.stdout.decode("utf-8", "replace").strip()
+        if r.returncode == 0 or (out == "" and r.returncode == 1 and cmd[0] != sys.executable):   # 1 = cancelled, for the tools
+            return out
+    return None
+
+
+# --------------------------------------------------------------------------------------------- stopping by itself
+def client_seen(cid):
+    with _clients_lock:
+        _clients[cid] = time.time()
+        _stop["at"] = None                        # someone is here: any planned stop is off
+
+
+def client_gone(cid, now=False, forget=False):
+    with _clients_lock:
+        known = _clients.pop(cid, None) is not None
+        if forget or _state["args"].keep_running:
+            return
+        if (known or now) and not _clients:
+            _stop["at"] = time.time() + (0.4 if now else GRACE)
+            _stop["why"] = "Mask Studio was closed"
+
+
+def watchdog():
+    """Stops the server when its planned time comes, and plans one when every page has gone quiet."""
+    while True:
+        time.sleep(0.2 if _stop["at"] else 1.0)
+        with _clients_lock:
+            t = time.time()
+            if not _state["args"].keep_running and _clients:
+                for cid in [c for c, seen in _clients.items() if t - seen > CLIENT_TIMEOUT]:
+                    del _clients[cid]
+                if not _clients and _stop["at"] is None:
+                    _stop["at"], _stop["why"] = t, "no Mask Studio page has answered for a while"
+            due = _stop["at"] is not None and t >= _stop["at"]
+        if due:
+            print(f"Stopping: {_stop['why']}.", flush=True)
+            _stop["httpd"].shutdown()
+            return
 
 
 # --------------------------------------------------------------------------------------------- SAM
@@ -300,7 +390,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(204)
-        if urlparse(self.path).path in ("/health", "/text", "/point"):
+        if urlparse(self.path).path in ("/health", "/text", "/point", "/ping", "/bye", "/forget"):
             self._cors()
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -315,6 +405,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "model": "mock" if args.mock else os.path.basename(args.model or ""),
                                    "device": _state["device"]}, cors=True)
             if url.path in ("/", "/mask-studio.html"):
+                with _clients_lock:
+                    _stop["at"] = None            # a page is loading (or reloading): do not stop under it
                 page = os.path.join(HERE, "mask-studio.html")
                 if not os.path.isfile(page):
                     return self._text(404, "mask-studio.html is not beside mask_studio_server.py.")
@@ -348,9 +440,22 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         sam_call = url.path in ("/text", "/point")
         try:
+            if url.path in ("/ping", "/bye", "/forget"):      # a page saying it is open, closing, or opting out
+                self._body()
+                cid = q.get("id", "")[:64]
+                if cid:
+                    if url.path == "/ping":
+                        client_seen(cid)
+                    else:
+                        client_gone(cid, now=q.get("now") == "1", forget=url.path == "/forget")
+                return self._json({"ok": True}, cors=True)
             if url.path.startswith("/api/"):
                 if not self._authorised():
                     return self._text(403, "Open the page from this server's own address.")
+                if url.path == "/api/pick":
+                    self._body()
+                    got = pick_folder(q.get("start", ""))
+                    return self._json({"unavailable": True} if got is None else {"cancelled": True} if got == "" else {"path": got})
                 if url.path == "/api/open":
                     return self._json({"folder": set_folder(q.get("path", ""))})
                 if url.path == "/api/settings":
@@ -418,6 +523,7 @@ def main():
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="open the page in the default browser")
+    p.add_argument("--keep-running", action="store_true", help="do not stop when the last Mask Studio page closes")
     p.add_argument("--mock", action="store_true", help="no model: SAM calls return a fixed shape, for testing")
     args = p.parse_args()
     _state["args"] = args
@@ -446,10 +552,15 @@ def main():
             print("Opened the page in your default browser." if opened
                   else f"No browser was started. Open {url} yourself.", flush=True)
         threading.Timer(0.6, show).start()
+    _stop["httpd"] = httpd
+    threading.Thread(target=watchdog, daemon=True).start()
+    if not args.keep_running:
+        print("It stops by itself when you close Mask Studio in the browser.", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
+    httpd.server_close()
 
 
 if __name__ == "__main__":
