@@ -43,6 +43,19 @@ as 8-bit greyscale PNG. White is trained, black is not.
 | Tab | Cycle the view (colour over image, dim outside, mask only, image only) |
 | PageUp / PageDown | Previous / next image |
 | Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z | Undo, redo |
+| Ctrl+C / Ctrl+V | Copy this image's mask / paste it onto the image you are on |
+
+## Tools
+
+Rest the pointer on any control for a one-line description.
+
+- **Brush, eraser:** size, softness, strength and grey level; lighten-only and darken-only modes.
+- **Fill:** by mask value or by image colour, with a threshold, optional feather, and a contiguous switch.
+- **Grow / shrink:** by a pixel count, with a soft or hard new edge.
+- **Smooth edges:** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
+- **Copy mask between images:** copy one image's mask and paste it onto another, resized to fit, as a
+  replacement or combined with what is there. "Paste the previous image's mask" does it in one step.
+- **Adjust whole mask:** blur, black-and-white threshold, invert, clear, fill.
 
 ## What is kept, and for how long
 

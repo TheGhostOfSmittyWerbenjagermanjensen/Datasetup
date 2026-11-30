@@ -77,12 +77,12 @@ footer b{color:var(--text);font-weight:500}
 <body>
 <div id="app">
 <header>
-  <button id="bOpen" class="primary" title="Choose the dataset folder">Open folder…</button>
-  <button id="bSave" title="Save this mask (Ctrl+S)" disabled>Save</button>
-  <button id="bSaveAll" title="Save every unsaved mask" disabled>Save all</button>
+  <button id="bOpen" class="primary">Open folder…</button>
+  <button id="bSave" disabled>Save</button>
+  <button id="bSaveAll" disabled>Save all</button>
   <span class="sep"></span>
-  <button id="bUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
-  <button id="bRedo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>Redo</button>
+  <button id="bUndo" disabled>Undo</button>
+  <button id="bRedo" disabled>Redo</button>
   <span class="sep"></span>
   <button class="tool on" data-tool="brush" title="Brush (B). Right-click erases.">Brush <kbd>B</kbd></button>
   <button class="tool" data-tool="eraser" title="Eraser (E). Right-click paints.">Eraser <kbd>E</kbd></button>
@@ -90,9 +90,9 @@ footer b{color:var(--text);font-weight:500}
   <button class="tool" data-tool="sam" title="SAM click (K): left-click adds the object under the cursor, right-click removes it. Needs the SAM helper.">SAM click <kbd>K</kbd></button>
   <button class="tool" data-tool="pan" title="Pan (H). Space-drag or middle-drag also pans.">Pan <kbd>H</kbd></button>
   <span class="sep"></span>
-  <button id="bPrev" title="Previous image (PageUp)" disabled>◀ Prev</button>
-  <button id="bNext" title="Next image (PageDown)" disabled>Next ▶</button>
-  <button id="bFit" title="Fit to window (F)" disabled>Fit</button>
+  <button id="bPrev" disabled>◀ Prev</button>
+  <button id="bNext" disabled>Next ▶</button>
+  <button id="bFit" disabled>Fit</button>
   <span class="grow"></span>
   <span class="hint">Wheel zooms · <kbd>[</kbd> <kbd>]</kbd> size · <kbd>Tab</kbd> view</span>
 </header>
@@ -100,7 +100,7 @@ footer b{color:var(--text);font-weight:500}
 <aside id="files">
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
-    <select id="fKind" title="Which images to list">
+    <select id="fKind">
       <option value="all">All</option><option value="mask">With mask</option>
       <option value="nomask">No mask</option><option value="dirty">Unsaved</option>
     </select>
@@ -145,6 +145,22 @@ footer b{color:var(--text);font-weight:500}
     <div class="f"><label>Softness (px)</label><input type="range" data-k="growSoft" min="0" max="100" step="1"><input type="number" data-k="growSoft" min="0" max="500" step="1"></div>
     <div class="btns"><button id="bGrow">Grow</button><button id="bShrink">Shrink</button></div>
     <div class="hint">Softness is the width of the new edge's fade, centred on the new outline. 0 gives a hard edge.</div>
+  </div></details>
+
+  <details open><summary>Smooth edges</summary><div class="sec">
+    <div class="f"><label>Smoothing (px)</label><input type="range" data-k="smoothPx" min="1" max="40" step="1"><input type="number" data-k="smoothPx" min="1" max="200" step="1"></div>
+    <div class="f"><label>Edge fade (px)</label><input type="range" data-k="smoothEdge" min="0" max="20" step="1"><input type="number" data-k="smoothEdge" min="0" max="100" step="1"></div>
+    <div class="btns"><button id="bSmooth">Smooth edges</button></div>
+    <div class="hint">Evens out jagged outlines, dents and bumps without moving straight edges. Smoothing is roughly the size of the bumps it removes. A feathered edge is redrawn with the edge fade set here.</div>
+  </div></details>
+
+  <details open><summary>Copy mask between images</summary><div class="sec">
+    <div class="btns"><button id="bCopy">Copy mask</button><button id="bPaste">Paste</button></div>
+    <div class="btns"><button id="bPastePrev">Paste the previous image's mask</button></div>
+    <div class="f2"><label>Paste as</label><select data-k="pasteMode">
+      <option value="replace">Replace mask</option><option value="add">Add to mask</option>
+      <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></div>
+    <div id="clipState" class="hint">Nothing copied yet.</div>
   </div></details>
 
   <details><summary>Adjust whole mask</summary><div class="sec">
@@ -203,7 +219,7 @@ footer b{color:var(--text);font-weight:500}
 const DEFAULTS = {
   size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
   fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true,
-  growPx: 4, growSoft: 2, blurPx: 4, thrLevel: 128,
+  growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
   samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false,
@@ -978,6 +994,90 @@ async function maskOp(label, fn) {
   });
 }
 
+/* Smooth the outline of every grey level: blur each level's shape, then cut it back to a clean edge at the same
+   50% line, so straight edges stay where they are while dents fill and bumps and stair-steps go. */
+function smoothCore(src, W, H, radius, edge) {
+  const n = W * H, hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) hist[src[i]]++;
+  let levels = []; for (let v = 1; v < 256; v++) if (hist[v]) levels.push(v);
+  if (!levels.length) return src.slice();
+  if (levels.length > 12) { const mx = levels[levels.length - 1]; levels = []; for (let k = 1; k <= 12; k++) { const t = Math.round(k * 255 / 12); if (t <= mx) levels.push(t); } if (!levels.length) levels.push(mx); }
+  const out = new Uint8Array(n), set = new Uint8Array(n);
+  const sigma = Math.max(1, Math.round(radius / 2)) + 0.5;                 // what gaussBlur's three box passes come to
+  const gain = Math.max(1, sigma * 2.5066 / Math.max(0.75, edge));        // steepness that gives an `edge`-pixel fade
+  for (const t of levels) {
+    for (let i = 0; i < n; i++) set[i] = src[i] >= t ? 255 : 0;
+    const b = gaussBlur(set, W, H, radius);
+    for (let i = 0; i < n; i++) {
+      const k = edge <= 0 ? (b[i] >= 128 ? 1 : 0) : 0.5 + (b[i] / 255 - 0.5) * gain;
+      if (k <= 0) continue;
+      const v = k >= 1 ? t : (t * k + 0.5) | 0; if (v > out[i]) out[i] = v;
+    }
+  }
+  return out;
+}
+function smoothEdges(d, radius, edge) {
+  const W = d.w, H = d.h, m = d.mask;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) { const o = y * W; for (let x = 0; x < W; x++) if (m[o + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
+  if (x1 < 0) return false;
+  const pad = Math.ceil(radius * 2) + 4;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, before = m.slice();
+  blit(m, W, x0, y0, w, h, smoothCore(extract(m, W, x0, y0, w, h), w, h, radius, edge));
+  return commit(d, before, { x0, y0, x1, y1 });
+}
+
+/* ============================================================ copy a mask to another image */
+let clip = null;                    // {w, h, data, from}
+function setClipState() { $('clipState').textContent = clip ? `Copied from ${clip.from} (${clip.w}×${clip.h}).` : 'Nothing copied yet.'; }
+function copyMask() {
+  if (!doc) return;
+  endStroke();
+  clip = { w: doc.w, h: doc.h, data: doc.mask.slice(), from: doc.entry.rel };
+  setClipState(); updateUi(); toast('Mask copied. Go to another image and paste.');
+}
+/* Another image's mask as it stands: its unsaved edits if it is open in memory, else its file. */
+async function maskOfEntry(e) {
+  const d = docs.get(e.rel);
+  if (d) return { w: d.w, h: d.h, data: d.mask.slice(), from: e.rel };
+  if (!e.hasMask) return null;
+  const blob = await backend.readMask(e);
+  const png = await decodePngMask(await blob.arrayBuffer()).catch(() => null);
+  if (png) return { w: png.w, h: png.h, data: png.data, from: e.rel };
+  const bmp = await bitmap(blob); const w = bmp.width, h = bmp.height; bmp.close();
+  return { w, h, data: await readMaskFile(blob, w, h), from: e.rel };
+}
+function pasteInto(d, src, mode) {
+  const stretched = Math.abs((src.w / src.h) / (d.w / d.h) - 1) > 0.02;
+  const s = resampleGray(src.data, src.w, src.h, d.w, d.h), m = d.mask, before = m.slice();
+  for (let i = 0; i < m.length; i++) {
+    const v = s[i];
+    if (mode === 'add') { if (v > m[i]) m[i] = v; }
+    else if (mode === 'subtract') m[i] = (m[i] * (255 - v) / 255 + 0.5) | 0;
+    else if (mode === 'intersect') { if (v < m[i]) m[i] = v; }
+    else m[i] = v;
+  }
+  const changed = commit(d, before);
+  if (stretched) toast(`Pasted, but ${src.from} is a different shape from this image, so its mask was stretched to fit.`, true);
+  else toast(changed ? `Pasted the mask from ${src.from}.` : 'Pasted, and nothing changed: the mask was already the same.');
+}
+async function pasteMask() {
+  if (!doc) return;
+  if (!clip) { toast('Copy a mask first (Copy mask, or Ctrl+C).'); return; }
+  endStroke(); const d = doc;
+  await withBusy('Pasting…', () => pasteInto(d, clip, S.pasteMode));
+}
+async function pastePrevious() {
+  if (!doc || state.cur <= 0) return;
+  endStroke(); const d = doc, e = state.entries[state.cur - 1];
+  await withBusy('Pasting…', async () => {
+    const src = await maskOfEntry(e);
+    if (!src) { toast(`${e.rel} has no mask to copy.`); return; }
+    if (doc === d) pasteInto(d, src, S.pasteMode);
+  });
+}
+
 /* ============================================================ PNG writing / saving */
 let crcTable = null;
 function crc32(buf, crc) {
@@ -1159,6 +1259,8 @@ window.addEventListener('keydown', (e) => {
   if (typing(e)) return;
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && k === 'c' && !window.getSelection().toString()) { e.preventDefault(); copyMask(); return; }
+  if (mod && k === 'v') { e.preventDefault(); pasteMask(); return; }
   if (mod || e.altKey) return;
   if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
   if (k === 'b') setTool('brush'); else if (k === 'e') setTool('eraser'); else if (k === 'g') setTool('fill');
@@ -1186,7 +1288,8 @@ function updateUi() {
   $('bSaveAll').disabled = !dirtyCount; $('bSaveAll').textContent = dirtyCount ? `Save all (${dirtyCount})` : 'Save all';
   $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
   $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has;
-  for (const id of ['bGrow', 'bShrink', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText']) $(id).disabled = !has;
+  for (const id of ['bGrow', 'bShrink', 'bSmooth', 'bCopy', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText']) $(id).disabled = !has;
+  $('bPaste').disabled = !has || !clip; $('bPastePrev').disabled = !has || state.cur <= 0;
   if (has) {
     $('sName').innerHTML = ''; $('sName').append(`${state.cur + 1} / ${state.entries.length}  ·  ${doc.entry.rel}${isDirty(doc) ? '  ·  unsaved' : ''}`);
     $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
@@ -1201,7 +1304,70 @@ function updateUi() {
 }
 
 /* ============================================================ wiring */
-bindControls();
+/* One short description per control, shown when the pointer rests on it or on its label. */
+const TIPS = {
+  size: 'Brush width in mask pixels. Keys [ and ] change it.',
+  soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre. Keys { and } change it.',
+  strength: 'The most one stroke changes a pixel. 100 reaches the grey level in one pass; lower values blend toward it.',
+  grey: 'The value painted, filled or pasted in by SAM. 255 is white (fully trained), 0 is black, values between train partly.',
+  blend: 'Normal sets pixels toward the grey level. Lighten only never darkens what is there; Darken only never lightens it.',
+  fillThr: 'How different a neighbouring pixel may be and still be filled. 0 fills only identical values.',
+  fillSrc: 'What decides the filled area: the mask’s own values, or the colours of the image underneath.',
+  fillFeather: 'Softens the edge of the filled area by this many pixels.',
+  fillContig: 'On: fill only the connected area you click. Off: fill every matching pixel in the whole mask.',
+  fillTransp: 'When sampling image colours: on, see-through parts of the image can be filled; off, they are left alone.',
+  growPx: 'How many pixels Grow or Shrink moves the mask’s outline.',
+  growSoft: 'Width of the fade on the new outline after Grow or Shrink. 0 gives a hard edge.',
+  smoothPx: 'How strongly outlines are evened out: roughly the size of the dents and bumps that disappear.',
+  smoothEdge: 'Width of the edge after smoothing. 1 is a clean anti-aliased edge, 0 is hard, higher values feather it.',
+  pasteMode: 'How a pasted mask combines with the one already here.',
+  blurPx: 'Blur radius for “Blur / feather edges”.',
+  thrLevel: 'Values at or above this become white, the rest black, when you press “Make black-and-white”.',
+  samUrl: 'Where mask_studio_server.py is listening. Leave as it is unless you changed its port.',
+  samInc: 'What SAM should find, as short phrases separated by commas.',
+  samExc: 'Things to remove from what was found, separated by commas.',
+  samThr: 'How sure SAM must be before it keeps a match. Lower finds more, with more mistakes.',
+  samMode: 'How the detected area combines with the mask already here.',
+  viewMode: 'How the mask is shown over the image. Tab cycles through these.',
+  viewOpacity: 'How strongly the mask colour, or the dimming, covers the image. Display only.',
+  viewColor: 'The colour used to show the mask. Display only; saved masks are always black and white.',
+  maxSide: 'Largest size masks are edited and saved at. A smaller mask is stretched to its image when training.',
+  maxSteps: 'How many undo steps each image keeps.',
+  memMB: 'Memory shared by all open masks and their undo history. Oldest history of other images is dropped first.',
+  backup: 'Before the first overwrite of an existing mask, keep a copy named name-masklabel.png.bak.',
+  subfolders: 'Also list images in folders inside the one you open.',
+  bOpen: 'Choose the dataset folder to edit.',
+  bSave: 'Write this image’s mask to name-masklabel.png (Ctrl+S).',
+  bSaveAll: 'Write every mask that has unsaved changes.',
+  bUndo: 'Undo the last change to this image’s mask (Ctrl+Z).',
+  bRedo: 'Redo the change just undone (Ctrl+Y or Ctrl+Shift+Z).',
+  bPrev: 'Go to the previous image in the list (PageUp). Unsaved edits are kept.',
+  bNext: 'Go to the next image in the list (PageDown). Unsaved edits are kept.',
+  bFit: 'Show the whole image (F).',
+  bGrow: 'Expand the mask outward by the pixels set above.',
+  bShrink: 'Pull the mask inward by the pixels set above.',
+  bSmooth: 'Even out jagged outlines, dents and bumps without growing the mask.',
+  bCopy: 'Remember this image’s mask, unsaved edits included, to paste onto another image (Ctrl+C).',
+  bPaste: 'Put the copied mask on this image, resized to fit (Ctrl+V). One undo step.',
+  bPastePrev: 'Copy the mask of the image just above this one in the list onto this image.',
+  bBlur: 'Blur the whole mask, turning hard edges into soft ones.',
+  bThr: 'Turn every grey into pure black or white at the threshold above.',
+  bInvert: 'Swap black and white.',
+  bClear: 'Make the whole mask black.',
+  bFillAll: 'Make the whole mask the grey level set under Brush and eraser.',
+  bSamCheck: 'Test whether the SAM server can be reached.',
+  bSamText: 'Ask SAM to find the things named above in this image.',
+  fText: 'Show only images whose name contains this text.',
+  fKind: 'Show all images, or only those with a mask, without one, or with unsaved changes.',
+};
+function applyTips() {
+  for (const [key, tip] of Object.entries(TIPS)) {
+    const byId = document.getElementById(key);
+    if (byId) { byId.title = tip; continue; }
+    document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { (el.closest('.f, .f2, .chk') || el).title = tip; });
+  }
+}
+bindControls(); applyTips();
 $('bOpen').onclick = openFolder;
 $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
@@ -1210,6 +1376,8 @@ document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(
 $('fText').oninput = applyFilter; $('fKind').onchange = applyFilter;
 $('bGrow').onclick = () => maskOp('Growing…', d => { if (!growShrink(d, S.growPx, S.growSoft, false)) toast('Nothing to grow: the mask is empty or already full.'); return false; });
 $('bShrink').onclick = () => maskOp('Shrinking…', d => { if (!growShrink(d, S.growPx, S.growSoft, true)) toast('Nothing to shrink: the mask is empty.'); return false; });
+$('bSmooth').onclick = () => maskOp('Smoothing…', d => { if (!smoothEdges(d, S.smoothPx, S.smoothEdge)) toast('Nothing changed: the mask is empty or already smooth at this setting.'); return false; });
+$('bCopy').onclick = copyMask; $('bPaste').onclick = pasteMask; $('bPastePrev').onclick = pastePrevious;
 $('bBlur').onclick = () => maskOp('Blurring…', d => gaussBlur(d.mask, d.w, d.h, S.blurPx));
 $('bThr').onclick = () => maskOp('Applying…', d => { const m = d.mask, t = S.thrLevel; for (let i = 0; i < m.length; i++) m[i] = m[i] >= t ? 255 : 0; });
 $('bInvert').onclick = () => maskOp('Inverting…', d => { const m = d.mask; for (let i = 0; i < m.length; i++) m[i] = 255 - m[i]; });
@@ -1230,7 +1398,7 @@ if (MS) {
 
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
-  growShrink, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore, get doc() { return doc; }, get view() { return view; } };
+  growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

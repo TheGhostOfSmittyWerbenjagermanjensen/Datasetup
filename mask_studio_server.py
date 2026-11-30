@@ -411,7 +411,16 @@ def main():
                      else "off (start with --fizgig or --sam-module to turn it on)"), flush=True)
     if args.open:
         import webbrowser
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+
+        def show():
+            try:
+                opened = webbrowser.open(url)
+            except Exception as e:                  # never let a browser problem stop the server
+                opened = False
+                print(f"Could not start the browser ({e}).", flush=True)
+            print("Opened the page in your default browser." if opened
+                  else f"No browser was started. Open {url} yourself.", flush=True)
+        threading.Timer(0.6, show).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

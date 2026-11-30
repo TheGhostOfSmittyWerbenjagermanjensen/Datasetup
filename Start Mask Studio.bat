@@ -8,8 +8,15 @@ set "FIZGIG="
 
 set "FOLDER=%~1"
 if not defined FOLDER set /p "FOLDER=Dataset folder (paste its path, or press Enter to choose it in the page): "
-if defined FOLDER set "FOLDER=%FOLDER:"=%"
-if defined FOLDER if "%FOLDER:~-1%"=="\" set "FOLDER=%FOLDER:~0,-1%"
+rem Tidy a pasted path: drop quotes and a trailing backslash. Skipped entirely when nothing was entered.
+if not defined FOLDER goto folder_done
+set "FOLDER=%FOLDER:"=%"
+if not defined FOLDER goto folder_done
+if "%FOLDER:~-1%"=="\" set "FOLDER=%FOLDER:~0,-1%"
+:folder_done
+echo.
+echo The page opens in your default browser. If no tab appears, go to http://127.0.0.1:8765/ yourself.
+echo.
 
 set "SCRIPT=%~dp0mask_studio_server.py"
 if not defined FIZGIG goto plain
