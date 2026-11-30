@@ -1,3 +1,6 @@
+# Your own settings for this computer (written by Start Mask Studio.bat)
+local_settings.bat
+
 # Python's cache, made when the server script is imported
 __pycache__/
 *.pyc

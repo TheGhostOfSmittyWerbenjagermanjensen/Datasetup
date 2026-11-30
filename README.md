@@ -79,8 +79,10 @@ code that can load the model. The page talks to it at `http://127.0.0.1:8765` wh
 
 ### With Fizgig
 
-Open `Start Mask Studio.bat` in Notepad and put your Fizgig folder between the quotes on the `set "FIZGIG="`
-line. The server then runs on Fizgig's Python and uses Fizgig's SAM 3.1 code and model. Or:
+The first time `Start Mask Studio.bat` runs, it asks for your Fizgig folder and saves the answer in
+`local_settings.bat` beside it. That file is yours: Git ignores it, so updating Mask Studio never touches it.
+Delete it to be asked again. The server then runs on Fizgig's Python and uses Fizgig's SAM 3.1 code and model.
+Without the `.bat`:
 
 ```bat
 "C:\Fizgig\venv\Scripts\python.exe" mask_studio_server.py --fizgig "C:\Fizgig"
