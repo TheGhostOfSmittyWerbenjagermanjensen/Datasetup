@@ -30,36 +30,57 @@ as 8-bit greyscale PNG. White is trained, black is not.
 
 ## Keys
 
-These are the defaults. **Keys** in the top bar lists them all and lets you change any of them.
+These are the defaults, chosen to sit under the left hand while the right holds the mouse. **Keys** in the top
+bar lists them all and lets you change any of them.
 
 | Key | Action |
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
-| G / L / S / R / H | Fill, lasso, SAM click, SAM box, pan |
-| [ and ], or Alt+wheel | Brush size |
-| { and }, or Shift+wheel | Brush softness |
-| A / D, or ← / →, or PageUp / PageDown | Previous / next image |
+| G / V / W / S / R / T | Fill, select, lasso, SAM click, SAM box, pan |
+| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| 3 / 4, or Shift+wheel | Harder / softer brush |
+| A / D | Previous / next image |
 | Tab | Next view mode |
-| M, or the eye button | Show or hide the mask |
+| Q, or the eye button | Show or hide the mask |
 | F | Fit to window |
-| = / - / Q | Grow, shrink, smooth edges |
+| Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
+| Shift+F / Shift+R | Fill holes, remove specks |
+| Shift+V / Ctrl+X | Invert the selection, erase inside it |
+| Shift+W | Detect from words |
+| Esc | Clear the selection, or the SAM box |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
 | Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
-| Ctrl+Enter | Detect from words |
-| Esc | Clear the SAM box |
-| Enter / Backspace / Esc, while placing lasso points | Close the shape, remove the last point, cancel |
 | Wheel, Space-drag, middle-drag | Zoom, pan |
 | Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
 | Shift-click | Straight line from the last brush point |
+| Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
+
+The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
+L, H, M, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 
 ## Layout
 
 - **Top bar:** files, undo, the tools, image navigation, the view mode, Keys and Settings.
 - **Options bar** (under it): the settings of the tool you are using, and nothing else.
-- **Right panel:** actions on the whole mask.
+- **Right panel:** actions on the mask: the whole of it, or only what you have selected. Its top line says which.
+- **Settings:** mask colour and opacity, memory, backups, closing, and the SAM server address.
 
 Rest the pointer on any control for a one-line description.
+
+## Selecting where actions apply
+
+By default the right panel's actions change the whole mask. The **Select** tool limits them:
+
+- **Box, freehand outline, straight lines, smooth curve:** draw the area. Hold Shift to add another. Drag
+  inside a selection to move it, drag its handles to resize it, and drag a curve's points to reshape it.
+- **Clicking mask areas:** click a connected masked area to select all of it, with no outline to draw.
+  Shift-click adds or removes areas. Grow, shrink, smooth, blur and Fill holes then act on those areas alone,
+  even where they grow past their old edges.
+- **Invert selection** swaps to everything else. **Erase inside** and **Fill inside** clear or fill it.
+- Esc, right-click, or the ✕ on the panel's top line drops the selection.
+
+The selection limits the panel's actions only. Brush, eraser, fill and lasso still paint anywhere.
 
 ## Settings and defaults
 
@@ -82,6 +103,9 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - **Smooth edges:** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
 - **Copy mask between images:** copy one image's mask and paste it onto another, resized to fit, as a
   replacement or combined with what is there. "Paste the previous image's mask" does it in one step.
+- **Clean up:** *Fill holes* fills enclosed holes and gaps up to a width you set, such as the dots Fill leaves
+  along a brushed border. *Remove specks* deletes isolated dots and thin lines up to that width, such as stray
+  patches from SAM. Neither changes anything else: larger holes and larger areas are left exactly as they are.
 - **Whole mask:** blur, black-and-white threshold, invert, clear, fill.
 - **SAM click and SAM box:** see below.
 
@@ -124,7 +148,8 @@ code that can load the model. The page talks to it at `http://127.0.0.1:8765` wh
 
 SAM sometimes cannot tell where a small detail ends. Choose **SAM box** and drag a box around the detail:
 SAM click and Detect from words then work inside the box only. SAM is sent just that part of the image, so it
-cannot mark anything outside the box and it sees the detail at a larger size. With a box, "Replace mask" and
+cannot mark anything outside the box and it sees the detail at a larger size. Drag inside the box to move it and
+drag its handles to resize it; the handles also work while SAM click is the active tool. With a box, "Replace mask" and
 "Keep only overlap" change the inside of the box and leave the rest of the mask alone. Esc clears the box.
 
 ### Keeping SAM click to one area
@@ -133,6 +158,10 @@ When SAM marks stray patches away from what you clicked, tick **Click: one conne
 options bar. Only the area joined to your click is kept. **Bridge gaps** sets how strictly: 0 keeps only
 pixels that touch; a higher number also keeps pieces up to that many pixels away. **Fill holes** closes
 enclosed holes in what SAM finds, for clicks and for words.
+
+**Stop at existing mask** makes mask that is already there a wall. When SAM cannot find where a feature
+ends, paint a line along that edge with the brush or lasso, then click inside: the new area stops at your
+line, even a one-pixel one.
 
 ### With Fizgig
 
