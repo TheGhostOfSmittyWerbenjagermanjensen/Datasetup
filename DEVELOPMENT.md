@@ -18,6 +18,8 @@ How the project is put together, how it is tested, and what has and has not been
 | `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
 | `README.md` | User documentation. Keep it in step with every feature change |
 | `THIRD_PARTY_NOTICES.md` | Lucide icon licence (ISC, some icons MIT) |
+| `start-mask-studio.sh` | macOS and Linux launcher for the server |
+| `docs/` | The README's pictures (`images/`), and the two scripts that make them: `sample_images.py` draws a picture set, `screenshots.js` photographs the interface |
 | `tests/` | Playwright suites, test data generator, `run_all.sh` |
 
 ## How the page is organised
