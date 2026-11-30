@@ -1232,27 +1232,42 @@ function applyPure(d, pure, spreads) {
 
 /* ============================================================ clean up */
 /* Fill holes and enclosed gaps up to `size` pixels wide. Background that has a spot deeper than size/2 from the
-   mask is "open" and left alone; any background not connected to such a spot is a hole, filled to match its rim. */
+   mask is "open" and left alone; any background not connected to such a spot is a hole.
+   A hole is filled to the level of the solid mask around it, and so is the fainter fringe that rings it: mask pixels
+   below that level that join the hole, lie within `size` pixels of it, and are nearer to it than to open background
+   (so the mask's own outer edge keeps its softness). A hole in an evenly grey area is therefore filled with that grey. */
 function holesArr(m, W, H, size) {
   const n = W * H, fg = new Uint8Array(n); let any = false;
   for (let i = 0; i < n; i++) if (m[i] >= 128) { fg[i] = 1; any = true; }
   if (!any) return m.slice();
-  const D = distSq(fg, W, H), lim = (size / 2) * (size / 2), out = m.slice(), open = new Uint8Array(n);
+  const D = distSq(fg, W, H), lim = (size / 2) * (size / 2), out = m.slice(), open = new Uint8Array(n), hole = new Uint8Array(n);
   let stack = new Int32Array(1 << 16), top = 0;
   const push = (i, mark) => { if (top === stack.length) { const t = new Int32Array(stack.length * 2); t.set(stack); stack = t; } mark[i] = 1; stack[top++] = i; };
-  const spread = (mark, each) => { while (top) { const i = stack[--top], x = i % W; if (each) each(i);
+  const spread = (mark) => { while (top) { const i = stack[--top], x = i % W;
     if (x > 0 && !fg[i - 1] && !mark[i - 1]) push(i - 1, mark); if (x < W - 1 && !fg[i + 1] && !mark[i + 1]) push(i + 1, mark);
     if (i >= W && !fg[i - W] && !mark[i - W]) push(i - W, mark); if (i < n - W && !fg[i + W] && !mark[i + W]) push(i + W, mark); } };
-  for (let i = 0; i < n; i++) if (!fg[i] && !open[i] && D[i] > lim) { push(i, open); spread(open); }
-  const list = [];
-  for (let i = 0; i < n; i++) {
-    if (fg[i] || open[i]) continue;
-    list.length = 0; let rim = 0;
-    push(i, open);
-    spread(open, (j) => { list.push(j); const x = j % W;
-      if (x > 0 && fg[j - 1] && m[j - 1] > rim) rim = m[j - 1]; if (x < W - 1 && fg[j + 1] && m[j + 1] > rim) rim = m[j + 1];
-      if (j >= W && fg[j - W] && m[j - W] > rim) rim = m[j - W]; if (j < n - W && fg[j + W] && m[j + W] > rim) rim = m[j + W]; });
-    for (const j of list) out[j] = rim || 255;
+  let anyOpen = false, anyHole = false;
+  for (let i = 0; i < n; i++) if (!fg[i] && !open[i] && D[i] > lim) { push(i, open); spread(open); anyOpen = true; }
+  for (let i = 0; i < n; i++) if (!fg[i] && !open[i]) { hole[i] = 1; anyHole = true; }
+  if (!anyHole) return out;
+  const DH = distSq(hole, W, H), DO = anyOpen ? distSq(open, W, H) : null, reach = size * size, seen = new Uint8Array(n), list = [];
+  for (let s = 0; s < n; s++) {
+    if (!hole[s] || seen[s]) continue;
+    list.length = 0; let level = 0;
+    push(s, seen);
+    while (top) {
+      const i = stack[--top], x = i % W; list.push(i);
+      for (let k = 0; k < 4; k++) {
+        const j = k === 0 ? (x > 0 ? i - 1 : -1) : k === 1 ? (x < W - 1 ? i + 1 : -1) : k === 2 ? (i >= W ? i - W : -1) : (i < n - W ? i + W : -1);
+        if (j < 0 || seen[j]) continue;
+        if (hole[j]) { push(j, seen); continue; }
+        if (!fg[j]) continue;
+        if (m[j] > level) level = m[j];
+        if (m[j] < 255 && DH[j] <= reach && (!DO || DH[j] < DO[j])) push(j, seen);
+      }
+    }
+    if (!level) level = 255;
+    for (const j of list) if (out[j] < level) out[j] = level;
   }
   return out;
 }
@@ -2085,7 +2100,7 @@ const TIPS = {
   bSelFill: 'Set the mask to the current grey level inside the selection.',
   bScopeClear: 'Drop the selection, so actions apply to the whole mask again.',
   cleanPx: 'The widest hole, gap, dot or thin line that Fill holes and Remove specks will act on.',
-  bHoles: 'Fill enclosed holes and gaps up to this width, such as dots left along a brushed border by Fill. Larger openings are left alone.',
+  bHoles: 'Fill enclosed holes and gaps up to this width, such as dots left along a brushed border by Fill. The hole and the faint grey ring around it are brought up to the level of the solid mask around them (white inside a white area). Larger openings and the outer edge of the mask are left alone.',
   bSpecks: 'Remove isolated dots and thin lines up to this width, such as stray patches left by SAM. Larger areas are kept exactly as they are.',
   samStop: 'A wall SAM click will not cross. Mask I painted: only what you drew with the brush, lasso or fill this session, so earlier SAM results do not block later clicks. Any existing mask: everything already masked.',
   fillStop: 'When sampling image colours, the fill will not run through areas that are already masked.',

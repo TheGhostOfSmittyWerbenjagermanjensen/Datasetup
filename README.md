@@ -106,8 +106,11 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - **Copy mask between images:** copy one image's mask and paste it onto another, resized to fit, as a
   replacement or combined with what is there. "Paste the previous image's mask" does it in one step.
 - **Clean up:** *Fill holes* fills enclosed holes and gaps up to a width you set, such as the dots Fill leaves
-  along a brushed border. *Remove specks* deletes isolated dots and thin lines up to that width, such as stray
-  patches from SAM. Neither changes anything else: larger holes and larger areas are left exactly as they are.
+  along a brushed border. The hole and the faint grey ring around it are raised to the level of the solid mask
+  around them, so a hole in a white area becomes plain white (and a hole in an evenly grey area becomes that
+  grey). The ring is followed no further than the set width from the hole, and never closer to the outside of
+  the mask than to the hole, so a soft outer edge stays soft. *Remove specks* deletes isolated dots and thin
+  lines up to that width, such as stray patches from SAM. Larger holes and larger areas are left as they are.
 - **Whole mask:** blur, black-and-white threshold, invert, clear, fill.
 - **SAM click:** see below.
 

@@ -91,9 +91,35 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(r.big === 0 && r.notch === 0, 'a 50 px hole and a notch open to the outside are left alone', r);
   ok(r.greyPin === 140, 'a hole in a grey area is filled with that grey, not white', r.greyPin);
   const post = await snapshot(); let other = 0; for (let i = 0; i < pre.length; i++) if (pre[i] !== post[i] && pre[i] !== 0) other++;
-  ok(other === 0, 'no existing mask pixel was changed by Fill holes', other);
+  ok(other === 0, 'no existing mask pixel was changed by Fill holes (plain holes, no grey ring)', other);
   await set({ cleanPx: 60 }); await press('bHoles');
   ok(await at(275, 205) === 255, 'raising the size to 60 fills the 50 px hole too');
+
+  // ---------------- fill holes: the grey ring round a hole goes to the level of the solid mask too
+  await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();
+    const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m[y * W + x] = v; };
+    for (let k = 0; k < 6; k++) rect(100 - 6 + k, 100 - 6 + k, 400 + 6 - k, 400 + 6 - k, 40 + k * 36);   // soft outer edge: 40,76,112,148,184,220
+    rect(100, 100, 400, 400, 255);
+    rect(196, 196, 207, 207, 150); rect(198, 198, 205, 205, 200); rect(200, 200, 203, 203, 0);            // hole with a two-step grey ring
+    rect(104, 250, 107, 253, 0); rect(103, 249, 108, 254, 170); rect(104, 250, 107, 253, 0);              // ringed hole 4 px inside the edge
+    rect(450, 100, 550, 200, 140); rect(488, 138, 495, 145, 130); rect(490, 140, 493, 143, 0); });       // grey area, hole ringed with a fainter grey
+  const preRing = await snapshot();
+  await set({ cleanPx: 6 }); await press('bHoles');
+  const postRing = await snapshot();
+  r = await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; let grey = 0;
+    for (let y = 190; y < 215; y++) for (let x = 190; x < 215; x++) if (m[y * W + x] !== 255) grey++;
+    let grey2 = 0; for (let y = 249; y < 254; y++) for (let x = 103; x < 108; x++) if (m[y * W + x] !== 255) grey2++;
+    let g3 = 0; for (let y = 130; y < 153; y++) for (let x = 480; x < 503; x++) if (m[y * W + x] !== 140) g3++;
+    return { grey, grey2, g3 }; });
+  ok(r.grey === 0, 'a hole in a white area and its grey ring all become white', r.grey);
+  ok(r.grey2 === 0, 'so does a ringed hole a few pixels inside the edge', r.grey2);
+  ok(r.g3 === 0, 'in a grey area the hole and its fainter ring become that grey, not white', r.g3);
+  { const W = await page.evaluate(() => MaskStudio.doc.w); let edge = 0, lowered = 0;
+    for (let i = 0; i < preRing.length; i++) { const x = i % W, y = (i / W) | 0; if (postRing[i] < preRing[i]) lowered++;
+      if (preRing[i] !== postRing[i] && x < 460 && (x < 100 || x >= 400 || y < 100 || y >= 400)) edge++; }
+    ok(edge === 0 && lowered === 0, 'the soft outer edge is untouched and nothing was made darker', [edge, lowered]); }
+  await page.keyboard.press('Control+z');
+  ok(JSON.stringify(await snapshot()) === JSON.stringify(preRing), 'undo puts the holes and rings back');
 
   // ---------------- clean up: remove specks
   await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0);
