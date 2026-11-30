@@ -1630,8 +1630,16 @@ async function encodeGrayPng(u8, w, h) {
   dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 0;
   return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
+/* Returns how much of the mask is white (0..1), or -1 when the mask is wholly black: then no file is written, and a
+   file that is there is removed (kept as .bak when backups are on), so the image simply has no mask. */
 async function saveDoc(d) {
   const e = d.entry, savingId = d.stateId;
+  if (!d.mask.some(v => v)) {
+    const had = e.hasMask;
+    if (had) { await backend.deleteMask(e, !!S.backup); e.hasMask = false; e.maskName = null; e.backedUp = false; }
+    d.savedId = savingId; updateRow(e); if (had) applyFilter(); updateUi();
+    return had ? -2 : -1;
+  }
   const blob = await encodeGrayPng(d.mask, d.w, d.h);
   await backend.writeMask(e, blob, !!S.backup);
   e.hasMask = true; d.savedId = savingId;
@@ -1664,15 +1672,20 @@ async function saveCurrent() {
   endStroke();
   await withBusy('Saving…', async () => {
     const cover = await saveDoc(doc);
-    toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
+    if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a .bak copy is kept).' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
+    else toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
   });
 }
 async function saveAll() {
   endStroke();
   await withBusy('Saving all…', async () => {
-    let n = 0;
-    for (const d of docs.values()) if (isDirty(d)) { await saveDoc(d); n++; }
-    toast(n ? `Saved ${n} mask${n === 1 ? '' : 's'}.` : 'Nothing to save.');
+    let n = 0, gone = 0, none = 0;
+    for (const d of docs.values()) if (isDirty(d)) { const c = await saveDoc(d); if (c === -2) gone++; else if (c === -1) none++; else n++; }
+    const parts = [];
+    if (n) parts.push(`Saved ${n} mask${n === 1 ? '' : 's'}.`);
+    if (gone) parts.push(`${gone} empty mask${gone === 1 ? ' had its file' : 's had their files'} removed.`);
+    if (none) parts.push(`${none} empty mask${none === 1 ? ' was' : 's were'} not written.`);
+    toast(parts.join(' ') || 'Nothing to save.');
   });
 }
 
@@ -2135,7 +2148,7 @@ const TIPS = {
   bBlur: 'Blur the mask by the radius beside this button, turning hard edges into soft ones.',
   bThr: 'Black and white: turn every grey into pure black or white at the level beside this button.',
   bInvert: 'Swap black and white.',
-  bClear: 'Make the whole mask black. Saving then writes an all-black mask file; to have no mask file at all, use Delete file.',
+  bClear: 'Make the whole mask black. An empty mask is never saved as a file: saving it leaves the image with no mask, and removes a mask file that was there.',
   bDelete: 'Delete this image’s mask file from the folder, so the image has no mask. Asks first.',
   bFillAll: 'Make the whole mask the current grey level.',
   bSamCheck: 'Test whether the SAM server can be reached.',

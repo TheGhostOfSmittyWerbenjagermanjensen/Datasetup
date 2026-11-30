@@ -214,6 +214,24 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const re = await page.evaluate((m) => { const d = MaskStudio.doc; let diff = 0; for (let i = 0; i < m.length; i++) if (d.mask[i] !== m[i]) diff++; return diff; }, saved.mask);
   ok(re === 0, 'reopened mask is identical to what was saved', re);
 
+  // ---------------- an empty mask is never saved as a file
+  {
+    const i = 0, w = (ms) => page.waitForTimeout(ms), press = async (id) => { await page.evaluate(id => document.getElementById(id).click(), id); await w(250); };
+    const state = () => page.evaluate(i => { const e = MaskStudio.state.entries[i], d = MaskStudio.doc; return { has: e.hasMask, dirty: d.stateId !== d.savedId }; }, i);
+    await page.evaluate(i => MaskStudio.gotoIndex(i), i); await w(300);
+    await press('bFillAll'); await page.keyboard.press('Control+s'); await w(500);
+    const has1 = (await state()).has;
+    await press('bClear'); await page.keyboard.press('Control+s'); await w(500);
+    let st = await state();
+    ok(has1 && !st.has && !st.dirty, 'clearing a saved mask and saving removes its file', [has1, st]);
+    
+    await press('bFillAll'); await press('bClear');
+    const dirty0 = (await state()).dirty;
+    await page.keyboard.press('Control+s'); await w(500);
+    st = await state();
+    ok(dirty0 && !st.has && !st.dirty, 'saving an empty mask on an image without one writes no file and leaves nothing unsaved', [dirty0, st]);
+  }
+
   // ---------------- Delete file: the mask file goes, the image has no mask; undo + save brings it back
   {
     const info = await page.evaluate(async () => { const i = MaskStudio.state.entries.findIndex(e => e.hasMask); await MaskStudio.gotoIndex(i); return { i, name: MaskStudio.state.entries[i].maskName }; });

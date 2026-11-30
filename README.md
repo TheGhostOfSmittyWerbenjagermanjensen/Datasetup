@@ -111,9 +111,11 @@ so they survive a browser that clears its storage. Opened directly from disk, th
   grey). Faint grey dimples enclosed in the mask are raised in the same way. The ring is followed no further than the set width from the hole, and never closer to the outside of
   the mask than to the hole, so a soft outer edge stays soft. *Remove specks* deletes isolated dots and thin
   lines up to that width, such as stray patches from SAM. Larger holes and larger areas are left as they are.
+- **Empty masks are not saved:** saving a wholly black mask writes no file. If the image already had a mask
+  file, it is removed (kept as `.bak` when that setting is on), so a cleared image is simply an image without
+  a mask.
 - **Whole mask:** blur, black-and-white threshold, invert, clear, fill. *Delete file* removes the image's mask
-  file from the folder, so the image has no mask at all (Clear followed by Save writes an all-black mask
-  instead). It asks first, and keeps a `.bak` copy when that setting is on and no `.bak` exists yet.
+  file from the folder, so the image has no mask at all. It asks first, and keeps a `.bak` copy when that setting is on and no `.bak` exists yet.
 - **SAM click:** see below.
 
 ## What is kept, and for how long
