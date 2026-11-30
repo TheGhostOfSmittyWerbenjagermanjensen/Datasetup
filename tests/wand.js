@@ -28,6 +28,11 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await click(200.5, 300.5, { shift: true, button: 'right' });
   r = { n: await count(), left: await at(200, 300), right: await at(440, 300), undo: await undoN(), pts: await page.evaluate(() => MaskStudio.doc.samQ.pts.map(p => p.l).join('')) };
   ok(r.left === 0 && r.right === 255 && r.pts === '110' && r.undo === u1, 'Shift+right-click adds a "not this" point: that part is left out of the same answer', r);
+  await page.keyboard.press('Control+z'); await idle();          // the same again with Ctrl+Shift-click (Firefox opens its own menu on Shift+right-click)
+  await click(200.5, 300.5); await click(380.5, 300.5, { shift: true });
+  await page.keyboard.down('Control'); await click(200.5, 300.5, { shift: true }); await page.keyboard.up('Control');
+  r = { left: await at(200, 300), right: await at(440, 300), pts: await page.evaluate(() => MaskStudio.doc.samQ.pts.map(p => p.l).join('')) };
+  ok(r.left === 0 && r.right === 255 && r.pts === '110', 'Ctrl+Shift-click adds a "not this" point in the same way', r);
   await page.keyboard.press('Control+z');
   ok(await count() === 0, 'one Undo removes the whole refined result');
   await click(200.5, 300.5); await click(430.5, 300.5);

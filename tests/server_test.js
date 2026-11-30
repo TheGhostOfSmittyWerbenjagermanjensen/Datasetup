@@ -72,6 +72,26 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(sec.traversal === 400 && sec.traversal2 === 400 && sec.textFile === 404, 'files outside the folder, and non-pictures, are not served', [sec.traversal, sec.traversal2, sec.textFile]);
   ok(sec.writeOutside === 400 && sec.writeNotPng === 400 && sec.writeNoSuchImage === 400 && sec.badFolder === 400, 'writes outside the folder, non-PNG bodies and unknown images are refused', sec);
 
+
+  // ---------------- Delete file: the mask file goes, the image has no mask; undo + save brings it back
+  {
+    const info = await page.evaluate(async () => { const i = MaskStudio.state.entries.findIndex(e => e.hasMask); await MaskStudio.gotoIndex(i); return { i, name: MaskStudio.state.entries[i].maskName }; });
+    await page.waitForTimeout(300);
+    const off0 = await page.evaluate(() => document.getElementById('bDelete').disabled);
+    await page.click('#bDelete'); await page.click('#dlgBtns button[data-value="no"]'); await page.waitForTimeout(200);
+    const kept = await page.evaluate(i => MaskStudio.state.entries[i].hasMask, info.i);
+    await page.click('#bDelete'); await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForTimeout(500);
+    const after = await page.evaluate(i => { const e = MaskStudio.state.entries[i], d = MaskStudio.doc; return { has: e.hasMask, sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId, off: document.getElementById('bDelete').disabled }; }, info.i);
+    ok(!off0 && kept, 'Delete file asks first, and Cancel keeps the mask', [off0, kept]);
+    ok(!after.has && after.sum === 0 && !after.dirty && after.off, 'Delete file: the image has no mask, nothing is unsaved, the button goes grey', after);
+    { const f = require('path').join(__dirname, 'data', info.name); ok(!fs.existsSync(f) && fs.existsSync(f + '.bak'), 'on disk the mask file is gone and a .bak copy was kept', info.name);
+      const st = await page.evaluate(async () => (await fetch('/api/unmask?rel=' + encodeURIComponent('../x.png'), { method: 'POST' })).status); ok(st === 403, 'deleting without the page token is refused', st); }
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    const un = await page.evaluate(() => { const d = MaskStudio.doc; return { sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId }; });
+    await page.keyboard.press('Control+s'); await page.waitForTimeout(600);
+    const back = await page.evaluate(i => MaskStudio.state.entries[i].hasMask, info.i);
+    ok(un.sum > 0 && un.dirty && back, 'Undo brings the mask back as unsaved, and Save writes the file again', [un, back]);
+  }
   // a page on another origin cannot read the token or use the folder API
   const other = await browser.newPage();
   await other.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '');

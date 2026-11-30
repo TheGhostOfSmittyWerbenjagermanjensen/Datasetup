@@ -126,6 +126,27 @@ def write_mask(rel, body, backup):
     return name
 
 
+def delete_mask(rel, backup):
+    """Remove the mask file of the picture `rel`. With `backup`, it is kept as .bak unless a .bak is there already.
+    Returns whether a copy was kept."""
+    image = inside(rel)
+    stem, ext = os.path.splitext(os.path.basename(image))
+    if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+        raise ValueError("That is not a picture in the open folder.")
+    folder = os.path.dirname(image)
+    files = {n.lower(): n for n in os.listdir(folder)}
+    old = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
+                if (stem + MASK_SUFFIX + e).lower() in files), None)
+    if not old:
+        raise ValueError("That picture has no mask file.")
+    path = os.path.join(folder, old)
+    if backup and not os.path.exists(path + ".bak"):
+        os.replace(path, path + ".bak")
+        return True
+    os.remove(path)
+    return False
+
+
 def read_settings():
     """What the page last saved (its settings and the user's defaults), or None."""
     try:
@@ -466,6 +487,9 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/settings":
                     write_settings(self._body())
                     return self._json({"ok": True})
+                if url.path == "/api/unmask":
+                    self._body()
+                    return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1")})
                 if url.path == "/api/mask":
                     return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1")})
                 return self._text(404, "Not found")
