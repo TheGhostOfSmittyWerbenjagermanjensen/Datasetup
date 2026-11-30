@@ -135,6 +135,22 @@ kbd:empty{display:none}
 .keyrow small{color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:5px}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+#wheel{position:fixed;inset:0;z-index:7;display:none;background:#0a0c1066}
+#wheel.on{display:block}
+#wheelRing{position:absolute;width:356px;height:356px;margin:-178px 0 0 -178px;border-radius:50%;background:#1e2128ee;border:1px solid var(--line);box-shadow:0 10px 34px #000b}
+.wslot{position:absolute;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;line-height:1.1;padding:4px;text-align:center}
+.wslot svg{width:20px;height:20px}
+.wslot.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+.wslot.empty{opacity:.3}
+#wheelMid{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);padding:6px;line-height:1.25}
+#wheelMid b{font-size:19px;color:#fff;font-weight:600}
+#wheelHint{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);max-width:92vw;padding:5px 12px;border-radius:6px;background:#000c;font-size:12px;color:#c3cad6;pointer-events:none;text-align:center}
+#popWheel{width:470px}
+.wlayer{border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:6px}
+.wlayer .head{display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.wgrid select{width:100%;min-width:0}
+.wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
 #popSam{width:440px}
 #popSam .row{display:flex;gap:6px;align-items:center}
 #popSam .row input{flex:1;min-width:0}
@@ -352,12 +368,19 @@ footer b{color:var(--text);font-weight:500}
   <div id="samJob" class="note" hidden></div>
   </div>
 </div>
+<div id="wheel"><div id="wheelRing"><div id="wheelMid"></div></div><div id="wheelHint"></div></div>
+<div id="popWheel" class="pop" hidden>
+  <h3>Action wheel</h3>
+  <div class="note">Hold <kbd data-key="wheel"></kbd> over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers; while it is open, Tab or the mouse wheel in the centre moves between them.</div>
+  <div id="wheelLayers"></div>
+  <div class="btns"><button id="bWheelAdd">Add a layer</button><button id="bWheelReset">Reset the wheel</button></div>
+</div>
 <div id="popKeys" class="pop" hidden>
   <h3>Keys</h3>
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
   <div id="keyList"></div>
-  <div class="btns"><button id="bResetKeys">Reset all keys</button></div>
-  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line.</div>
+  <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel…</button></div>
+  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><div class="btns" id="dlgBtns"></div></div></div>
 <div id="closed" hidden><div><h1>Mask Studio has closed</h1><p id="closedText">You can close this tab.</p></div></div>
@@ -376,6 +399,7 @@ const FACTORY = {
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
   lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
   selMode: 'rect', cleanPx: 6,
+  wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   keys: {},                                 // key changes: action id -> key
 };
@@ -2045,7 +2069,8 @@ const ACTIONS = [
   ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.pan', 'Pan', 't'],
   ['size.down', 'Smaller brush', '1'], ['size.up', 'Larger brush', '2'], ['soft.down', 'Harder brush', '3'], ['soft.up', 'Softer brush', '4'],
   ['img.prev', 'Previous image', 'a'], ['img.next', 'Next image', 'd'],
-  ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'q'], ['view.fit', 'Fit to window', 'f'],
+  ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'c'], ['view.fit', 'Fit to window', 'f'],
+  ['wheel', 'Action wheel (hold)', 'q'],
   ['undo', 'Undo', 'ctrl+z'], ['redo', 'Redo', 'ctrl+y'], ['save', 'Save this mask', 'ctrl+s'], ['saveall', 'Save all', 'ctrl+shift+s'],
   ['copy', 'Copy mask', 'ctrl+c'], ['paste', 'Paste mask', 'ctrl+v'], ['pasteprev', 'Paste the previous image’s mask', 'ctrl+shift+v'],
   ['grow', 'Grow', 'shift+d'], ['shrink', 'Shrink', 'shift+a'], ['smooth', 'Smooth edges', 'shift+s'],
@@ -2071,6 +2096,7 @@ const RUN = {
   'holes': () => $('bHoles').click(), 'specks': () => $('bSpecks').click(), 'sel.invert': () => invertSelection(), 'sel.erase': () => $('bSelErase').click(),
   'sam.detect': () => samText(),
   'box.clear': () => selectNone(),
+  'wheel': () => {},                                          // opened on key down, see wheelOpen
 };
 function keyOf(id) { const o = S.keys && S.keys[id], a = ACTIONS.find(a => a[0] === id); return o !== undefined ? o : a ? a[2] : ''; }
 function comboOf(e) {
@@ -2128,7 +2154,8 @@ function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t
 const WHILE_TYPING = ['save', 'saveall', 'sam.detect'];
 window.addEventListener('keydown', (e) => {
   if (rebinding) { rebind(e); return; }
-  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden)) { closePops(); return; }
+  if (wheel) { wheelKey(e); return; }
+  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
     if (e.key === 'Enter') { e.preventDefault(); finishLasso(); return; }
@@ -2139,17 +2166,139 @@ window.addEventListener('keydown', (e) => {
   const id = actionFor(comboOf(e));
   if (!id) return;
   if (typing(e) && !WHILE_TYPING.includes(id)) return;
+  if (id === 'wheel') { e.preventDefault(); if (!e.repeat) wheelOpen(e.key.toLowerCase()); return; }
   if (id === 'copy' && window.getSelection().toString()) return;          // let selected text be copied as usual
   e.preventDefault();
   RUN[id]();
 }, true);
-window.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; });
+window.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; if (wheel && e.key.toLowerCase() === wheel.key) wheelRelease(); });
+window.addEventListener('blur', () => wheelClose());
 window.addEventListener('beforeunload', (e) => { if (anyDirty() && S.warnUnsaved && !exiting) { e.preventDefault(); e.returnValue = ''; } });
 
 function stepImage(dir) {
   let i = state.cur + dir;
   while (i >= 0 && i < state.entries.length && state.entries[i].row.style.display === 'none') i += dir;
   if (i >= 0 && i < state.entries.length) gotoIndex(i);
+}
+
+/* ============================================================ action wheel */
+/* A ring of eight actions at the pointer, opened by holding a key: move towards one and let go to run it. S.wheel is
+   a list of layers, each eight action ids clockwise from the top ('' = an empty place). */
+const WHEEL_POS = ['Top', 'Top right', 'Right', 'Bottom right', 'Bottom', 'Bottom left', 'Left', 'Top left'];
+const WHEEL_GRID = [7, 0, 1, 6, -1, 2, 5, 4, 3];            // where each place sits in the editor's 3 x 3 grid
+const WHEEL_EXTRA = {                                        // actions the wheel can hold that have no key of their own
+  'mask.invert': ['Invert the whole mask', () => $('bInvert').click()], 'mask.clear': ['Clear the whole mask', () => $('bClear').click()],
+  'mask.fill': ['Fill the whole mask', () => $('bFillAll').click()], 'mask.blur': ['Blur', () => $('bBlur').click()], 'mask.bw': ['Black and white', () => $('bThr').click()],
+};
+const WHEEL_SHORT = { 'tool.swap': 'Brush / eraser', 'size.down': 'Smaller', 'size.up': 'Larger', 'soft.down': 'Harder', 'soft.up': 'Softer', 'img.prev': 'Previous', 'img.next': 'Next',
+  'view.cycle': 'Next view', 'view.peek': 'Show / hide', 'view.fit': 'Fit', 'save': 'Save', 'saveall': 'Save all', 'copy': 'Copy mask', 'paste': 'Paste mask', 'pasteprev': 'Paste previous',
+  'smooth': 'Smooth', 'specks': 'Specks', 'sel.invert': 'Invert sel.', 'sel.erase': 'Erase in sel.', 'sam.detect': 'Detect', 'box.clear': 'Clear sel.',
+  'mask.invert': 'Invert mask', 'mask.clear': 'Clear mask', 'mask.fill': 'Fill mask', 'mask.bw': 'B & W' };
+const WHEEL_AMOUNT = { 'grow': ['growPx', 1, 500], 'shrink': ['growPx', 1, 500], 'smooth': ['smoothPx', 1, 200], 'holes': ['cleanPx', 1, 500], 'specks': ['cleanPx', 1, 500], 'mask.blur': ['blurPx', 0, 200] };
+const WHEEL_ICON = {
+  'grow': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'shrink': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  'smooth': '<path d="M3 14c3-8 6-8 9 0s6 8 9 0"/>', 'holes': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  'specks': '<circle cx="6" cy="7" r="1.5"/><circle cx="17" cy="6" r="1"/><circle cx="12" cy="13" r="1.5"/><circle cx="6" cy="18" r="1"/><circle cx="18" cy="17" r="1.5"/>',
+  'sel.invert': '<rect x="4" y="4" width="16" height="16" stroke-dasharray="3 3"/>', 'sel.erase': '<path d="M4 16l8-9 8 9-3 4H7z"/><path d="M9 20h11"/>',
+  'box.clear': '<path d="M6 6l12 12M18 6L6 18"/>', 'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 'redo': '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  'copy': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>', 'paste': '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/>',
+  'pasteprev': '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M14 10l-4 3 4 3"/>', 'save': '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7"/>',
+};
+let wheel = null, mouse = { x: 0, y: 0 };
+window.addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; if (wheel) wheelAim(); }, true);
+function wheelActions() { return ACTIONS.filter(a => a[0] !== 'wheel').map(a => [a[0], a[1]]).concat(Object.keys(WHEEL_EXTRA).map(id => [id, WHEEL_EXTRA[id][0]])); }
+function wheelLabel(id) { const a = ACTIONS.find(a => a[0] === id); return WHEEL_EXTRA[id] ? WHEEL_EXTRA[id][0] : a ? a[1] : ''; }
+function wheelLayers() { const L = (Array.isArray(S.wheel) ? S.wheel : []).filter(l => Array.isArray(l) && l.length === 8); return L.length ? L : FACTORY.wheel; }
+function wheelOpen(key) {
+  if (wheel || !doc || !$('dlg').hidden) return;
+  endStroke(); closePops();
+  const m = 190, x = clamp(mouse.x || innerWidth / 2, m, Math.max(m, innerWidth - m)), y = clamp(mouse.y || innerHeight / 2, m, Math.max(m, innerHeight - m));
+  wheel = { key, x, y, layer: 0, pick: -1, at: performance.now(), sticky: false };
+  $('wheelRing').style.left = x + 'px'; $('wheelRing').style.top = y + 'px';
+  $('wheel').classList.add('on'); wheelDraw(); wheelAim();
+}
+function wheelClose() { if (!wheel) return; wheel = null; $('wheel').classList.remove('on'); }
+function wheelDraw() {
+  const ring = $('wheelRing'), ids = wheelLayers()[wheel.layer];
+  ring.querySelectorAll('.wslot').forEach(b => b.remove());
+  ids.forEach((id, i) => {
+    const b = document.createElement('button'), a = i * Math.PI / 4, label = wheelLabel(id);
+    b.className = 'wslot' + (label ? '' : ' empty'); b.dataset.i = i; b.disabled = !label; b.title = label || 'Empty';
+    b.style.left = (178 + 120 * Math.sin(a)) + 'px'; b.style.top = (178 - 120 * Math.cos(a)) + 'px';
+    if (WHEEL_ICON[id]) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + WHEEL_ICON[id] + '</svg>';
+    const t = document.createElement('span'); t.textContent = label ? (WHEEL_SHORT[id] || label) : '·'; b.append(t);
+    b.onclick = (e) => { e.stopPropagation(); if (wheel) { wheel.pick = i; wheelRun(); } };
+    ring.append(b);
+  });
+  const n = wheelLayers().length;
+  $('wheelHint').textContent = 'Move towards an action and let go of the key to run it · the mouse wheel changes its amount · Esc cancels' + (n > 1 ? ' · Tab: next layer' : '');
+  wheelShow();
+}
+function wheelShow() {
+  if (!wheel) return;
+  const ids = wheelLayers()[wheel.layer], id = wheel.pick >= 0 ? ids[wheel.pick] : '', n = wheelLayers().length, mid = $('wheelMid');
+  $('wheelRing').querySelectorAll('.wslot').forEach(b => b.classList.toggle('on', +b.dataset.i === wheel.pick));
+  mid.textContent = '';
+  const line = (t, big) => { const el = document.createElement(big ? 'b' : 'span'); el.textContent = t; mid.append(el); };
+  if (id) { line(WHEEL_SHORT[id] || wheelLabel(id)); if (WHEEL_AMOUNT[id]) { line(S[WHEEL_AMOUNT[id][0]] + ' px', true); line('wheel: amount'); } else if (keyOf(id)) line(prettyKey(keyOf(id))); }
+  else { line(n > 1 ? `Layer ${wheel.layer + 1} of ${n}` : 'Action wheel'); line(wheel.sticky ? 'click an action' : 'let go here to cancel'); }
+}
+function wheelAim() {
+  const dx = mouse.x - wheel.x, dy = mouse.y - wheel.y, ids = wheelLayers()[wheel.layer];
+  let pick = -1;
+  if (dx * dx + dy * dy > 40 * 40) { pick = ((Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) % 8) + 8) % 8; if (!wheelLabel(ids[pick])) pick = -1; }
+  if (pick !== wheel.pick) { wheel.pick = pick; wheelShow(); }
+}
+function wheelRun() {
+  const id = wheel && wheel.pick >= 0 ? wheelLayers()[wheel.layer][wheel.pick] : '';
+  wheelClose();
+  if (!id) return;
+  if (WHEEL_EXTRA[id]) WHEEL_EXTRA[id][1](); else if (RUN[id]) RUN[id]();
+}
+function wheelRelease() {
+  if (!wheel || wheel.sticky) return;
+  if (wheel.pick < 0 && performance.now() - wheel.at < 250) { wheel.sticky = true; wheelShow(); return; }   // a quick tap: the wheel stays open for a click
+  wheelRun();
+}
+function wheelLayer(dir) { const n = wheelLayers().length; if (n < 2) return; wheel.layer = (wheel.layer + dir + n) % n; wheel.pick = -1; wheelDraw(); wheelAim(); }
+function wheelKey(e) {
+  e.preventDefault(); e.stopPropagation();
+  const k = e.key.toLowerCase();
+  if (k === 'escape') wheelClose();
+  else if (k === 'tab') wheelLayer(e.shiftKey ? -1 : 1);
+  else if (/^[1-4]$/.test(k) && +k <= wheelLayers().length) { wheel.layer = +k - 1; wheel.pick = -1; wheelDraw(); wheelAim(); }
+  else if (k === wheel.key && wheel.sticky && !e.repeat) wheelClose();
+  else if (k === 'enter' && wheel.sticky) wheelRun();
+}
+$('wheel').addEventListener('wheel', (e) => {
+  e.preventDefault(); if (!wheel) return;
+  const up = e.deltaY < 0, id = wheel.pick >= 0 ? wheelLayers()[wheel.layer][wheel.pick] : '', am = WHEEL_AMOUNT[id];
+  if (am) { setSetting(am[0], clamp(S[am[0]] + (up ? 1 : -1), am[1], am[2])); wheelShow(); }
+  else if (wheel.pick < 0) wheelLayer(up ? -1 : 1);
+}, { passive: false });
+$('wheel').addEventListener('pointerdown', (e) => { if (!e.target.closest('.wslot')) { e.preventDefault(); if (e.button === 2) wheelLayer(1); else wheelClose(); } });
+$('wheel').addEventListener('contextmenu', (e) => e.preventDefault());
+/* The editor: each layer as a 3 x 3 grid of choices, laid out as the wheel is. */
+function renderWheelEditor() {
+  const box = $('wheelLayers'), layers = wheelLayers().map(l => l.slice()), acts = wheelActions();
+  box.textContent = '';
+  layers.forEach((ids, li) => {
+    const card = document.createElement('div'); card.className = 'wlayer';
+    const head = document.createElement('div'); head.className = 'head'; head.append('Layer ' + (li + 1));
+    if (layers.length > 1) { const del = document.createElement('button'); del.textContent = 'Remove'; del.title = 'Remove this layer from the wheel.'; del.onclick = () => { layers.splice(li, 1); setSetting('wheel', layers); renderWheelEditor(); }; head.append(del); }
+    const grid = document.createElement('div'); grid.className = 'wgrid';
+    for (const pos of WHEEL_GRID) {
+      if (pos < 0) { const mid = document.createElement('div'); mid.className = 'mid'; mid.textContent = 'centre'; grid.append(mid); continue; }
+      const sel = document.createElement('select'); sel.title = WHEEL_POS[pos] + ' of the wheel'; sel.dataset.layer = li; sel.dataset.pos = pos;
+      const none = document.createElement('option'); none.value = ''; none.textContent = '(empty)'; sel.append(none);
+      for (const [id, label] of acts) { const o = document.createElement('option'); o.value = id; o.textContent = label; sel.append(o); }
+      sel.value = wheelLabel(ids[pos]) ? ids[pos] : '';
+      sel.onchange = () => { layers[li][pos] = sel.value; setSetting('wheel', layers); };
+      grid.append(sel);
+    }
+    card.append(head, grid); box.append(card);
+  });
+  $('bWheelAdd').disabled = layers.length >= 4;
 }
 
 /* ============================================================ ui state */
@@ -2279,6 +2428,9 @@ const TIPS = {
   bDelete: 'Delete this image’s mask file from the folder, so the image has no mask. Asks first.',
   bFillAll: 'Make the whole mask the current grey level.',
   bSamCheck: 'Test whether the SAM server can be reached.',
+  bWheelEdit: 'Choose which actions sit on the action wheel, and where.',
+  bWheelAdd: 'Add another layer of eight places to the wheel (four at most).',
+  bWheelReset: 'Put the wheel back to your defaults.',
   bSamSetup: 'Choose where SAM 3.1 comes from: a program that already runs it (ComfyUI, Fizgig), or Mask Studio’s own set-up.',
   samFolder: 'The top folder of a program that already runs SAM 3.1: the one holding its Python environment and its models.',
   samModel: 'The SAM 3.1 model file itself. Only needed when it is not somewhere inside the program folder.',
@@ -2342,7 +2494,7 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; rebinding = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popWheel').hidden = true; rebinding = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
 
@@ -2391,6 +2543,9 @@ $('bSaveDefaults').onclick = () => { USER = JSON.parse(JSON.stringify(S)); saveS
 $('bResetUser').onclick = () => { resetAll(false); toast('All settings are back to your defaults.'); };
 $('bResetFactory').onclick = () => { if (confirm('Forget your saved defaults and put every setting, keys included, back to the original?')) { resetAll(true); toast('All settings are back to the original.'); } };
 $('bResetKeys').onclick = () => { resetKeys(['keys']); renderKeys(); refreshKeyHints(); };
+$('bWheelEdit').onclick = () => { closePops(); $('popWheel').hidden = false; renderWheelEditor(); };
+$('bWheelAdd').onclick = () => { if (S.wheel.length < 4) { setSetting('wheel', S.wheel.concat([['', '', '', '', '', '', '', '']])); renderWheelEditor(); } };
+$('bWheelReset').onclick = () => { resetKeys(['wheel']); renderWheelEditor(); };
 new ResizeObserver(resize).observe($('stage'));
 resize(); setTool('brush'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
@@ -2406,7 +2561,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

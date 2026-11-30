@@ -14,6 +14,7 @@ run data2 ui.js          "layout, keys, defaults"           --keep-running
 run data2 sel.js         "selection, clean-up, SAM area"    --keep-running
 run data2 wand.js        "multi-point, walls, fuzzy fill"   --keep-running
 run data2 new.js         "lasso, connected, exit"           ""
+run data2 wheel.js       "action wheel"                      --keep-running
 run data2 sam.js         "SAM set-up"                        --keep-running
 pkill -f "mask_studio_serve[r]\.py --folder"; rm -f "$R/local_settings.json"; rm -rf "$R/__pycache__" samdata
 exit $BAD

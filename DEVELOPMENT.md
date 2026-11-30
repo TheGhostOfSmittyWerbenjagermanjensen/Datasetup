@@ -56,6 +56,9 @@ Things that are easy to get wrong:
   `data-k`, an entry in `TIPS`, and usually an entry in `TOOL_KEYS` or a card's `data-keys` so Reset finds it.
 - **Keys**: `ACTIONS` (id, label, default), `ALT_KEYS` (extra keys that work while unassigned), `RUN` (what each
   does). Defaults must be reachable with the left hand. Every control needs a tooltip; the suites check this.
+- **Action wheel**: `S.wheel` is a list of layers, each eight action ids clockwise from the top (`''` = empty).
+  Ids come from `ACTIONS` or `WHEEL_EXTRA`. It opens on key down (`wheelOpen`), swallows every other key while
+  open (`wheelKey`), and runs on key up (`wheelRelease`).
 - **Layout**: top bar, an options bar showing only the active tool's group (`.og[data-for]`), right panel of
   whole-mask actions. The panel must fit without scrolling at 1366×768 (checked in `ui.js` and `sel.js`).
 
@@ -99,7 +102,7 @@ closes). The server forwards `/text` and `/point` to it over a loopback connecti
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Eight suites, 240 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 265 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 

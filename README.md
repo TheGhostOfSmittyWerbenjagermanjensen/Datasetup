@@ -45,7 +45,8 @@ bar lists them all and lets you change any of them.
 | 3 / 4, or Shift+wheel | Harder / softer brush |
 | A / D | Previous / next image |
 | Tab | Next view mode |
-| Q, or the eye button | Show or hide the mask |
+| Q (hold) | The action wheel: see below |
+| C, or the eye button | Show or hide the mask |
 | F | Fit to window |
 | Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
 | Shift+F / Shift+R | Fill holes, remove specks |
@@ -62,6 +63,21 @@ bar lists them all and lets you change any of them.
 
 The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
 L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
+
+## The action wheel
+
+Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
+let go of the key to run it; let go in the centre, or press Esc, to cancel. Once the places are familiar it
+works without looking: hold, flick, release.
+
+- **Amounts:** while Grow, Shrink, Smooth, Fill holes, Remove specks or Blur is highlighted, the mouse wheel
+  changes its pixel amount, shown in the centre.
+- **Layers:** the wheel has two layers to begin with. While it is open, Tab (or the mouse wheel with nothing
+  highlighted, a right-click, or a number key) moves between them.
+- **A quick tap** of Q instead of a hold leaves the wheel open, to click an action with the mouse.
+- **Your own wheel:** **Keys → Customise the action wheel…** shows each layer as a grid laid out like the
+  wheel. Choose any action for any place, leave places empty, and add up to four layers. The wheel is kept with
+  your other settings, and Q can be changed to another key under Keys.
 
 ## Layout
 
