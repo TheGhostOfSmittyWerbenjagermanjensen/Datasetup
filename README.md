@@ -251,6 +251,12 @@ writes PNG masks with its own code, so mask values stay exact. A mask stored as 
 (WebP, JPEG) is read through the canvas and may be off by a level or two in those browsers; saving it once
 here rewrites it as PNG.
 
+## Credits
+
+Mask Studio was designed, directed and tested by
+[TheGhostOfSmittyWerbenjagermanjensen](https://github.com/TheGhostOfSmittyWerbenjagermanjensen), and written by
+[Claude](https://claude.com/claude-code), Anthropic's AI model, working to that direction.
+
 ## License
 
 Mask Studio is released under the [MIT License](LICENSE).
