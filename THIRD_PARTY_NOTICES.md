@@ -1,5 +1,8 @@
 # Third-party notices
 
+Mask Studio itself is under the MIT License (see `LICENSE`). The parts below come from other projects and keep
+their own licences.
+
 ## Lucide icons
 
 The toolbar icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). Lucide is

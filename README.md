@@ -1,5 +1,8 @@
 # Mask Studio
 
+![Version](https://img.shields.io/badge/version-1.0.0-8f73d6)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 A mask editor for folders of image and `-masklabel.png` pairs (the naming Fizgig and OneTrainer use).
 
 Brush, eraser, fill, grow/shrink, blur, grey levels, optional SAM 3.1 detection, and per-image undo history
@@ -248,6 +251,11 @@ writes PNG masks with its own code, so mask values stay exact. A mask stored as 
 (WebP, JPEG) is read through the canvas and may be off by a level or two in those browsers; saving it once
 here rewrites it as PNG.
 
-## Credits
+## License
 
-Icons are from [Lucide](https://lucide.dev) (ISC License). See `THIRD_PARTY_NOTICES.md`.
+Mask Studio is released under the [MIT License](LICENSE).
+
+The toolbar icons are from [Lucide](https://lucide.dev) and keep their own licences: the ISC License, and the MIT
+License for the icons that derive from Feather. Both are reproduced in full in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and at the top of `mask-studio.html`, so the page can be
+passed on by itself.

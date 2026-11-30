@@ -94,7 +94,8 @@ Working rules that have proved their worth:
 
 `.github/workflows/release.yml` publishes a GitHub release when a tag like `v1.0.0` is pushed, or when it is run by
 hand from the Actions tab with a version typed in. The release carries `Mask-Studio-<version>.zip` (the page, the
-server, the launcher, the README and the third-party notices) and its SHA-256. The workflow has not been run yet.
+server, the launcher, the README, the licence and the third-party notices) and its SHA-256. Before tagging, update the version badge at the top of
+`README.md`; the workflow stops if the badge and the tag disagree.
 
 ## What has not been verified
 
