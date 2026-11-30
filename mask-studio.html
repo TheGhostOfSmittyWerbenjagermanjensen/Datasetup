@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mask Studio</title>
+<style>
+:root{
+  --bg:#16181d; --panel:#1e2128; --panel2:#262a33; --line:#343945; --text:#dfe3ea; --muted:#8b93a3;
+  --accent:#5aa9ff; --accent2:#2f6fd0; --warn:#ffb454; --ok:#62d48a; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+  font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:grid;height:100vh;grid-template-columns:250px minmax(0,1fr) 310px;
+  grid-template-rows:auto minmax(0,1fr) auto}
+header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+header .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+header .grow{flex:1}
+button,select,input[type=text],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
+  border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+button{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+button.tool.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+kbd{font:11px ui-monospace,Consolas,monospace;background:#0f1115;border:1px solid var(--line);
+  border-radius:3px;padding:0 4px;color:var(--muted)}
+#files{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#files .bar{padding:6px;display:flex;gap:6px;border-bottom:1px solid var(--line)}
+#files .bar input{flex:1;min-width:0}
+#list{overflow:auto;flex:1;min-height:0}
+.row{display:flex;gap:8px;align-items:center;padding:4px 6px;cursor:pointer;border-bottom:1px solid #23262e}
+.row:hover{background:#252933}
+.row.cur{background:#2b3a55}
+.row canvas{width:40px;height:40px;flex:none;background:#0f1115;border-radius:3px}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tags{display:flex;gap:4px;flex:none}
+.tag{font-size:10px;padding:1px 5px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
+.tag.mask{color:var(--ok);border-color:#2f6b45}
+.tag.dirty{color:var(--warn);border-color:#7a5a20}
+#stage{position:relative;min-width:0;min-height:0;background:#101216;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  color:var(--muted);padding:30px;pointer-events:none}
+#empty div{max-width:520px}
+#empty h1{color:var(--text);font-size:20px;margin:0 0 8px}
+#busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);
+  padding:6px 14px;border-radius:16px;display:none}
+#panel{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
+details{border-bottom:1px solid var(--line)}
+summary{padding:7px 10px;cursor:pointer;font-weight:600;background:#1b1e25;user-select:none}
+.sec{padding:8px 10px;display:grid;gap:7px}
+.f{display:grid;grid-template-columns:96px minmax(0,1fr) 62px;gap:6px;align-items:center}
+.f label{color:var(--muted)}
+.f input[type=range]{width:100%}
+.f input[type=number]{width:62px;padding:3px 4px}
+.f2{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px;align-items:center}
+.f2 label{color:var(--muted)}
+.f2 select,.f2 input[type=text]{width:100%;min-width:0}
+.chk{display:flex;gap:6px;align-items:center;color:var(--text)}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{flex:1}
+.hint{color:var(--muted);font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:5px}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+footer{grid-column:1/4;display:flex;gap:14px;padding:4px 10px;background:var(--panel);
+  border-top:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden}
+footer .grow{flex:1;overflow:hidden;text-overflow:ellipsis}
+footer b{color:var(--text);font-weight:500}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
+  padding:8px 16px;border-radius:6px;display:none;max-width:70vw;z-index:5}
+#toast.err{border-color:var(--bad);color:#ffd0d0}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <button id="bOpen" class="primary" title="Choose the dataset folder">Open folder…</button>
+  <button id="bSave" title="Save this mask (Ctrl+S)" disabled>Save</button>
+  <button id="bSaveAll" title="Save every unsaved mask" disabled>Save all</button>
+  <span class="sep"></span>
+  <button id="bUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+  <button id="bRedo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>Redo</button>
+  <span class="sep"></span>
+  <button class="tool on" data-tool="brush" title="Brush (B). Right-click erases.">Brush <kbd>B</kbd></button>
+  <button class="tool" data-tool="eraser" title="Eraser (E). Right-click paints.">Eraser <kbd>E</kbd></button>
+  <button class="tool" data-tool="fill" title="Fill (G). Right-click fills with black.">Fill <kbd>G</kbd></button>
+  <button class="tool" data-tool="sam" title="SAM click (K): left-click adds the object under the cursor, right-click removes it. Needs the SAM helper.">SAM click <kbd>K</kbd></button>
+  <button class="tool" data-tool="pan" title="Pan (H). Space-drag or middle-drag also pans.">Pan <kbd>H</kbd></button>
+  <span class="sep"></span>
+  <button id="bPrev" title="Previous image (PageUp)" disabled>◀ Prev</button>
+  <button id="bNext" title="Next image (PageDown)" disabled>Next ▶</button>
+  <button id="bFit" title="Fit to window (F)" disabled>Fit</button>
+  <span class="grow"></span>
+  <span class="hint">Wheel zooms · <kbd>[</kbd> <kbd>]</kbd> size · <kbd>Tab</kbd> view</span>
+</header>
+
+<aside id="files">
+  <div class="bar">
+    <input id="fText" type="text" placeholder="Filter by name">
+    <select id="fKind" title="Which images to list">
+      <option value="all">All</option><option value="mask">With mask</option>
+      <option value="nomask">No mask</option><option value="dirty">Unsaved</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</aside>
+
+<main id="stage">
+  <canvas id="view"></canvas>
+  <div id="empty"><div>
+    <h1>Mask Studio</h1>
+    <p>Press <b>Open folder…</b> and choose your dataset folder. Each image is paired with its
+    <code>name-masklabel.png</code> mask, which is edited in place.</p>
+    <p>Edits and undo history stay in memory for every image you visit until you save or close the page.</p>
+  </div></div>
+  <div id="busy">Working…</div>
+</main>
+
+<aside id="panel">
+  <details open><summary>Brush and eraser</summary><div class="sec">
+    <div class="f"><label>Size (px)</label><input type="range" data-k="size" min="1" max="600" step="1"><input type="number" data-k="size" min="1" max="2000" step="1"></div>
+    <div class="f"><label>Softness %</label><input type="range" data-k="soft" min="0" max="100" step="1"><input type="number" data-k="soft" min="0" max="100" step="1"></div>
+    <div class="f"><label>Strength %</label><input type="range" data-k="strength" min="1" max="100" step="1"><input type="number" data-k="strength" min="1" max="100" step="1"></div>
+    <div class="f"><label>Grey level</label><input type="range" data-k="grey" min="0" max="255" step="1"><input type="number" data-k="grey" min="0" max="255" step="1"></div>
+    <div class="f2"><label>Blend</label><select data-k="blend">
+      <option value="normal">Normal</option><option value="lighten">Lighten only</option><option value="darken">Darken only</option></select></div>
+    <div class="hint">Grey level 255 is white (fully trained), 0 is black. Strength is the most one stroke can change a pixel. Shift-click draws a straight line from the last point.</div>
+  </div></details>
+
+  <details open><summary>Fill</summary><div class="sec">
+    <div class="f"><label>Threshold</label><input type="range" data-k="fillThr" min="0" max="255" step="1"><input type="number" data-k="fillThr" min="0" max="255" step="1"></div>
+    <div class="f2"><label>Sample</label><select data-k="fillSrc">
+      <option value="mask">Mask values</option><option value="image">Image colours</option></select></div>
+    <div class="f"><label>Feather (px)</label><input type="range" data-k="fillFeather" min="0" max="50" step="1"><input type="number" data-k="fillFeather" min="0" max="200" step="1"></div>
+    <label class="chk"><input type="checkbox" data-k="fillContig"> Contiguous region only</label>
+    <label class="chk"><input type="checkbox" data-k="fillTransp"> Fill transparent areas</label>
+    <div class="hint">Fills with the grey level and strength above. A transparent part of a mask counts as black, so it always fills. The tick applies when sampling image colours: off, see-through image pixels are never filled.</div>
+  </div></details>
+
+  <details open><summary>Grow / shrink</summary><div class="sec">
+    <div class="f"><label>Pixels</label><input type="range" data-k="growPx" min="1" max="200" step="1"><input type="number" data-k="growPx" min="1" max="1000" step="1"></div>
+    <div class="f"><label>Softness (px)</label><input type="range" data-k="growSoft" min="0" max="100" step="1"><input type="number" data-k="growSoft" min="0" max="500" step="1"></div>
+    <div class="btns"><button id="bGrow">Grow</button><button id="bShrink">Shrink</button></div>
+    <div class="hint">Softness is the width of the new edge's fade, centred on the new outline. 0 gives a hard edge.</div>
+  </div></details>
+
+  <details><summary>Adjust whole mask</summary><div class="sec">
+    <div class="f"><label>Blur (px)</label><input type="range" data-k="blurPx" min="1" max="100" step="1"><input type="number" data-k="blurPx" min="1" max="500" step="1"></div>
+    <div class="btns"><button id="bBlur">Blur / feather edges</button></div>
+    <div class="f"><label>Threshold</label><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></div>
+    <div class="btns"><button id="bThr">Make black-and-white</button></div>
+    <div class="btns"><button id="bInvert">Invert</button><button id="bClear">Clear</button><button id="bFillAll">Fill all</button></div>
+    <div class="hint">Fill all uses the grey level above. Every action here is one undo step.</div>
+  </div></details>
+
+  <details><summary>SAM 3.1 helper</summary><div class="sec">
+    <div class="f2"><label>Helper address</label><input type="text" data-k="samUrl"></div>
+    <div class="btns"><button id="bSamCheck">Check connection</button></div>
+    <div id="samState" class="hint"><span class="dot"></span>Not checked</div>
+    <div class="f2"><label>Mask these</label><input type="text" data-k="samInc" placeholder="person, red dress"></div>
+    <div class="f2"><label>Leave out</label><input type="text" data-k="samExc" placeholder="glasses"></div>
+    <div class="f"><label>Confidence %</label><input type="range" data-k="samThr" min="5" max="95" step="1"><input type="number" data-k="samThr" min="1" max="99" step="1"></div>
+    <div class="f2"><label>Result</label><select data-k="samMode">
+      <option value="add">Add to mask</option><option value="replace">Replace mask</option>
+      <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></div>
+    <div class="btns"><button id="bSamText">Detect from words</button></div>
+    <div class="hint">Start <code>mask_studio_sam_server.py</code> with Fizgig's Python first (see the README). Detection adds at the grey level above.</div>
+  </div></details>
+
+  <details open><summary>View</summary><div class="sec">
+    <div class="f2"><label>Show</label><select data-k="viewMode">
+      <option value="overlay">Colour over image</option><option value="dim">Dim outside mask</option>
+      <option value="mask">Mask only</option><option value="image">Image only</option></select></div>
+    <div class="f"><label>Opacity %</label><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></div>
+    <div class="f2"><label>Colour</label><input type="color" data-k="viewColor"></div>
+  </div></details>
+
+  <details><summary>Settings</summary><div class="sec">
+    <div class="f2"><label>Mask size limit</label><select data-k="maxSide">
+      <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
+      <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></div>
+    <div class="f"><label>Undo steps</label><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></div>
+    <div class="f"><label>Memory (MB)</label><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></div>
+    <label class="chk"><input type="checkbox" data-k="backup"> Keep a .bak copy of a mask before first overwriting it</label>
+    <label class="chk"><input type="checkbox" data-k="subfolders"> Include sub-folders when opening</label>
+    <div class="hint">Mask size limit and sub-folders apply the next time an image or folder is opened. Undo steps are per image; Memory is shared by all images' masks and history.</div>
+  </div></details>
+</aside>
+
+<footer>
+  <span class="grow" id="sName">No folder open</span>
+  <span id="sDims"></span><span id="sPos"></span><span id="sHist"></span><span id="sMem"></span><span id="sZoom"></span>
+</footer>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================ settings */
+const DEFAULTS = {
+  size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
+  fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true,
+  growPx: 4, growSoft: 2, blurPx: 4, thrLevel: 128,
+  samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
+  viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
+  maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false,
+};
+const S = Object.assign({}, DEFAULTS);
+try { Object.assign(S, JSON.parse(localStorage.getItem('maskStudio.settings') || '{}')); } catch (e) {}
+function saveSettings() { try { localStorage.setItem('maskStudio.settings', JSON.stringify(S)); } catch (e) {} }
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+function bindControls() {
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k;
+    const put = () => {
+      if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
+    };
+    put();
+    el.addEventListener(el.type === 'text' ? 'change' : 'input', () => {
+      let v;
+      if (el.type === 'checkbox') v = el.checked;
+      else if (el.type === 'range' || el.type === 'number') {
+        v = parseFloat(el.value);
+        if (!isFinite(v)) return;
+        if (el.min !== '') v = Math.max(parseFloat(el.min), v);
+        if (el.type === 'number' && el.max !== '') v = Math.min(parseFloat(el.max), v);
+      } else if (el.tagName === 'SELECT' && typeof DEFAULTS[k] === 'number') v = parseFloat(el.value);
+      else v = el.value;
+      S[k] = v; saveSettings();
+      document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o !== el) { if (o.type === 'checkbox') o.checked = !!v; else o.value = v; } });
+      onSetting(k);
+    });
+  });
+}
+function setSetting(k, v) {
+  S[k] = v; saveSettings();
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!v; else o.value = v; });
+  onSetting(k);
+}
+function onSetting(k) {
+  if (k === 'size' || k === 'soft') brushLut = null;
+  if (k.startsWith('view')) { rebuildOverlay(); }
+  if (k === 'maxSteps' || k === 'memMB') enforceBudget();
+  requestDraw();
+}
+
+/* ============================================================ toast / busy */
+let toastTimer = 0;
+function toast(msg, isErr) {
+  const t = $('toast'); t.textContent = msg; t.className = isErr ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, isErr ? 7000 : 3200);
+}
+async function withBusy(label, fn) {
+  $('busy').textContent = label; $('busy').style.display = 'block';
+  await nextFrame();
+  try { return await fn(); }
+  catch (e) { console.error(e); toast(String(e && e.message || e), true); }
+  finally { $('busy').style.display = 'none'; }
+}
+
+/* ============================================================ folder scan */
+const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.avif', '.gif'];
+const MASK_EXT = ['.png', '.webp', '.jpg', '.jpeg', '.bmp'];
+const MASK_SUFFIX = '-masklabel';
+const state = { dir: null, entries: [], cur: -1 };
+const docs = new Map();            // rel -> doc (masks + history kept while the page is open)
+let doc = null;                    // the doc on screen
+let useCounter = 0;
+
+function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name, ''] : [name.slice(0, i), name.slice(i).toLowerCase()]; }
+
+async function scanDir(dir, prefix, recursive, out) {
+  const files = new Map(), subs = [];
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'file') files.set(name.toLowerCase(), { name, h });
+    else if (recursive && !name.startsWith('.')) subs.push([name, h]);
+  }
+  for (const { name, h } of files.values()) {
+    const [stem, ext] = splitExt(name);
+    if (!IMG_EXT.includes(ext) || stem.toLowerCase().endsWith(MASK_SUFFIX)) continue;
+    let mh = null, mn = null;
+    for (const me of MASK_EXT) {
+      const f = files.get((stem + MASK_SUFFIX + me).toLowerCase());
+      if (f) { mh = f.h; mn = f.name; break; }
+    }
+    out.push({ dir, name, rel: prefix + name, stem, imgHandle: h, maskHandle: mh, maskName: mn, hasMask: !!mh, backedUp: false, row: null });
+  }
+  for (const [name, h] of subs) await scanDir(h, prefix + name + '/', recursive, out);
+}
+
+async function setDirectory(dir) {
+  if (anyDirty() && !confirm('There are unsaved masks. Open another folder and discard them?')) return;
+  const out = [];
+  await scanDir(dir, '', !!S.subfolders, out);
+  out.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }));
+  closeDoc();
+  docs.clear(); histBytes = 0;
+  state.dir = dir; state.entries = out; state.cur = -1;
+  buildList();
+  $('empty').style.display = out.length ? 'none' : 'flex';
+  if (!out.length) { toast('No images found in that folder.', true); updateUi(); return; }
+  await gotoIndex(0);
+}
+
+async function openFolder() {
+  if (!window.showDirectoryPicker) {
+    toast('This browser cannot open folders for editing. Use Chrome or Edge on a desktop computer.', true); return;
+  }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+  await withBusy('Reading folder…', () => setDirectory(dir));
+}
+
+/* ============================================================ file list */
+let thumbObserver = null; const thumbQueue = []; let thumbBusy = 0;
+function buildList() {
+  const list = $('list'); list.textContent = '';
+  if (thumbObserver) thumbObserver.disconnect();
+  thumbObserver = new IntersectionObserver((items) => {
+    for (const it of items) if (it.isIntersecting) { thumbObserver.unobserve(it.target); thumbQueue.push(it.target._entry); pumpThumbs(); }
+  }, { root: list, rootMargin: '200px' });
+  state.entries.forEach((e, i) => {
+    const row = document.createElement('div'); row.className = 'row'; row._entry = e;
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
+    const tags = document.createElement('div'); tags.className = 'tags';
+    row.append(c, nm, tags); e.row = row; e.thumb = c;
+    row.addEventListener('click', () => gotoIndex(i));
+    list.append(row); thumbObserver.observe(row); updateRow(e);
+  });
+  applyFilter();
+}
+function pumpThumbs() {
+  while (thumbBusy < 2 && thumbQueue.length) {
+    const e = thumbQueue.shift(); thumbBusy++;
+    (async () => {
+      try {
+        const bmp = await createImageBitmap(await e.imgHandle.getFile(), { resizeWidth: 80, resizeQuality: 'low' });
+        const g = e.thumb.getContext('2d'); const s = Math.max(40 / bmp.width, 40 / bmp.height);
+        g.drawImage(bmp, (40 - bmp.width * s) / 2, (40 - bmp.height * s) / 2, bmp.width * s, bmp.height * s); bmp.close();
+      } catch (err) {}
+      thumbBusy--; pumpThumbs();
+    })();
+  }
+}
+function isDirty(d) { return !!d && d.stateId !== d.savedId; }
+function anyDirty() { for (const d of docs.values()) if (isDirty(d)) return true; return false; }
+function updateRow(e) {
+  if (!e.row) return;
+  const tags = e.row.querySelector('.tags'); tags.textContent = '';
+  const d = docs.get(e.rel);
+  if (e.hasMask) { const t = document.createElement('span'); t.className = 'tag mask'; t.textContent = 'mask'; tags.append(t); }
+  if (isDirty(d)) { const t = document.createElement('span'); t.className = 'tag dirty'; t.textContent = 'unsaved'; tags.append(t); }
+  e.row.classList.toggle('cur', state.entries[state.cur] === e);
+}
+function applyFilter() {
+  const q = $('fText').value.trim().toLowerCase(), kind = $('fKind').value;
+  for (const e of state.entries) {
+    let ok = !q || e.rel.toLowerCase().includes(q);
+    if (ok && kind === 'mask') ok = e.hasMask;
+    if (ok && kind === 'nomask') ok = !e.hasMask;
+    if (ok && kind === 'dirty') ok = isDirty(docs.get(e.rel));
+    e.row.style.display = ok ? '' : 'none';
+  }
+}
+
+/* ============================================================ documents */
+async function readMaskFile(file, w, h) {
+  const bmp = await createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, 0, 0, w, h); bmp.close();
+  const px = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+    const lum = 0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2];
+    m[i] = (lum * px[p + 3] / 255 + 0.5) | 0;            // a transparent part counts as black
+  }
+  return m;
+}
+
+async function loadDoc(entry) {
+  let d = docs.get(entry.rel);
+  const bmp = await createImageBitmap(await entry.imgHandle.getFile());
+  if (!d) {
+    const iw = bmp.width, ih = bmp.height;
+    const s = S.maxSide > 0 ? Math.min(1, S.maxSide / Math.max(iw, ih)) : 1;
+    const w = Math.max(1, Math.round(iw * s)), h = Math.max(1, Math.round(ih * s));
+    let mask = new Uint8Array(w * h);
+    if (entry.maskHandle) {
+      try { mask = await readMaskFile(await entry.maskHandle.getFile(), w, h); }
+      catch (e) { toast('Could not read ' + entry.maskName + '; starting from an empty mask.', true); }
+    }
+    d = { entry, w, h, iw, ih, mask, bmp: null, rgba: null, samBlob: null, undo: [], redo: [], bytes: 0,
+          stateId: 0, savedId: 0, lastPt: null, view: null, used: 0 };
+    docs.set(entry.rel, d);
+  }
+  d.bmp = bmp; d.used = ++useCounter;
+  return d;
+}
+function closeDoc() {
+  if (!doc) return;
+  endStroke();
+  if (doc.bmp) { doc.bmp.close(); doc.bmp = null; }
+  doc.rgba = null; doc.samBlob = null; doc = null;
+}
+
+let navToken = 0;
+async function gotoIndex(i) {
+  if (i < 0 || i >= state.entries.length || i === state.cur) return;
+  const token = ++navToken;
+  const prev = state.entries[state.cur];
+  const entry = state.entries[i];
+  closeDoc();
+  state.cur = i;
+  if (prev) updateRow(prev);
+  updateRow(entry);
+  entry.row.scrollIntoView({ block: 'nearest' });
+  let d;
+  try { d = await loadDoc(entry); }
+  catch (e) { if (token === navToken) { toast('Could not open ' + entry.rel + ': ' + (e.message || e), true); updateUi(); requestDraw(); } return; }
+  if (token !== navToken) { if (d.bmp) { d.bmp.close(); d.bmp = null; } return; }
+  doc = d;
+  ovCanvas.width = d.w; ovCanvas.height = d.h;
+  if (!d.view) fitView(); else view = d.view;
+  rebuildOverlay();
+  enforceBudget();
+  updateUi(); requestDraw();
+}
+
+/* ============================================================ history */
+let histBytes = 0, idCounter = 0;
+function rleEncode(u8) {
+  const n = u8.length; let runs = 0;
+  for (let i = 0; i < n;) { const v = u8[i]; let j = i + 1; while (j < n && u8[j] === v && j - i < 65535) j++; runs++; i = j; if (runs * 3 > n) return null; }
+  const out = new Uint8Array(runs * 3); let o = 0;
+  for (let i = 0; i < n;) { const v = u8[i]; let j = i + 1; while (j < n && u8[j] === v && j - i < 65535) j++; const L = j - i; out[o++] = v; out[o++] = L & 255; out[o++] = L >> 8; i = j; }
+  return out;
+}
+function rleDecode(rle, n) {
+  const out = new Uint8Array(n); let o = 0;
+  for (let i = 0; i < rle.length; i += 3) { const L = rle[i + 1] | (rle[i + 2] << 8); out.fill(rle[i], o, o + L); o += L; }
+  return out;
+}
+function pack(u8) { const r = u8.length >= 512 ? rleEncode(u8) : null; return r ? { r: 1, d: r, n: u8.length } : { r: 0, d: u8, n: u8.length }; }
+function unpack(p) { return p.r ? rleDecode(p.d, p.n) : p.d; }
+function extract(arr, W, x, y, w, h) {
+  const out = new Uint8Array(w * h);
+  for (let r = 0; r < h; r++) out.set(arr.subarray((y + r) * W + x, (y + r) * W + x + w), r * w);
+  return out;
+}
+function blit(arr, W, x, y, w, h, data) {
+  for (let r = 0; r < h; r++) arr.set(data.subarray(r * w, (r + 1) * w), (y + r) * W + x);
+}
+function dropEntry(d, e) { d.bytes -= e.p.d.length; histBytes -= e.p.d.length; }
+/* Record a change: `before` holds the old values (whole mask, or just the hint rectangle's when `packed`). */
+function commit(d, before, hint) {
+  const W = d.w, H = d.h, m = d.mask;
+  let x0 = hint ? hint.x0 : 0, y0 = hint ? hint.y0 : 0, x1 = hint ? hint.x1 : W - 1, y1 = hint ? hint.y1 : H - 1;
+  if (x1 < x0 || y1 < y0) return false;
+  let minX = W, minY = H, maxX = -1, maxY = -1;
+  for (let y = y0; y <= y1; y++) {
+    const o = y * W;
+    for (let x = x0; x <= x1; x++) if (m[o + x] !== before[o + x]) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; maxY = y; }
+  }
+  if (maxX < 0) return false;
+  const w = maxX - minX + 1, h = maxY - minY + 1;
+  const p = pack(extract(before, W, minX, minY, w, h));
+  for (const e of d.redo) dropEntry(d, e);
+  d.redo.length = 0;
+  const e = { x: minX, y: minY, w, h, p, prev: d.stateId, id: ++idCounter };
+  d.undo.push(e); d.bytes += p.d.length; histBytes += p.d.length; d.stateId = e.id;
+  while (d.undo.length > S.maxSteps) dropEntry(d, d.undo.shift());
+  enforceBudget();
+  rebuildOverlay(minX, minY, maxX, maxY);
+  updateRow(d.entry); updateUi(); requestDraw();
+  return true;
+}
+function step(d, from, to, isUndo) {
+  const e = from.pop(); if (!e) return;
+  const cur = extract(d.mask, d.w, e.x, e.y, e.w, e.h);
+  blit(d.mask, d.w, e.x, e.y, e.w, e.h, unpack(e.p));
+  dropEntry(d, e);
+  e.p = pack(cur); d.bytes += e.p.d.length; histBytes += e.p.d.length;
+  to.push(e);
+  d.stateId = isUndo ? e.prev : e.id;
+  rebuildOverlay(e.x, e.y, e.x + e.w - 1, e.y + e.h - 1);
+  updateRow(d.entry); updateUi(); requestDraw();
+}
+function undo() { if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
+function redo() { if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
+
+function memoryUsed() { let t = histBytes; for (const d of docs.values()) t += d.mask.length; return t; }
+function enforceBudget() {
+  const budget = S.memMB * 1048576;
+  if (memoryUsed() <= budget) return;
+  const others = [...docs.values()].filter(d => d !== doc).sort((a, b) => a.used - b.used);
+  for (const d of others) {                       // oldest history of images not on screen goes first
+    while (memoryUsed() > budget && d.undo.length) dropEntry(d, d.undo.shift());
+    while (memoryUsed() > budget && d.redo.length) dropEntry(d, d.redo.shift());
+  }
+  for (const d of others) {                       // then saved images' masks (they reload from disk)
+    if (memoryUsed() <= budget) break;
+    if (!isDirty(d)) { for (const e of d.undo) dropEntry(d, e); for (const e of d.redo) dropEntry(d, e); docs.delete(d.entry.rel); }
+  }
+  if (doc) while (memoryUsed() > budget && doc.undo.length > 5) dropEntry(doc, doc.undo.shift());
+}
+
+/* ============================================================ view / drawing */
+const canvas = $('view'), ctx = canvas.getContext('2d');
+const ovCanvas = document.createElement('canvas'), ovCtx = ovCanvas.getContext('2d');
+let view = { scale: 1, ox: 0, oy: 0 }, cssW = 1, cssH = 1, dpr = 1, drawQueued = false;
+let pointer = { x: 0, y: 0, inside: false };
+
+function resize() {
+  const r = $('stage').getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
+  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  requestDraw();
+}
+function fitView() {
+  if (!doc) return;
+  const s = Math.min(cssW / doc.w, cssH / doc.h) * 0.95;
+  view = doc.view = { scale: s, ox: (cssW - doc.w * s) / 2, oy: (cssH - doc.h * s) / 2 };
+  updateUi(); requestDraw();
+}
+function zoomAt(cx, cy, factor) {
+  if (!doc) return;
+  const ns = clamp(view.scale * factor, 0.02, 64), k = ns / view.scale;
+  view.ox = cx - (cx - view.ox) * k; view.oy = cy - (cy - view.oy) * k; view.scale = ns;
+  updateUi(); requestDraw();
+}
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rebuildOverlay(x0, y0, x1, y1) {
+  if (!doc) return;
+  const W = doc.w, H = doc.h, m = doc.mask;
+  if (x0 === undefined) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  x0 = clamp(x0 | 0, 0, W - 1); y0 = clamp(y0 | 0, 0, H - 1); x1 = clamp(x1 | 0, 0, W - 1); y1 = clamp(y1 | 0, 0, H - 1);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w <= 0 || h <= 0) return;
+  const img = ovCtx.createImageData(w, h), px = img.data, mode = S.viewMode, op = S.viewOpacity / 100;
+  const [cr, cg, cb] = hexRgb(S.viewColor);
+  for (let y = 0; y < h; y++) {
+    let i = (y0 + y) * W + x0, p = y * w * 4;
+    for (let x = 0; x < w; x++, i++, p += 4) {
+      const v = m[i];
+      if (mode === 'mask') { px[p] = px[p + 1] = px[p + 2] = v; px[p + 3] = 255; }
+      else if (mode === 'dim') { px[p + 3] = (255 - v) * op; }
+      else { px[p] = cr; px[p + 1] = cg; px[p + 2] = cb; px[p + 3] = v * op; }
+    }
+  }
+  ovCtx.putImageData(img, x0, y0);
+}
+function requestDraw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(draw); } }
+function draw() {
+  drawQueued = false;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, cssW, cssH);
+  if (!doc) return;
+  const { scale, ox, oy } = view, dw = doc.w * scale, dh = doc.h * scale;
+  ctx.fillStyle = '#2a2d35'; ctx.fillRect(ox, oy, dw, dh);
+  ctx.imageSmoothingEnabled = scale < 3;
+  if (S.viewMode !== 'mask' && doc.bmp) ctx.drawImage(doc.bmp, ox, oy, dw, dh);
+  if (S.viewMode !== 'image') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
+  ctx.strokeStyle = '#4a5060'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, dw + 1, dh + 1);
+  if (pointer.inside && (tool === 'brush' || tool === 'eraser') && !panning) {
+    const r = S.size / 2 * scale, hard = r * (1 - S.soft / 100);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 1, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, 6.2832); ctx.stroke();
+    if (S.soft > 0 && hard > 1) { ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(pointer.x, pointer.y, hard, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+  }
+}
+
+/* ============================================================ brush engine */
+let tool = 'brush', brushLut = null, stroke = null, panning = null, spaceDown = false;
+const LUT_N = 1024;
+function getLut() {
+  if (brushLut) return brushLut;
+  const R = Math.max(0.5, S.size / 2);
+  let inner = R * (1 - S.soft / 100);
+  if (R - inner < 1) inner = Math.max(0, R - 1);          // at least a one-pixel fade, so hard edges are not jagged
+  const lut = new Uint8Array(LUT_N + 1);
+  for (let i = 0; i <= LUT_N; i++) {
+    const d = Math.sqrt(i / LUT_N) * R;
+    let a = 1;
+    if (d > inner) { const t = clamp((d - inner) / (R - inner), 0, 1); a = 1 - t * t * (3 - 2 * t); }
+    lut[i] = Math.round(a * 255);
+  }
+  if (R <= 0.75) lut[0] = 255;
+  return (brushLut = lut);
+}
+function beginStroke(x, y, erase, shift) {
+  const d = doc, n = d.w * d.h;
+  if (!d._base || d._base.length !== n) { d._base = new Uint8Array(n); d._cov = new Uint8Array(n); }
+  d._base.set(d.mask);
+  stroke = { erase, x, y, x0: d.w, y0: d.h, x1: -1, y1: -1 };
+  if (shift && d.lastPt) { stroke.x = d.lastPt.x; stroke.y = d.lastPt.y; strokeTo(x, y); }
+  else { stamp(x, y); flushStroke(); }
+}
+function stamp(cx, cy) {
+  const d = doc, W = d.w, H = d.h, m = d.mask, base = d._base, cov = d._cov, lut = getLut();
+  const R = Math.max(0.5, S.size / 2), R2 = R * R, inv = LUT_N / R2;
+  const target = stroke.erase ? 0 : S.grey, k = S.strength / 100 / 255, blend = S.blend;
+  const xa = Math.max(0, Math.floor(cx - R)), xb = Math.min(W - 1, Math.ceil(cx + R));
+  const ya = Math.max(0, Math.floor(cy - R)), yb = Math.min(H - 1, Math.ceil(cy + R));
+  if (xb < xa || yb < ya) return;
+  for (let y = ya; y <= yb; y++) {
+    const dy = y + 0.5 - cy, dy2 = dy * dy; let i = y * W + xa;
+    for (let x = xa; x <= xb; x++, i++) {
+      const dx = x + 0.5 - cx, d2 = dx * dx + dy2;
+      if (d2 >= R2) continue;
+      const a = lut[(d2 * inv) | 0];
+      if (a <= cov[i]) continue;
+      cov[i] = a;
+      const b = base[i]; let v = b + (target - b) * a * k;
+      if (blend === 'lighten' && v < b) v = b; else if (blend === 'darken' && v > b) v = b;
+      m[i] = (v + 0.5) | 0;
+    }
+  }
+  if (xa < stroke.x0) stroke.x0 = xa; if (ya < stroke.y0) stroke.y0 = ya;
+  if (xb > stroke.x1) stroke.x1 = xb; if (yb > stroke.y1) stroke.y1 = yb;
+  if (!stroke.dirty) stroke.dirty = { x0: xa, y0: ya, x1: xb, y1: yb };
+  else { const q = stroke.dirty; if (xa < q.x0) q.x0 = xa; if (ya < q.y0) q.y0 = ya; if (xb > q.x1) q.x1 = xb; if (yb > q.y1) q.y1 = yb; }
+}
+function strokeTo(x, y) {
+  const dx = x - stroke.x, dy = y - stroke.y, dist = Math.hypot(dx, dy);
+  const spacing = Math.max(0.5, S.size / 2 * 0.15), n = Math.max(1, Math.ceil(dist / spacing));
+  for (let i = 1; i <= n; i++) stamp(stroke.x + dx * i / n, stroke.y + dy * i / n);
+  stroke.x = x; stroke.y = y; flushStroke();
+}
+function flushStroke() {
+  const q = stroke.dirty; if (!q) return;
+  rebuildOverlay(q.x0, q.y0, q.x1, q.y1); stroke.dirty = null; requestDraw();
+}
+function endStroke() {
+  if (!stroke || !doc) { stroke = null; return; }
+  const s = stroke, d = doc; stroke = null;
+  d.lastPt = { x: s.x, y: s.y };
+  if (s.x1 < 0) return;
+  commit(d, d._base, s);
+  for (let y = s.y0; y <= s.y1; y++) d._cov.fill(0, y * d.w + s.x0, y * d.w + s.x1 + 1);
+}
+
+/* ============================================================ fill */
+function imageRgba(d) {
+  if (d.rgba) return d.rgba;
+  const c = new OffscreenCanvas(d.w, d.h), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(d.bmp, 0, 0, d.w, d.h);
+  return (d.rgba = g.getImageData(0, 0, d.w, d.h).data);
+}
+function floodSelect(d, sx, sy) {
+  const W = d.w, H = d.h, n = W * H, sel = new Uint8Array(n), thr = S.fillThr;
+  let match;
+  if (S.fillSrc === 'image') {
+    const px = imageRgba(d), p = (sy * W + sx) * 4, r = px[p], g = px[p + 1], b = px[p + 2], a = px[p + 3], tr = !!S.fillTransp;
+    if (!tr && a < 128) return null;
+    match = (i) => {
+      const q = i * 4, A = px[q + 3];
+      if (!tr && A < 128) return false;
+      if (tr && A < 8 && a < 8) return true;               // fully see-through pixels match each other whatever colour they hide
+      return Math.abs(px[q] - r) <= thr && Math.abs(px[q + 1] - g) <= thr && Math.abs(px[q + 2] - b) <= thr && Math.abs(A - a) <= thr;
+    };
+  } else {
+    const m = d.mask, s = m[sy * W + sx];
+    match = (i) => Math.abs(m[i] - s) <= thr;
+  }
+  if (!S.fillContig) { for (let i = 0; i < n; i++) if (match(i)) sel[i] = 255; return sel; }
+  let stack = new Int32Array(1 << 16), top = 0;
+  const push = (v) => { if (top === stack.length) { const t = new Int32Array(stack.length * 2); t.set(stack); stack = t; } stack[top++] = v; };
+  push(sy * W + sx);
+  while (top) {
+    const i0 = stack[--top];
+    if (sel[i0] || !match(i0)) continue;
+    const y = (i0 / W) | 0, row = y * W;
+    let xl = i0 - row, xr = xl;
+    while (xl > 0 && !sel[row + xl - 1] && match(row + xl - 1)) xl--;
+    while (xr < W - 1 && !sel[row + xr + 1] && match(row + xr + 1)) xr++;
+    sel.fill(255, row + xl, row + xr + 1);
+    for (const ny of [y - 1, y + 1]) {
+      if (ny < 0 || ny >= H) continue;
+      const nrow = ny * W; let inRun = false;
+      for (let x = xl; x <= xr; x++) {
+        const j = nrow + x, ok = !sel[j] && match(j);
+        if (ok && !inRun) push(j);
+        inRun = ok;
+      }
+    }
+  }
+  return sel;
+}
+function applySelection(d, sel, target, strength, blend) {
+  const m = d.mask, before = m.slice(), k = strength / 255;
+  for (let i = 0; i < m.length; i++) {
+    const a = sel[i]; if (!a) continue;
+    const b = m[i]; let v = b + (target - b) * a * k;
+    if (blend === 'lighten' && v < b) v = b; else if (blend === 'darken' && v > b) v = b;
+    m[i] = (v + 0.5) | 0;
+  }
+  return commit(d, before);
+}
+async function doFill(x, y, black) {
+  const d = doc; x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
+  await withBusy('Filling…', () => {
+    let sel = floodSelect(d, x, y);
+    if (!sel) { toast('That spot is see-through in the image. Tick “Fill transparent areas” to fill it.'); return; }
+    if (S.fillFeather > 0) sel = gaussBlur(sel, d.w, d.h, S.fillFeather);
+    if (!applySelection(d, sel, black ? 0 : S.grey, S.strength / 100, S.blend)) toast('Nothing changed: that area already has this value.');
+  });
+}
+
+/* ============================================================ distance transform, grow/shrink, blur */
+const INF = 1e20;
+function edt1d(f, n, d, v, z) {
+  let k = -1;
+  for (let q = 0; q < n; q++) {
+    if (f[q] >= INF) continue;
+    if (k < 0) { k = 0; v[0] = q; z[0] = -Infinity; z[1] = Infinity; continue; }
+    let p = v[k], s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p);
+    while (s <= z[k]) { k--; p = v[k]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); }
+    k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+  }
+  if (k < 0) { for (let q = 0; q < n; q++) d[q] = INF; return; }
+  k = 0;
+  for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const p = v[k]; d[q] = (q - p) * (q - p) + f[p]; }
+}
+/* Squared distance from every pixel to the nearest pixel where set[i] is non-zero. */
+function distSq(set, W, H) {
+  const D = new Float32Array(W * H), n = Math.max(W, H);
+  const f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) f[y] = set[y * W + x] ? 0 : INF;
+    edt1d(f, H, d, v, z);
+    for (let y = 0; y < H; y++) D[y * W + x] = d[y];
+  }
+  for (let y = 0; y < H; y++) {
+    const o = y * W;
+    for (let x = 0; x < W; x++) f[x] = D[o + x];
+    edt1d(f, W, d, v, z);
+    for (let x = 0; x < W; x++) D[o + x] = d[x];
+  }
+  return D;
+}
+/* Grey-level dilation by a disc of radius N whose rim fades over `soft` pixels (centred on N). */
+function growCore(src, W, H, N, soft) {
+  const n = W * H, hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) hist[src[i]]++;
+  let levels = []; for (let v = 1; v < 256; v++) if (hist[v]) levels.push(v);
+  if (!levels.length) return src.slice();
+  if (levels.length > 12) { const mx = levels[levels.length - 1]; levels = []; for (let k = 1; k <= 12; k++) { const t = Math.round(k * 255 / 12); if (t <= mx) levels.push(t); } if (!levels.length) levels.push(mx); }
+  const out = src.slice(), set = new Uint8Array(n);
+  const lo = Math.max(0, N - soft / 2), hi = N + soft / 2, hard = soft <= 0, lim = hard ? (N + 0.5) * (N + 0.5) : hi * hi;
+  for (const t of levels) {
+    let any = false;
+    for (let i = 0; i < n; i++) { const s = src[i] >= t ? 1 : 0; set[i] = s; any = any || s; }
+    if (!any) continue;
+    const D = distSq(set, W, H);
+    for (let i = 0; i < n; i++) {
+      const d2 = D[i]; if (d2 === 0 || d2 >= lim) continue;
+      let k = 1;
+      if (!hard) { const d = Math.sqrt(d2); if (d > lo) { const u = (d - lo) / (hi - lo); k = 1 - u * u * (3 - 2 * u); } }
+      const v = (t * k + 0.5) | 0; if (v > out[i]) out[i] = v;
+    }
+  }
+  return out;
+}
+function growShrink(d, N, soft, shrink) {
+  const W = d.w, H = d.h, m = d.mask;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) { const o = y * W; for (let x = 0; x < W; x++) if (m[o + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
+  if (x1 < 0) return false;
+  const pad = Math.ceil(N + soft / 2) + 2;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, region = extract(m, W, x0, y0, w, h);
+  let out;
+  if (shrink) { for (let i = 0; i < region.length; i++) region[i] = 255 - region[i]; out = growCore(region, w, h, N, soft); for (let i = 0; i < out.length; i++) out[i] = 255 - out[i]; }
+  else out = growCore(region, w, h, N, soft);
+  const before = m.slice();
+  blit(m, W, x0, y0, w, h, out);
+  return commit(d, before, { x0, y0, x1, y1 });
+}
+function boxBlur(src, dst, W, H, r, horizontal) {
+  const L = horizontal ? W : H, lines = horizontal ? H : W, stride = horizontal ? 1 : W, win = 2 * r + 1;
+  for (let l = 0; l < lines; l++) {
+    const base = horizontal ? l * W : l; let sum = 0;
+    for (let k = -r; k <= r; k++) sum += src[base + clamp(k, 0, L - 1) * stride];
+    for (let i = 0; i < L; i++) {
+      dst[base + i * stride] = (sum / win + 0.5) | 0;
+      sum += src[base + Math.min(L - 1, i + r + 1) * stride] - src[base + Math.max(0, i - r) * stride];
+    }
+  }
+}
+function gaussBlur(u8, W, H, radius) {
+  const r = Math.max(1, Math.round(radius / 2)); let a = u8.slice(), b = new Uint8Array(u8.length);
+  for (let pass = 0; pass < 3; pass++) { boxBlur(a, b, W, H, r, true); boxBlur(b, a, W, H, r, false); }
+  return a;
+}
+async function maskOp(label, fn) {
+  if (!doc) return;
+  endStroke();
+  const d = doc;
+  await withBusy(label, () => {
+    const before = d.mask.slice(), res = fn(d);
+    if (res instanceof Uint8Array) d.mask.set(res);
+    if (res === false) return;                                 // the op committed (or declined) by itself
+    if (!commit(d, before)) toast('Nothing changed.');
+  });
+}
+
+/* ============================================================ PNG writing / saving */
+let crcTable = null;
+function crc32(buf, crc) {
+  if (!crcTable) { crcTable = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[n] = c >>> 0; } }
+  crc = crc ^ 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) crc = crcTable[(crc ^ buf[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function pngChunk(type, data) {
+  const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length), 0));
+  return out;
+}
+/* 8-bit greyscale PNG: what Fizgig, OneTrainer and image editors all read as a plain black-and-white mask. */
+async function encodeGrayPng(u8, w, h) {
+  const raw = new Uint8Array((w + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(u8.subarray(y * w, (y + 1) * w), y * (w + 1) + 1);
+  const zs = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'));
+  const comp = new Uint8Array(await new Response(zs).arrayBuffer());
+  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+  dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 0;
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
+}
+async function saveDoc(d) {
+  const e = d.entry, savingId = d.stateId;
+  const blob = await encodeGrayPng(d.mask, d.w, d.h);
+  const pngName = e.stem + MASK_SUFFIX + '.png';
+  if (S.backup && e.maskHandle && !e.backedUp) {
+    const bakName = e.maskName + '.bak';
+    let exists = true;
+    try { await e.dir.getFileHandle(bakName); } catch (err) { exists = false; }
+    if (!exists) {
+      const orig = await e.maskHandle.getFile();
+      const bw = await (await e.dir.getFileHandle(bakName, { create: true })).createWritable();
+      await bw.write(orig); await bw.close();
+    }
+    e.backedUp = true;
+  }
+  let fh = e.maskHandle;
+  if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(pngName, { create: true });
+  const ws = await fh.createWritable();
+  await ws.write(blob); await ws.close();
+  e.maskHandle = fh; e.maskName = fh.name; e.hasMask = true; d.savedId = savingId;
+  let sum = 0; for (let i = 0; i < d.mask.length; i++) sum += d.mask[i];
+  updateRow(e); updateUi();
+  return sum / d.mask.length / 255;
+}
+async function saveCurrent() {
+  if (!doc) return;
+  endStroke();
+  await withBusy('Saving…', async () => {
+    const cover = await saveDoc(doc);
+    toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
+  });
+}
+async function saveAll() {
+  endStroke();
+  await withBusy('Saving all…', async () => {
+    let n = 0;
+    for (const d of docs.values()) if (isDirty(d)) { await saveDoc(d); n++; }
+    toast(n ? `Saved ${n} mask${n === 1 ? '' : 's'}.` : 'Nothing to save.');
+  });
+}
+
+/* ============================================================ SAM helper */
+function samBase() { return String(S.samUrl || '').replace(/\/+$/, ''); }
+async function samCheck() {
+  const el = $('samState');
+  try {
+    const r = await fetch(samBase() + '/health'); const j = await r.json();
+    el.innerHTML = '<span class="dot ok"></span>'; el.append(`Connected: ${j.model || 'model'} on ${j.device || '?'}${j.loaded ? '' : ' (loads on first use)'}`);
+    return true;
+  } catch (e) {
+    el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is mask_studio_sam_server.py running?');
+    return false;
+  }
+}
+async function samImage(d) {
+  if (d.samBlob) return d.samBlob;
+  const s = Math.min(1, 2016 / Math.max(d.iw, d.ih)), w = Math.max(1, Math.round(d.iw * s)), h = Math.max(1, Math.round(d.ih * s));
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(d.bmp, 0, 0, w, h);
+  return (d.samBlob = { blob: await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), w, h });
+}
+async function samCall(d, path, params) {
+  const img = await samImage(d);
+  const qs = new URLSearchParams(params(img)).toString();
+  let r;
+  try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
+  catch (e) { throw new Error('The SAM helper is not reachable at ' + samBase() + '. Start mask_studio_sam_server.py first.'); }
+  if (!r.ok) throw new Error('SAM helper: ' + (await r.text()).slice(0, 300));
+  const bmp = await createImageBitmap(await r.blob());
+  const c = new OffscreenCanvas(d.w, d.h), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0, d.w, d.h); bmp.close();
+  const px = g.getImageData(0, 0, d.w, d.h).data, out = new Uint8Array(d.w * d.h);
+  for (let i = 0, p = 0; i < out.length; i++, p += 4) out[i] = px[p] >= 128 ? 255 : 0;
+  return out;
+}
+function combine(d, found, mode) {
+  const m = d.mask, before = m.slice(), g = S.grey; let any = false;
+  for (let i = 0; i < m.length; i++) {
+    const f = found[i]; if (f) any = true;
+    if (mode === 'add') { if (f && g > m[i]) m[i] = g; }
+    else if (mode === 'subtract') { if (f) m[i] = 0; }
+    else if (mode === 'replace') m[i] = f ? g : 0;
+    else if (mode === 'intersect') { if (!f) m[i] = 0; }
+  }
+  if (!any) { m.set(before); return 'none'; }
+  return commit(d, before) ? 'ok' : 'same';
+}
+async function samText() {
+  if (!doc) return;
+  const inc = S.samInc.trim(); if (!inc) { toast('Type what to mask in “Mask these” first.'); return; }
+  endStroke(); const d = doc;
+  await withBusy('SAM 3.1 is looking…', async () => {
+    const found = await samCall(d, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 }));
+    if (doc !== d) return;
+    const res = combine(d, found, S.samMode);
+    if (res === 'none') toast('SAM found nothing for those words in this image.');
+    else if (res === 'same') toast('Found, but the mask already covers it.');
+  });
+}
+async function samClick(x, y, remove) {
+  const d = doc;
+  if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
+  await withBusy('SAM 3.1 is looking…', async () => {
+    const found = await samCall(d, '/point', (img) => ({ points: `${(x / d.w * img.w).toFixed(1)},${(y / d.h * img.h).toFixed(1)},1` }));
+    if (doc !== d) return;
+    const res = combine(d, found, remove ? 'subtract' : 'add');
+    if (res === 'none') toast('SAM found no object at that point.');
+  });
+}
+
+/* ============================================================ input */
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  canvas.style.cursor = t === 'pan' ? 'grab' : (t === 'brush' || t === 'eraser') ? 'none' : 'crosshair';
+  requestDraw();
+}
+function toMask(e) { const r = canvas.getBoundingClientRect(); return { cx: e.clientX - r.left, cy: e.clientY - r.top, x: (e.clientX - r.left - view.ox) / view.scale, y: (e.clientY - r.top - view.oy) / view.scale }; }
+let busyClick = false;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', async (e) => {
+  if (!doc) return;
+  canvas.setPointerCapture(e.pointerId);
+  const p = toMask(e);
+  if (e.button === 1 || spaceDown || tool === 'pan') { panning = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy }; canvas.style.cursor = 'grabbing'; e.preventDefault(); return; }
+  if (e.button !== 0 && e.button !== 2) return;
+  const right = e.button === 2;
+  if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
+  else if (!busyClick) {
+    busyClick = true;
+    try { if (tool === 'fill') await doFill(p.x, p.y, right); else if (tool === 'sam') await samClick(p.x, p.y, right); }
+    finally { busyClick = false; }
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  const p = toMask(e); pointer = { x: p.cx, y: p.cy, inside: true };
+  if (panning) { view.ox = panning.ox + e.clientX - panning.x; view.oy = panning.oy + e.clientY - panning.y; requestDraw(); return; }
+  if (stroke) {
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) { const q = toMask(ev); strokeTo(q.x, q.y); }
+  }
+  if (doc) {
+    const x = Math.floor(p.x), y = Math.floor(p.y);
+    $('sPos').innerHTML = (x >= 0 && y >= 0 && x < doc.w && y < doc.h) ? `x <b>${x}</b> y <b>${y}</b> value <b>${doc.mask[y * doc.w + x]}</b>` : '';
+  }
+  requestDraw();
+});
+function pointerEnd(e) {
+  if (panning) { panning = null; setTool(tool); }
+  if (stroke) endStroke();
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
+canvas.addEventListener('pointerleave', () => { pointer.inside = false; requestDraw(); });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault(); const r = canvas.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+}, { passive: false });
+
+function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' && t.type !== 'color' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'); }
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === 's') { e.preventDefault(); saveCurrent(); return; }
+  if (typing(e)) return;
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+  if (mod || e.altKey) return;
+  if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
+  if (k === 'b') setTool('brush'); else if (k === 'e') setTool('eraser'); else if (k === 'g') setTool('fill');
+  else if (k === 'k') setTool('sam'); else if (k === 'h') setTool('pan'); else if (k === 'f') fitView();
+  else if (k === '[' || k === ']') { const f = k === ']' ? 1.15 : 1 / 1.15; setSetting('size', clamp(Math.round(S.size * f + (k === ']' ? 1 : -1)), 1, 2000)); }
+  else if (k === '{' || k === '}') setSetting('soft', clamp(S.soft + (k === '}' ? 10 : -10), 0, 100));
+  else if (k === 'tab') { e.preventDefault(); const modes = ['overlay', 'dim', 'mask', 'image']; setSetting('viewMode', modes[(modes.indexOf(S.viewMode) + 1) % modes.length]); }
+  else if (k === 'pagedown') { e.preventDefault(); stepImage(1); }
+  else if (k === 'pageup') { e.preventDefault(); stepImage(-1); }
+});
+window.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; });
+window.addEventListener('beforeunload', (e) => { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+function stepImage(dir) {
+  let i = state.cur + dir;
+  while (i >= 0 && i < state.entries.length && state.entries[i].row.style.display === 'none') i += dir;
+  if (i >= 0 && i < state.entries.length) gotoIndex(i);
+}
+
+/* ============================================================ ui state */
+function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
+function updateUi() {
+  const has = !!doc, dirtyCount = [...docs.values()].filter(isDirty).length;
+  $('bSave').disabled = !has || !isDirty(doc);
+  $('bSaveAll').disabled = !dirtyCount; $('bSaveAll').textContent = dirtyCount ? `Save all (${dirtyCount})` : 'Save all';
+  $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
+  $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has;
+  for (const id of ['bGrow', 'bShrink', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText']) $(id).disabled = !has;
+  if (has) {
+    $('sName').innerHTML = ''; $('sName').append(`${state.cur + 1} / ${state.entries.length}  ·  ${doc.entry.rel}${isDirty(doc) ? '  ·  unsaved' : ''}`);
+    $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
+    $('sHist').innerHTML = `undo <b>${doc.undo.length}</b> redo <b>${doc.redo.length}</b>`;
+    $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
+  } else {
+    $('sName').textContent = state.dir ? `${state.entries.length} images` : 'No folder open';
+    for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
+  }
+  $('sMem').innerHTML = docs.size ? `memory <b>${fmtMB(memoryUsed())}</b>` : '';
+  document.title = (dirtyCount ? '● ' : '') + 'Mask Studio';
+}
+
+/* ============================================================ wiring */
+bindControls();
+$('bOpen').onclick = openFolder;
+$('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
+$('bUndo').onclick = undo; $('bRedo').onclick = redo;
+$('bPrev').onclick = () => stepImage(-1); $('bNext').onclick = () => stepImage(1); $('bFit').onclick = fitView;
+document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('fText').oninput = applyFilter; $('fKind').onchange = applyFilter;
+$('bGrow').onclick = () => maskOp('Growing…', d => { if (!growShrink(d, S.growPx, S.growSoft, false)) toast('Nothing to grow: the mask is empty or already full.'); return false; });
+$('bShrink').onclick = () => maskOp('Shrinking…', d => { if (!growShrink(d, S.growPx, S.growSoft, true)) toast('Nothing to shrink: the mask is empty.'); return false; });
+$('bBlur').onclick = () => maskOp('Blurring…', d => gaussBlur(d.mask, d.w, d.h, S.blurPx));
+$('bThr').onclick = () => maskOp('Applying…', d => { const m = d.mask, t = S.thrLevel; for (let i = 0; i < m.length; i++) m[i] = m[i] >= t ? 255 : 0; });
+$('bInvert').onclick = () => maskOp('Inverting…', d => { const m = d.mask; for (let i = 0; i < m.length; i++) m[i] = 255 - m[i]; });
+$('bClear').onclick = () => maskOp('Clearing…', d => { d.mask.fill(0); });
+$('bFillAll').onclick = () => maskOp('Filling…', d => { d.mask.fill(S.grey); });
+$('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
+new ResizeObserver(resize).observe($('stage'));
+resize(); setTool('brush'); updateUi();
+
+/* For scripted checks: the same entry points the buttons use. */
+window.MaskStudio = { S, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+  growShrink, gaussBlur, floodSelect, encodeGrayPng, distSq, growCore, get doc() { return doc; }, get view() { return view; } };
+</script>
+</body>
+</html>
