@@ -30,24 +30,47 @@ as 8-bit greyscale PNG. White is trained, black is not.
 
 ## Keys
 
+These are the defaults. **Keys** in the top bar lists them all and lets you change any of them.
+
 | Key | Action |
 |---|---|
-| B / E / G / K / H | Brush, eraser, fill, SAM click, pan |
+| B / E / X | Brush, eraser, switch between the two |
+| G / S / R / H | Fill, SAM click, SAM box, pan |
+| [ and ], or Alt+wheel | Brush size |
+| { and }, or Shift+wheel | Brush softness |
+| A / D, or ← / →, or PageUp / PageDown | Previous / next image |
+| Tab | Next view mode |
+| M | Show or hide the mask |
+| F | Fit to window |
+| = / - / Q | Grow, shrink, smooth edges |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
+| Ctrl+Enter | Detect from words |
+| Esc | Clear the SAM box |
+| Wheel, Space-drag, middle-drag | Zoom, pan |
 | Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
 | Shift-click | Straight line from the last brush point |
-| [ and ] | Brush size |
-| { and } | Brush softness |
-| Wheel | Zoom at the cursor |
-| Space-drag, middle-drag | Pan |
-| F | Fit to window |
-| Tab | Cycle the view (colour over image, dim outside, mask only, image only) |
-| PageUp / PageDown | Previous / next image |
-| Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z | Undo, redo |
-| Ctrl+C / Ctrl+V | Copy this image's mask / paste it onto the image you are on |
 
-## Tools
+## Layout
+
+- **Top bar:** files, undo, the tools, image navigation, the view mode, Keys and Settings.
+- **Options bar** (under it): the settings of the tool you are using, and nothing else.
+- **Right panel:** actions on the whole mask.
 
 Rest the pointer on any control for a one-line description.
+
+## Settings and defaults
+
+Every setting, and every changed key, is remembered between sessions. Under **Settings** you can save the
+current values as your own defaults and reset everything to them, or to the original values. To reset less:
+double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
+panel group.
+
+When the page is served by `mask_studio_server.py`, settings are also kept in `local_settings.json` beside it,
+so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
+
+## Tools
 
 - **Brush, eraser:** size, softness, strength and grey level; lighten-only and darken-only modes.
 - **Fill:** by mask value or by image colour, with a threshold, optional feather, and a contiguous switch.
@@ -55,7 +78,8 @@ Rest the pointer on any control for a one-line description.
 - **Smooth edges:** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
 - **Copy mask between images:** copy one image's mask and paste it onto another, resized to fit, as a
   replacement or combined with what is there. "Paste the previous image's mask" does it in one step.
-- **Adjust whole mask:** blur, black-and-white threshold, invert, clear, fill.
+- **Whole mask:** blur, black-and-white threshold, invert, clear, fill.
+- **SAM click and SAM box:** see below.
 
 ## What is kept, and for how long
 
@@ -76,6 +100,13 @@ Nothing else is written, and nothing outside the folder you open.
 
 A web page cannot run the model, so the local server does. The server needs a Python that has PyTorch, and
 code that can load the model. The page talks to it at `http://127.0.0.1:8765` whichever way you opened the page.
+
+### Limiting SAM with a box
+
+SAM sometimes cannot tell where a small detail ends. Choose **SAM box** and drag a box around the detail:
+SAM click and Detect from words then work inside the box only. SAM is sent just that part of the image, so it
+cannot mark anything outside the box and it sees the detail at a larger size. With a box, "Replace mask" and
+"Keep only overlap" change the inside of the box and leave the rest of the mask alone. Esc clears the box.
 
 ### With Fizgig
 

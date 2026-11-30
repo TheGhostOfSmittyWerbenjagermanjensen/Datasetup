@@ -12,21 +12,39 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{display:grid;height:100vh;grid-template-columns:250px minmax(0,1fr) 310px;
-  grid-template-rows:auto minmax(0,1fr) auto}
-header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;
+#app{display:grid;height:100vh;grid-template-columns:230px minmax(0,1fr) 262px;
+  grid-template-rows:auto auto minmax(0,1fr) auto}
+header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 8px;
   background:var(--panel);border-bottom:1px solid var(--line)}
-header .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
-header .grow{flex:1}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
+.grow{flex:1}
 button,select,input[type=text],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
   border:1px solid var(--line);border-radius:5px;padding:4px 8px}
-button{cursor:pointer}
+button{cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center}
 button:hover:not(:disabled){border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
 button.tool.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+button.ic{padding:4px 6px}
+button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 kbd{font:11px ui-monospace,Consolas,monospace;background:#0f1115;border:1px solid var(--line);
   border-radius:3px;padding:0 4px;color:var(--muted)}
+kbd:empty{display:none}
+#sCount{color:var(--muted);min-width:54px;text-align:center}
+
+/* the options bar: only the active tool's settings */
+#opts{grid-column:1/4;display:flex;gap:8px 14px;align-items:center;padding:5px 10px;background:#1a1d23;
+  border-bottom:1px solid var(--line);min-height:38px}
+.og{display:none;flex-wrap:wrap;gap:6px 14px;align-items:center;flex:1;min-width:0}
+.og.on{display:flex}
+.c{display:flex;align-items:center;gap:6px;min-width:0}
+.c>span{color:var(--muted);white-space:nowrap;cursor:default;user-select:none}
+.c input[type=range]{width:92px}
+.c input[type=number]{width:56px;padding:3px 4px}
+.c input[type=text]{width:150px}
+.c.chk>span{color:var(--text)}
+.note{color:var(--muted)}
+
 #files{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 #files .bar{padding:6px;display:flex;gap:6px;border-bottom:1px solid var(--line)}
 #files .bar input{flex:1;min-width:0}
@@ -48,21 +66,33 @@ kbd{font:11px ui-monospace,Consolas,monospace;background:#0f1115;border:1px soli
 #empty h1{color:var(--text);font-size:20px;margin:0 0 8px}
 #busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);
   padding:6px 14px;border-radius:16px;display:none}
+
+/* the right panel: actions on the whole mask, short enough not to scroll */
 #panel{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
-details{border-bottom:1px solid var(--line)}
-summary{padding:7px 10px;cursor:pointer;font-weight:600;background:#1b1e25;user-select:none}
-.sec{padding:8px 10px;display:grid;gap:7px}
-.f{display:grid;grid-template-columns:96px minmax(0,1fr) 62px;gap:6px;align-items:center}
-.f label{color:var(--muted)}
-.f input[type=range]{width:100%}
-.f input[type=number]{width:62px;padding:3px 4px}
-.f2{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px;align-items:center}
-.f2 label{color:var(--muted)}
-.f2 select,.f2 input[type=text]{width:100%;min-width:0}
-.chk{display:flex;gap:6px;align-items:center;color:var(--text)}
-.btns{display:flex;gap:6px;flex-wrap:wrap}
-.btns button{flex:1}
-.hint{color:var(--muted);font-size:12px}
+.card{padding:6px 10px 8px;border-bottom:1px solid var(--line);display:grid;gap:5px}
+.card h3{margin:0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.rst{padding:0 5px;font-size:12px;line-height:18px;color:var(--muted);background:none;border-color:transparent}
+#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) 56px}
+#panel .c.two{grid-template-columns:76px minmax(0,1fr)}
+#panel .c.col{grid-template-columns:76px minmax(0,1fr) 56px 34px}
+#panel .c.col input[type=color]{padding:0 2px;height:26px}
+#clipState:empty{display:none}
+#panel .c input[type=range]{width:100%}
+#panel .c select,#panel .c input[type=color]{width:100%;min-width:0}
+.btns{display:flex;gap:6px}
+.btns button{flex:1;min-width:0;padding:4px 6px}
+
+.pop{position:fixed;top:46px;right:8px;width:370px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
+.pop[hidden]{display:none}
+.pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pop .c{display:grid;grid-template-columns:112px minmax(0,1fr) 62px}
+.pop .c.two{grid-template-columns:112px minmax(0,1fr)}
+.pop .c input[type=range],.pop .c input[type=text],.pop .c select{width:100%;min-width:0}
+.pop .c.chk{display:flex}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;align-items:center}
+.keyrow button{font:12px ui-monospace,Consolas,monospace;padding:3px 6px}
+.keyrow small{color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:5px}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
 footer{grid-column:1/4;display:flex;gap:14px;padding:4px 10px;background:var(--panel);
@@ -70,7 +100,7 @@ footer{grid-column:1/4;display:flex;gap:14px;padding:4px 10px;background:var(--p
 footer .grow{flex:1;overflow:hidden;text-overflow:ellipsis}
 footer b{color:var(--text);font-weight:500}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
-  padding:8px 16px;border-radius:6px;display:none;max-width:70vw;z-index:5}
+  padding:8px 16px;border-radius:6px;display:none;max-width:70vw;z-index:7}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 </style>
 </head>
@@ -81,21 +111,62 @@ footer b{color:var(--text);font-weight:500}
   <button id="bSave" disabled>Save</button>
   <button id="bSaveAll" disabled>Save all</button>
   <span class="sep"></span>
-  <button id="bUndo" disabled>Undo</button>
-  <button id="bRedo" disabled>Redo</button>
+  <button id="bUndo" class="ic" disabled><svg viewBox="0 0 16 16"><path d="M4 6h6a3.5 3.5 0 010 7H6M4 6l3-3M4 6l3 3"/></svg></button>
+  <button id="bRedo" class="ic" disabled><svg viewBox="0 0 16 16"><path d="M12 6H6a3.5 3.5 0 000 7h4M12 6L9 3M12 6L9 9"/></svg></button>
   <span class="sep"></span>
-  <button class="tool on" data-tool="brush" title="Brush (B). Right-click erases.">Brush <kbd>B</kbd></button>
-  <button class="tool" data-tool="eraser" title="Eraser (E). Right-click paints.">Eraser <kbd>E</kbd></button>
-  <button class="tool" data-tool="fill" title="Fill (G). Right-click fills with black.">Fill <kbd>G</kbd></button>
-  <button class="tool" data-tool="sam" title="SAM click (K): left-click adds the object under the cursor, right-click removes it. Needs the SAM helper.">SAM click <kbd>K</kbd></button>
-  <button class="tool" data-tool="pan" title="Pan (H). Space-drag or middle-drag also pans.">Pan <kbd>H</kbd></button>
+  <button class="tool on" data-tool="brush"><svg viewBox="0 0 16 16"><path d="M9 9l5-6.5M7 8l2.5 2.5M2.5 14c2.5.3 4.5-.6 5-2.5.3-1.300-.7-2.500-2-2.500-2 0-2 2.500-3 5z"/></svg>Brush<kbd data-key="tool.brush"></kbd></button>
+  <button class="tool" data-tool="eraser"><svg viewBox="0 0 16 16"><path d="M6 13.500h8M3 10l6-6 4 4-5.500 5.500H6z"/></svg>Eraser<kbd data-key="tool.eraser"></kbd></button>
+  <button class="tool" data-tool="fill"><svg viewBox="0 0 16 16"><path d="M2.500 8.500L8 3l5 5-5 5zM6 1.500L8 3.500M13.500 10.500c.800 1.200 1.200 2 1.200 2.600a1.200 1.200 0 01-2.400 0c0-.6.400-1.400 1.200-2.600z"/></svg>Fill<kbd data-key="tool.fill"></kbd></button>
+  <button class="tool" data-tool="sam"><svg viewBox="0 0 16 16"><path d="M2.500 13.500l7-7M11.500 1.500v3M10 3h3M13.500 7v2.500M12.300 8.200h2.400M6 2.500v1.500M5.200 3.200h1.600"/></svg>SAM click<kbd data-key="tool.sam"></kbd></button>
+  <button class="tool" data-tool="box"><svg viewBox="0 0 16 16"><rect x="2.500" y="3.500" width="11" height="9" stroke-dasharray="2 2"/></svg>SAM box<kbd data-key="tool.box"></kbd></button>
+  <button class="tool" data-tool="pan"><svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12M8 2L6.500 3.500M8 2l1.500 1.500M8 14l-1.500-1.500M8 14l1.500-1.500M2 8l1.500-1.500M2 8l1.500 1.500M14 8l-1.500-1.500M14 8l-1.500 1.500"/></svg>Pan<kbd data-key="tool.pan"></kbd></button>
   <span class="sep"></span>
-  <button id="bPrev" disabled>◀ Prev</button>
-  <button id="bNext" disabled>Next ▶</button>
+  <button id="bPrev" class="ic" disabled><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>
+  <span id="sCount">–</span>
+  <button id="bNext" class="ic" disabled><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
   <button id="bFit" disabled>Fit</button>
   <span class="grow"></span>
-  <span class="hint">Wheel zooms · <kbd>[</kbd> <kbd>]</kbd> size · <kbd>Tab</kbd> view</span>
+  <label class="c"><span>View</span><select data-k="viewMode">
+    <option value="overlay">Colour over image</option><option value="dim">Dim outside mask</option>
+    <option value="mask">Mask only</option><option value="image">Image only</option></select></label>
+  <button id="bKeys">Keys</button>
+  <button id="bSettings">Settings</button>
 </header>
+
+<div id="opts">
+  <div class="og" data-for="brush eraser">
+    <label class="c"><span>Size</span><input type="range" data-k="size" min="1" max="600" step="1"><input type="number" data-k="size" min="1" max="2000" step="1"></label>
+    <label class="c"><span>Softness</span><input type="range" data-k="soft" min="0" max="100" step="1"><input type="number" data-k="soft" min="0" max="100" step="1"></label>
+    <label class="c"><span>Strength</span><input type="range" data-k="strength" min="1" max="100" step="1"><input type="number" data-k="strength" min="1" max="100" step="1"></label>
+    <label class="c"><span>Grey level</span><input type="range" data-k="grey" min="0" max="255" step="1"><input type="number" data-k="grey" min="0" max="255" step="1"></label>
+    <label class="c"><span>Blend</span><select data-k="blend">
+      <option value="normal">Normal</option><option value="lighten">Lighten only</option><option value="darken">Darken only</option></select></label>
+  </div>
+  <div class="og" data-for="fill">
+    <label class="c"><span>Threshold</span><input type="range" data-k="fillThr" min="0" max="255" step="1"><input type="number" data-k="fillThr" min="0" max="255" step="1"></label>
+    <label class="c"><span>Sample</span><select data-k="fillSrc">
+      <option value="mask">Mask values</option><option value="image">Image colours</option></select></label>
+    <label class="c"><span>Feather</span><input type="number" data-k="fillFeather" min="0" max="200" step="1"></label>
+    <label class="c chk"><input type="checkbox" data-k="fillContig"><span>Contiguous</span></label>
+    <label class="c chk"><input type="checkbox" data-k="fillTransp"><span>Fill transparent areas</span></label>
+    <label class="c"><span>Grey level</span><input type="number" data-k="grey" min="0" max="255" step="1"></label>
+    <label class="c"><span>Strength</span><input type="number" data-k="strength" min="1" max="100" step="1"></label>
+  </div>
+  <div class="og" data-for="sam box">
+    <label class="c"><span>Mask these</span><input type="text" data-k="samInc" placeholder="person, red dress"></label>
+    <label class="c"><span>Leave out</span><input type="text" data-k="samExc" placeholder="glasses"></label>
+    <label class="c"><span>Confidence</span><input type="range" data-k="samThr" min="5" max="95" step="1"><input type="number" data-k="samThr" min="1" max="99" step="1"></label>
+    <label class="c"><span>Result</span><select data-k="samMode">
+      <option value="add">Add to mask</option><option value="replace">Replace mask</option>
+      <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></label>
+    <button id="bSamText">Detect from words</button>
+    <span class="sep"></span>
+    <span id="boxState" class="note">Whole image</span>
+    <button id="bBoxClear" disabled>Clear box</button>
+  </div>
+  <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
+  <button id="bResetTool" class="rst">↺ Reset</button>
+</div>
 
 <aside id="files">
   <div class="bar">
@@ -120,90 +191,37 @@ footer b{color:var(--text);font-weight:500}
 </main>
 
 <aside id="panel">
-  <details open><summary>Brush and eraser</summary><div class="sec">
-    <div class="f"><label>Size (px)</label><input type="range" data-k="size" min="1" max="600" step="1"><input type="number" data-k="size" min="1" max="2000" step="1"></div>
-    <div class="f"><label>Softness %</label><input type="range" data-k="soft" min="0" max="100" step="1"><input type="number" data-k="soft" min="0" max="100" step="1"></div>
-    <div class="f"><label>Strength %</label><input type="range" data-k="strength" min="1" max="100" step="1"><input type="number" data-k="strength" min="1" max="100" step="1"></div>
-    <div class="f"><label>Grey level</label><input type="range" data-k="grey" min="0" max="255" step="1"><input type="number" data-k="grey" min="0" max="255" step="1"></div>
-    <div class="f2"><label>Blend</label><select data-k="blend">
-      <option value="normal">Normal</option><option value="lighten">Lighten only</option><option value="darken">Darken only</option></select></div>
-    <div class="hint">Grey level 255 is white (fully trained), 0 is black. Strength is the most one stroke can change a pixel. Shift-click draws a straight line from the last point.</div>
-  </div></details>
-
-  <details open><summary>Fill</summary><div class="sec">
-    <div class="f"><label>Threshold</label><input type="range" data-k="fillThr" min="0" max="255" step="1"><input type="number" data-k="fillThr" min="0" max="255" step="1"></div>
-    <div class="f2"><label>Sample</label><select data-k="fillSrc">
-      <option value="mask">Mask values</option><option value="image">Image colours</option></select></div>
-    <div class="f"><label>Feather (px)</label><input type="range" data-k="fillFeather" min="0" max="50" step="1"><input type="number" data-k="fillFeather" min="0" max="200" step="1"></div>
-    <label class="chk"><input type="checkbox" data-k="fillContig"> Contiguous region only</label>
-    <label class="chk"><input type="checkbox" data-k="fillTransp"> Fill transparent areas</label>
-    <div class="hint">Fills with the grey level and strength above. A transparent part of a mask counts as black, so it always fills. The tick applies when sampling image colours: off, see-through image pixels are never filled.</div>
-  </div></details>
-
-  <details open><summary>Grow / shrink</summary><div class="sec">
-    <div class="f"><label>Pixels</label><input type="range" data-k="growPx" min="1" max="200" step="1"><input type="number" data-k="growPx" min="1" max="1000" step="1"></div>
-    <div class="f"><label>Softness (px)</label><input type="range" data-k="growSoft" min="0" max="100" step="1"><input type="number" data-k="growSoft" min="0" max="500" step="1"></div>
+  <section class="card" data-keys="growPx growSoft">
+    <h3>Grow / shrink <button class="rst">↺</button></h3>
+    <label class="c"><span>Pixels</span><input type="range" data-k="growPx" min="1" max="200" step="1"><input type="number" data-k="growPx" min="1" max="1000" step="1"></label>
+    <label class="c"><span>Softness</span><input type="range" data-k="growSoft" min="0" max="100" step="1"><input type="number" data-k="growSoft" min="0" max="500" step="1"></label>
     <div class="btns"><button id="bGrow">Grow</button><button id="bShrink">Shrink</button></div>
-    <div class="hint">Softness is the width of the new edge's fade, centred on the new outline. 0 gives a hard edge.</div>
-  </div></details>
-
-  <details open><summary>Smooth edges</summary><div class="sec">
-    <div class="f"><label>Smoothing (px)</label><input type="range" data-k="smoothPx" min="1" max="40" step="1"><input type="number" data-k="smoothPx" min="1" max="200" step="1"></div>
-    <div class="f"><label>Edge fade (px)</label><input type="range" data-k="smoothEdge" min="0" max="20" step="1"><input type="number" data-k="smoothEdge" min="0" max="100" step="1"></div>
+  </section>
+  <section class="card" data-keys="smoothPx smoothEdge">
+    <h3>Smooth edges <button class="rst">↺</button></h3>
+    <label class="c"><span>Smoothing</span><input type="range" data-k="smoothPx" min="1" max="40" step="1"><input type="number" data-k="smoothPx" min="1" max="200" step="1"></label>
+    <label class="c"><span>Edge fade</span><input type="range" data-k="smoothEdge" min="0" max="20" step="1"><input type="number" data-k="smoothEdge" min="0" max="100" step="1"></label>
     <div class="btns"><button id="bSmooth">Smooth edges</button></div>
-    <div class="hint">Evens out jagged outlines, dents and bumps without moving straight edges. Smoothing is roughly the size of the bumps it removes. A feathered edge is redrawn with the edge fade set here.</div>
-  </div></details>
-
-  <details open><summary>Copy mask between images</summary><div class="sec">
-    <div class="btns"><button id="bCopy">Copy mask</button><button id="bPaste">Paste</button></div>
-    <div class="btns"><button id="bPastePrev">Paste the previous image's mask</button></div>
-    <div class="f2"><label>Paste as</label><select data-k="pasteMode">
+  </section>
+  <section class="card" data-keys="pasteMode">
+    <h3>Copy mask between images <button class="rst">↺</button></h3>
+    <div class="btns"><button id="bCopy">Copy</button><button id="bPaste">Paste</button><button id="bPastePrev">From prev</button></div>
+    <label class="c two"><span>Paste as</span><select data-k="pasteMode">
       <option value="replace">Replace mask</option><option value="add">Add to mask</option>
-      <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></div>
-    <div id="clipState" class="hint">Nothing copied yet.</div>
-  </div></details>
-
-  <details><summary>Adjust whole mask</summary><div class="sec">
-    <div class="f"><label>Blur (px)</label><input type="range" data-k="blurPx" min="1" max="100" step="1"><input type="number" data-k="blurPx" min="1" max="500" step="1"></div>
-    <div class="btns"><button id="bBlur">Blur / feather edges</button></div>
-    <div class="f"><label>Threshold</label><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></div>
-    <div class="btns"><button id="bThr">Make black-and-white</button></div>
+      <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></label>
+    <div id="clipState" class="note"></div>
+  </section>
+  <section class="card" data-keys="blurPx thrLevel">
+    <h3>Whole mask <button class="rst">↺</button></h3>
+    <label class="c"><span>Blur</span><input type="range" data-k="blurPx" min="1" max="100" step="1"><input type="number" data-k="blurPx" min="1" max="500" step="1"></label>
+    <label class="c"><span>Threshold</span><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></label>
+    <div class="btns"><button id="bBlur">Blur</button><button id="bThr">Black &amp; white</button></div>
     <div class="btns"><button id="bInvert">Invert</button><button id="bClear">Clear</button><button id="bFillAll">Fill all</button></div>
-    <div class="hint">Fill all uses the grey level above. Every action here is one undo step.</div>
-  </div></details>
-
-  <details><summary>SAM 3.1 helper</summary><div class="sec">
-    <div class="f2"><label>Helper address</label><input type="text" data-k="samUrl"></div>
-    <div class="btns"><button id="bSamCheck">Check connection</button></div>
-    <div id="samState" class="hint"><span class="dot"></span>Not checked</div>
-    <div class="f2"><label>Mask these</label><input type="text" data-k="samInc" placeholder="person, red dress"></div>
-    <div class="f2"><label>Leave out</label><input type="text" data-k="samExc" placeholder="glasses"></div>
-    <div class="f"><label>Confidence %</label><input type="range" data-k="samThr" min="5" max="95" step="1"><input type="number" data-k="samThr" min="1" max="99" step="1"></div>
-    <div class="f2"><label>Result</label><select data-k="samMode">
-      <option value="add">Add to mask</option><option value="replace">Replace mask</option>
-      <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></div>
-    <div class="btns"><button id="bSamText">Detect from words</button></div>
-    <div class="hint">Needs <code>mask_studio_server.py</code> running with SAM (see the README). Detection adds at the grey level above.</div>
-  </div></details>
-
-  <details open><summary>View</summary><div class="sec">
-    <div class="f2"><label>Show</label><select data-k="viewMode">
-      <option value="overlay">Colour over image</option><option value="dim">Dim outside mask</option>
-      <option value="mask">Mask only</option><option value="image">Image only</option></select></div>
-    <div class="f"><label>Opacity %</label><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></div>
-    <div class="f2"><label>Colour</label><input type="color" data-k="viewColor"></div>
-  </div></details>
-
-  <details><summary>Settings</summary><div class="sec">
-    <div class="f2"><label>Mask size limit</label><select data-k="maxSide">
-      <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
-      <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></div>
-    <div class="f"><label>Undo steps</label><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></div>
-    <div class="f"><label>Memory (MB)</label><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></div>
-    <label class="chk"><input type="checkbox" data-k="backup"> Keep a .bak copy of a mask before first overwriting it</label>
-    <label class="chk"><input type="checkbox" data-k="subfolders"> Include sub-folders when opening</label>
-    <div class="hint">Mask size limit and sub-folders apply the next time an image or folder is opened. Undo steps are per image; Memory is shared by all images' masks and history.</div>
-  </div></details>
+  </section>
+  <section class="card" data-keys="viewOpacity viewColor">
+    <h3>Mask display <button class="rst">↺</button></h3>
+    <div class="c col"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"><input type="color" data-k="viewColor"></div>
+  </section>
 </aside>
 
 <footer>
@@ -211,34 +229,82 @@ footer b{color:var(--text);font-weight:500}
   <span id="sDims"></span><span id="sPos"></span><span id="sHist"></span><span id="sMem"></span><span id="sZoom"></span>
 </footer>
 </div>
+
+<div id="popSettings" class="pop" hidden>
+  <h3>Your defaults</h3>
+  <div class="note">Every setting is remembered between sessions. Double-click a setting's name to reset just that one.</div>
+  <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
+  <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
+  <h3>Masks and memory</h3>
+  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
+    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
+    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
+  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
+  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
+  <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a .bak copy before first overwriting a mask</span></label>
+  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders when opening</span></label>
+  <h3>SAM server</h3>
+  <label class="c two"><span>Address</span><input type="text" data-k="samUrl"></label>
+  <div class="btns"><button id="bSamCheck">Check connection</button></div>
+  <div id="samState" class="note"><span class="dot"></span>Not checked</div>
+</div>
+
+<div id="popKeys" class="pop" hidden>
+  <h3>Keys</h3>
+  <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
+  <div id="keyList"></div>
+  <div class="btns"><button id="bResetKeys">Reset all keys</button></div>
+  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line.</div>
+</div>
 <div id="toast"></div>
 
 <script>
 'use strict';
 /* ============================================================ settings */
-const DEFAULTS = {
+const MS = window.MS_SERVER || null;       // set when mask_studio_server.py served this page
+/* The original values. The user's own defaults (USER) sit on top of these, and the current values (S) on top of both. */
+const FACTORY = {
   size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
   fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true,
   growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
   samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false,
+  keys: {},                                 // key changes: action id -> key
 };
-const S = Object.assign({}, DEFAULTS);
-try { Object.assign(S, JSON.parse(localStorage.getItem('maskStudio.settings') || '{}')); } catch (e) {}
-function saveSettings() { try { localStorage.setItem('maskStudio.settings', JSON.stringify(S)); } catch (e) {} }
+const DEFAULTS = FACTORY;
+const S = JSON.parse(JSON.stringify(FACTORY));
+let USER = {};
+(function loadStored() {
+  let cur = null, def = null;
+  try {
+    if (MS && MS.settings && MS.settings.current) { cur = MS.settings.current; def = MS.settings.defaults; }
+    else { cur = JSON.parse(localStorage.getItem('maskStudio.settings') || 'null'); def = JSON.parse(localStorage.getItem('maskStudio.userDefaults') || 'null'); }
+  } catch (e) {}
+  if (def && typeof def === 'object') USER = def;
+  for (const src of [USER, cur || {}]) for (const k of Object.keys(FACTORY)) if (k in src && typeof src[k] === typeof FACTORY[k]) S[k] = JSON.parse(JSON.stringify(src[k]));
+})();
+let saveTimer = 0;
+function saveSettings() {
+  try { localStorage.setItem('maskStudio.settings', JSON.stringify(S)); localStorage.setItem('maskStudio.userDefaults', JSON.stringify(USER)); } catch (e) {}
+  if (MS) {                                 // the server keeps them too, so they survive a browser that clears its storage
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }, 400);
+  }
+}
+function defaultOf(k) { return JSON.parse(JSON.stringify(k in USER ? USER[k] : FACTORY[k])); }
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
+function showValue(k) {
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; });
+}
 function bindControls() {
   document.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k;
-    const put = () => {
-      if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
-    };
-    put();
+    if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
     el.addEventListener(el.type === 'text' ? 'change' : 'input', () => {
       let v;
       if (el.type === 'checkbox') v = el.checked;
@@ -247,18 +313,22 @@ function bindControls() {
         if (!isFinite(v)) return;
         if (el.min !== '') v = Math.max(parseFloat(el.min), v);
         if (el.type === 'number' && el.max !== '') v = Math.min(parseFloat(el.max), v);
-      } else if (el.tagName === 'SELECT' && typeof DEFAULTS[k] === 'number') v = parseFloat(el.value);
+      } else if (el.tagName === 'SELECT' && typeof FACTORY[k] === 'number') v = parseFloat(el.value);
       else v = el.value;
       S[k] = v; saveSettings();
       document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o !== el) { if (o.type === 'checkbox') o.checked = !!v; else o.value = v; } });
       onSetting(k);
     });
+    const name = el.closest('.c') && el.closest('.c').querySelector('span');
+    if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast('Reset to ' + JSON.stringify(S[k]) + '.'); }); }
   });
 }
-function setSetting(k, v) {
-  S[k] = v; saveSettings();
-  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!v; else o.value = v; });
-  onSetting(k);
+function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }
+function resetKeys(keys) { for (const k of keys) setSetting(k, defaultOf(k)); }
+function resetAll(factory) {
+  if (factory) USER = {};
+  for (const k of Object.keys(FACTORY)) { S[k] = defaultOf(k); showValue(k); onSetting(k); }
+  saveSettings(); renderKeys(); refreshKeyHints();
 }
 function onSetting(k) {
   if (k === 'size' || k === 'soft') brushLut = null;
@@ -313,7 +383,6 @@ async function scanDir(dir, prefix, recursive, out) {
 
 /* Two ways to reach the folder. "fs": the browser opens it itself (Chrome, Edge, Brave with its flag on).
    "http": mask_studio_server.py reads and writes it, for browsers that cannot (Firefox). */
-const MS = window.MS_SERVER || null;
 const fsBackend = {
   kind: 'fs',
   async list() { const out = []; await scanDir(state.dir, '', !!S.subfolders, out); return out; },
@@ -579,7 +648,7 @@ async function loadDoc(entry) {
       catch (e) { console.error(e); toast('Could not read ' + entry.maskName + '; starting from an empty mask.', true); }
     }
     d = { entry, w, h, iw, ih, mask, bmp: null, rgba: null, samBlob: null, undo: [], redo: [], bytes: 0,
-          stateId: 0, savedId: 0, lastPt: null, view: null, used: 0 };
+          stateId: 0, savedId: 0, lastPt: null, view: null, used: 0, box: null };
     docs.set(entry.rel, d);
   }
   d.bmp = bmp; d.used = ++useCounter;
@@ -749,6 +818,14 @@ function draw() {
   if (S.viewMode !== 'mask' && doc.bmp) ctx.drawImage(doc.bmp, ox, oy, dw, dh);
   if (S.viewMode !== 'image') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
   ctx.strokeStyle = '#4a5060'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, dw + 1, dh + 1);
+  const bx = boxDrag ? { x: Math.min(boxDrag.x0, boxDrag.x1), y: Math.min(boxDrag.y0, boxDrag.y1), w: Math.abs(boxDrag.x1 - boxDrag.x0), h: Math.abs(boxDrag.y1 - boxDrag.y0) } : doc.box;
+  if (bx && (tool === 'sam' || tool === 'box')) {
+    const x = ox + bx.x * scale, y = oy + bx.y * scale, w = bx.w * scale, h = bx.h * scale;
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';                       // everything SAM will not look at is dimmed
+    ctx.fillRect(ox, oy, dw, y - oy); ctx.fillRect(ox, y + h, dw, oy + dh - y - h); ctx.fillRect(ox, y, x - ox, h); ctx.fillRect(x + w, y, ox + dw - x - w, h);
+    ctx.lineWidth = 1; ctx.strokeStyle = '#000'; ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = '#fff'; ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1); ctx.setLineDash([]);
+  }
   if (pointer.inside && (tool === 'brush' || tool === 'eraser') && !panning) {
     const r = S.size / 2 * scale, hard = r * (1 - S.soft / 100);
     ctx.lineWidth = 1;
@@ -1030,7 +1107,7 @@ function smoothEdges(d, radius, edge) {
 
 /* ============================================================ copy a mask to another image */
 let clip = null;                    // {w, h, data, from}
-function setClipState() { $('clipState').textContent = clip ? `Copied from ${clip.from} (${clip.w}×${clip.h}).` : 'Nothing copied yet.'; }
+function setClipState() { $('clipState').textContent = clip ? `Copied from ${clip.from} (${clip.w}×${clip.h}).` : ''; }
 function copyMask() {
   if (!doc) return;
   endStroke();
@@ -1136,8 +1213,8 @@ async function saveAll() {
   });
 }
 
-/* ============================================================ SAM helper */
-function samBase() { return (MS && S.samUrl === DEFAULTS.samUrl ? location.origin : String(S.samUrl || '')).replace(/\/+$/, ''); }
+/* ============================================================ SAM */
+function samBase() { return (MS && S.samUrl === FACTORY.samUrl ? location.origin : String(S.samUrl || '')).replace(/\/+$/, ''); }
 async function samCheck() {
   const el = $('samState');
   try {
@@ -1150,32 +1227,41 @@ async function samCheck() {
     return false;
   }
 }
-async function samImage(d) {
-  if (d.samBlob) return d.samBlob;
-  const s = Math.min(1, 2016 / Math.max(d.iw, d.ih)), w = Math.max(1, Math.round(d.iw * s)), h = Math.max(1, Math.round(d.ih * s));
+/* The SAM box, in mask pixels, or the whole mask. SAM is shown only this part of the picture, so it can find
+   nothing outside it and sees a small detail at a larger size. */
+function samArea(d) { return d.box || { x: 0, y: 0, w: d.w, h: d.h }; }
+async function samImage(d, a) {
+  const key = `${a.x},${a.y},${a.w},${a.h}`;
+  if (d.samBlob && d.samBlob.key === key) return d.samBlob;
+  const fx = d.iw / d.w, fy = d.ih / d.h, sx = a.x * fx, sy = a.y * fy, sw = a.w * fx, sh = a.h * fy;
+  const s = Math.min(1, 2016 / Math.max(sw, sh)), w = Math.max(1, Math.round(sw * s)), h = Math.max(1, Math.round(sh * s));
   const c = new OffscreenCanvas(w, h), g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(d.bmp, 0, 0, w, h);
-  return (d.samBlob = { blob: await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), w, h });
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(d.bmp, sx, sy, sw, sh, 0, 0, w, h);
+  return (d.samBlob = { key, blob: await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), w, h });
 }
+/* Ask the server, and return what it found as a whole-mask array (0 outside the box). */
 async function samCall(d, path, params) {
-  const img = await samImage(d);
-  const qs = new URLSearchParams(params(img)).toString();
+  const a = samArea(d), img = await samImage(d, a);
+  const qs = new URLSearchParams(params(img, a)).toString();
   let r;
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
-  catch (e) { throw new Error('The SAM helper is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
-  if (!r.ok) throw new Error('SAM helper: ' + (await r.text()).slice(0, 300));
-  const got = await readMaskFile(await r.blob(), d.w, d.h), out = new Uint8Array(d.w * d.h);
-  for (let i = 0; i < out.length; i++) out[i] = got[i] >= 128 ? 255 : 0;
+  catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
+  if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
+  const got = await readMaskFile(await r.blob(), a.w, a.h), out = new Uint8Array(d.w * d.h);
+  for (let y = 0; y < a.h; y++) { const o = (a.y + y) * d.w + a.x, s = y * a.w; for (let x = 0; x < a.w; x++) out[o + x] = got[s + x] >= 128 ? 255 : 0; }
   return out;
 }
+/* Combine what SAM found with the mask. With a box, "replace" and "keep only overlap" act inside the box only. */
 function combine(d, found, mode) {
-  const m = d.mask, before = m.slice(), g = S.grey; let any = false;
-  for (let i = 0; i < m.length; i++) {
-    const f = found[i]; if (f) any = true;
-    if (mode === 'add') { if (f && g > m[i]) m[i] = g; }
-    else if (mode === 'subtract') { if (f) m[i] = 0; }
-    else if (mode === 'replace') m[i] = f ? g : 0;
-    else if (mode === 'intersect') { if (!f) m[i] = 0; }
+  const m = d.mask, before = m.slice(), g = S.grey, a = samArea(d); let any = false;
+  for (let y = a.y; y < a.y + a.h; y++) {
+    for (let i = y * d.w + a.x, e = i + a.w; i < e; i++) {
+      const f = found[i]; if (f) any = true;
+      if (mode === 'add') { if (f && g > m[i]) m[i] = g; }
+      else if (mode === 'subtract') { if (f) m[i] = 0; }
+      else if (mode === 'replace') m[i] = f ? g : 0;
+      else if (mode === 'intersect') { if (!f) m[i] = 0; }
+    }
   }
   if (!any) { m.set(before); return 'none'; }
   return commit(d, before) ? 'ok' : 'same';
@@ -1184,34 +1270,48 @@ async function samText() {
   if (!doc) return;
   const inc = S.samInc.trim(); if (!inc) { toast('Type what to mask in “Mask these” first.'); return; }
   endStroke(); const d = doc;
-  await withBusy('SAM 3.1 is looking…', async () => {
+  await withBusy('SAM is looking…', async () => {
     const found = await samCall(d, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 }));
     if (doc !== d) return;
     const res = combine(d, found, S.samMode);
-    if (res === 'none') toast('SAM found nothing for those words in this image.');
+    if (res === 'none') toast('SAM found nothing for those words ' + (d.box ? 'inside the box.' : 'in this image.'));
     else if (res === 'same') toast('Found, but the mask already covers it.');
   });
 }
 async function samClick(x, y, remove) {
-  const d = doc;
-  if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
-  await withBusy('SAM 3.1 is looking…', async () => {
-    const found = await samCall(d, '/point', (img) => ({ points: `${(x / d.w * img.w).toFixed(1)},${(y / d.h * img.h).toFixed(1)},1` }));
+  const d = doc, a = samArea(d);
+  if (x < a.x || y < a.y || x >= a.x + a.w || y >= a.y + a.h) { if (d.box) toast('Click inside the box, or clear the box to use the whole image.'); return; }
+  await withBusy('SAM is looking…', async () => {
+    const found = await samCall(d, '/point', (img) => ({ points: `${((x - a.x) / a.w * img.w).toFixed(1)},${((y - a.y) / a.h * img.h).toFixed(1)},1` }));
     if (doc !== d) return;
     const res = combine(d, found, remove ? 'subtract' : 'add');
     if (res === 'none') toast('SAM found no object at that point.');
   });
 }
+function setBox(d, b) {
+  if (b) {
+    const x0 = clamp(Math.round(Math.min(b.x0, b.x1)), 0, d.w - 1), y0 = clamp(Math.round(Math.min(b.y0, b.y1)), 0, d.h - 1);
+    const x1 = clamp(Math.round(Math.max(b.x0, b.x1)), 1, d.w), y1 = clamp(Math.round(Math.max(b.y0, b.y1)), 1, d.h);
+    d.box = (x1 - x0 >= 6 && y1 - y0 >= 6) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  } else d.box = null;
+  d.samBlob = null; updateUi(); requestDraw();
+}
+function clearBox() { if (doc && doc.box) { setBox(doc, null); toast('Box cleared: SAM uses the whole image.'); } }
 
-/* ============================================================ input */
+/* ============================================================ tools and pointer */
+const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
+  fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode'],
+  box: ['samInc', 'samExc', 'samThr', 'samMode'], pan: [] };
 function setTool(t) {
   tool = t;
   document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
+  $('bResetTool').style.visibility = TOOL_KEYS[t].length ? 'visible' : 'hidden';
   canvas.style.cursor = t === 'pan' ? 'grab' : (t === 'brush' || t === 'eraser') ? 'none' : 'crosshair';
   requestDraw();
 }
 function toMask(e) { const r = canvas.getBoundingClientRect(); return { cx: e.clientX - r.left, cy: e.clientY - r.top, x: (e.clientX - r.left - view.ox) / view.scale, y: (e.clientY - r.top - view.oy) / view.scale }; }
-let busyClick = false;
+let busyClick = false, boxDrag = null;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', async (e) => {
   if (!doc) return;
@@ -1221,6 +1321,7 @@ canvas.addEventListener('pointerdown', async (e) => {
   if (e.button !== 0 && e.button !== 2) return;
   const right = e.button === 2;
   if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
+  else if (tool === 'box') { if (right) clearBox(); else boxDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; }
   else if (!busyClick) {
     busyClick = true;
     try { if (tool === 'fill') await doFill(p.x, p.y, right); else if (tool === 'sam') await samClick(p.x, p.y, right); }
@@ -1230,6 +1331,7 @@ canvas.addEventListener('pointerdown', async (e) => {
 canvas.addEventListener('pointermove', (e) => {
   const p = toMask(e); pointer = { x: p.cx, y: p.cy, inside: true };
   if (panning) { view.ox = panning.ox + e.clientX - panning.x; view.oy = panning.oy + e.clientY - panning.y; requestDraw(); return; }
+  if (boxDrag) { boxDrag.x1 = p.x; boxDrag.y1 = p.y; }
   if (stroke) {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) { const q = toMask(ev); strokeTo(q.x, q.y); }
@@ -1240,37 +1342,120 @@ canvas.addEventListener('pointermove', (e) => {
   }
   requestDraw();
 });
-function pointerEnd(e) {
+function pointerEnd() {
   if (panning) { panning = null; setTool(tool); }
   if (stroke) endStroke();
+  if (boxDrag && doc) {
+    const b = boxDrag; boxDrag = null; setBox(doc, b);
+    if (doc.box) { setTool('sam'); toast('Box set. SAM click and Detect from words now work inside it only.'); }
+  }
+  boxDrag = null;
 }
 canvas.addEventListener('pointerup', pointerEnd);
 canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('pointerleave', () => { pointer.inside = false; requestDraw(); });
 canvas.addEventListener('wheel', (e) => {
-  e.preventDefault(); const r = canvas.getBoundingClientRect();
+  e.preventDefault();
+  const up = e.deltaY < 0;
+  if (e.altKey) { setSetting('size', clamp(Math.round(S.size * (up ? 1.12 : 1 / 1.12) + (up ? 1 : -1)), 1, 2000)); return; }
+  if (e.shiftKey) { setSetting('soft', clamp(S.soft + (up ? 5 : -5), 0, 100)); return; }
+  const r = canvas.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
 }, { passive: false });
 
+/* ============================================================ keys */
+/* [id, what it does, its original key]. Changed keys are kept in S.keys. */
+const ACTIONS = [
+  ['tool.brush', 'Brush', 'b'], ['tool.eraser', 'Eraser', 'e'], ['tool.swap', 'Switch between brush and eraser', 'x'],
+  ['tool.fill', 'Fill', 'g'], ['tool.sam', 'SAM click', 's'], ['tool.box', 'SAM box', 'r'], ['tool.pan', 'Pan', 'h'],
+  ['size.down', 'Smaller brush', '['], ['size.up', 'Larger brush', ']'], ['soft.down', 'Harder brush', '{'], ['soft.up', 'Softer brush', '}'],
+  ['img.prev', 'Previous image', 'a'], ['img.next', 'Next image', 'd'],
+  ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'm'], ['view.fit', 'Fit to window', 'f'],
+  ['undo', 'Undo', 'ctrl+z'], ['redo', 'Redo', 'ctrl+y'], ['save', 'Save this mask', 'ctrl+s'], ['saveall', 'Save all', 'ctrl+shift+s'],
+  ['copy', 'Copy mask', 'ctrl+c'], ['paste', 'Paste mask', 'ctrl+v'], ['pasteprev', 'Paste the previous image’s mask', 'ctrl+shift+v'],
+  ['grow', 'Grow', '='], ['shrink', 'Shrink', '-'], ['smooth', 'Smooth edges', 'q'],
+  ['sam.detect', 'Detect from words', 'ctrl+enter'], ['box.clear', 'Clear the SAM box', 'escape'],
+];
+const ALT_KEYS = { 'img.prev': ['pageup', 'arrowleft'], 'img.next': ['pagedown', 'arrowright'], 'redo': ['ctrl+shift+z'] };
+let peekMode = 'overlay', rebinding = null;
+const RUN = {
+  'tool.brush': () => setTool('brush'), 'tool.eraser': () => setTool('eraser'), 'tool.swap': () => setTool(tool === 'brush' ? 'eraser' : 'brush'),
+  'tool.fill': () => setTool('fill'), 'tool.sam': () => setTool('sam'), 'tool.box': () => setTool('box'), 'tool.pan': () => setTool('pan'),
+  'size.down': () => setSetting('size', clamp(Math.round(S.size / 1.15 - 1), 1, 2000)), 'size.up': () => setSetting('size', clamp(Math.round(S.size * 1.15 + 1), 1, 2000)),
+  'soft.down': () => setSetting('soft', clamp(S.soft - 10, 0, 100)), 'soft.up': () => setSetting('soft', clamp(S.soft + 10, 0, 100)),
+  'img.prev': () => stepImage(-1), 'img.next': () => stepImage(1),
+  'view.cycle': () => { const modes = ['overlay', 'dim', 'mask', 'image']; setSetting('viewMode', modes[(modes.indexOf(S.viewMode) + 1) % modes.length]); },
+  'view.peek': () => { if (S.viewMode === 'image') setSetting('viewMode', peekMode); else { peekMode = S.viewMode; setSetting('viewMode', 'image'); } },
+  'view.fit': () => fitView(), 'undo': () => undo(), 'redo': () => redo(), 'save': () => saveCurrent(), 'saveall': () => saveAll(),
+  'copy': () => copyMask(), 'paste': () => pasteMask(), 'pasteprev': () => pastePrevious(),
+  'grow': () => $('bGrow').click(), 'shrink': () => $('bShrink').click(), 'smooth': () => $('bSmooth').click(),
+  'sam.detect': () => samText(), 'box.clear': () => clearBox(),
+};
+function keyOf(id) { const o = S.keys && S.keys[id]; return o !== undefined ? o : ACTIONS.find(a => a[0] === id)[2]; }
+function comboOf(e) {
+  const k = e.key.toLowerCase();
+  if (k === 'control' || k === 'shift' || k === 'alt' || k === 'meta') return '';
+  let c = '';
+  if (e.ctrlKey || e.metaKey) c += 'ctrl+';
+  if (e.altKey) c += 'alt+';
+  if (e.shiftKey && (k.length > 1 || /^[a-z0-9]$/.test(k))) c += 'shift+';     // a shifted symbol is its own key already
+  return c + (k === ' ' ? 'space' : k);
+}
+function prettyKey(c) {
+  if (!c) return '';
+  return c.split('+').map(p => ({ ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', escape: 'Esc', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', pageup: 'PgUp', pagedown: 'PgDn', enter: 'Enter', tab: 'Tab', space: 'Space', backspace: 'Backspace', delete: 'Del' }[p] || (p.length === 1 ? p.toUpperCase() : p))).join('+');
+}
+function actionFor(combo) {
+  if (!combo) return null;
+  for (const [id] of ACTIONS) if (keyOf(id) === combo) return id;
+  for (const id in ALT_KEYS) if (ALT_KEYS[id].includes(combo) && !ACTIONS.some(a => keyOf(a[0]) === combo)) return id;
+  return null;
+}
+function refreshKeyHints() {
+  document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = prettyKey(keyOf(k.dataset.key)); });
+  applyTips();
+}
+function renderKeys() {
+  const list = $('keyList'); list.textContent = '';
+  for (const [id, label] of ACTIONS) {
+    const row = document.createElement('div'); row.className = 'keyrow';
+    const name = document.createElement('span'); name.textContent = label;
+    if (ALT_KEYS[id]) { const s = document.createElement('small'); s.textContent = '  also ' + ALT_KEYS[id].map(prettyKey).join(', '); name.append(s); }
+    const b = document.createElement('button'); b.dataset.action = id;
+    b.textContent = rebinding === id ? 'Press a key…' : (prettyKey(keyOf(id)) || 'none');
+    b.onclick = () => { rebinding = rebinding === id ? null : id; renderKeys(); };
+    row.append(name, b); list.append(row);
+  }
+}
+function rebind(e) {
+  e.preventDefault(); e.stopPropagation();
+  const combo = comboOf(e); if (!combo) return;
+  const id = rebinding; rebinding = null;
+  if (combo !== 'escape') {
+    const keys = Object.assign({}, S.keys);
+    if (combo === 'backspace' || combo === 'delete') keys[id] = '';
+    else {
+      const other = actionFor(combo);
+      if (other && other !== id && !ALT_KEYS[other]?.includes(combo)) { keys[other] = ''; toast(`${prettyKey(combo)} was “${ACTIONS.find(a => a[0] === other)[1]}”; that action now has no key.`); }
+      keys[id] = combo;
+    }
+    S.keys = keys; saveSettings();
+  }
+  renderKeys(); refreshKeyHints();
+}
 function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' && t.type !== 'color' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'); }
+const WHILE_TYPING = ['save', 'saveall', 'sam.detect'];
 window.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
-  if (mod && k === 's') { e.preventDefault(); saveCurrent(); return; }
-  if (typing(e)) return;
-  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
-  if (mod && k === 'y') { e.preventDefault(); redo(); return; }
-  if (mod && k === 'c' && !window.getSelection().toString()) { e.preventDefault(); copyMask(); return; }
-  if (mod && k === 'v') { e.preventDefault(); pasteMask(); return; }
-  if (mod || e.altKey) return;
-  if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
-  if (k === 'b') setTool('brush'); else if (k === 'e') setTool('eraser'); else if (k === 'g') setTool('fill');
-  else if (k === 'k') setTool('sam'); else if (k === 'h') setTool('pan'); else if (k === 'f') fitView();
-  else if (k === '[' || k === ']') { const f = k === ']' ? 1.15 : 1 / 1.15; setSetting('size', clamp(Math.round(S.size * f + (k === ']' ? 1 : -1)), 1, 2000)); }
-  else if (k === '{' || k === '}') setSetting('soft', clamp(S.soft + (k === '}' ? 10 : -10), 0, 100));
-  else if (k === 'tab') { e.preventDefault(); const modes = ['overlay', 'dim', 'mask', 'image']; setSetting('viewMode', modes[(modes.indexOf(S.viewMode) + 1) % modes.length]); }
-  else if (k === 'pagedown') { e.preventDefault(); stepImage(1); }
-  else if (k === 'pageup') { e.preventDefault(); stepImage(-1); }
-});
+  if (rebinding) { rebind(e); return; }
+  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden)) { closePops(); return; }
+  if (e.key === ' ' && !typing(e) && !e.ctrlKey && !e.metaKey) { spaceDown = true; e.preventDefault(); return; }
+  const id = actionFor(comboOf(e));
+  if (!id) return;
+  if (typing(e) && !WHILE_TYPING.includes(id)) return;
+  if (id === 'copy' && window.getSelection().toString()) return;          // let selected text be copied as usual
+  e.preventDefault();
+  RUN[id]();
+}, true);
 window.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; });
 window.addEventListener('beforeunload', (e) => { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1288,10 +1473,13 @@ function updateUi() {
   $('bSaveAll').disabled = !dirtyCount; $('bSaveAll').textContent = dirtyCount ? `Save all (${dirtyCount})` : 'Save all';
   $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
   $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has;
+  $('sCount').textContent = state.cur >= 0 ? `${state.cur + 1} / ${state.entries.length}` : '–';
   for (const id of ['bGrow', 'bShrink', 'bSmooth', 'bCopy', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText']) $(id).disabled = !has;
   $('bPaste').disabled = !has || !clip; $('bPastePrev').disabled = !has || state.cur <= 0;
+  $('bBoxClear').disabled = !has || !doc.box;
+  $('boxState').textContent = has && doc.box ? `Box ${doc.box.w}×${doc.box.h}: SAM works inside it only` : 'No box: SAM uses the whole image';
   if (has) {
-    $('sName').innerHTML = ''; $('sName').append(`${state.cur + 1} / ${state.entries.length}  ·  ${doc.entry.rel}${isDirty(doc) ? '  ·  unsaved' : ''}`);
+    $('sName').textContent = `${doc.entry.rel}${isDirty(doc) ? '  ·  unsaved' : ''}`;
     $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
     $('sHist').innerHTML = `undo <b>${doc.undo.length}</b> redo <b>${doc.redo.length}</b>`;
     $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
@@ -1303,13 +1491,13 @@ function updateUi() {
   document.title = (dirtyCount ? '● ' : '') + 'Mask Studio';
 }
 
-/* ============================================================ wiring */
-/* One short description per control, shown when the pointer rests on it or on its label. */
+/* ============================================================ descriptions */
+/* One short description per control, shown when the pointer rests on it or on its name. */
 const TIPS = {
-  size: 'Brush width in mask pixels. Keys [ and ] change it.',
-  soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre. Keys { and } change it.',
-  strength: 'The most one stroke changes a pixel. 100 reaches the grey level in one pass; lower values blend toward it.',
-  grey: 'The value painted, filled or pasted in by SAM. 255 is white (fully trained), 0 is black, values between train partly.',
+  size: 'Brush width in mask pixels.',
+  soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre.',
+  strength: 'The most one stroke or fill changes a pixel. 100 reaches the grey level in one pass; lower values blend toward it.',
+  grey: 'The value painted, filled or added by SAM. 255 is white (fully trained), 0 is black, values between train partly.',
   blend: 'Normal sets pixels toward the grey level. Lighten only never darkens what is there; Darken only never lightens it.',
   fillThr: 'How different a neighbouring pixel may be and still be filled. 0 fills only identical values.',
   fillSrc: 'What decides the filled area: the mask’s own values, or the colours of the image underneath.',
@@ -1321,14 +1509,14 @@ const TIPS = {
   smoothPx: 'How strongly outlines are evened out: roughly the size of the dents and bumps that disappear.',
   smoothEdge: 'Width of the edge after smoothing. 1 is a clean anti-aliased edge, 0 is hard, higher values feather it.',
   pasteMode: 'How a pasted mask combines with the one already here.',
-  blurPx: 'Blur radius for “Blur / feather edges”.',
-  thrLevel: 'Values at or above this become white, the rest black, when you press “Make black-and-white”.',
+  blurPx: 'Blur radius for Blur.',
+  thrLevel: 'Values at or above this become white, the rest black, when you press Black & white.',
   samUrl: 'Where mask_studio_server.py is listening. Leave as it is unless you changed its port.',
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
-  samThr: 'How sure SAM must be before it keeps a match. Lower finds more, with more mistakes.',
-  samMode: 'How the detected area combines with the mask already here.',
-  viewMode: 'How the mask is shown over the image. Tab cycles through these.',
+  samThr: 'How sure SAM must be before it keeps a match from words. Lower finds more, with more mistakes.',
+  samMode: 'How what SAM finds from words combines with the mask. With a box, this applies inside the box only.',
+  viewMode: 'How the mask is shown over the image.',
   viewOpacity: 'How strongly the mask colour, or the dimming, covers the image. Display only.',
   viewColor: 'The colour used to show the mask. Display only; saved masks are always black and white.',
   maxSide: 'Largest size masks are edited and saved at. A smaller mask is stretched to its image when training.',
@@ -1337,37 +1525,64 @@ const TIPS = {
   backup: 'Before the first overwrite of an existing mask, keep a copy named name-masklabel.png.bak.',
   subfolders: 'Also list images in folders inside the one you open.',
   bOpen: 'Choose the dataset folder to edit.',
-  bSave: 'Write this image’s mask to name-masklabel.png (Ctrl+S).',
+  bSave: 'Write this image’s mask to name-masklabel.png.',
   bSaveAll: 'Write every mask that has unsaved changes.',
-  bUndo: 'Undo the last change to this image’s mask (Ctrl+Z).',
-  bRedo: 'Redo the change just undone (Ctrl+Y or Ctrl+Shift+Z).',
-  bPrev: 'Go to the previous image in the list (PageUp). Unsaved edits are kept.',
-  bNext: 'Go to the next image in the list (PageDown). Unsaved edits are kept.',
-  bFit: 'Show the whole image (F).',
+  bUndo: 'Undo the last change to this image’s mask.',
+  bRedo: 'Redo the change just undone.',
+  bPrev: 'Go to the previous image in the list. Unsaved edits are kept.',
+  bNext: 'Go to the next image in the list. Unsaved edits are kept.',
+  bFit: 'Show the whole image.',
   bGrow: 'Expand the mask outward by the pixels set above.',
   bShrink: 'Pull the mask inward by the pixels set above.',
   bSmooth: 'Even out jagged outlines, dents and bumps without growing the mask.',
-  bCopy: 'Remember this image’s mask, unsaved edits included, to paste onto another image (Ctrl+C).',
-  bPaste: 'Put the copied mask on this image, resized to fit (Ctrl+V). One undo step.',
+  bCopy: 'Remember this image’s mask, unsaved edits included, to paste onto another image.',
+  bPaste: 'Put the copied mask on this image, resized to fit. One undo step.',
   bPastePrev: 'Copy the mask of the image just above this one in the list onto this image.',
   bBlur: 'Blur the whole mask, turning hard edges into soft ones.',
   bThr: 'Turn every grey into pure black or white at the threshold above.',
   bInvert: 'Swap black and white.',
   bClear: 'Make the whole mask black.',
-  bFillAll: 'Make the whole mask the grey level set under Brush and eraser.',
+  bFillAll: 'Make the whole mask the current grey level.',
   bSamCheck: 'Test whether the SAM server can be reached.',
-  bSamText: 'Ask SAM to find the things named above in this image.',
+  bSamText: 'Ask SAM to find the things named here. With a box drawn, it looks inside the box only.',
+  bBoxClear: 'Remove the box, so SAM uses the whole image again.',
+  bResetTool: 'Put this tool’s settings back to your defaults.',
+  bKeys: 'See and change the keyboard shortcuts.',
+  bSettings: 'Defaults, memory, backups and the SAM server address.',
+  bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
+  bResetUser: 'Put every setting back to the defaults you saved (or the original ones if you saved none).',
+  bResetFactory: 'Forget your saved defaults and put every setting back to how Mask Studio shipped.',
+  bResetKeys: 'Put every keyboard shortcut back to its default.',
   fText: 'Show only images whose name contains this text.',
   fKind: 'Show all images, or only those with a mask, without one, or with unsaved changes.',
 };
+const TOOL_TIPS = {
+  brush: 'Paint the mask at the grey level. Right-click erases.',
+  eraser: 'Paint black. Right-click paints.',
+  fill: 'Fill an area with the grey level. Right-click fills with black.',
+  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Draw a SAM box first to limit how far it reaches.',
+  box: 'Drag a box around a detail. SAM click and Detect from words then work inside it only, and see it at a larger size. Right-click clears it.',
+  pan: 'Drag to move the image.',
+};
+const TIP_ACTION = { bSave: 'save', bSaveAll: 'saveall', bUndo: 'undo', bRedo: 'redo', bPrev: 'img.prev', bNext: 'img.next', bFit: 'view.fit', bGrow: 'grow',
+  bShrink: 'shrink', bSmooth: 'smooth', bCopy: 'copy', bPaste: 'paste', bPastePrev: 'pasteprev', bSamText: 'sam.detect', bBoxClear: 'box.clear', viewMode: 'view.cycle' };
+function withKey(tip, action) { const k = action && prettyKey(keyOf(action)); return k ? `${tip} (${k})` : tip; }
 function applyTips() {
   for (const [key, tip] of Object.entries(TIPS)) {
-    const byId = document.getElementById(key);
-    if (byId) { byId.title = tip; continue; }
-    document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { (el.closest('.f, .f2, .chk') || el).title = tip; });
+    const text = withKey(tip, TIP_ACTION[key]), byId = document.getElementById(key);
+    if (byId) { byId.title = text; continue; }
+    document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { const c = el.closest('.c'); (c && !c.classList.contains('col') ? c : el).title = text; });
   }
+  document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(TOOL_TIPS[b.dataset.tool], 'tool.' + b.dataset.tool); });
+  document.querySelectorAll('.card .rst').forEach(b => { b.title = 'Put this group’s settings back to your defaults.'; });
 }
-bindControls(); applyTips();
+
+/* ============================================================ wiring */
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; rebinding = null; }
+function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
+
+bindControls(); refreshKeyHints();
 $('bOpen').onclick = openFolder;
 $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
@@ -1383,7 +1598,14 @@ $('bThr').onclick = () => maskOp('Applying…', d => { const m = d.mask, t = S.t
 $('bInvert').onclick = () => maskOp('Inverting…', d => { const m = d.mask; for (let i = 0; i < m.length; i++) m[i] = 255 - m[i]; });
 $('bClear').onclick = () => maskOp('Clearing…', d => { d.mask.fill(0); });
 $('bFillAll').onclick = () => maskOp('Filling…', d => { d.mask.fill(S.grey); });
-$('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
+$('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText; $('bBoxClear').onclick = clearBox;
+$('bSettings').onclick = () => togglePop('popSettings'); $('bKeys').onclick = () => togglePop('popKeys');
+$('bResetTool').onclick = () => { resetKeys(TOOL_KEYS[tool]); toast('This tool’s settings are back to your defaults.'); };
+document.querySelectorAll('.card .rst').forEach(b => b.onclick = () => resetKeys(b.closest('.card').dataset.keys.split(' ')));
+$('bSaveDefaults').onclick = () => { USER = JSON.parse(JSON.stringify(S)); saveSettings(); toast('Saved. Reset now returns to these values.'); };
+$('bResetUser').onclick = () => { resetAll(false); toast('All settings are back to your defaults.'); };
+$('bResetFactory').onclick = () => { if (confirm('Forget your saved defaults and put every setting, keys included, back to the original?')) { resetAll(true); toast('All settings are back to the original.'); } };
+$('bResetKeys').onclick = () => { resetKeys(['keys']); renderKeys(); refreshKeyHints(); };
 new ResizeObserver(resize).observe($('stage'));
 resize(); setTool('brush'); updateUi();
 if (MS) {
@@ -1397,8 +1619,9 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.MaskStudio = { S, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
-  growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore, get doc() { return doc; }, get view() { return view; } };
+window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+  growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
+  setBox, keyOf, resetAll, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

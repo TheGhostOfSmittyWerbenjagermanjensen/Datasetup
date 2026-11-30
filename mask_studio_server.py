@@ -37,6 +37,7 @@ IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".avif", ".gif")
 MASK_EXT = (".png", ".webp", ".jpg", ".jpeg", ".bmp")
 MASK_SUFFIX = "-masklabel"
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
+SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
          ".bmp": "image/bmp", ".avif": "image/avif", ".gif": "image/gif"}
 
@@ -115,6 +116,26 @@ def write_mask(rel, body, backup):
         f.write(body)
     os.replace(tmp, out)
     return name
+
+
+def read_settings():
+    """What the page last saved (its settings and the user's defaults), or None."""
+    try:
+        with open(SETTINGS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def write_settings(body):
+    data = json.loads(body.decode("utf-8"))
+    if not isinstance(data, dict) or len(body) > 256 * 1024:
+        raise ValueError("Settings must be a small JSON object.")
+    tmp = SETTINGS_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    os.replace(tmp, SETTINGS_FILE)
 
 
 # --------------------------------------------------------------------------------------------- SAM
@@ -299,7 +320,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._text(404, "mask-studio.html is not beside mask_studio_server.py.")
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
-                info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": _state["sam"]})
+                info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": _state["sam"],
+                                   "settings": read_settings()})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
@@ -331,6 +353,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._text(403, "Open the page from this server's own address.")
                 if url.path == "/api/open":
                     return self._json({"folder": set_folder(q.get("path", ""))})
+                if url.path == "/api/settings":
+                    write_settings(self._body())
+                    return self._json({"ok": True})
                 if url.path == "/api/mask":
                     return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1")})
                 return self._text(404, "Not found")
