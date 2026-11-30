@@ -1,0 +1,10 @@
+# Keep line endings the same for everyone, whatever Git's settings are on their computer.
+* text=auto
+*.html text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+# Windows batch files only run reliably with Windows line endings.
+*.bat  text eol=crlf
+*.png  binary
+*.jpg  binary
+*.webp binary

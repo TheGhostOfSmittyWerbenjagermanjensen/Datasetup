@@ -1,0 +1,14 @@
+# Python's cache, made when the server script is imported
+__pycache__/
+*.pyc
+
+# Mask Studio's own leftovers, in case a dataset folder sits inside this one
+*.bak
+*.part
+
+# Editor and system files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
