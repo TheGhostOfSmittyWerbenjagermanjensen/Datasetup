@@ -70,8 +70,13 @@ For a computer with no such program. **Set up inside Mask Studio** makes a Pytho
   the set-up is on disk, finished or not, and says how much space it frees. Another program's folder is never
   touched.
 
-The model is downloaded from Comfy-Org on Hugging Face. It is Meta's, under Meta's SAM License, and is not
-part of Mask Studio.
+### The model's licence
+
+The model is downloaded from Comfy-Org on Hugging Face. It is Meta's and is not part of Mask Studio. It comes
+under Meta's [SAM License](https://github.com/facebookresearch/sam3/blob/main/LICENSE), which is not an open-source
+licence. Among other things it forbids military, weapons, nuclear and espionage uses, and requires that copies be
+passed on only under the same licence. Mask Studio shows this before it downloads the model.
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) has a fuller summary.
 
 ### Switching between the two
 

@@ -152,6 +152,8 @@ kbd:empty{display:none}
 .wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .wgrid select{width:100%;min-width:0}
 .wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+#dlgText{white-space:pre-line}
+#dlgText a,#popSam a{color:var(--accent)}
 #popSam{width:440px}
 #popSam .row{display:flex;gap:6px;align-items:center}
 #popSam .row input{flex:1;min-width:0}
@@ -365,7 +367,7 @@ footer b{color:var(--text);font-weight:500}
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Mask Studio set it up</h3>
-  <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's SAM License.</div>
+  <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
   <div class="btns"><button id="bSamRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="samJob" class="note" hidden></div>
@@ -1852,9 +1854,10 @@ async function samOwn() {
   const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Mask Studio’s own set-up instead of ' + j.folder + '.' : '';
   const hasModel = j.own_model || model, whole = j.own_python && hasModel;
   const what = whole ? '' : !j.own_python && hasModel ? 'make a Python environment with PyTorch (about 3 GB with an NVIDIA card)' : j.own_python ? 'download the model (1.75 GB)' : 'make a Python environment and download the model (about 5 GB with an NVIDIA card)';
+  const terms = hasModel ? '' : '\n\nThe model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.';
   const text = whole ? 'Switch SAM to Mask Studio’s own set-up?' + from
-    : 'Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + ' Go ahead?';
-  if (await ask(text, [['yes', whole ? 'Switch' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+    : 'Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + terms + (terms ? '' : ' Go ahead?');
+  if (await ask(text, [['yes', whole ? 'Switch' : terms ? 'Accept and set it up' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
   try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
@@ -2403,7 +2406,9 @@ function serverPresence() {
 window.addEventListener('pagehide', () => { const b = serverBase(); if (b !== null && S.stopServer) navigator.sendBeacon(`${b}/bye?id=${CLIENT}${exiting ? '&now=1' : ''}`); });
 function ask(text, buttons) {
   return new Promise(resolve => {
-    $('dlgText').textContent = text; const box = $('dlgBtns'); box.textContent = '';
+    const tx = $('dlgText'); tx.textContent = '';                 // plain text, with any web address made into a link
+    for (const part of String(text).split(/(https:\/\/[^\s]+)/)) { if (/^https:\/\//.test(part)) { const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part; tx.append(a); } else tx.append(part); }
+    const box = $('dlgBtns'); box.textContent = '';
     const done = (v) => { $('dlg').hidden = true; resolve(v); };
     $('dlg')._done = done;
     for (const [value, label, primary] of buttons) { const b = document.createElement('button'); b.textContent = label; b.dataset.value = value; if (primary) b.className = 'primary'; b.onclick = () => done(value); box.append(b); }

@@ -109,7 +109,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 275 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 276 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
@@ -170,6 +170,14 @@ Report these honestly whenever they are relevant:
 - Unsaved edits live in memory only; there is no crash recovery.
 - An earlier cause was never found for the page once not opening when the launcher got an empty folder answer;
   the launcher no longer asks, so it should not recur.
+
+## Licensing
+
+`code-provenance-rules.md` sets what may be added to this repository and how it is recorded. Read it before
+adding code, assets or dependencies from anywhere else. It lists the approved exceptions: `sam_engine/` (GPL-3.0,
+run as a separate program), the Lucide icons inlined in the page, and the SAM 3.1 model, which is never stored
+here. New source files start with an `SPDX-License-Identifier: MIT` line. Before a release, scan with ScanCode
+Toolkit (installed outside the repository; `scancode-results.json` is git-ignored) and report what it flags.
 
 ## Conventions
 

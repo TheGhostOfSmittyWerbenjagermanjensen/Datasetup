@@ -1,6 +1,6 @@
 # Mask Studio
 
-![Version](https://img.shields.io/badge/version-1.1.0-8f73d6)
+![Version](https://img.shields.io/badge/version-1.1.1-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **A mask editor for image datasets.** Point it at a folder of images and paint, fill, clean up and detect masks
@@ -227,7 +227,8 @@ There are two ways to give SAM what it needs:
    SAM 3.1, give its top folder: the one holding both its Python environment and its models. Nothing is
    downloaded, and nothing there is changed.
 2. **Let Mask Studio set it up.** One button makes a Python environment and downloads the model into Mask
-   Studio's own folder. With an NVIDIA card this is about 5 GB.
+   Studio's own folder. With an NVIDIA card this is about 5 GB. The model is Meta's and comes under Meta's SAM
+   License, which restricts some uses; Mask Studio shows its terms before downloading.
 
 The panel says what it found, or what is missing. [The SAM page](docs/sam.md) covers which folder to give for
 each program, what the messages mean, and how to get better results from SAM click.

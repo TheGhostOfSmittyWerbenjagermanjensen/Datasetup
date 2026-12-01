@@ -123,6 +123,12 @@ When third-party code is included:
   source URL, version or commit, license, and which files it affects.
 - Put vendored code in a clearly separate directory (e.g. `third_party/`)
   rather than mixing it into original files.
+  **Exception: small assets in a single-file page.** Icons or similar small
+  assets under a license on the section 5 "OK to include" list may be written
+  directly into a page that is meant to work as one file, provided that file
+  itself carries their copyright and license notices in full and
+  `THIRD_PARTY_NOTICES.md` lists them. (Here: the Lucide icons in
+  `mask-studio.html`.)
 - Add an SPDX identifier (`SPDX-License-Identifier: ...`) to new source files.
 - Mention any third-party origin in the commit message.
 
@@ -137,6 +143,23 @@ When third-party code is included:
   have moved from open source to source-available licenses.
 - Do not add a dependency whose license restricts field of use, commercial use,
   or redistribution.
+
+**Exception: model files the user's own computer downloads.** A model whose
+license restricts use may be supported only when the user has approved it by
+name in the table below, and only while all of these hold:
+
+- The model file is never stored in this repository or put in a release.
+- It is downloaded only when the person using the software asks for it, and
+  before it starts they are shown the license's name, its main restrictions
+  and where to read it in full.
+- `THIRD_PARTY_NOTICES.md` names the model, its owner, its license and where
+  it is downloaded from.
+
+Adding a model to the table is the user's decision, never Claude's.
+
+| Model | Owner and license | Downloaded from | Approved |
+|---|---|---|---|
+| SAM 3.1 (`sam3.1_multiplex_fp16.safetensors`) | Meta, SAM License | Comfy-Org on Hugging Face | 2026-12-01 |
 
 ## 8. When uncertain
 

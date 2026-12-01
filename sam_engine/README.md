@@ -16,6 +16,13 @@ it is under the **GNU General Public License v3.0**, whose full text is in `LICE
 - `clip_tokenizer/` is the tokenizer of OpenAI's CLIP ViT-L/14 (`openai/clip-vit-large-patch14`), as ComfyUI ships
   it. Copyright (c) 2021 OpenAI, MIT License (text in `clip_tokenizer/LICENSE`).
 
+## An open question
+
+ComfyUI publishes this code under the GPL-3.0, and the files carry no notice from Meta. Meta's own SAM 3 code is
+under the SAM License, which says that works derived from it may be distributed only under that licence. Whether
+ComfyUI's code is an independent implementation or derives from Meta's has not been established here. Mask Studio
+relies on ComfyUI's GPL-3.0 declaration, as Fizgig does.
+
 ## How Mask Studio uses it
 
 `mask_studio_sam_worker.py` (in the folder above) loads this code in a process of its own, and Mask Studio's server
@@ -26,4 +33,5 @@ passes on a copy of Mask Studio that includes this folder must also follow the G
 ## The model file
 
 The SAM 3.1 weights (`sam3.1_multiplex_fp16.safetensors`) are not part of this repository. They are Meta's, under
-Meta's SAM License, and are downloaded by the user or found in an existing installation.
+Meta's SAM License (see `THIRD_PARTY_NOTICES.md` in the folder above for a summary and the link), and are downloaded
+by the user or found in an existing installation.
