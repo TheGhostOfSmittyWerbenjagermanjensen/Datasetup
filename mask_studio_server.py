@@ -801,21 +801,24 @@ def own_files():
 
 
 def own_size_gb(fresh=False):
-    """How much disk that takes, in GB. Counting an environment's files takes a moment, so it is remembered briefly."""
-    if not fresh and time.time() - _own_size["at"] < 30:
-        return _own_size["gb"]
-    total = 0
-    for path in own_files():
-        if os.path.isfile(path):
-            total += os.path.getsize(path)
-            continue
-        for root, _dirs, files in os.walk(path):
-            for n in files:
-                try:
-                    total += os.lstat(os.path.join(root, n)).st_size
-                except OSError:
-                    pass
-    _own_size.update(at=time.time(), gb=round(total / 1e9, 2))
+    """How much disk that takes, in GB, as last counted. Counting an environment's files can take many seconds, so
+    it is done in the background and never holds up an answer; 0 means "not counted yet"."""
+    def count():
+        total = 0
+        for path in own_files():
+            if os.path.isfile(path):
+                total += os.path.getsize(path)
+                continue
+            for root, _dirs, files in os.walk(path):
+                for n in files:
+                    try:
+                        total += os.lstat(os.path.join(root, n)).st_size
+                    except OSError:
+                        pass
+        _own_size.update(gb=round(total / 1e9, 2), counting=False)
+    if (fresh or time.time() - _own_size["at"] > 120) and not _own_size.get("counting"):
+        _own_size.update(at=time.time(), counting=True)
+        threading.Thread(target=count, daemon=True).start()
     return _own_size["gb"]
 
 
@@ -842,7 +845,7 @@ def own_remove():
     _probes.clear()
     _model_cache.clear()
     _job.update(step="", detail="", percent=None, error="", done=False)
-    own_size_gb(fresh=True)
+    _own_size.update(gb=0.0, at=0.0)
     if failed:
         raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
                          "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
