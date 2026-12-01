@@ -1,0 +1,184 @@
+# Mask Studio: the full guide
+
+Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
+
+- [Tools](#tools)
+- [Selections](#selections)
+- [Keys](#keys)
+- [Settings and defaults](#settings-and-defaults)
+- [What is kept, and for how long](#what-is-kept-and-for-how-long)
+- [Files it writes](#files-it-writes)
+- [Opening a folder through the server](#opening-a-folder-through-the-server)
+- [Closing](#closing)
+- [Privacy protections and exact values](#privacy-protections-and-exact-values)
+
+## Tools
+
+### Brush and eraser
+
+Size, softness, strength and grey level. **Blend** can be set to lighten only or darken only. Right-click
+paints the opposite, and Shift-click draws a straight line from the last point.
+
+### Fill
+
+- **Sample: Mask** fills the connected area of similar mask value.
+- **Sample: Image colours** fills outward through similar colours, like a fuzzy select that fills.
+- **Threshold** can be changed right after a click: the same fill is redone with the new value, so you can
+  scroll it up or down until the area is right.
+- **Feather** softens the edge, **Contiguous** off fills every matching area, and **Stop at existing mask**
+  keeps a fill from running past borders you painted.
+
+### Lasso
+
+Outline an area to fill it.
+
+- **Freehand:** drag.
+- **Straight lines** or **smooth curve:** click the points, then Enter or double-click to close.
+- Anti-aliasing can be switched off, and a feather softens the edge.
+- Starting with the right mouse button erases the area instead.
+
+### Grow, shrink and smooth
+
+- **Grow / shrink** move the outline by a pixel count, with a soft or hard new edge.
+- **Smooth edges** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
+  **Edge fade** sets how soft the smoothed edge is; 0 gives a hard edge.
+
+### Clean up
+
+Both act on things up to the width you set, and leave anything larger exactly as it is.
+
+- **Fill holes** fills enclosed holes and gaps, such as the dots Fill leaves along a brushed border.
+- **Remove specks** deletes isolated dots and thin lines, such as stray patches from SAM.
+
+How Fill holes chooses the fill:
+
+- The hole, and the faint grey ring around it, are raised to the level of the solid mask around them. A hole in
+  a white area becomes plain white; a hole in an evenly grey area becomes that grey.
+- Faint grey dimples enclosed in the mask are raised in the same way.
+- The ring is followed no further than the set width from the hole, and never closer to the outside of the mask
+  than to the hole, so a soft outer edge stays soft.
+
+### Copy a mask between images
+
+Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
+mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
+
+### Whole mask
+
+Blur, black-and-white threshold, invert, clear, and fill.
+
+**Delete file** removes the image's mask file from the folder, so the image has no mask at all. It asks first,
+and keeps a `.bak` copy when that setting is on and no `.bak` exists yet.
+
+### Empty masks are not saved
+
+Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (kept as `.bak`
+when that setting is on), so a cleared image is simply an image without a mask.
+
+## Selections
+
+By default the right panel's actions, and SAM, use the whole mask. The **Select** tool limits them. The
+selection never limits the painting tools: brush, eraser, fill and lasso still paint anywhere.
+
+### Drawing a selection
+
+- **Box, freehand outline, straight lines, smooth curve:** draw the area.
+- Hold Shift to add another shape.
+- Drag inside a selection to move it, and drag its handles to resize it.
+- Drag a curve's points to reshape it.
+
+### Selecting mask areas
+
+In "Clicking mask areas" mode, click a connected masked area to select all of it, with no outline to draw.
+
+- Shift-click adds or removes areas.
+- Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
+  edges.
+
+### Acting on a selection
+
+- **Invert selection** swaps to everything else.
+- **Erase inside** and **Fill inside** clear or fill it.
+- Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
+
+## Keys
+
+These are the defaults, chosen to sit under the left hand while the right holds the mouse. **Keys** in the top
+bar lists them all and lets you change any of them.
+
+| Key | Action |
+|---|---|
+| B / E / X | Brush, eraser, switch between the two |
+| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
+| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
+| 3 / 4, or Shift+wheel | Harder / softer brush |
+| A / D | Previous / next image |
+| Tab | Next view mode |
+| Q (hold) | The action wheel: see below |
+| C, or the eye button | Show or hide the mask |
+| F | Fit to window |
+| Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
+| Shift+F / Shift+R | Fill holes, remove specks |
+| Shift+V / Ctrl+X | Invert the selection, erase inside it |
+| Shift+W | Detect from words |
+| Esc | Clear the selection |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
+| Wheel, Space-drag, middle-drag | Zoom, pan |
+| Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
+| Shift-click | Straight line from the last brush point |
+| Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
+
+The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
+L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
+
+## Settings and defaults
+
+Every setting, and every changed key, is remembered between sessions. Under **Settings** you can save the
+current values as your own defaults and reset everything to them, or to the original values. To reset less:
+double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
+panel group.
+
+When the page is served by `mask_studio_server.py`, settings are also kept in `local_settings.json` beside it,
+so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
+
+## What is kept, and for how long
+
+- Every image you visit keeps its edits and its undo/redo history while the page is open, saved or not.
+- Closing or reloading the page discards unsaved edits. The browser asks first.
+- If total memory passes the limit in Settings, the oldest history of images not on screen is dropped first.
+  Unsaved masks themselves are never dropped.
+
+## Files it writes
+
+- `name-masklabel.png` beside `name.jpg` (or whatever the image is).
+- `name-masklabel.png.bak`: a copy of the mask as it was before this tool first overwrote it. Turn this
+  off under Settings. Trainers ignore `.bak` files.
+
+Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
+keeps your settings (`local_settings.json`), your SAM choice (`local_sam.json`) and, only if you ask for its own
+SAM set-up, the folders `sam_env` and `models`.
+
+## Opening a folder through the server
+
+In server mode, **Open folder…** shows this computer's own folder window (the server opens it, since the
+browser cannot). If no such window can be shown, the page asks for the path as text instead; Shift-click
+**Open folder…** to type or paste a path directly.
+
+## Closing
+
+- **Exit** offers to save unsaved masks, then stops the server; its window closes by itself.
+- Closing the tab or the browser also stops the server, a few seconds after the last Mask Studio tab is gone.
+  A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
+  "leave" or "stay", so use **Exit** when you want to be offered a save.
+- Both the question about unsaved masks and the automatic stop can be turned off under **Settings → Closing**.
+  `--keep-running` on the server's command line also disables the automatic stop.
+
+## Privacy protections and exact values
+
+Brave and Firefox can add slight noise to pictures a page reads back from a canvas. Mask Studio reads and
+writes PNG masks with its own code, so mask values stay exact. A mask stored as something other than PNG
+(WebP, JPEG) is read through the canvas and may be off by a level or two in those browsers; saving it once
+here rewrites it as PNG.

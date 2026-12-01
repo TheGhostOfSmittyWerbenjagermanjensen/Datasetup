@@ -51,7 +51,7 @@ jobs:
           dir="Mask-Studio-$TAG"
           mkdir "$dir"
           cp mask-studio.html mask_studio_server.py mask_studio_sam_worker.py "Start Mask Studio.bat" start-mask-studio.sh README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
-          mkdir -p "$dir/docs" && cp -r docs/images "$dir/docs/"      # the pictures the README shows
+          mkdir -p "$dir/docs" && cp -r docs/images docs/guide.md docs/sam.md "$dir/docs/"   # what the README links to and shows
           chmod +x "$dir/start-mask-studio.sh"
           cp -r sam_engine "$dir/"      # the SAM 3.1 engine, GPL-3.0, with its own LICENSE and README
           # The .bat must have Windows line endings to run reliably.

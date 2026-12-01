@@ -19,7 +19,7 @@ How the project is put together, how it is tested, and what has and has not been
 | `README.md` | User documentation. Keep it in step with every feature change |
 | `THIRD_PARTY_NOTICES.md` | Lucide icon licence (ISC, some icons MIT) |
 | `start-mask-studio.sh` | macOS and Linux launcher for the server |
-| `docs/` | The README's pictures (`images/`), and the two scripts that make them: `sample_images.py` draws a picture set, `screenshots.js` photographs the interface |
+| `docs/` | The full guide (`guide.md`) and the SAM page (`sam.md`), which hold the detail the README leaves out; the README's pictures (`images/`), and the two scripts that make them: `sample_images.py` draws a picture set, `screenshots.js` photographs the interface |
 | `tests/` | Playwright suites, test data generator, `run_all.sh` |
 
 ## How the page is organised
@@ -160,7 +160,9 @@ Report these honestly whenever they are relevant:
 
 ## Conventions
 
-- Keep the README in step with every feature change.
+- Keep the documentation in step with every feature change. The README is the short version: what it is, how to
+  start, and one short entry per feature. Options, edge cases and explanations go in `docs/guide.md` or
+  `docs/sam.md`. Keep bullets to a line or two; split a long one into a subsection.
 - Default keys should be reachable with the left hand, every control has a tooltip, and the layout must not need
   scrolling at 1366×768.
 - State plainly what was and was not tested.

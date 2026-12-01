@@ -39,7 +39,8 @@ jobs:
         run: sh -n start-mask-studio.sh && test -x start-mask-studio.sh
       - name: The pictures the README shows exist
         run: |
-          for f in $(grep -oE 'docs/images/[a-z-]+\.png' README.md | sort -u); do test -f "$f" || { echo "missing $f"; exit 1; }; done
+          for f in $(grep -ohE 'docs/(images/)?[a-z-]+\.(png|md)' README.md | sort -u); do test -f "$f" || { echo "missing $f"; exit 1; }; done
+          for f in $(grep -ohE 'images/[a-z-]+\.png' docs/*.md | sort -u); do test -f "docs/$f" || { echo "missing docs/$f"; exit 1; }; done
       - name: The launcher has Windows line endings
         run: grep -q $'\r$' "Start Mask Studio.bat"
   editor:
