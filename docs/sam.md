@@ -66,7 +66,9 @@ For a computer with no such program. **Set up inside Mask Studio** makes a Pytho
   similar, not one embedded in another program).
 - **Progress** is shown in the panel. It can be cancelled, and an interrupted model download carries on from
   where it stopped.
-- **To remove it,** delete the `sam_env` and `models` folders.
+- **To remove it,** press **Remove Mask Studio's own set-up** in the same panel. It appears whenever any of
+  the set-up is on disk, finished or not, and says how much space it frees. Another program's folder is never
+  touched.
 
 The model is downloaded from Comfy-Org on Hugging Face. It is Meta's, under Meta's SAM License, and is not
 part of Mask Studio.

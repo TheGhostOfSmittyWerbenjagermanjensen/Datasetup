@@ -100,11 +100,31 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   ok(p.ok && /Mask Studio’s own/.test(p.state) && p.folder === '', 'and switching needs no download: SAM runs from the own set-up at once', p.state);
   p = await use(comfy);
 
+  // ---------------- removing the own set-up frees the disk and leaves a named installation alone
+  const own = () => [fs.existsSync(path.join(DATA, 'sam_env')), fs.existsSync(path.join(DATA, 'models', MODEL))];
+  const rm0 = await page.evaluate(() => { const b = document.getElementById('bSamRemove'); return [b.style.display !== 'none', b.textContent]; });
+  await page.click('#bSamRemove'); const q3 = await page.evaluate(() => document.getElementById('dlgText').textContent);
+  await page.click('#dlgBtns button[data-value="no"]'); const kept = own();
+  await page.click('#bSamRemove'); await page.click('#dlgBtns button[data-value="yes"]'); await idle(); await page.waitForTimeout(300);
+  p = await panel();
+  const rm1 = await page.evaluate(() => [document.getElementById('bSamRemove').style.display, document.getElementById('bSamOwn').textContent]);
+  ok(rm0[0] && /Remove Mask Studio/.test(rm0[1]) && /not touched/.test(q3) && kept.join() === 'true,true', 'with an own set-up on disk the panel offers to remove it, says the named installation is not touched, and Cancel keeps it', [rm0, q3]);
+  ok(own().join() === 'false,false' && p.ok && p.folder === comfy && rm1[0] === 'none' && rm1[1] === 'Set up inside Mask Studio', 'removing it deletes the environment and the model; SAM keeps working from the named installation', [own(), p.state, rm1]);
+  await page.keyboard.press('Escape'); await page.keyboard.press('s'); { const b3 = await count(); await click(200, 60); ok(await count() > b3, 'SAM click still works afterwards'); }
+  await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(400);
+  await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]');
+  await page.waitForFunction(() => /Done/.test(document.getElementById('samJob').textContent), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(400);
+  await page.click('#bSamRemove'); const q4 = await page.evaluate(() => document.getElementById('dlgText').textContent);
+  await page.click('#dlgBtns button[data-value="yes"]'); await idle(); await page.waitForTimeout(300);
+  p = await panel();
+  ok(/SAM will stop working/.test(q4) && !p.ok && own().join() === 'false,false' && await ready() === false, 'removing the own set-up while SAM runs from it warns first, and SAM is then not set up', [q4, p.state]);
+  p = await use(comfy);
+
   // ---------------- the rest
-  const tips = await page.evaluate(() => ['bSamSetup', 'bSamUse', 'bSamOwn', 'bSamBrowse', 'bSamModelBrowse', 'samFolder', 'samModel'].filter(id => !document.getElementById(id).title));
+  const tips = await page.evaluate(() => ['bSamSetup', 'bSamUse', 'bSamOwn', 'bSamRemove', 'bSamBrowse', 'bSamModelBrowse', 'samFolder', 'samModel'].filter(id => !document.getElementById(id).title));
   ok(tips.length === 0, 'every control of the panel has a description', tips);
-  const st = await page.evaluate(async () => [(await fetch('/api/sam')).status, (await fetch('/api/sam/use?folder=x', { method: 'POST' })).status, (await fetch('/api/sam/setup', { method: 'POST' })).status]);
-  ok(st.join() === '403,403,403', 'the set-up routes need the page token', st);
+  const st = await page.evaluate(async () => [(await fetch('/api/sam')).status, (await fetch('/api/sam/use?folder=x', { method: 'POST' })).status, (await fetch('/api/sam/setup', { method: 'POST' })).status, (await fetch('/api/sam/remove', { method: 'POST' })).status]);
+  ok(st.join() === '403,403,403,403', 'the set-up routes need the page token', st);
   await page.screenshot({ path: 'shot_sam.png' });
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

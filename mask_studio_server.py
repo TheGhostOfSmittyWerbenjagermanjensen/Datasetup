@@ -496,7 +496,8 @@ def sam_status(probe=False):
             "own_python": bool(e["own_python"]), "own_model": bool(e["own_model"]),
             "torch": info.get("torch", ""), "device": info.get("device", ""), "gpu": info.get("gpu", ""),
             "problems": problems, "notes": notes, "job": job, "model_name": MODEL_NAME, "model_gb": MODEL_GB,
-            "log": list(_worker_log)[-12:]}
+            "log": list(_worker_log)[-12:], "own_exists": bool(own_files()),
+            "own_gb": own_size_gb(fresh=probe) if own_files() else 0}
 
 
 def sam_use(folder, model):
@@ -786,6 +787,68 @@ def setup_start(model=""):
     return sam_status()
 
 
+_own_size = {"at": 0.0, "gb": 0.0}
+
+
+def own_files():
+    """What Mask Studio's own set-up has put on the disk: the environment folder, and the model file whole or part."""
+    out = [ENV_DIR] if os.path.isdir(ENV_DIR) else []
+    for name in (MODEL_NAME, MODEL_NAME + ".part"):
+        full = os.path.join(MODELS_DIR, name)
+        if os.path.isfile(full):
+            out.append(full)
+    return out
+
+
+def own_size_gb(fresh=False):
+    """How much disk that takes, in GB. Counting an environment's files takes a moment, so it is remembered briefly."""
+    if not fresh and time.time() - _own_size["at"] < 30:
+        return _own_size["gb"]
+    total = 0
+    for path in own_files():
+        if os.path.isfile(path):
+            total += os.path.getsize(path)
+            continue
+        for root, _dirs, files in os.walk(path):
+            for n in files:
+                try:
+                    total += os.lstat(os.path.join(root, n)).st_size
+                except OSError:
+                    pass
+    _own_size.update(at=time.time(), gb=round(total / 1e9, 2))
+    return _own_size["gb"]
+
+
+def own_remove():
+    """Delete Mask Studio's own set-up, finished or not, to free the disk. An installation named in the settings is
+    not touched. Raises ValueError with the reason when something could not be deleted."""
+    if _job["running"]:
+        raise ValueError("The set-up is still running. Cancel it first.")
+    worker_stop()                                  # it may be running on the environment about to go
+    time.sleep(0.5)
+    failed = []
+    for path in own_files():
+        try:
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
+        except OSError as err:
+            failed.append(f"{path} ({err.strerror or err})")
+    try:
+        os.rmdir(MODELS_DIR)                       # only when nothing else is in it
+    except OSError:
+        pass
+    _probes.clear()
+    _model_cache.clear()
+    _job.update(step="", detail="", percent=None, error="", done=False)
+    own_size_gb(fresh=True)
+    if failed:
+        raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
+                         "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
+    return sam_status(probe=True)
+
+
 def setup_cancel():
     _job["cancel"] = True
     proc = _job["proc"]
@@ -915,6 +978,9 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/sam/setup":
                     self._body()
                     return self._json(setup_start(q.get("model", "")))
+                if url.path == "/api/sam/remove":
+                    self._body()
+                    return self._json(own_remove())
                 if url.path == "/api/sam/cancel":
                     self._body()
                     setup_cancel()

@@ -366,6 +366,7 @@ footer b{color:var(--text);font-weight:500}
   <h3>Or let Mask Studio set it up</h3>
   <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's SAM License.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
+  <div class="btns"><button id="bSamRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="samJob" class="note" hidden></div>
   </div>
 </div>
@@ -1830,6 +1831,8 @@ function samShow(j) {
   const ownWhole = j.own_python && (j.own_model || j.model_setting);
   $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
   $('bSamOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
+  $('bSamRemove').style.display = j.own_exists && !job.running ? '' : 'none';
+  $('bSamRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
   clearTimeout(samPoll);
   if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
   else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
@@ -1853,6 +1856,18 @@ async function samOwn() {
   if (await ask(text, [['yes', whole ? 'Switch' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
   try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function samRemove() {
+  if (!MS) return;
+  const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
+  const text = 'Delete the Python environment and model that Mask Studio set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+    + (inUse ? 'SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.' : 'The installation you named above is not touched, and SAM keeps working from it.');
+  if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSam').hidden = false;
+  await withBusy('Deleting…', async () => {
+    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Mask Studio’s own set-up was deleted.'); }
+    catch (e) { await samRefresh(true); throw e; }
+  });
 }
 async function samCancel() { try { samShow(await samApi('/api/sam/cancel', 'POST')); } catch (e) {} }
 async function samBrowse(what, field) {
@@ -2477,6 +2492,7 @@ const TIPS = {
   bSamUse: 'Remember this folder and model file, and check that SAM can run with them.',
   bSamOwn: 'Make a Python environment and download the model into Mask Studio’s own folder, then run SAM from there instead of from another program. Only what is missing is fetched; with a model file named above, no model is downloaded.',
   bSamCancel: 'Stop the set-up. What was downloaded so far is kept.',
+  bSamRemove: 'Delete the Python environment and model that Mask Studio set up for itself, finished or not, to free disk space. Another program’s folder is never touched.',
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
@@ -2534,7 +2550,7 @@ function applyTips() {
 /* ============================================================ wiring */
 function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
@@ -2569,7 +2585,7 @@ $('bDelete').onclick = deleteMask;
 $('bClear').onclick = () => maskOp('Clearing…', (m) => new Uint8Array(m.length), false);
 $('bFillAll').onclick = () => maskOp('Filling…', (m) => new Uint8Array(m.length).fill(S.grey), false);
 $('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
-$('bSamSetup').onclick = openSam; $('bSamUse').onclick = samUse; $('bSamOwn').onclick = samOwn; $('bSamCancel').onclick = samCancel;
+$('bSamSetup').onclick = openSam; $('bSamUse').onclick = samUse; $('bSamOwn').onclick = samOwn; $('bSamCancel').onclick = samCancel; $('bSamRemove').onclick = samRemove;
 $('bSamBrowse').onclick = () => samBrowse('sam', 'samFolder'); $('bSamModelBrowse').onclick = () => samBrowse('model', 'samModel');
 $('samFolder').onkeydown = $('samModel').onkeydown = (e) => { if (e.key === 'Enter') samUse(); };
 $('samFolder').oninput = $('samModel').oninput = () => { samTyped = true; };
