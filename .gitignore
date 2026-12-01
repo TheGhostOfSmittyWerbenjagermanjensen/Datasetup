@@ -27,3 +27,9 @@ tests/*.json
 # Playwright installed for the tests
 node_modules/
 package-lock.json
+
+# SAM: the chosen installation, Mask Studio's own Python environment and the downloaded model
+local_sam.json
+sam_env/
+models/
+tests/samdata/

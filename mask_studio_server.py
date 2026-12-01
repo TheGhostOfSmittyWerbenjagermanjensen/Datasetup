@@ -8,27 +8,35 @@ It does two separate jobs, and you can use either without the other:
 
        python mask_studio_server.py --folder "D:\\Datasets\\my_set" --open
 
-2. SAM 3.1 for the page's "Detect from words" and "SAM click". This needs a Python that has PyTorch, and code that
-   can run the model. Two ways to give it that:
+2. SAM 3.1 for the page's "Detect from words" and "SAM click". The model runs in a helper process
+   (mask_studio_sam_worker.py) under a Python that has PyTorch, so this server itself still needs nothing
+   installed. Where that Python and the model file come from is chosen in the page (Settings > Set up SAM):
 
-   - Fizgig's SAM 3.1 (run this script with Fizgig's Python):
-       "C:\\Fizgig\\venv\\Scripts\\python.exe" mask_studio_server.py --fizgig "C:\\Fizgig"
-   - Any other SAM installation, through a small adapter file you write (see README, "Other SAM installations"):
+   - an existing installation: the folder of a program that already runs SAM 3.1, such as ComfyUI or Fizgig.
+     Its Python is used, and its model file. `--sam "C:\\ComfyUI"` gives the same folder from the command line.
+   - Mask Studio's own: the page can set up a Python environment (folder `sam_env`) and download the model
+     (folder `models`) beside this file.
+   - any other SAM installation, through a small adapter file you write (see README, "Other SAM installations"):
        python mask_studio_server.py --sam-module my_adapter.py --model "C:\\models\\sam3.pt"
 
 It listens on this computer only (127.0.0.1). It reads pictures and writes only `name-masklabel.png` files (and a
-one-time `.bak` of a mask it is about to replace) inside the folder you give it.
+one-time `.bak` of a mask it is about to replace) inside the folder you give it. Setting up SAM writes only to
+`sam_env`, `models` and `local_sam.json` beside this file.
 """
 import argparse
-import importlib.util
-import io
+import atexit
+import collections
+import http.client
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -40,11 +48,19 @@ MASK_EXT = (".png", ".webp", ".jpg", ".jpeg", ".bmp")
 MASK_SUFFIX = "-masklabel"
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
+MODEL_URL = "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/" + MODEL_NAME
+MODEL_GB = 1.75
+DATA = os.environ.get("MASK_STUDIO_DATA") or HERE     # where the three below are kept (the checks point it elsewhere)
+SAM_FILE = os.path.join(DATA, "local_sam.json")       # which existing installation / model file the user chose
+ENV_DIR = os.path.join(DATA, "sam_env")               # the Python environment Mask Studio sets up for itself
+MODELS_DIR = os.path.join(DATA, "models")             # where it downloads the model
+WORKER = os.path.join(HERE, "mask_studio_sam_worker.py")
+NEEDS = ("torch", "torchvision", "transformers", "safetensors", "numpy", "scipy", "PIL")   # what the SAM engine imports
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
          ".bmp": "image/bmp", ".avif": "image/avif", ".gif": "image/gif"}
 
 _lock = threading.Lock()
-_state = {"seg": None, "device": "?", "args": None, "folder": "", "token": secrets.token_urlsafe(24), "sam": False}
+_state = {"args": None, "folder": "", "token": secrets.token_urlsafe(24)}
 
 # Pages that are open: id -> when each last said so. The server stops once there were some and none are left.
 CLIENT_TIMEOUT = 180          # a page that has said nothing for this long is taken to be gone (a crashed browser)
@@ -175,32 +191,50 @@ try:
     from tkinter import filedialog
 except Exception:
     sys.exit(3)
+start, title, kind = sys.argv[1], sys.argv[2], sys.argv[3]
 root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); root.update()
-path = filedialog.askdirectory(parent=root, initialdir=(sys.argv[1] or None), title='Choose the dataset folder', mustexist=True)
+if kind == 'file':
+    path = filedialog.askopenfilename(parent=root, initialdir=(start or None), title=title,
+                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt'), ('All files', '*.*')])
+else:
+    path = filedialog.askdirectory(parent=root, initialdir=(start or None), title=title, mustexist=True)
 root.destroy()
 sys.stdout.buffer.write((path or '').encode('utf-8'))
 """
-_PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; "
-            "$d.Description = 'Choose the dataset folder'; if ($args[0]) { $d.SelectedPath = $args[0] }; "
+_PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "$top = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; "
-            "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) }")
+            "if ($args[2] -eq 'file') { $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = $args[1]; "
+            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt|All files|*.*'; "
+            "if ($args[0]) { $d.InitialDirectory = $args[0] }; "
+            "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.FileName) } } "
+            "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
+            "if ($args[0]) { $d.SelectedPath = $args[0] }; "
+            "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) } }")
+PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder of a program that runs SAM 3.1",
+               "model": "Choose the SAM 3.1 model file"}
 
 
-def pick_folder(start=""):
-    """Show this computer's own choose-a-folder window. -> the chosen path, "" if it was cancelled, None if no such
-    window could be shown here (the page then asks for the path as text). Each try runs in its own process, so a
-    missing or broken toolkit cannot disturb the server."""
+def pick_path(start="", what="dataset"):
+    """Show this computer's own choose-a-folder window (a choose-a-file window for what="model"). -> the chosen
+    path, "" if it was cancelled, None if no such window could be shown here (the page then asks for the path as
+    text). Each try runs in its own process, so a missing or broken toolkit cannot disturb the server."""
     test = os.environ.get("MASK_STUDIO_TEST_PICK")            # for the automated checks: stands in for the dialog
     if test is not None:
         return None if test == "unavailable" else test
+    title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
+    kind = "file" if what == "model" else "folder"
     start = start if start and os.path.isdir(start) else ""
-    tries = [[sys.executable, "-c", _TK_PICK, start]]
+    tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
-        tries.append(["powershell", "-NoProfile", "-STA", "-Command", "& {" + _PS_PICK + "}", start])
+        tries.append(["powershell", "-NoProfile", "-STA", "-Command", "& {" + _PS_PICK + "}", start, title, kind])
     elif sys.platform == "darwin":
-        tries.append(["osascript", "-e", 'POSIX path of (choose folder with prompt "Choose the dataset folder")'])
+        verb = "choose file" if kind == "file" else "choose folder"
+        tries.append(["osascript", "-e", f'POSIX path of ({verb} with prompt "{title}")'])
+    elif kind == "file":
+        tries.append(["zenity", "--file-selection", "--title=" + title])
+        tries.append(["kdialog", "--getopenfilename", start or os.path.expanduser("~")])
     else:
-        tries.append(["zenity", "--file-selection", "--directory", "--title=Choose the dataset folder"])
+        tries.append(["zenity", "--file-selection", "--directory", "--title=" + title])
         tries.append(["kdialog", "--getexistingdirectory", start or os.path.expanduser("~")])
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     for cmd in tries:
@@ -250,124 +284,591 @@ def watchdog():
 
 
 # --------------------------------------------------------------------------------------------- SAM
-def find_model(fizgig_dir):
-    """The SAM 3.1 file somewhere under the Fizgig folder (not in its Python environment), or ""."""
-    skip = {"venv", ".git", "node_modules", "__pycache__", "src", "docs", "assets"}
-    for root, dirs, files in os.walk(fizgig_dir):
-        dirs[:] = [d for d in dirs if d not in skip]
-        if MODEL_NAME in files:
-            return os.path.join(root, MODEL_NAME)
+# The model runs in a helper process (mask_studio_sam_worker.py). It needs two things, and each can come from an
+# existing installation or from Mask Studio's own set-up:
+#   a Python with PyTorch:  the chosen folder's, else Mask Studio's own environment (sam_env) if it has been set up
+#   the model file:         the one named in the settings, else one found in the chosen folder, else models/<name>
+class SamError(Exception):
+    """SAM cannot be used right now; the text says why, in words for the user."""
+
+
+# Where a program keeps its Python, relative to the folder the user names. The first that exists is used.
+PY_PLACES = ("venv/Scripts/python.exe", ".venv/Scripts/python.exe", "python_embeded/python.exe",
+             "../python_embeded/python.exe", "python/python.exe", "env/Scripts/python.exe", "Scripts/python.exe",
+             "python.exe", "venv/bin/python", ".venv/bin/python", "env/bin/python", "bin/python")
+SKIP_DIRS = {"venv", ".venv", "env", "python_embeded", "python", ".git", "node_modules", "__pycache__", "site-packages",
+             "custom_nodes", "input", "output", "temp", "user", "docs", "src", "web", "tests"}
+_sam_lock = threading.Lock()
+_probes = {}                               # python path -> what probe_python found
+_worker = {"proc": None, "port": 0, "token": "", "key": None}
+_worker_log = collections.deque(maxlen=30)     # the helper's latest lines, for the page to show when something is wrong
+_job = {"running": False, "step": "", "detail": "", "percent": None, "error": "", "done": False, "cancel": False,
+        "proc": None}
+
+
+def clean_path(path):
+    path = str(path or "").strip().strip('"').strip()
+    return os.path.abspath(os.path.expanduser(path)) if path else ""
+
+
+def load_sam_config():
+    try:
+        with open(SAM_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {"folder": str(data.get("folder") or ""), "model": str(data.get("model") or "")}
+    except (OSError, ValueError):
+        pass
+    return {"folder": "", "model": ""}
+
+
+def save_sam_config(cfg):
+    tmp = SAM_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"folder": cfg.get("folder", ""), "model": cfg.get("model", "")}, f, indent=1)
+    os.replace(tmp, SAM_FILE)
+
+
+def find_python(folder):
+    """The Python of the program in `folder`, or ""."""
+    for rel in PY_PLACES:
+        full = os.path.normpath(os.path.join(folder, *rel.split("/")))
+        if os.path.isfile(full):
+            return full
     return ""
 
 
-class MockSegmenter:
-    """Stands in for the model with --mock, to check the page and this server talk to each other."""
-
-    def masks(self, image, prompts, threshold=0.5):
-        import numpy as np
-        h, w = image.shape[:2]
-        out = []
-        for i, p in enumerate(prompts):
-            m = np.zeros((h, w), bool)
-            if i == 0:
-                m[h // 4: 3 * h // 4, w // 4: 3 * w // 4] = True
-            else:
-                m[h // 4: h // 2, w // 4: w // 2] = True
-            out.append({"prompt": p, "mask": m})
-        return out
-
-    def point_mask(self, image, points):
-        import numpy as np
-        h, w = image.shape[:2]
-        yy, xx = np.mgrid[0:h, 0:w]
-        out = np.zeros((h, w), bool)
-        for label in (1, 0):                      # every "this" point adds a disc, every "not this" point removes one
-            for x, y, l in points:
-                if l == label:
-                    disc = (xx - x) ** 2 + (yy - y) ** 2 <= (min(h, w) / 6) ** 2
-                    out = (out | disc) if label else (out & ~disc)
-        return out
+def env_python():
+    """The Python of Mask Studio's own environment, or "" when it has not been set up."""
+    for rel in ("Scripts/python.exe", "bin/python"):
+        full = os.path.join(ENV_DIR, *rel.split("/"))
+        if os.path.isfile(full) and os.path.isfile(os.path.join(ENV_DIR, "ready.txt")):
+            return full
+    return ""
 
 
-def segmenter():
-    """The loaded model: read from disk the first time it is needed, then kept."""
-    if _state["seg"] is not None:
-        return _state["seg"]
+def find_model(folder, limit=6000):
+    """A SAM 3 model file somewhere under `folder` (not inside its Python environment), or "". SAM 3.1 is preferred,
+    then the usual file name. Shared model folders reached through links are followed; the search gives up after
+    `limit` folders, so naming a whole drive does no harm."""
+    best, seen, count = None, set(), 0
+    for root, dirs, files in os.walk(folder, followlinks=True):
+        count += 1
+        real = os.path.realpath(root)
+        if real in seen or count > limit:
+            dirs[:] = []
+            continue
+        seen.add(real)
+        dirs[:] = sorted(d for d in dirs if d.lower() not in SKIP_DIRS and not d.startswith("."))
+        for n in files:
+            low = n.lower()
+            if "sam3" in low and low.endswith((".safetensors", ".pt", ".pth")) and not low.endswith(".part"):
+                rank = (low != MODEL_NAME, "sam3.1" not in low, not low.endswith(".safetensors"), len(root), low)
+                if best is None or rank < best[0]:
+                    best = (rank, os.path.join(root, n))
+    return best[1] if best else ""
+
+
+_PROBE = r"""
+import json, sys
+out = {"missing": [], "python": sys.version.split()[0]}
+for name in %r:
+    try:
+        __import__(name)
+    except Exception as e:
+        out["missing"].append(name)
+if "scipy" in out["missing"]:
+    try:
+        import cv2                      # the engine uses OpenCV where there is no SciPy
+        out["missing"].remove("scipy")
+    except Exception:
+        pass
+if "torch" not in out["missing"]:
+    import torch
+    out["torch"] = torch.__version__
+    if torch.cuda.is_available():
+        out["device"] = "cuda"; out["gpu"] = torch.cuda.get_device_name(0)
+    elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+        out["device"] = "mps"
+    else:
+        out["device"] = "cpu"
+print("PROBE " + json.dumps(out))
+""" % (NEEDS,)
+
+
+def probe_python(python, fresh=False):
+    """Start `python` once and ask what it has. -> {"missing": [...], "torch", "device", "gpu", "error"}."""
+    if _state["args"].test_sam:
+        return {"missing": [], "torch": "test", "device": "mock", "python": "test"}
+    if not fresh and python in _probes:
+        return _probes[python]
+    out = {"missing": list(NEEDS), "error": ""}
+    try:
+        r = subprocess.run([python, "-c", _PROBE], capture_output=True, timeout=180,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within three minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _probes[python] = out
+    return out
+
+
+def effective():
+    """What SAM would run with right now. -> {"kind": "mock" | "adapter" | "engine", "python", "model", "ready",
+    "source": a few words for the console, "folder", "folder_python", "folder_model", "own_python", "own_model"}."""
     args = _state["args"]
     if args.mock:
-        _state["seg"], _state["device"] = MockSegmenter(), "mock"
-    elif args.sam_module:
-        spec = importlib.util.spec_from_file_location("mask_studio_sam_adapter", args.sam_module)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        print(f"Loading SAM through {args.sam_module} ...", flush=True)
-        _state["seg"] = mod.load(args.model)
-        _state["device"] = str(getattr(_state["seg"], "device", "adapter"))
+        return {"kind": "mock", "python": sys.executable, "model": "", "ready": True, "source": "stand-in model"}
+    if args.sam_module:
+        return {"kind": "adapter", "python": sys.executable, "model": args.model, "ready": True,
+                "source": "adapter " + os.path.basename(args.sam_module)}
+    cfg = load_sam_config()
+    folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
+    folder_python = find_python(folder) if folder else ""
+    own_python = env_python()
+    own_model = os.path.join(MODELS_DIR, MODEL_NAME)
+    own_model = own_model if os.path.isfile(own_model) else ""
+    named = cfg["model"] if cfg["model"] and os.path.isfile(cfg["model"]) else ""
+    folder_model = "" if named or not folder else _found_model(folder)
+    bad = _probes.get(folder_python, {})
+    if folder_python and own_python and (bad.get("missing") or bad.get("error")):
+        folder_python = ""                    # that program's Python cannot run SAM: fall back to our own
+    python = folder_python or own_python
+    model = named or folder_model or own_model
+    source = ("the installation in " + folder) if folder_python else "Mask Studio's own set-up" if own_python else ""
+    return {"kind": "engine", "python": python, "model": model, "ready": bool(python and model), "source": source,
+            "folder": folder, "folder_python": folder_python, "folder_model": folder_model, "named_model": named,
+            "own_python": own_python, "own_model": own_model, "config": cfg}
+
+
+_model_cache = {}
+
+
+def _found_model(folder):
+    """find_model, remembered for a minute: the search can walk thousands of folders."""
+    hit = _model_cache.get(folder)
+    if hit and ((hit[1] and os.path.isfile(hit[1])) or (not hit[1] and time.time() - hit[0] < 60)):
+        return hit[1]
+    got = find_model(folder)
+    _model_cache[folder] = (time.time(), got)
+    return got
+
+
+def sam_status(probe=False):
+    """Everything the page's "Set up SAM" panel shows."""
+    e = effective()
+    job = {k: _job[k] for k in ("running", "step", "detail", "percent", "error", "done")}
+    if e["kind"] != "engine":
+        return {"fixed": e["source"], "ready": True, "problems": [], "job": job, "log": list(_worker_log)[-12:]}
+    cfg, problems, notes = e["config"], [], []
+    if cfg["folder"] and not e["folder"]:
+        problems.append(f"The folder {cfg['folder']} does not exist.")
+    elif e["folder"] and not e["folder_python"]:
+        (notes if e["own_python"] else problems).append(
+            "No Python was found in that folder. Give the program's top folder: the one that holds its Python "
+            "environment (a folder named venv, .venv or python_embeded) as well as its models.")
+    if cfg["model"] and not e["named_model"]:
+        problems.append(f"The model file {cfg['model']} does not exist.")
+    elif e["folder"] and not e["model"]:
+        problems.append("No SAM 3.1 model file was found in that folder. Give the model file's own path below, "
+                        f"or download it. It is usually named {MODEL_NAME}.")
+    info = {}
+    if e["python"] and (probe or e["python"] in _probes):
+        info = probe_python(e["python"])
+        if info.get("error"):
+            problems.append(f"That Python could not be started: {info['error']}")
+        elif info.get("missing"):
+            names = ", ".join("Pillow" if m == "PIL" else m for m in info["missing"])
+            problems.append(f"That Python is missing what SAM needs: {names}. Choose a program that already runs "
+                            "SAM 3.1, or let Mask Studio set up its own.")
+    if not e["python"] and not e["folder"]:
+        notes.append("SAM is not set up yet.")
+    return {"ready": e["ready"] and not problems, "folder": cfg["folder"], "model_setting": cfg["model"],
+            "python": e["python"], "model": e["model"], "uses_own_python": bool(e["python"]) and e["python"] == e["own_python"],
+            "uses_own_model": bool(e["model"]) and e["model"] == e["own_model"],
+            "own_python": bool(e["own_python"]), "own_model": bool(e["own_model"]),
+            "torch": info.get("torch", ""), "device": info.get("device", ""), "gpu": info.get("gpu", ""),
+            "problems": problems, "notes": notes, "job": job, "model_name": MODEL_NAME, "model_gb": MODEL_GB,
+            "log": list(_worker_log)[-12:], "own_exists": bool(own_files()),
+            "own_gb": own_size_gb(fresh=probe) if own_files() else 0}
+
+
+def sam_use(folder, model):
+    """Remember the folder of an existing installation and / or a model file, and say what was found there."""
+    folder, model = clean_path(folder), clean_path(model)
+    if folder and os.path.isfile(folder):                 # a file was given where a folder was meant
+        if folder.lower().endswith((".safetensors", ".pt", ".pth", ".ckpt")) and not model:
+            folder, model = "", folder
+        else:
+            folder = os.path.dirname(folder)
+    save_sam_config({"folder": folder, "model": model})
+    _model_cache.clear()
+    worker_stop()
+    e = effective()
+    if e["kind"] == "engine" and e["python"]:
+        probe_python(e["python"], fresh=True)
+    return sam_status(probe=True)
+
+
+# ----- the helper process
+def worker_stop():
+    with _sam_lock:
+        proc, _worker["proc"], _worker["key"] = _worker["proc"], None, None
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+
+def _worker_output(proc):
+    """Pass on what the helper writes (its progress and its errors) to this window, and keep the latest lines."""
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line:
+            _worker_log.append(line[:400])
+            print("  [SAM] " + line, flush=True)
+
+
+def worker_keepalive():
+    """Tell a running helper every few seconds that this server is still here; it stops itself when that ends."""
+    while True:
+        time.sleep(10)
+        worker_info()
+
+
+def worker_start(e):
+    """Start the helper for what effective() says, unless that one is running already."""
+    key = (e["kind"], e["python"], e["model"], _state["args"].sam_module)
+    with _sam_lock:
+        proc = _worker["proc"]
+        if proc and proc.poll() is None and _worker["key"] == key:
+            return
+    worker_stop()
+    args = _state["args"]
+    cmd = [e["python"], WORKER]
+    if e["kind"] == "mock" or args.test_sam:
+        cmd.append("--mock")
+    elif e["kind"] == "adapter":
+        cmd += ["--adapter", args.sam_module, "--model", e["model"]]
     else:
-        import torch
-        from fizgig.sam3.segment import SAM3Segmenter
-        cuda = torch.cuda.is_available()
-        print(f"Loading SAM 3.1 from {args.model} ...", flush=True)
-        _state["seg"] = SAM3Segmenter(args.model, device="cuda" if cuda else "cpu",
-                                      dtype=torch.float16 if cuda else torch.float32)
-        _state["device"] = "cuda" if cuda else "cpu"
-    print(f"SAM ready ({_state['device']}).", flush=True)
-    return _state["seg"]
+        cmd += ["--model", e["model"]]
+    token = secrets.token_urlsafe(24)
+    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    try:
+        _worker_log.clear()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as err:
+        raise SamError(f"SAM's Python could not be started ({err}). Open Settings > Set up SAM.")
+    threading.Thread(target=_worker_output, args=(proc,), daemon=True).start()
+    got = {}
+
+    def first_line():
+        got["line"] = proc.stdout.readline().decode("utf-8", "replace").strip()
+    t = threading.Thread(target=first_line, daemon=True)
+    t.start()
+    t.join(120)
+    line = got.get("line", "")
+    if not line.startswith("READY "):
+        proc.kill()
+        time.sleep(0.3)                           # let its last words arrive
+        why = line[:200] or (_worker_log[-1] if _worker_log else "")
+        raise SamError("SAM's helper did not start" + (f": {why}" if why else "") +
+                       ". Open Settings > Set up SAM to see what it said.")
+    threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, b"")], daemon=True).start()
+    with _sam_lock:
+        _worker.update(proc=proc, port=int(line.split()[1]), token=token, key=key)
 
 
-def read_picture(body):
-    """The request body as an upright RGB array; a see-through picture is laid on white, as Fizgig does."""
-    import numpy as np
-    from PIL import Image, ImageOps
-    with Image.open(io.BytesIO(body)) as im:
-        im = ImageOps.exif_transpose(im)
-        if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
-            rgba = im.convert("RGBA")
-            base = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-            im = Image.alpha_composite(base, rgba)
-        return np.array(im.convert("RGB"))        # a copy PyTorch may write to (a view of the picture is read-only)
+def worker_call(path, body):
+    """Send one picture to the helper. -> (status, content type, body)."""
+    e = effective()
+    if not e["ready"]:
+        raise SamError("SAM is not set up yet. Open Settings > Set up SAM.")
+    for attempt in (0, 1):
+        worker_start(e)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", _worker["port"], timeout=1800)
+            conn.request("POST", path, body=body, headers={"X-Worker-Token": _worker["token"],
+                                                           "Content-Type": "application/octet-stream"})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            return r.status, r.getheader("Content-Type", "text/plain"), out
+        except (OSError, http.client.HTTPException) as err:
+            worker_stop()
+            if attempt:
+                raise SamError(f"SAM's helper stopped answering ({err}). Look at the server's window for the reason.")
 
 
-def mask_png(mask):
-    import numpy as np
-    from PIL import Image
-    buf = io.BytesIO()
-    Image.fromarray(np.asarray(mask, bool).astype(np.uint8) * 255, "L").save(buf, "PNG")
-    return buf.getvalue()
+def worker_info():
+    """{"loaded", "device", "stage", "seconds", "busy"} from the helper when it is running, else {}."""
+    with _sam_lock:
+        proc, port, token = _worker["proc"], _worker["port"], _worker["token"]
+    if not proc or proc.poll() is not None:
+        return {}
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/info", headers={"X-Worker-Token": token})
+        out = json.loads(conn.getresponse().read())
+        conn.close()
+        return out
+    except Exception:
+        return {}
 
 
-def split_words(text):
-    return [p.strip() for p in str(text or "").replace("\n", ",").split(",") if p.strip()]
+# ----- Mask Studio's own set-up: a Python environment in sam_env, and the model file in models
+def has_nvidia():
+    try:
+        r = subprocess.run(["nvidia-smi", "-L"], capture_output=True, timeout=20,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return r.returncode == 0 and b"GPU" in r.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
-def run_text(arr, include, exclude, threshold):
-    import numpy as np
-    include, exclude = split_words(include), split_words(exclude)
-    if not include:
-        raise ValueError("Give at least one thing to mask (include=...).")
-    with _lock:
-        found = segmenter().masks(arr, list(dict.fromkeys(include + exclude)), threshold=threshold)
-    m = np.zeros(arr.shape[:2], bool)
-    for f in found:
-        if f["prompt"] in include:
-            m |= np.asarray(f["mask"], bool)
-    for f in found:
-        if f["prompt"] in exclude:
-            m &= ~np.asarray(f["mask"], bool)
-    return m
+def torch_index():
+    """Extra pip arguments that pick the right PyTorch build for this computer, and a word for which it is."""
+    if sys.platform == "darwin":
+        return [], "the Mac build"
+    if has_nvidia():
+        return ["--index-url", "https://download.pytorch.org/whl/cu128"], "the NVIDIA (CUDA) build, about 3 GB"
+    if sys.platform == "win32":
+        return [], "the processor-only build (no NVIDIA card was found; SAM will be slow)"
+    return ["--index-url", "https://download.pytorch.org/whl/cpu"], "the processor-only build (no NVIDIA card was found; SAM will be slow)"
 
 
-def run_point(arr, points):
-    pts = []
-    for part in str(points or "").split(";"):
-        if not part.strip():
-            continue
-        x, y, label = (float(v) for v in part.split(","))
-        pts.append((x, y, int(label)))
-    if not pts:
-        raise ValueError("Give at least one point (points=x,y,1).")
-    with _lock:
-        return segmenter().point_mask(arr, pts)
+def _run_step(cmd):
+    """Run one installer command, showing its latest line as the detail. Raises SamError when it fails."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    _job["proc"] = proc
+    last, errors = [], []
+    for raw in iter(proc.stdout.readline, b""):
+        line = raw.decode("utf-8", "replace").strip()
+        if line:
+            last = (last + [line])[-6:]
+            if line.startswith("ERROR"):
+                errors = (errors + [line])[-3:]       # the installer's own reasons say more than its closing lines
+            _job["detail"] = line[:160]
+            print("  [setup] " + line, flush=True)
+    code = proc.wait()
+    _job["proc"] = None
+    if _job["cancel"]:
+        raise SamError("Cancelled.")
+    if code:
+        raise SamError("It failed: " + " / ".join(errors or last[-3:])[:400] +
+                       " (the server's window has the installer's full output)")
+
+
+def _download_model():
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    out, part = os.path.join(MODELS_DIR, MODEL_NAME), os.path.join(MODELS_DIR, MODEL_NAME + ".part")
+    have = os.path.getsize(part) if os.path.isfile(part) else 0
+    req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "MaskStudio"})
+    if have:
+        req.add_header("Range", f"bytes={have}-")          # carry on from an earlier, interrupted download
+    try:
+        r = urllib.request.urlopen(req, timeout=60)
+    except urllib.error.HTTPError as err:
+        if err.code == 416 and have:                       # the part file is already the whole file
+            os.replace(part, out)
+            return
+        raise SamError(f"The model could not be downloaded (the site answered {err.code}).")
+    except OSError as err:
+        raise SamError(f"The model could not be downloaded ({err}). Check the internet connection and try again.")
+    if have and r.status != 206:
+        have = 0                                           # the site sent the whole file again
+    total = have + int(r.headers.get("Content-Length") or 0)
+    with r, open(part, "ab" if have else "wb") as f:
+        got = have
+        while True:
+            if _job["cancel"]:
+                raise SamError("Cancelled. What was downloaded so far is kept, and the download carries on from there next time.")
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+            got += len(chunk)
+            _job["percent"] = round(100 * got / total, 1) if total else None
+            _job["detail"] = f"{got / 1e9:.2f} of {total / 1e9:.2f} GB" if total else f"{got / 1e9:.2f} GB"
+    if total and got < total:
+        raise SamError("The download stopped early. Press the button again to carry on from where it stopped.")
+    os.replace(part, out)
+
+
+def _setup(model):
+    """Make Mask Studio's own set-up whole, then switch SAM to it. `model` is a model file the user named, if any:
+    with one, nothing is downloaded. An existing installation that was in use stays in use until this has worked."""
+    args = _state["args"]
+    try:
+        own_model = os.path.join(MODELS_DIR, MODEL_NAME)
+        need_env = not env_python()
+        need_model = not (model and os.path.isfile(model)) and not os.path.isfile(own_model)
+        if args.test_sam:                                  # the automated checks: go through the motions only
+            for step in ("Making a Python environment", "Installing PyTorch", "Downloading the model"):
+                _job.update(step=step, detail="", percent=None)
+                for i in range(5):
+                    if _job["cancel"]:
+                        raise SamError("Cancelled.")
+                    _job["percent"] = i * 20
+                    time.sleep(0.12)
+            os.makedirs(os.path.join(ENV_DIR, "bin"), exist_ok=True)
+            link = os.path.join(ENV_DIR, "bin", "python")
+            if not os.path.exists(link):
+                os.symlink(sys.executable, link)
+            open(os.path.join(ENV_DIR, "ready.txt"), "w").close()
+            os.makedirs(MODELS_DIR, exist_ok=True)
+            open(os.path.join(MODELS_DIR, MODEL_NAME), "wb").close()
+        else:
+            free = shutil.disk_usage(DATA).free / 2**30
+            want = (6 if need_env else 0) + (2 if need_model else 0)
+            if free < want:
+                raise SamError(f"There is not enough free disk space: about {want} GB is needed and {free:.1f} GB is free.")
+            if need_env:
+                _job.update(step="Making a Python environment", detail="", percent=None)
+                if os.path.isdir(ENV_DIR):
+                    shutil.rmtree(ENV_DIR, ignore_errors=True)     # left over from a set-up that did not finish
+                try:
+                    _run_step([sys.executable, "-m", "venv", ENV_DIR])
+                except SamError as err:
+                    raise SamError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                                   "from python.org and start Mask Studio with it, or use an existing installation.")
+                py = next(p for p in (os.path.join(ENV_DIR, "Scripts", "python.exe"), os.path.join(ENV_DIR, "bin", "python"))
+                          if os.path.isfile(p))
+                # The pip a new environment starts with can be years old, and an old pip cannot read today's package
+                # files: it then tries to build them from source and fails. Bring it up to date first.
+                _job.update(step="Updating the installer", detail="")
+                try:
+                    _run_step([py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off",
+                               "--upgrade", "pip"])
+                except SamError:
+                    if _job["cancel"]:
+                        raise                 # otherwise carry on: the pip that is there may be new enough
+                index, which = torch_index()
+                _job.update(step="Installing PyTorch: " + which, detail="")
+                torch_cmd = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off",
+                             "torch", "torchvision"]
+                try:
+                    _run_step(torch_cmd + index)
+                except SamError:
+                    if _job["cancel"] or not index or index[-1].endswith("cu128"):
+                        raise                 # the NVIDIA build must not quietly become a processor-only one
+                    _job.update(step="Installing PyTorch: the standard build", detail="")
+                    _run_step(torch_cmd)      # the processor-only site could not be reached: PyPI's build works too
+                _job.update(step="Installing the other packages", detail="")
+                _run_step([py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off",
+                           "transformers", "safetensors", "numpy", "scipy", "pillow"])
+                info = probe_python(py, fresh=True)
+                if info.get("missing") or info.get("error"):
+                    raise SamError("The environment was made but does not work: " +
+                                   (info.get("error") or "missing " + ", ".join(info["missing"])))
+                open(os.path.join(ENV_DIR, "ready.txt"), "w").close()
+            if need_model:
+                _job.update(step="Downloading the model", detail="", percent=0)
+                _download_model()
+        save_sam_config({"folder": "", "model": model if model and os.path.isfile(model) else ""})   # from now on: our own
+        _model_cache.clear()
+        worker_stop()
+        _job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        _job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        _job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        _job.update(running=False, proc=None)
+
+
+def setup_start(model=""):
+    """Begin Mask Studio's own set-up in the background (whatever of it is still missing), and switch to it."""
+    with _sam_lock:
+        if not _job["running"]:
+            _job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_setup, args=(clean_path(model),), daemon=True).start()
+    return sam_status()
+
+
+_own_size = {"at": 0.0, "gb": 0.0}
+
+
+def own_files():
+    """What Mask Studio's own set-up has put on the disk: the environment folder, and the model file whole or part."""
+    out = [ENV_DIR] if os.path.isdir(ENV_DIR) else []
+    for name in (MODEL_NAME, MODEL_NAME + ".part"):
+        full = os.path.join(MODELS_DIR, name)
+        if os.path.isfile(full):
+            out.append(full)
+    return out
+
+
+def own_size_gb(fresh=False):
+    """How much disk that takes, in GB, as last counted. Counting an environment's files can take many seconds, so
+    it is done in the background and never holds up an answer; 0 means "not counted yet"."""
+    def count():
+        total = 0
+        for path in own_files():
+            if os.path.isfile(path):
+                total += os.path.getsize(path)
+                continue
+            for root, _dirs, files in os.walk(path):
+                for n in files:
+                    try:
+                        total += os.lstat(os.path.join(root, n)).st_size
+                    except OSError:
+                        pass
+        _own_size.update(gb=round(total / 1e9, 2), counting=False)
+    if (fresh or time.time() - _own_size["at"] > 120) and not _own_size.get("counting"):
+        _own_size.update(at=time.time(), counting=True)
+        threading.Thread(target=count, daemon=True).start()
+    return _own_size["gb"]
+
+
+def own_remove():
+    """Delete Mask Studio's own set-up, finished or not, to free the disk. An installation named in the settings is
+    not touched. Raises ValueError with the reason when something could not be deleted."""
+    if _job["running"]:
+        raise ValueError("The set-up is still running. Cancel it first.")
+    worker_stop()                                  # it may be running on the environment about to go
+    time.sleep(0.5)
+    failed = []
+    for path in own_files():
+        try:
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
+        except OSError as err:
+            failed.append(f"{path} ({err.strerror or err})")
+    try:
+        os.rmdir(MODELS_DIR)                       # only when nothing else is in it
+    except OSError:
+        pass
+    _probes.clear()
+    _model_cache.clear()
+    _job.update(step="", detail="", percent=None, error="", done=False)
+    _own_size.update(gb=0.0, at=0.0)
+    if failed:
+        raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
+                         "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
+    return sam_status(probe=True)
+
+
+def setup_cancel():
+    _job["cancel"] = True
+    proc = _job["proc"]
+    if proc and proc.poll() is None:
+        proc.terminate()
 
 
 # --------------------------------------------------------------------------------------------- web
@@ -426,10 +927,12 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         try:
             if url.path == "/health":
-                args = _state["args"]
-                return self._json({"ok": True, "sam": _state["sam"], "loaded": _state["seg"] is not None,
-                                   "model": "mock" if args.mock else os.path.basename(args.model or ""),
-                                   "device": _state["device"]}, cors=True)
+                e = effective()
+                info = worker_info()
+                return self._json({"ok": True, "sam": e["ready"], "loaded": bool(info.get("loaded")),
+                                   "model": "mock" if e["kind"] == "mock" else os.path.basename(e["model"] or ""),
+                                   "device": info.get("device", "?"), "stage": info.get("stage", ""),
+                                   "seconds": info.get("seconds", 0)}, cors=True)
             if url.path in ("/", "/mask-studio.html"):
                 with _clients_lock:
                     _stop["at"] = None            # a page is loading (or reloading): do not stop under it
@@ -438,14 +941,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self._text(404, "mask-studio.html is not beside mask_studio_server.py.")
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
-                info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": _state["sam"],
-                                   "settings": read_settings()})
+                info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
+                                   "samSetup": True, "settings": read_settings()})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
             if url.path.startswith("/api/"):
                 if not self._authorised():
                     return self._text(403, "Open the page from this server's own address.")
+                if url.path == "/api/sam":
+                    return self._json(sam_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/list":
                     return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1")})
                 if url.path == "/api/file":
@@ -480,8 +985,21 @@ class Handler(BaseHTTPRequestHandler):
                     return self._text(403, "Open the page from this server's own address.")
                 if url.path == "/api/pick":
                     self._body()
-                    got = pick_folder(q.get("start", ""))
+                    got = pick_path(q.get("start", ""), q.get("what", "dataset"))
                     return self._json({"unavailable": True} if got is None else {"cancelled": True} if got == "" else {"path": got})
+                if url.path == "/api/sam/use":
+                    self._body()
+                    return self._json(sam_use(q.get("folder", ""), q.get("model", "")))
+                if url.path == "/api/sam/setup":
+                    self._body()
+                    return self._json(setup_start(q.get("model", "")))
+                if url.path == "/api/sam/remove":
+                    self._body()
+                    return self._json(own_remove())
+                if url.path == "/api/sam/cancel":
+                    self._body()
+                    setup_cancel()
+                    return self._json(sam_status())
                 if url.path == "/api/open":
                     return self._json({"folder": set_folder(q.get("path", ""))})
                 if url.path == "/api/settings":
@@ -495,60 +1013,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self._text(404, "Not found")
             if not sam_call:
                 return self._text(404, "Not found")
-            if not _state["sam"]:
-                return self._text(503, "This server was started without SAM. Start it with --fizgig or --sam-module.",
-                                  cors=True)
             body = self._body()
             if not body:
                 return self._text(400, "Send the picture as the request body.", cors=True)
-            arr = read_picture(body)
-            m = (run_text(arr, q.get("include", ""), q.get("exclude", ""), float(q.get("threshold", 0.5)))
-                 if url.path == "/text" else run_point(arr, q.get("points", "")))
-            self._send(200, mask_png(m), "image/png", cors=True)
+            code, ctype, out = worker_call(url.path + ("?" + url.query if url.query else ""), body)
+            self._send(code, out, ctype, cors=True)
         except ValueError as e:
             self._text(400, str(e), cors=sam_call)
+        except SamError as e:                        # SAM is not set up, or its helper could not start
+            self._text(503, str(e), cors=sam_call)
         except Exception as e:                       # the page shows this text to the user
             import traceback
             traceback.print_exc()
             self._text(500, f"{type(e).__name__}: {e}", cors=sam_call)
 
 
-def setup_sam(args):
-    """Check what SAM needs before the server starts. True when SAM calls will work."""
-    if args.mock:
-        return True
-    if args.sam_module:
-        if not os.path.isfile(args.sam_module):
-            sys.exit(f"The adapter file was not found: {args.sam_module}")
-        return True
-    if not args.fizgig:
-        return False
-    fiz = os.path.abspath(args.fizgig)
-    src = os.path.join(fiz, "src")
-    if not os.path.isdir(os.path.join(src, "fizgig", "sam3")):
-        sys.exit(f"Fizgig's SAM 3.1 code was not found under {src}.\n"
-                 "Pass --fizgig with the folder that holds fizgig.py, and run this with Fizgig's own Python "
-                 "(venv\\Scripts\\python.exe).")
-    sys.path.insert(0, src)
-    if not args.model:
-        args.model = find_model(fiz)
-    if not args.model or not os.path.isfile(args.model):
-        sys.exit(f"{MODEL_NAME} was not found. Pass --model with its full path "
-                 "(Fizgig downloads it from the Image Prep tab's masks card).")
-    try:
-        import torch  # noqa: F401
-    except ImportError:
-        sys.exit("PyTorch is not installed in this Python. Run this script with Fizgig's Python "
-                 "(venv\\Scripts\\python.exe inside the Fizgig folder).")
-    return True
-
-
 def main():
     p = argparse.ArgumentParser(description="Mask Studio's local server: folder access for any browser, and SAM.")
     p.add_argument("--folder", default="", help="the dataset folder to edit (for browsers that cannot open one)")
-    p.add_argument("--fizgig", default="", help="the Fizgig folder, to use Fizgig's SAM 3.1 code and model")
+    p.add_argument("--sam", default="", help="the folder of a program that already runs SAM 3.1 (ComfyUI, Fizgig, ...): "
+                   "its Python and model file are used. Only applies until a choice is saved from the page")
+    p.add_argument("--fizgig", default="", help="the same as --sam (the older name)")
     p.add_argument("--sam-module", default="", help="a Python file with load(model_path) for another SAM install")
-    p.add_argument("--model", default="", help="path to the SAM model file")
+    p.add_argument("--model", default="", help="path to the SAM model file (with --sam-module, the adapter's model)")
+    p.add_argument("--test-sam", action="store_true", help=argparse.SUPPRESS)   # for the automated checks
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="open the page in the default browser")
@@ -556,7 +1044,14 @@ def main():
     p.add_argument("--mock", action="store_true", help="no model: SAM calls return a fixed shape, for testing")
     args = p.parse_args()
     _state["args"] = args
-    _state["sam"] = setup_sam(args)
+    if args.sam_module and not os.path.isfile(args.sam_module):
+        sys.exit(f"The adapter file was not found: {args.sam_module}")
+    first = args.sam or args.fizgig
+    if first and not args.sam_module and not args.mock and not os.path.isfile(SAM_FILE):
+        cfg = {"folder": os.path.abspath(first), "model": os.path.abspath(args.model) if args.model else ""}
+        save_sam_config(cfg)                  # a folder given on the command line is the starting choice
+    atexit.register(worker_stop)
+    threading.Thread(target=worker_keepalive, daemon=True).start()
     if args.folder:
         try:
             set_folder(args.folder)
@@ -567,8 +1062,9 @@ def main():
     url = f"http://{args.host}:{args.port}/"
     print(f"Mask Studio is at {url}   (Ctrl+C to stop)", flush=True)
     print(f"Folder: {_state['folder'] or 'none yet - choose it with Open folder in the page'}", flush=True)
-    print("SAM: " + ("on, the model loads the first time the page asks for a mask" if _state["sam"]
-                     else "off (start with --fizgig or --sam-module to turn it on)"), flush=True)
+    e = effective()
+    print("SAM: " + (f"on ({e['source']}); the model loads the first time the page asks for a mask" if e["ready"]
+                     else "not set up yet - in the page: Settings > Set up SAM"), flush=True)
     if args.open:
         import webbrowser
 
@@ -590,6 +1086,7 @@ def main():
     except KeyboardInterrupt:
         print("\nStopped.")
     httpd.server_close()
+    worker_stop()
 
 
 if __name__ == "__main__":

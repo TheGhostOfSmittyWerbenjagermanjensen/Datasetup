@@ -108,6 +108,21 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(await at(350, 300) === 255, 'without it, the same fill runs through the line');
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg')) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k); }); return missing; });
   ok(r.length === 0, 'every control has a description', r);
+  // ---------------- a border painted across mask that is already there is still a wall ("Mask I painted")
+  await reset(); await page.keyboard.press('Escape');
+  await set({ samConnected: false, samGap: 0, samHoles: false, samStop: 'manual', samMode: 'add', grey: 255, strength: 100, blend: 'normal', size: 20, soft: 0 });
+  await page.evaluate(() => { const d = MaskStudio.doc; for (let y = 200; y < 400; y++) for (let x = 313; x < 330; x++) d.mask[y * d.w + x] = 255;      // earlier mask, right of where the border goes
+    for (let y = 200; y < 400; y++) for (let x = 290; x < 311; x++) d.mask[y * d.w + x] = 255; });                                                   // and under the border itself
+  await page.keyboard.press('b'); await drag([300, 100], [300, 500]);
+  const marked = await page.evaluate(() => { const d = MaskStudio.doc; return [d.manual[300 * d.w + 300], d.manual[150 * d.w + 300], d.manual[300 * d.w + 320]]; });
+  ok(marked.join() === '1,1,0', 'painting over existing mask marks it as painted; mask beside the stroke is not', marked);
+  await page.keyboard.press('s'); await click(250, 300, { button: 'right' });                  // remove what SAM finds left of the border
+  r = { left: await at(270, 300), right: await at(320, 300), wall: await at(300, 300) };
+  ok(r.left === 0 && r.right === 255 && r.wall === 255, 'SAM click stops at that border and leaves the mask beyond it alone', r);
+  await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await idle();
+  const back = await page.evaluate(() => { const d = MaskStudio.doc; return [d.manual[150 * d.w + 300], d.mask[150 * d.w + 300]]; });
+  ok(back.join() === '0,0', 'undoing the stroke takes its painted mark away with it', back);
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

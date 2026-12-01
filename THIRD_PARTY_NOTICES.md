@@ -3,6 +3,19 @@
 Mask Studio itself is under the MIT License (see `LICENSE`). The parts below come from other projects and keep
 their own licences.
 
+## SAM 3.1 engine (`sam_engine/`): GPL-3.0
+
+The code in `sam_engine/` runs the SAM 3.1 model. It is taken from [Fizgig](https://github.com/shootthesound/Fizgig)
+(commit `e0c55f4`, `src/fizgig/sam3/`), which ported it from [ComfyUI](https://github.com/comfyanonymous/ComfyUI)'s
+SAM 3 support (commit `2035799`). Copyright (C) comfyanonymous and the ComfyUI contributors. It is under the GNU
+General Public License v3.0, not Mask Studio's MIT licence; the full text is in `sam_engine/LICENSE`, and
+`sam_engine/README.md` lists where each file comes from and what was changed.
+
+`sam_engine/clip_tokenizer/` is the tokenizer of OpenAI's CLIP ViT-L/14. Copyright (c) 2021 OpenAI, MIT License
+(`sam_engine/clip_tokenizer/LICENSE`).
+
+The SAM 3.1 model file is not distributed with Mask Studio. It is Meta's, under Meta's SAM License.
+
 ## Lucide icons
 
 The toolbar icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). Lucide is

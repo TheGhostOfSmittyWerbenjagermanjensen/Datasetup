@@ -2,8 +2,9 @@
 # Runs every suite against the stand-in SAM model. Needs: node with Playwright + Chromium, python3 with Pillow + numpy.
 # Exits with 1 if any suite did not fully pass. Each suite gets fresh data and a fresh server. Run from the tests/ folder:  bash run_all.sh
 R="$(cd "$(dirname "$0")/.." && pwd)"; cd "$(dirname "$0")"
-run() { pkill -f "mask_studio_serve[r]\.py --folder" 2>/dev/null; sleep 0.4; rm -f "$R/local_settings.json"; python3 -I regen.py
-  (MASK_STUDIO_TEST_PICK="$PWD/data" python3 "$R/mask_studio_server.py" --folder "$1" --mock $4 > server.log 2>&1 &); sleep 1.5
+run() { M=--mock; [ "$2" = sam.js ] && M=--test-sam    # the set-up suite starts with no SAM at all
+  pkill -f "mask_studio_serve[r]\.py --folder" 2>/dev/null; sleep 0.4; rm -f "$R/local_settings.json"; rm -rf samdata; mkdir samdata; python3 -I regen.py
+  (MASK_STUDIO_TEST_PICK="$PWD/data" MASK_STUDIO_DATA="$PWD/samdata" python3 "$R/mask_studio_server.py" --folder "$1" $M $4 > server.log 2>&1 &); sleep 1.5
   node "$2" > "$2.log" 2>&1; grep -aq 'ALL PASSED' "$2.log" || { BAD=1; [ -n "$CI" ] && { echo "----- $2.log"; grep -avE '^PASS' "$2.log" | tail -40; echo "----- server.log"; tail -20 server.log; }; }; echo "$3: $(grep -acE '^PASS' "$2.log") passed; $(grep -aE 'FAIL|page error|ALL PASSED|FAILED|Error' "$2.log" | head -6 | cut -c1-300 | tr '\n' ' ')"; }
 BAD=0
 run data  test.js        "original mode (browser folder)"   --keep-running
@@ -13,5 +14,7 @@ run data2 ui.js          "layout, keys, defaults"           --keep-running
 run data2 sel.js         "selection, clean-up, SAM area"    --keep-running
 run data2 wand.js        "multi-point, walls, fuzzy fill"   --keep-running
 run data2 new.js         "lasso, connected, exit"           ""
-pkill -f "mask_studio_serve[r]\.py --folder"; rm -f "$R/local_settings.json"; rm -rf "$R/__pycache__"
+run data2 wheel.js       "action wheel"                      --keep-running
+run data2 sam.js         "SAM set-up"                        --keep-running
+pkill -f "mask_studio_serve[r]\.py --folder"; rm -f "$R/local_settings.json"; rm -rf "$R/__pycache__" samdata
 exit $BAD

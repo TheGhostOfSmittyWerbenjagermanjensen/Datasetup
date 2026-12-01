@@ -135,6 +135,29 @@ kbd:empty{display:none}
 .keyrow small{color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:5px}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+#wheel{position:fixed;inset:0;z-index:7;display:none;background:#0a0c1066}
+#wheel.on{display:block}
+#wheelRing{position:absolute;width:356px;height:356px;margin:-178px 0 0 -178px;border-radius:50%;background:#1e2128ee;border:1px solid var(--line);box-shadow:0 10px 34px #000b}
+.wslot{position:absolute;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;line-height:1.1;padding:4px;text-align:center}
+.wslot svg{width:20px;height:20px}
+.wslot.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+.wslot.empty{opacity:.3}
+#wheelMid{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);padding:6px;line-height:1.25}
+#wheelMid b{font-size:19px;color:#fff;font-weight:600}
+#wheelHint{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);max-width:92vw;padding:5px 12px;border-radius:6px;background:#000c;font-size:12px;color:#c3cad6;pointer-events:none;text-align:center}
+#popWheel{width:470px}
+.wlayer{border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:6px}
+.wlayer .head{display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.wgrid select{width:100%;min-width:0}
+.wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+#popSam{width:440px}
+#popSam .row{display:flex;gap:6px;align-items:center}
+#popSam .row input{flex:1;min-width:0}
+#popSam .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#samProblems{color:var(--warn)}
+#samProblems div{margin-top:4px}
+#samJob progress{width:100%;height:10px}
 footer{grid-column:1/4;display:flex;gap:14px;padding:4px 10px;background:var(--panel);
   border-top:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden}
 footer .grow{flex:1;overflow:hidden;text-overflow:ellipsis}
@@ -161,8 +184,8 @@ footer b{color:var(--text);font-weight:500}
   <button class="tool on" data-tool="brush"><svg viewBox="0 0 24 24"><path d="m11 10 3 3"/> <path d="M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z"/> <path d="M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031"/></svg>Brush<kbd data-key="tool.brush"></kbd></button>
   <button class="tool" data-tool="eraser"><svg viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/> <path d="m5.082 11.09 8.828 8.828"/></svg>Eraser<kbd data-key="tool.eraser"></kbd></button>
   <button class="tool" data-tool="fill"><svg viewBox="0 0 24 24"><path d="M11 7 6 2"/> <path d="M18.992 12H2.041"/> <path d="M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595"/> <path d="m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33"/></svg>Fill<kbd data-key="tool.fill"></kbd></button>
-  <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg>Select<kbd data-key="tool.select"></kbd></button>
   <button class="tool" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/> <path d="M7 22a5 5 0 0 1-2-3.994"/> <circle cx="5" cy="16" r="2"/></svg>Lasso<kbd data-key="tool.lasso"></kbd></button>
+  <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg>Select<kbd data-key="tool.select"></kbd></button>
   <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg>SAM click<kbd data-key="tool.sam"></kbd></button>
   <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg>Pan<kbd data-key="tool.pan"></kbd></button>
   <span class="sep"></span>
@@ -320,18 +343,50 @@ footer b{color:var(--text);font-weight:500}
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved masks before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
-  <h3>SAM server</h3>
-  <label class="c two"><span>Address</span><input type="text" data-k="samUrl"></label>
-  <div class="btns"><button id="bSamCheck">Check connection</button></div>
+  <h3>SAM 3.1</h3>
+  <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
+  <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
 </div>
 
+<div id="popSam" class="pop" hidden>
+  <h3>SAM 3.1</h3>
+  <div id="samSetupState" class="note"><span class="dot"></span>Checking…</div>
+  <div id="samNoServer" class="note" hidden>SAM is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="samSetupBody">
+  <h3>Use an existing installation</h3>
+  <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Mask Studio runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
+  <div class="lbl">Program folder</div>
+  <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
+  <div class="lbl">Model file (only needed when it is not inside that folder)</div>
+  <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
+  <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
+  <div id="samProblems" class="note"></div>
+  <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <h3>Or let Mask Studio set it up</h3>
+  <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's SAM License.</div>
+  <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
+  <div class="btns"><button id="bSamRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div id="samJob" class="note" hidden></div>
+  </div>
+</div>
+<div id="wheel"><div id="wheelRing"><div id="wheelMid"></div></div><div id="wheelHint"></div></div>
+<div id="popWheel" class="pop" hidden>
+  <h3>Action wheel</h3>
+  <div class="note">Hold <kbd data-key="wheel"></kbd> over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.</div>
+  <div id="wheelLayers"></div>
+  <h3>Moving between layers</h3>
+  <div class="note">While the wheel is open, these two keys move between its layers. They only apply then, so they may be keys that do something else the rest of the time. A right-click, the mouse wheel with nothing highlighted, and the number keys also change layer.</div>
+  <div class="keyrow"><span>Previous layer</span><button id="bWheelPrev" data-wk="wheelPrev"></button></div>
+  <div class="keyrow"><span>Next layer</span><button id="bWheelNext" data-wk="wheelNext"></button></div>
+  <div class="btns"><button id="bWheelAdd">Add a layer</button><button id="bWheelReset">Reset the wheel</button></div>
+</div>
 <div id="popKeys" class="pop" hidden>
   <h3>Keys</h3>
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
   <div id="keyList"></div>
-  <div class="btns"><button id="bResetKeys">Reset all keys</button></div>
-  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line.</div>
+  <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel…</button></div>
+  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><div class="btns" id="dlgBtns"></div></div></div>
 <div id="closed" hidden><div><h1>Mask Studio has closed</h1><p id="closedText">You can close this tab.</p></div></div>
@@ -350,6 +405,8 @@ const FACTORY = {
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
   lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
   selMode: 'rect', cleanPx: 6,
+  wheelPrev: 'd', wheelNext: 'f',
+  wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   keys: {},                                 // key changes: action id -> key
 };
@@ -825,8 +882,10 @@ function dropEntry(d, e) { const size = e.p.d.length + (e.q ? e.q.d.length : 0);
 /* Record a change: `before` holds the old values (whole mask, or just the hint rectangle's when `packed`). */
 /* Record a change. `paint` is true for the hand tools (brush, eraser, lasso, fill): the pixels they set are
    remembered in d.manual, so SAM can be told to stop at mask the user painted and ignore everything else.
-   Any other change (SAM, panel actions, paste) clears that mark on the pixels it touches. */
-function commit(d, before, hint, paint) {
+   Any other change (SAM, panel actions, paste) clears that mark on the pixels it touches.
+   `cover` (0..255 per pixel) is where the hand tool passed: masked pixels it covered count as painted even when
+   their value did not change, so a border drawn across mask that was already there is still the user's border. */
+function commit(d, before, hint, paint, cover) {
   const W = d.w, H = d.h, m = d.mask;
   let x0 = hint ? hint.x0 : 0, y0 = hint ? hint.y0 : 0, x1 = hint ? hint.x1 : W - 1, y1 = hint ? hint.y1 : H - 1;
   if (x1 < x0 || y1 < y0) return false;
@@ -835,6 +894,14 @@ function commit(d, before, hint, paint) {
     const o = y * W;
     for (let x = x0; x <= x1; x++) if (m[o + x] !== before[o + x]) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; maxY = y; }
   }
+  const over = (i) => cover[i] >= 128 && m[i] > 0;             // painted over, and masked
+  if (paint && cover) {
+    if (maxX < 0) {                                           // nothing changed value: only note what was painted over
+      for (let y = y0; y <= y1; y++) { const o = y * W; for (let x = x0; x <= x1; x++) if (over(o + x)) { if (!d.manual) d.manual = new Uint8Array(W * H); d.manual[o + x] = 1; } }
+      return false;
+    }
+    for (let y = y0; y <= y1; y++) { const o = y * W; for (let x = x0; x <= x1; x++) if (over(o + x) && !(d.manual && d.manual[o + x])) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
+  }
   if (maxX < 0) return false;
   const w = maxX - minX + 1, h = maxY - minY + 1;
   const p = pack(extract(before, W, minX, minY, w, h));
@@ -842,7 +909,7 @@ function commit(d, before, hint, paint) {
   let q = null;
   if (d.manual) {
     const man = d.manual; q = pack(extract(man, W, minX, minY, w, h));
-    for (let y = minY; y <= maxY; y++) { const o = y * W; for (let x = minX; x <= maxX; x++) if (m[o + x] !== before[o + x]) man[o + x] = paint && m[o + x] ? 1 : 0; }
+    for (let y = minY; y <= maxY; y++) { const o = y * W; for (let x = minX; x <= maxX; x++) { if (m[o + x] !== before[o + x]) man[o + x] = paint && m[o + x] ? 1 : 0; else if (paint && cover && over(o + x)) man[o + x] = 1; } }
   }
   for (const e of d.redo) dropEntry(d, e);
   d.redo.length = 0;
@@ -1034,7 +1101,7 @@ function endStroke() {
   const s = stroke, d = doc; stroke = null;
   d.lastPt = { x: s.x, y: s.y };
   if (s.x1 < 0) return;
-  commit(d, d._base, s, true);
+  commit(d, d._base, s, true, d._cov);
   for (let y = s.y0; y <= s.y1; y++) d._cov.fill(0, y * d.w + s.x0, y * d.w + s.x1 + 1);
 }
 
@@ -1096,7 +1163,7 @@ function applySelection(d, sel, target, strength, blend) {
     if (blend === 'lighten' && v < b) v = b; else if (blend === 'darken' && v > b) v = b;
     m[i] = (v + 0.5) | 0;
   }
-  return commit(d, before, null, true);
+  return commit(d, before, null, true, sel);
 }
 let lastFill = null;                 // the latest fill click: changing a fill setting right after re-does it
 const FILL_LIVE = ['fillThr', 'fillFeather', 'fillContig', 'fillSrc', 'fillTransp', 'fillStop'];
@@ -1721,7 +1788,7 @@ async function samCheck() {
   const el = $('samState');
   try {
     const r = await fetch(samBase() + '/health'); const j = await r.json();
-    if (j.sam === false) { el.innerHTML = '<span class="dot bad"></span>'; el.append('The server is running without SAM. Start it with --fizgig or --sam-module.'); return false; }
+    if (j.sam === false) { el.innerHTML = '<span class="dot bad"></span>'; el.append('The server is running, but SAM is not set up yet. Press Set up SAM.'); return false; }
     serverSeen = true; serverPresence();
     el.innerHTML = '<span class="dot ok"></span>'; el.append(`Connected: ${j.model || 'model'}${j.loaded ? ' on ' + j.device : ' (loads on first use)'}`);
     return true;
@@ -1729,6 +1796,89 @@ async function samCheck() {
     el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is mask_studio_server.py running?');
     return false;
   }
+}
+/* ----- setting SAM up (server mode): an existing installation's folder, or Mask Studio's own environment */
+let samInfo = null, samPoll = 0, samTyped = false, samAsked = false;
+function openSam() { closePops(); $('popSam').hidden = false; samTyped = false; samRefresh(true); }
+async function samApi(path, method) { return (await api(path, { method: method || 'GET' })).json(); }
+async function samRefresh(probe) {
+  const state = $('samSetupState');
+  $('samNoServer').hidden = !!MS; $('samSetupBody').style.display = MS ? '' : 'none';
+  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append('This page was opened straight from disk.'); return; }
+  try { samShow(await samApi('/api/sam' + (probe ? '?probe=1' : ''))); }
+  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
+}
+function samShow(j) {
+  samInfo = j; MS.sam = !!j.ready;
+  const state = $('samSetupState'), fixed = !!j.fixed, job = j.job || {};
+  state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
+  const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
+  if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
+  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Mask Studio’s own' : short(j.python)}. Model: ${short(j.model)}.`);
+  else state.append((j.notes || [])[0] || 'Not ready yet.');
+  $('samSetupBody').style.display = fixed ? 'none' : '';
+  if (!samTyped && document.activeElement !== $('samFolder') && document.activeElement !== $('samModel')) { $('samFolder').value = j.folder || ''; $('samModel').value = j.model_setting || ''; }
+  const prob = $('samProblems'); prob.textContent = '';
+  for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.ready ? (j.notes || []) : (j.notes || []).slice(1))) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
+  $('samLogBox').hidden = !(j.log && j.log.length); $('samLog').textContent = (j.log || []).join('\n');
+  const jb = $('samJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
+  if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
+  else if (job.error) { jb.append('Stopped: ' + job.error); jb.style.color = 'var(--warn)'; }
+  else if (job.done) { jb.append(j.ready ? 'Done. SAM is ready.' : 'Done.'); }
+  if (!job.error) jb.style.color = '';
+  $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
+  const ownWhole = j.own_python && (j.own_model || j.model_setting);
+  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
+  $('bSamOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
+  $('bSamRemove').style.display = j.own_exists && !job.running ? '' : 'none';
+  $('bSamRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
+  clearTimeout(samPoll);
+  if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
+  else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
+  wasRunning = !!job.running;
+}
+let wasRunning = false;
+async function samUse() {
+  if (!MS) return;
+  samTyped = false;
+  const q = new URLSearchParams({ folder: $('samFolder').value.trim(), model: $('samModel').value.trim() });
+  await withBusy('Looking at that folder…', async () => { samShow(await samApi('/api/sam/use?' + q, 'POST')); });
+  if (samInfo && samInfo.ready) toast('SAM is ready.');
+}
+async function samOwn() {
+  if (!MS) return;
+  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Mask Studio’s own set-up instead of ' + j.folder + '.' : '';
+  const hasModel = j.own_model || model, whole = j.own_python && hasModel;
+  const what = whole ? '' : !j.own_python && hasModel ? 'make a Python environment with PyTorch (about 3 GB with an NVIDIA card)' : j.own_python ? 'download the model (1.75 GB)' : 'make a Python environment and download the model (about 5 GB with an NVIDIA card)';
+  const text = whole ? 'Switch SAM to Mask Studio’s own set-up?' + from
+    : 'Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + ' Go ahead?';
+  if (await ask(text, [['yes', whole ? 'Switch' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSam').hidden = false; samTyped = false;
+  try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function samRemove() {
+  if (!MS) return;
+  const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
+  const text = 'Delete the Python environment and model that Mask Studio set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+    + (inUse ? 'SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.' : 'The installation you named above is not touched, and SAM keeps working from it.');
+  if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSam').hidden = false;
+  await withBusy('Deleting…', async () => {
+    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Mask Studio’s own set-up was deleted.'); }
+    catch (e) { await samRefresh(true); throw e; }
+  });
+}
+async function samCancel() { try { samShow(await samApi('/api/sam/cancel', 'POST')); } catch (e) {} }
+async function samBrowse(what, field) {
+  if (!MS) return;
+  $('busy').textContent = 'Choose it in the window that opened…'; $('busy').style.display = 'block';
+  try {
+    const j = await samApi('/api/pick?what=' + what + '&start=' + encodeURIComponent($(field).value.trim()), 'POST');
+    if (j.path) { $(field).value = j.path; samTyped = true; }
+    else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.');
+  } catch (e) { toast('Type or paste the path instead.'); }
+  finally { $('busy').style.display = 'none'; }
 }
 /* Where SAM may work: the whole mask, or the selection. SAM takes a rectangular picture, so it is sent the
    rectangle around the selection (and so sees a small detail larger), and what it finds is then kept only where
@@ -1753,8 +1903,14 @@ async function samCall(d, a, path, params) {
   const img = await samImage(d, a);
   const qs = new URLSearchParams(params(img, a)).toString();
   let r;
+  const began = Date.now(), watch = setInterval(async () => {       // while waiting, say what SAM's helper is doing
+    try { const h = await (await fetch(samBase() + '/health')).json(); const secs = Math.round((Date.now() - began) / 1000);
+      if ($('busy').style.display !== 'none') $('busy').textContent = 'SAM: ' + (h.stage && !/^ready/.test(h.stage) ? h.stage.replace(/, from .*/, '') : 'looking') + '… ' + secs + ' s' + (secs > 90 ? ' (open Settings > Set up SAM to see what it says)' : ''); } catch (e) {}
+  }, 1500);
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
   catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
+  finally { clearInterval(watch); }
+  if (r.status === 503 && MS) { openSam(); throw new Error((await r.text()).slice(0, 300)); }
   if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
   const got = await readMaskFile(await r.blob(), a.w, a.h), out = new Uint8Array(d.w * d.h);
   const c = a.cov;
@@ -1875,6 +2031,7 @@ function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t;
+  if (t === 'sam' && MS && MS.samSetup && !MS.sam && !samAsked) { samAsked = true; setTimeout(openSam, 0); }   // first use: say how to set SAM up
   document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
   $('bResetTool').style.visibility = TOOL_KEYS[t].length ? 'visible' : 'hidden';
@@ -1944,7 +2101,8 @@ const ACTIONS = [
   ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.pan', 'Pan', 't'],
   ['size.down', 'Smaller brush', '1'], ['size.up', 'Larger brush', '2'], ['soft.down', 'Harder brush', '3'], ['soft.up', 'Softer brush', '4'],
   ['img.prev', 'Previous image', 'a'], ['img.next', 'Next image', 'd'],
-  ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'q'], ['view.fit', 'Fit to window', 'f'],
+  ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'c'], ['view.fit', 'Fit to window', 'f'],
+  ['wheel', 'Action wheel (hold)', 'q'],
   ['undo', 'Undo', 'ctrl+z'], ['redo', 'Redo', 'ctrl+y'], ['save', 'Save this mask', 'ctrl+s'], ['saveall', 'Save all', 'ctrl+shift+s'],
   ['copy', 'Copy mask', 'ctrl+c'], ['paste', 'Paste mask', 'ctrl+v'], ['pasteprev', 'Paste the previous image’s mask', 'ctrl+shift+v'],
   ['grow', 'Grow', 'shift+d'], ['shrink', 'Shrink', 'shift+a'], ['smooth', 'Smooth edges', 'shift+s'],
@@ -1970,6 +2128,7 @@ const RUN = {
   'holes': () => $('bHoles').click(), 'specks': () => $('bSpecks').click(), 'sel.invert': () => invertSelection(), 'sel.erase': () => $('bSelErase').click(),
   'sam.detect': () => samText(),
   'box.clear': () => selectNone(),
+  'wheel': () => {},                                          // opened on key down, see wheelOpen
 };
 function keyOf(id) { const o = S.keys && S.keys[id], a = ACTIONS.find(a => a[0] === id); return o !== undefined ? o : a ? a[2] : ''; }
 function comboOf(e) {
@@ -2027,7 +2186,9 @@ function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t
 const WHILE_TYPING = ['save', 'saveall', 'sam.detect'];
 window.addEventListener('keydown', (e) => {
   if (rebinding) { rebind(e); return; }
-  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden)) { closePops(); return; }
+  if (wheelRebind) { wheelRebindKey(e); return; }
+  if (wheel) { wheelKey(e); return; }
+  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
     if (e.key === 'Enter') { e.preventDefault(); finishLasso(); return; }
@@ -2038,17 +2199,157 @@ window.addEventListener('keydown', (e) => {
   const id = actionFor(comboOf(e));
   if (!id) return;
   if (typing(e) && !WHILE_TYPING.includes(id)) return;
+  if (id === 'wheel') { e.preventDefault(); if (!e.repeat) wheelOpen(e.key.toLowerCase()); return; }
   if (id === 'copy' && window.getSelection().toString()) return;          // let selected text be copied as usual
   e.preventDefault();
   RUN[id]();
 }, true);
-window.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; });
+window.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; if (wheel && e.key.toLowerCase() === wheel.key) wheelRelease(); });
+window.addEventListener('blur', () => wheelClose());
 window.addEventListener('beforeunload', (e) => { if (anyDirty() && S.warnUnsaved && !exiting) { e.preventDefault(); e.returnValue = ''; } });
 
 function stepImage(dir) {
   let i = state.cur + dir;
   while (i >= 0 && i < state.entries.length && state.entries[i].row.style.display === 'none') i += dir;
   if (i >= 0 && i < state.entries.length) gotoIndex(i);
+}
+
+/* ============================================================ action wheel */
+/* A ring of eight actions at the pointer, opened by holding a key: move towards one and let go to run it. S.wheel is
+   a list of layers, each eight action ids clockwise from the top ('' = an empty place). */
+const WHEEL_POS = ['Top', 'Top right', 'Right', 'Bottom right', 'Bottom', 'Bottom left', 'Left', 'Top left'];
+const WHEEL_GRID = [7, 0, 1, 6, -1, 2, 5, 4, 3];            // where each place sits in the editor's 3 x 3 grid
+const WHEEL_EXTRA = {                                        // actions the wheel can hold that have no key of their own
+  'mask.invert': ['Invert the whole mask', () => $('bInvert').click()], 'mask.clear': ['Clear the whole mask', () => $('bClear').click()],
+  'mask.fill': ['Fill the whole mask', () => $('bFillAll').click()], 'mask.blur': ['Blur', () => $('bBlur').click()], 'mask.bw': ['Black and white', () => $('bThr').click()],
+};
+const WHEEL_SHORT = { 'tool.swap': 'Brush / eraser', 'size.down': 'Smaller', 'size.up': 'Larger', 'soft.down': 'Harder', 'soft.up': 'Softer', 'img.prev': 'Previous', 'img.next': 'Next',
+  'view.cycle': 'Next view', 'view.peek': 'Show / hide', 'view.fit': 'Fit', 'save': 'Save', 'saveall': 'Save all', 'copy': 'Copy mask', 'paste': 'Paste mask', 'pasteprev': 'Paste previous',
+  'smooth': 'Smooth', 'specks': 'Specks', 'sel.invert': 'Invert sel.', 'sel.erase': 'Erase in sel.', 'sam.detect': 'Detect', 'box.clear': 'Clear sel.',
+  'mask.invert': 'Invert mask', 'mask.clear': 'Clear mask', 'mask.fill': 'Fill mask', 'mask.bw': 'B & W' };
+const WHEEL_AMOUNT = { 'grow': ['growPx', 1, 500], 'shrink': ['growPx', 1, 500], 'smooth': ['smoothPx', 1, 200], 'holes': ['cleanPx', 1, 500], 'specks': ['cleanPx', 1, 500], 'mask.blur': ['blurPx', 0, 200] };
+const WHEEL_ICON = {
+  'grow': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'shrink': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  'smooth': '<path d="M3 14c3-8 6-8 9 0s6 8 9 0"/>', 'holes': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  'specks': '<circle cx="6" cy="7" r="1.5"/><circle cx="17" cy="6" r="1"/><circle cx="12" cy="13" r="1.5"/><circle cx="6" cy="18" r="1"/><circle cx="18" cy="17" r="1.5"/>',
+  'sel.invert': '<rect x="4" y="4" width="16" height="16" stroke-dasharray="3 3"/>', 'sel.erase': '<path d="M4 16l8-9 8 9-3 4H7z"/><path d="M9 20h11"/>',
+  'box.clear': '<path d="M6 6l12 12M18 6L6 18"/>', 'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 'redo': '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  'copy': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>', 'paste': '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/>',
+  'pasteprev': '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M14 10l-4 3 4 3"/>', 'save': '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7"/>',
+};
+let wheel = null, mouse = { x: 0, y: 0 }, wheelRebind = null;      // wheelRebind: which layer key is waiting for a key press
+window.addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; if (wheel) wheelAim(); }, true);
+function wheelActions() { return ACTIONS.filter(a => a[0] !== 'wheel').map(a => [a[0], a[1]]).concat(Object.keys(WHEEL_EXTRA).map(id => [id, WHEEL_EXTRA[id][0]])); }
+function wheelLabel(id) { const a = ACTIONS.find(a => a[0] === id); return WHEEL_EXTRA[id] ? WHEEL_EXTRA[id][0] : a ? a[1] : ''; }
+function wheelLayers() { const L = (Array.isArray(S.wheel) ? S.wheel : []).filter(l => Array.isArray(l) && l.length === 8); return L.length ? L : FACTORY.wheel; }
+function wheelOpen(key) {
+  if (wheel || !doc || !$('dlg').hidden) return;
+  endStroke(); closePops();
+  const m = 190, x = clamp(mouse.x || innerWidth / 2, m, Math.max(m, innerWidth - m)), y = clamp(mouse.y || innerHeight / 2, m, Math.max(m, innerHeight - m));
+  wheel = { key, x, y, layer: 0, pick: -1, at: performance.now(), sticky: false };
+  $('wheelRing').style.left = x + 'px'; $('wheelRing').style.top = y + 'px';
+  $('wheel').classList.add('on'); wheelDraw(); wheelAim();
+}
+function wheelClose() { if (!wheel) return; wheel = null; $('wheel').classList.remove('on'); }
+function wheelDraw() {
+  const ring = $('wheelRing'), ids = wheelLayers()[wheel.layer];
+  ring.querySelectorAll('.wslot').forEach(b => b.remove());
+  ids.forEach((id, i) => {
+    const b = document.createElement('button'), a = i * Math.PI / 4, label = wheelLabel(id);
+    b.className = 'wslot' + (label ? '' : ' empty'); b.dataset.i = i; b.disabled = !label; b.title = label || 'Empty';
+    b.style.left = (178 + 120 * Math.sin(a)) + 'px'; b.style.top = (178 - 120 * Math.cos(a)) + 'px';
+    if (WHEEL_ICON[id]) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + WHEEL_ICON[id] + '</svg>';
+    const t = document.createElement('span'); t.textContent = label ? (WHEEL_SHORT[id] || label) : '·'; b.append(t);
+    b.onclick = (e) => { e.stopPropagation(); if (wheel) { wheel.pick = i; wheelRun(); } };
+    ring.append(b);
+  });
+  const n = wheelLayers().length;
+  const lk = [S.wheelPrev, S.wheelNext].filter(Boolean).map(prettyKey).join(' / ');
+  $('wheelHint').textContent = 'Move towards an action and let go of the key to run it · the mouse wheel changes its amount · Esc cancels' + (n > 1 ? ' · ' + (lk ? lk + ' or ' : '') + 'right-click: other layers' : '');
+  wheelShow();
+}
+function wheelShow() {
+  if (!wheel) return;
+  const ids = wheelLayers()[wheel.layer], id = wheel.pick >= 0 ? ids[wheel.pick] : '', n = wheelLayers().length, mid = $('wheelMid');
+  $('wheelRing').querySelectorAll('.wslot').forEach(b => b.classList.toggle('on', +b.dataset.i === wheel.pick));
+  mid.textContent = '';
+  const line = (t, big) => { const el = document.createElement(big ? 'b' : 'span'); el.textContent = t; mid.append(el); };
+  if (id) { line(WHEEL_SHORT[id] || wheelLabel(id)); if (WHEEL_AMOUNT[id]) { line(S[WHEEL_AMOUNT[id][0]] + ' px', true); line('wheel: amount'); } else if (keyOf(id)) line(prettyKey(keyOf(id))); }
+  else { line(n > 1 ? `Layer ${wheel.layer + 1} of ${n}` : 'Action wheel'); line(wheel.sticky ? 'click an action' : 'let go here to cancel'); }
+}
+function wheelAim() {
+  const dx = mouse.x - wheel.x, dy = mouse.y - wheel.y, ids = wheelLayers()[wheel.layer];
+  let pick = -1;
+  if (dx * dx + dy * dy > 40 * 40) { pick = ((Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) % 8) + 8) % 8; if (!wheelLabel(ids[pick])) pick = -1; }
+  if (pick !== wheel.pick) { wheel.pick = pick; wheelShow(); }
+}
+function wheelRun() {
+  const id = wheel && wheel.pick >= 0 ? wheelLayers()[wheel.layer][wheel.pick] : '';
+  wheelClose();
+  if (!id) return;
+  if (WHEEL_EXTRA[id]) WHEEL_EXTRA[id][1](); else if (RUN[id]) RUN[id]();
+}
+function wheelRelease() {
+  if (!wheel || wheel.sticky) return;
+  if (wheel.pick < 0 && performance.now() - wheel.at < 250) { wheel.sticky = true; wheelShow(); return; }   // a quick tap: the wheel stays open for a click
+  wheelRun();
+}
+function wheelLayer(dir) { const n = wheelLayers().length; if (n < 2) return; wheel.layer = (wheel.layer + dir + n) % n; wheel.pick = -1; wheelDraw(); wheelAim(); }
+function wheelKey(e) {
+  e.preventDefault(); e.stopPropagation();
+  const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
+  if (k === 'escape') wheelClose();
+  else if (k === S.wheelNext) wheelLayer(1);
+  else if (k === S.wheelPrev) wheelLayer(-1);
+  else if (/^[1-4]$/.test(k) && +k <= wheelLayers().length) { wheel.layer = +k - 1; wheel.pick = -1; wheelDraw(); wheelAim(); }
+  else if (k === wheel.key && wheel.sticky && !e.repeat) wheelClose();
+  else if (k === 'enter' && wheel.sticky) wheelRun();
+}
+$('wheel').addEventListener('wheel', (e) => {
+  e.preventDefault(); if (!wheel) return;
+  const up = e.deltaY < 0, id = wheel.pick >= 0 ? wheelLayers()[wheel.layer][wheel.pick] : '', am = WHEEL_AMOUNT[id];
+  if (am) { setSetting(am[0], clamp(S[am[0]] + (up ? 1 : -1), am[1], am[2])); wheelShow(); }
+  else if (wheel.pick < 0) wheelLayer(up ? -1 : 1);
+}, { passive: false });
+$('wheel').addEventListener('pointerdown', (e) => { if (!e.target.closest('.wslot')) { e.preventDefault(); if (e.button === 2) wheelLayer(1); else wheelClose(); } });
+$('wheel').addEventListener('contextmenu', (e) => e.preventDefault());
+/* The two keys that move between layers while the wheel is open: click one, then press its new key. */
+function showWheelKeys() { for (const k of ['wheelPrev', 'wheelNext']) { const b = document.querySelector(`[data-wk="${k}"]`); b.textContent = wheelRebind === k ? 'Press a key…' : (prettyKey(S[k]) || 'none'); } }
+function wheelRebindKey(e) {
+  e.preventDefault(); e.stopPropagation();
+  const k = e.key.toLowerCase(), which = wheelRebind;
+  if (k === 'control' || k === 'shift' || k === 'alt' || k === 'meta') return;
+  wheelRebind = null;
+  if (k === 'escape') { showWheelKeys(); return; }
+  if (k === 'backspace' || k === 'delete') { setSetting(which, ''); showWheelKeys(); return; }
+  const other = which === 'wheelPrev' ? 'wheelNext' : 'wheelPrev', open = keyOf('wheel').split('+').pop();
+  if (k === open) toast('That key opens the wheel, so it cannot also change layer.', true);
+  else if (/^[1-4]$/.test(k) || k === 'enter') toast('That key already does something while the wheel is open.', true);
+  else { if (S[other] === k) setSetting(other, ''); setSetting(which, k === ' ' ? 'space' : k); }
+  showWheelKeys();
+}
+/* The editor: each layer as a 3 x 3 grid of choices, laid out as the wheel is. */
+function renderWheelEditor() {
+  const box = $('wheelLayers'), layers = wheelLayers().map(l => l.slice()), acts = wheelActions();
+  box.textContent = '';
+  layers.forEach((ids, li) => {
+    const card = document.createElement('div'); card.className = 'wlayer';
+    const head = document.createElement('div'); head.className = 'head'; head.append('Layer ' + (li + 1));
+    if (layers.length > 1) { const del = document.createElement('button'); del.textContent = 'Remove'; del.title = 'Remove this layer from the wheel.'; del.onclick = () => { layers.splice(li, 1); setSetting('wheel', layers); renderWheelEditor(); }; head.append(del); }
+    const grid = document.createElement('div'); grid.className = 'wgrid';
+    for (const pos of WHEEL_GRID) {
+      if (pos < 0) { const mid = document.createElement('div'); mid.className = 'mid'; mid.textContent = 'centre'; grid.append(mid); continue; }
+      const sel = document.createElement('select'); sel.title = WHEEL_POS[pos] + ' of the wheel'; sel.dataset.layer = li; sel.dataset.pos = pos;
+      const none = document.createElement('option'); none.value = ''; none.textContent = '(empty)'; sel.append(none);
+      for (const [id, label] of acts) { const o = document.createElement('option'); o.value = id; o.textContent = label; sel.append(o); }
+      sel.value = wheelLabel(ids[pos]) ? ids[pos] : '';
+      sel.onchange = () => { layers[li][pos] = sel.value; setSetting('wheel', layers); };
+      grid.append(sel);
+    }
+    card.append(head, grid); box.append(card);
+  });
+  $('bWheelAdd').disabled = layers.length >= 4;
+  showWheelKeys();
 }
 
 /* ============================================================ ui state */
@@ -2178,10 +2479,24 @@ const TIPS = {
   bDelete: 'Delete this image’s mask file from the folder, so the image has no mask. Asks first.',
   bFillAll: 'Make the whole mask the current grey level.',
   bSamCheck: 'Test whether the SAM server can be reached.',
+  bWheelEdit: 'Choose which actions sit on the action wheel, and where.',
+  bWheelAdd: 'Add another layer of eight places to the wheel (four at most).',
+  bWheelReset: 'Put the wheel and its two layer keys back to your defaults.',
+  bWheelPrev: 'The key that moves to the previous layer while the wheel is open. Click, then press the new key. Backspace removes it.',
+  bWheelNext: 'The key that moves to the next layer while the wheel is open. Click, then press the new key. Backspace removes it.',
+  bSamSetup: 'Choose where SAM 3.1 comes from: a program that already runs it (ComfyUI, Fizgig), or Mask Studio’s own set-up.',
+  samFolder: 'The top folder of a program that already runs SAM 3.1: the one holding its Python environment and its models.',
+  samModel: 'The SAM 3.1 model file itself. Only needed when it is not somewhere inside the program folder.',
+  bSamBrowse: 'Choose the program folder in a window.',
+  bSamModelBrowse: 'Choose the model file in a window.',
+  bSamUse: 'Remember this folder and model file, and check that SAM can run with them.',
+  bSamOwn: 'Make a Python environment and download the model into Mask Studio’s own folder, then run SAM from there instead of from another program. Only what is missing is fetched; with a model file named above, no model is downloaded.',
+  bSamCancel: 'Stop the set-up. What was downloaded so far is kept.',
+  bSamRemove: 'Delete the Python environment and model that Mask Studio set up for itself, finished or not, to free disk space. Another program’s folder is never touched.',
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
-  bSettings: 'Defaults, memory, backups and the SAM server address.',
+  bSettings: 'Defaults, memory, backups and SAM set-up.',
   bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
   bResetUser: 'Put every setting back to the defaults you saved (or the original ones if you saved none).',
   bResetFactory: 'Forget your saved defaults and put every setting back to how Mask Studio shipped.',
@@ -2233,9 +2548,9 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; rebinding = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
@@ -2270,6 +2585,10 @@ $('bDelete').onclick = deleteMask;
 $('bClear').onclick = () => maskOp('Clearing…', (m) => new Uint8Array(m.length), false);
 $('bFillAll').onclick = () => maskOp('Filling…', (m) => new Uint8Array(m.length).fill(S.grey), false);
 $('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
+$('bSamSetup').onclick = openSam; $('bSamUse').onclick = samUse; $('bSamOwn').onclick = samOwn; $('bSamCancel').onclick = samCancel; $('bSamRemove').onclick = samRemove;
+$('bSamBrowse').onclick = () => samBrowse('sam', 'samFolder'); $('bSamModelBrowse').onclick = () => samBrowse('model', 'samModel');
+$('samFolder').onkeydown = $('samModel').onkeydown = (e) => { if (e.key === 'Enter') samUse(); };
+$('samFolder').oninput = $('samModel').oninput = () => { samTyped = true; };
 $('bEye').onclick = () => RUN['view.peek'](); $('bExit').onclick = exitApp;
 $('bSettings').onclick = () => togglePop('popSettings'); $('bKeys').onclick = () => togglePop('popKeys');
 $('bResetTool').onclick = () => { resetKeys(TOOL_KEYS[tool]); toast('This tool’s settings are back to your defaults.'); };
@@ -2278,6 +2597,10 @@ $('bSaveDefaults').onclick = () => { USER = JSON.parse(JSON.stringify(S)); saveS
 $('bResetUser').onclick = () => { resetAll(false); toast('All settings are back to your defaults.'); };
 $('bResetFactory').onclick = () => { if (confirm('Forget your saved defaults and put every setting, keys included, back to the original?')) { resetAll(true); toast('All settings are back to the original.'); } };
 $('bResetKeys').onclick = () => { resetKeys(['keys']); renderKeys(); refreshKeyHints(); };
+$('bWheelEdit').onclick = () => { closePops(); $('popWheel').hidden = false; renderWheelEditor(); };
+$('bWheelAdd').onclick = () => { if (S.wheel.length < 4) { setSetting('wheel', S.wheel.concat([['', '', '', '', '', '', '', '']])); renderWheelEditor(); } };
+$('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']); renderWheelEditor(); };
+for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
 new ResizeObserver(resize).observe($('stage'));
 resize(); setTool('brush'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
@@ -2293,7 +2616,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

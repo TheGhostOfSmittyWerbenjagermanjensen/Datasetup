@@ -21,9 +21,9 @@ jobs:
         with:
           node-version: "22"
       - name: Python
-        run: python -m py_compile mask_studio_server.py tests/*.py
+        run: python -m py_compile mask_studio_server.py mask_studio_sam_worker.py sam_engine/*.py tests/*.py
       - name: Server runs on Python 3.8 syntax
-        run: python -c "import ast,sys; ast.parse(open('mask_studio_server.py').read(), feature_version=(3,8))"
+        run: python -c "import ast; [ast.parse(open(f).read(), feature_version=(3,8)) for f in ('mask_studio_server.py', 'mask_studio_sam_worker.py')]"
       - name: JavaScript
         run: |
           python - <<'PY'
@@ -35,6 +35,12 @@ jobs:
           PY
           node --check page.js
           for f in tests/*.js; do node --check "$f" || exit 1; done
+      - name: The macOS and Linux launcher
+        run: sh -n start-mask-studio.sh && test -x start-mask-studio.sh
+      - name: The pictures the README shows exist
+        run: |
+          for f in $(grep -ohE 'docs/(images/)?[a-z-]+\.(png|md)' README.md | sort -u); do test -f "$f" || { echo "missing $f"; exit 1; }; done
+          for f in $(grep -ohE 'images/[a-z-]+\.png' docs/*.md | sort -u); do test -f "docs/$f" || { echo "missing docs/$f"; exit 1; }; done
       - name: The launcher has Windows line endings
         run: grep -q $'\r$' "Start Mask Studio.bat"
   editor:
