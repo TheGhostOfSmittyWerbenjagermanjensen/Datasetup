@@ -1826,8 +1826,10 @@ function samShow(j) {
   else if (job.error) { jb.append('Stopped: ' + job.error); jb.style.color = 'var(--warn)'; }
   else if (job.done) { jb.append(j.ready ? 'Done. SAM is ready.' : 'Done.'); }
   if (!job.error) jb.style.color = '';
-  $('bSamOwn').disabled = !!job.running; $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
-  $('bSamOwn').textContent = j.own_python && j.own_model ? 'Set up again / repair' : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
+  $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
+  const ownWhole = j.own_python && (j.own_model || j.model_setting);
+  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
+  $('bSamOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
   clearTimeout(samPoll);
   if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
   else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
@@ -1843,11 +1845,14 @@ async function samUse() {
 }
 async function samOwn() {
   if (!MS) return;
-  const j = samInfo || {};
-  const what = j.own_python && !j.own_model ? 'download the model (1.75 GB)' : 'make a Python environment and download what is missing (up to about 5 GB)';
-  if (await ask('Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes. Go ahead?', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
-  $('popSam').hidden = false;
-  try { samShow(await samApi('/api/sam/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Mask Studio’s own set-up instead of ' + j.folder + '.' : '';
+  const hasModel = j.own_model || model, whole = j.own_python && hasModel;
+  const what = whole ? '' : !j.own_python && hasModel ? 'make a Python environment with PyTorch (about 3 GB with an NVIDIA card)' : j.own_python ? 'download the model (1.75 GB)' : 'make a Python environment and download the model (about 5 GB with an NVIDIA card)';
+  const text = whole ? 'Switch SAM to Mask Studio’s own set-up?' + from
+    : 'Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + ' Go ahead?';
+  if (await ask(text, [['yes', whole ? 'Switch' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSam').hidden = false; samTyped = false;
+  try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
 async function samCancel() { try { samShow(await samApi('/api/sam/cancel', 'POST')); } catch (e) {} }
 async function samBrowse(what, field) {
@@ -2470,7 +2475,7 @@ const TIPS = {
   bSamBrowse: 'Choose the program folder in a window.',
   bSamModelBrowse: 'Choose the model file in a window.',
   bSamUse: 'Remember this folder and model file, and check that SAM can run with them.',
-  bSamOwn: 'Make a Python environment and download the model into Mask Studio’s own folder. Only what is missing is fetched.',
+  bSamOwn: 'Make a Python environment and download the model into Mask Studio’s own folder, then run SAM from there instead of from another program. Only what is missing is fetched; with a model file named above, no model is downloaded.',
   bSamCancel: 'Stop the set-up. What was downloaded so far is kept.',
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',

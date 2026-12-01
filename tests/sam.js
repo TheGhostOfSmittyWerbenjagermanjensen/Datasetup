@@ -70,26 +70,35 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   // ---------------- Mask Studio's own set-up
   p = await use('', '');
   ok(!p.ok && await ready() === false, 'clearing the folder turns SAM off again', p.state);
+  p = await use(comfy);                                   // an installation is in use when the own set-up is asked for
   await page.click('#bSamOwn');
   const q = await page.evaluate(() => document.getElementById('dlgText').textContent);
   await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForTimeout(300);
   await page.click('#bSamCancel'); await page.waitForFunction(() => /Stopped: Cancelled/.test(document.getElementById('samJob').textContent), null, { timeout: 8000 }).catch(() => {});
   p = await panel();
-  ok(/internet connection/.test(q) && /Cancelled/.test(p.job) && await ready() === false, 'the own set-up asks first, and can be cancelled', p.job);
+  ok(/internet connection/.test(q) && /instead of .*ComfyUI/.test(q) && /Cancelled/.test(p.job) && p.ok && p.folder === comfy, 'the own set-up asks first and says it will replace the installation in use; cancelled, that installation stays in use', [q, p.job]);
   await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]');
   await page.waitForFunction(() => /Installing|Downloading|Making/.test(document.getElementById('samJob').textContent), null, { timeout: 5000 }).catch(() => {});
   const mid = await panel();
   await page.waitForFunction(() => /Done/.test(document.getElementById('samJob').textContent), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(400);
   p = await panel();
-  ok(/Installing|Downloading|Making/.test(mid.job) && /Done/.test(p.job) && p.ok && /Mask Studio’s own/.test(p.state) && await ready() === true, 'the own set-up shows its progress and ends with SAM ready', [mid.job, p.state]);
-  ok(/again|repair/.test(p.own), 'the button then offers to repair instead', p.own);
+  ok(/Installing|Downloading|Making/.test(mid.job) && /Done/.test(p.job) && p.ok && /Mask Studio’s own/.test(p.state) && p.folder === '' && await ready() === true, 'the own set-up shows its progress, and SAM then runs from it although an installation had been in use', [mid.job, p.state, p.folder]);
+  ok(/in use/.test(p.own) && await page.evaluate(() => document.getElementById('bSamOwn').disabled), 'the button then says the own set-up is in use', p.own);
   await page.keyboard.press('Escape'); await page.keyboard.press('s');
   const b2 = await count(); await click(60, 60);
   ok(await count() > b2, 'SAM click works with Mask Studio’s own set-up');
   await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(400);
   p = await use(comfy);
   ok(p.ok && !/Mask Studio’s own/.test(p.state), 'an existing installation, once given, is used in preference to the own set-up', p.state);
+  await page.click('#bSamOwn'); const q2 = await page.evaluate(() => document.getElementById('dlgText').textContent);
+  await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForFunction(() => /Mask Studio’s own/.test(document.getElementById('samSetupState').textContent), null, { timeout: 8000 }).catch(() => {});
+  p = await panel();
+  ok(/^Switch SAM/.test(q2) && /Use Mask Studio/.test((await use(comfy)).own) , 'with the own set-up already made, its button offers to switch back to it', q2);
+  await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForFunction(() => /Mask Studio’s own/.test(document.getElementById('samSetupState').textContent), null, { timeout: 8000 }).catch(() => {});
+  p = await panel();
+  ok(p.ok && /Mask Studio’s own/.test(p.state) && p.folder === '', 'and switching needs no download: SAM runs from the own set-up at once', p.state);
+  p = await use(comfy);
 
   // ---------------- the rest
   const tips = await page.evaluate(() => ['bSamSetup', 'bSamUse', 'bSamOwn', 'bSamBrowse', 'bSamModelBrowse', 'samFolder', 'samModel'].filter(id => !document.getElementById(id).title));

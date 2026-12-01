@@ -93,7 +93,8 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   found under that folder (`find_model`), else `models/<name>`. `--mock` and `--sam-module` bypass all of this.
 - **Existing installations** are recognised by where their Python sits (`PY_PLACES`). `probe_python` starts that
   Python once to see what it has (`NEEDS`); results are cached per path.
-- **Own set-up** (`_setup`, a background thread): `venv`, PyTorch from the CUDA 12.8 index when `nvidia-smi`
+- **Own set-up** (`_setup`, a background thread) builds what is missing of Mask Studio's own environment and
+  model whatever else is configured, and on success clears the saved folder so SAM runs from it. Steps: `venv`, PyTorch from the CUDA 12.8 index when `nvidia-smi`
   finds a card, the other packages, then the model with a resumable download. `_job` is what the page polls.
 - **`sam_engine/`** is third-party GPL-3.0 code (Fizgig's port of ComfyUI's SAM 3). Keep changes to it minimal,
   dated in each file's header and listed in `sam_engine/README.md`. Mask Studio's own files stay MIT and only
@@ -108,7 +109,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 269 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 271 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
@@ -147,10 +148,12 @@ Report these honestly whenever they are relevant:
 
 - Nothing has been run in Firefox or Brave by the developer; only headless Chromium. Both are reported to work in everyday use,
   including server mode in Firefox.
-- SAM 3.1 itself has been run here on a processor only (Linux, PyTorch 2.15, transformers 5): the own set-up
-  from start to finish, and click, multi-point and text detections through both routes, on a drawn test picture.
-  Not run by the developer: a graphics card, Windows, the CUDA install choice, a real ComfyUI or Fizgig folder,
-  or photographs.
+- SAM 3.1 has been run by the developer on a processor only (Linux, PyTorch 2.15, transformers 5): the own
+  set-up from start to finish, and click, multi-point and text detections through both routes, on a drawn test
+  picture.
+- Confirmed by the owner on Windows with an NVIDIA card: SAM click through a Fizgig folder and through a ComfyUI
+  folder (about ten seconds for the first click, which loads the model).
+- Not run by anyone yet: the own set-up on Windows, including the choice of the CUDA build of PyTorch.
 - `Start Mask Studio.bat` cannot be run here. Its window closing after Exit, the `local_settings.bat` prompt and
   drag-a-folder have not been seen working by the developer.
 - The system folder dialog (`/api/pick`: tkinter, then PowerShell/osascript/zenity/kdialog) cannot be shown

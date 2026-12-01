@@ -702,14 +702,14 @@ def _download_model():
     os.replace(part, out)
 
 
-def _setup():
+def _setup(model):
+    """Make Mask Studio's own set-up whole, then switch SAM to it. `model` is a model file the user named, if any:
+    with one, nothing is downloaded. An existing installation that was in use stays in use until this has worked."""
     args = _state["args"]
     try:
-        e = effective()
-        need_env, need_model = not e["own_python"] and not e.get("folder_python"), not e["model"]
-        if not e["own_python"] and e.get("folder_python"):
-            info = probe_python(e["folder_python"])
-            need_env = bool(info.get("missing") or info.get("error"))
+        own_model = os.path.join(MODELS_DIR, MODEL_NAME)
+        need_env = not env_python()
+        need_model = not (model and os.path.isfile(model)) and not os.path.isfile(own_model)
         if args.test_sam:                                  # the automated checks: go through the motions only
             for step in ("Making a Python environment", "Installing PyTorch", "Downloading the model"):
                 _job.update(step=step, detail="", percent=None)
@@ -763,6 +763,7 @@ def _setup():
             if need_model:
                 _job.update(step="Downloading the model", detail="", percent=0)
                 _download_model()
+        save_sam_config({"folder": "", "model": model if model and os.path.isfile(model) else ""})   # from now on: our own
         _model_cache.clear()
         worker_stop()
         _job.update(step="", detail="", percent=None, done=True)
@@ -776,12 +777,12 @@ def _setup():
         _job.update(running=False, proc=None)
 
 
-def setup_start():
-    """Begin Mask Studio's own set-up in the background (whatever of it is still missing)."""
+def setup_start(model=""):
+    """Begin Mask Studio's own set-up in the background (whatever of it is still missing), and switch to it."""
     with _sam_lock:
         if not _job["running"]:
             _job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
-            threading.Thread(target=_setup, daemon=True).start()
+            threading.Thread(target=_setup, args=(clean_path(model),), daemon=True).start()
     return sam_status()
 
 
@@ -913,7 +914,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(sam_use(q.get("folder", ""), q.get("model", "")))
                 if url.path == "/api/sam/setup":
                     self._body()
-                    return self._json(setup_start())
+                    return self._json(setup_start(q.get("model", "")))
                 if url.path == "/api/sam/cancel":
                     self._body()
                     setup_cancel()

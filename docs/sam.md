@@ -69,8 +69,15 @@ For a computer with no such program. **Set up inside Mask Studio** makes a Pytho
 - **To remove it,** delete the `sam_env` and `models` folders.
 
 The model is downloaded from Comfy-Org on Hugging Face. It is Meta's, under Meta's SAM License, and is not
-part of Mask Studio. When both exist, an existing installation you have named is used in preference to Mask
-Studio's own.
+part of Mask Studio.
+
+### Switching between the two
+
+- Pressing **Set up inside Mask Studio** switches SAM to Mask Studio's own set-up once it is complete, even if
+  another program's folder was in use. Until then, and if you cancel, that program stays in use.
+- With a model file named in **Model file**, only the Python environment is made and no model is downloaded.
+- Once the own set-up exists, the same button reads **Use Mask Studio's own set-up** and switches at once.
+- To go back to another program, put its folder in **Program folder** and press **Use these**.
 
 ## Using SAM
 
