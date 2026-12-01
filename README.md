@@ -218,7 +218,7 @@ bar lists them all and lets you change any of them.
 | Key | Action |
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
-| G / V / W / S / T | Fill, select, lasso, SAM click, pan |
+| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
 | 1 / 2, or Ctrl+wheel | Smaller / larger brush |
 | Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
