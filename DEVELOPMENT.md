@@ -153,14 +153,14 @@ Report these honestly whenever they are relevant:
   picture.
 - Confirmed by the owner on Windows with an NVIDIA card: SAM click through a Fizgig folder and through a ComfyUI
   folder (about ten seconds for the first click, which loads the model).
-- The own set-up on Windows has been tried once by the owner (Python 3.11, NVIDIA card). It chose the CUDA 12.8
-  build correctly and then failed, because the new environment's pip was too old to read a current package
-  file; pip is now brought up to date first. Not yet seen to finish on Windows. The developer cannot reach
-  `download.pytorch.org` from the cloud session, so that download has never been run there.
-- `Start Mask Studio.bat` cannot be run here. Its window closing after Exit, the `local_settings.bat` prompt and
-  drag-a-folder have not been seen working by the developer.
-- The system folder dialog (`/api/pick`: tkinter, then PowerShell/osascript/zenity/kdialog) cannot be shown
-  here; only the request path and the text-entry fallback were exercised.
+- Confirmed by the owner on Windows (Python 3.11, NVIDIA card): the own set-up from start to finish, with the
+  CUDA 12.8 build of PyTorch. The developer cannot reach `download.pytorch.org` from the cloud session, so that
+  download has never been run there.
+- `Start Mask Studio.bat` cannot be run by the developer. The owner uses it daily on Windows; its prompt for a
+  `python.exe` when none is found has not been seen by anyone. `start-mask-studio.sh` has been run on Linux only,
+  not on a Mac.
+- The system folder dialog (`/api/pick`) cannot be shown in the cloud session; the owner uses it on Windows.
+- Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends
 
