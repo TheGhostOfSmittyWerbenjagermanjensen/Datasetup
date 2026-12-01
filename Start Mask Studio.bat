@@ -1,4 +1,5 @@
 @echo off
+rem SPDX-License-Identifier: MIT
 setlocal
 rem Starts Mask Studio's local server and opens the page in your default browser.
 rem Works in any browser, including Firefox.

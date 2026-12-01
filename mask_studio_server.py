@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Mask Studio's local server.
 
 It does two separate jobs, and you can use either without the other:

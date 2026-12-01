@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: Something is not working
 description: A fault in Mask Studio, the server, or SAM.
 labels: [bug]

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const alive = () => { try { execSync('curl -s -m 2 http://127.0.0.1:8765/health', { stdio: 'pipe' }); return true; } catch (e) { return false; } };

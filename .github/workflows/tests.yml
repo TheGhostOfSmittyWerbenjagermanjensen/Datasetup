@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Runs the Playwright suites (headless Chromium, stand-in SAM model) and checks the Python and JavaScript syntax.
 # Once per pull request and once for every push to main. To test a branch that has no pull request yet, run it by
 # hand: Actions > tests > Run workflow.

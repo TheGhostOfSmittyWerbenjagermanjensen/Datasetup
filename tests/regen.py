@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 from PIL import Image
 import numpy as np, os, shutil
 shutil.rmtree('data', ignore_errors=True); os.makedirs('data/sub'); rng = np.random.default_rng(1); W, H = 320, 240

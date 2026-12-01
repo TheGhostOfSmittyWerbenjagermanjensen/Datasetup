@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Makes a GitHub release (and its tag, v<version>) for the version in the badge at the top of README.md, with a
 # ready-to-use zip of Mask Studio attached.
 # By itself: after a merge to main that touches README.md, when no release of that version exists yet. So the merge

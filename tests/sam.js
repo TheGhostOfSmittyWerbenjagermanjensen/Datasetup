@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // SAM set-up: an existing installation's folder, a model file given by itself, and Mask Studio's own set-up.
 // The server runs with --test-sam: no PyTorch is needed, the worker answers with fixed shapes, and the "own set-up"
 // only goes through the motions. Its files live in tests/samdata (MASK_STUDIO_DATA), not in the repository folder.
