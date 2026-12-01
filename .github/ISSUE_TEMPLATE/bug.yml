@@ -1,0 +1,76 @@
+name: Something is not working
+description: A fault in Mask Studio, the server, or SAM.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. The answers below save a round of questions.
+        For a security problem, please use the Security tab instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps that lead to it, as exactly as you can.
+      placeholder: |
+        1. Opened a folder of 200 JPEGs
+        2. Chose the Fill tool and clicked on …
+        3. Expected … but …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mask Studio version
+      description: The number on the badge at the top of the README, or of the release zip you downloaded.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Edge, Safari, Firefox, Opera, Brave, Other (say which below)]
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How do you run it?
+      options:
+        - Through the server (Start Mask Studio.bat, start-mask-studio.sh, or mask_studio_server.py)
+        - The page opened directly from disk
+    validations:
+      required: true
+  - type: dropdown
+    id: sam
+    attributes:
+      label: If it is about SAM, where does SAM come from?
+      options:
+        - It is not about SAM
+        - An existing ComfyUI folder
+        - An existing Fizgig folder
+        - Another existing installation
+        - Mask Studio's own set-up
+        - SAM is not set up
+  - type: textarea
+    id: output
+    attributes:
+      label: Messages
+      description: |
+        Anything Mask Studio showed, and the last lines in the server's window.
+        For SAM, also what "What SAM's helper last said" shows under Settings > Set up SAM.
+        Please remove personal folder names if you would rather not share them.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Image sizes, the number of images, a screenshot, or what you had done just before.
