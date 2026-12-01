@@ -111,7 +111,10 @@ read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- Run every suite after any change to `mask-studio.html`; a change in one area has broken another more than once.
+- For a small change, run only the suites it could affect, not all nine; say which were run. Run everything
+  (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
+  server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
+  request in any case.
 - When a check fails, first ask whether the check itself is wrong. Several failures were mistakes in the test's
   geometry or setup, not in the editor. Say so plainly when that happens.
 - A new control changes the expected lists in `ui.js` (visible options per tool) and the tooltip checks.
