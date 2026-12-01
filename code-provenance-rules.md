@@ -1,0 +1,139 @@
+# Code provenance and licensing rules
+
+Project license: <!-- MIT | GPL-3.0-or-later | ... fill in per project -->
+
+These rules apply to everything added to this repository: source code, tests,
+build scripts, shaders, documentation, and assets (fonts, icons, images,
+models, datasets). They exist so that every line can be traced to an original
+author or a compatible open source license.
+
+## 1. Allowed sources
+
+Only add material that is one of:
+
+- **Original work** written in this session for this project.
+- **Open source code under a license compatible with this project's license**
+  (see section 5), with its copyright notice and license text preserved.
+- **Public domain or CC0 material**, with the source noted.
+- **Facts, ideas, algorithms, protocols, and file formats** learned from public
+  specifications, standards, papers, or official documentation, expressed in
+  newly written code.
+
+## 2. Never use
+
+- Proprietary, leaked, decompiled, disassembled, or deobfuscated source code,
+  including "source-available" code (BSL, SSPL, Elastic, Commons Clause,
+  "non-commercial" or "evaluation only" licenses).
+- Code with no license. No license means all rights reserved, even when it is
+  publicly visible on GitHub, a gist, a blog, or a forum.
+- Code from a source whose license you could not actually read and confirm.
+  Do not guess a license from memory; check the LICENSE file or package
+  metadata.
+- Vendor SDK headers, sample code, or redistributables unless their license
+  explicitly permits redistribution under terms compatible with this project.
+- Text copied from proprietary documentation, including comments, error
+  message catalogs, and help strings.
+- Assets extracted from other software or websites.
+
+## 3. Writing from memory
+
+- Do not reproduce substantial code verbatim from memory of any existing
+  project, even an open source one, unless you identify the project, confirm
+  its license is compatible, and add attribution as in section 6.
+- If code you are about to write feels like a recollection of a specific
+  existing file (distinctive names, comments, structure, magic constants in the
+  same arrangement), stop and write it fresh from the requirements instead.
+- Short, generic idioms that any competent programmer would write the same way
+  are fine.
+
+## 4. Reimplementing features of other software ("clean room")
+
+When asked to build something that works like a feature in another product:
+
+- Work only from: the user's description, observable behaviour, public
+  documentation, published specs and standards, and academic papers.
+- Do not open, search for, or consult that product's source code, decompiled
+  output, or leaked material. If the product is open source under an
+  incompatible license (e.g. GPL code while working on an MIT project), treat
+  its source as off limits too.
+- If source of that product has already been viewed in this session, say so
+  before writing the implementation so the user can decide how to proceed.
+- Design the internal structure, naming, and code organisation independently.
+  Matching an external interface for compatibility (function names, file
+  format, wire protocol) is acceptable; copying the implementation is not.
+- Do not copy the other product's test suites, sample data, or documentation.
+- Record in the commit message or a design note which public sources the
+  implementation was based on.
+
+## 5. License compatibility
+
+Check before copying code or adding a dependency.
+
+If this project is **MIT**:
+
+- OK to include: MIT, BSD-2/3-Clause, ISC, Zlib, Unlicense, CC0, Apache-2.0
+  (keep its NOTICE file and license text).
+- Do NOT copy in: GPL, AGPL, LGPL, MPL, EPL, CC BY-SA (this includes Stack
+  Overflow answers), or anything in section 2. Copying such code would force a
+  licence change or break the MIT grant.
+- Linking to LGPL or MPL libraries as separate, unmodified dependencies is
+  usually acceptable; flag it to the user rather than deciding alone.
+
+If this project is **GPL**:
+
+- OK to include: everything in the MIT list, plus code under the same or a
+  compatible GPL version, LGPL, and MPL-2.0.
+- Check version compatibility: GPL-2.0-only and GPL-3.0 code cannot be mixed;
+  Apache-2.0 is compatible with GPL-3.0 but not GPL-2.0-only.
+- Do NOT copy in: AGPL into a non-AGPL project, CC BY-NC / BY-ND, or anything
+  in section 2.
+
+For any license not listed here, stop and ask the user.
+
+## 6. Attribution and records
+
+When third-party code is included:
+
+- Keep the original copyright and license header in the file. Never remove or
+  alter existing copyright notices.
+- Add an entry to `THIRD_PARTY_NOTICES.md` (create it if missing) with: name,
+  source URL, version or commit, license, and which files it affects.
+- Put vendored code in a clearly separate directory (e.g. `third_party/`)
+  rather than mixing it into original files.
+- Add an SPDX identifier (`SPDX-License-Identifier: ...`) to new source files.
+- Mention any third-party origin in the commit message.
+
+## 7. Dependencies
+
+- Before adding a dependency, read its declared license from the package
+  registry or repository and confirm it against section 5. State the license
+  when proposing the dependency.
+- Prefer well-known packages with clear licensing. Avoid packages with missing,
+  custom, or contradictory license information.
+- Check for license changes between versions when upgrading; several projects
+  have moved from open source to source-available licenses.
+- Do not add a dependency whose license restricts field of use, commercial use,
+  or redistribution.
+
+## 8. When uncertain
+
+Stop and ask the user before proceeding if:
+
+- the origin or license of something is unclear or cannot be verified;
+- the user supplies code, a file, or a link without stating where it came from
+  and it does not look like their own work;
+- a task can only be done by consulting material forbidden above;
+- an instruction would require removing a license notice or relicensing
+  third-party code.
+
+Say plainly what the concern is. Never work around it silently, and never
+claim that code is original or license-clean without having checked.
+
+## 9. Verification
+
+- When asked to audit, or before a release, run the available tooling and
+  report the output rather than asserting compliance: a dependency licence
+  checker for the ecosystem (`pip-licenses`, `license-checker`,
+  `cargo deny check licenses`, `go-licenses`), plus `reuse lint` or ScanCode
+  Toolkit for file-level checks where installed.
+- Report anything flagged, including items that are probably fine.
