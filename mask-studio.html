@@ -371,8 +371,12 @@ footer b{color:var(--text);font-weight:500}
 <div id="wheel"><div id="wheelRing"><div id="wheelMid"></div></div><div id="wheelHint"></div></div>
 <div id="popWheel" class="pop" hidden>
   <h3>Action wheel</h3>
-  <div class="note">Hold <kbd data-key="wheel"></kbd> over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers; while it is open, Tab or the mouse wheel in the centre moves between them.</div>
+  <div class="note">Hold <kbd data-key="wheel"></kbd> over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.</div>
   <div id="wheelLayers"></div>
+  <h3>Moving between layers</h3>
+  <div class="note">While the wheel is open, these two keys move between its layers. They only apply then, so they may be keys that do something else the rest of the time. A right-click, the mouse wheel with nothing highlighted, and the number keys also change layer.</div>
+  <div class="keyrow"><span>Previous layer</span><button id="bWheelPrev" data-wk="wheelPrev"></button></div>
+  <div class="keyrow"><span>Next layer</span><button id="bWheelNext" data-wk="wheelNext"></button></div>
   <div class="btns"><button id="bWheelAdd">Add a layer</button><button id="bWheelReset">Reset the wheel</button></div>
 </div>
 <div id="popKeys" class="pop" hidden>
@@ -399,6 +403,7 @@ const FACTORY = {
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
   lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
   selMode: 'rect', cleanPx: 6,
+  wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   keys: {},                                 // key changes: action id -> key
@@ -2154,6 +2159,7 @@ function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t
 const WHILE_TYPING = ['save', 'saveall', 'sam.detect'];
 window.addEventListener('keydown', (e) => {
   if (rebinding) { rebind(e); return; }
+  if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
@@ -2204,7 +2210,7 @@ const WHEEL_ICON = {
   'copy': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>', 'paste': '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/>',
   'pasteprev': '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M14 10l-4 3 4 3"/>', 'save': '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7"/>',
 };
-let wheel = null, mouse = { x: 0, y: 0 };
+let wheel = null, mouse = { x: 0, y: 0 }, wheelRebind = null;      // wheelRebind: which layer key is waiting for a key press
 window.addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; if (wheel) wheelAim(); }, true);
 function wheelActions() { return ACTIONS.filter(a => a[0] !== 'wheel').map(a => [a[0], a[1]]).concat(Object.keys(WHEEL_EXTRA).map(id => [id, WHEEL_EXTRA[id][0]])); }
 function wheelLabel(id) { const a = ACTIONS.find(a => a[0] === id); return WHEEL_EXTRA[id] ? WHEEL_EXTRA[id][0] : a ? a[1] : ''; }
@@ -2231,7 +2237,8 @@ function wheelDraw() {
     ring.append(b);
   });
   const n = wheelLayers().length;
-  $('wheelHint').textContent = 'Move towards an action and let go of the key to run it · the mouse wheel changes its amount · Esc cancels' + (n > 1 ? ' · Tab: next layer' : '');
+  const lk = [S.wheelPrev, S.wheelNext].filter(Boolean).map(prettyKey).join(' / ');
+  $('wheelHint').textContent = 'Move towards an action and let go of the key to run it · the mouse wheel changes its amount · Esc cancels' + (n > 1 ? ' · ' + (lk ? lk + ' or ' : '') + 'right-click: other layers' : '');
   wheelShow();
 }
 function wheelShow() {
@@ -2263,9 +2270,10 @@ function wheelRelease() {
 function wheelLayer(dir) { const n = wheelLayers().length; if (n < 2) return; wheel.layer = (wheel.layer + dir + n) % n; wheel.pick = -1; wheelDraw(); wheelAim(); }
 function wheelKey(e) {
   e.preventDefault(); e.stopPropagation();
-  const k = e.key.toLowerCase();
+  const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
   if (k === 'escape') wheelClose();
-  else if (k === 'tab') wheelLayer(e.shiftKey ? -1 : 1);
+  else if (k === S.wheelNext) wheelLayer(1);
+  else if (k === S.wheelPrev) wheelLayer(-1);
   else if (/^[1-4]$/.test(k) && +k <= wheelLayers().length) { wheel.layer = +k - 1; wheel.pick = -1; wheelDraw(); wheelAim(); }
   else if (k === wheel.key && wheel.sticky && !e.repeat) wheelClose();
   else if (k === 'enter' && wheel.sticky) wheelRun();
@@ -2278,6 +2286,21 @@ $('wheel').addEventListener('wheel', (e) => {
 }, { passive: false });
 $('wheel').addEventListener('pointerdown', (e) => { if (!e.target.closest('.wslot')) { e.preventDefault(); if (e.button === 2) wheelLayer(1); else wheelClose(); } });
 $('wheel').addEventListener('contextmenu', (e) => e.preventDefault());
+/* The two keys that move between layers while the wheel is open: click one, then press its new key. */
+function showWheelKeys() { for (const k of ['wheelPrev', 'wheelNext']) { const b = document.querySelector(`[data-wk="${k}"]`); b.textContent = wheelRebind === k ? 'Press a key…' : (prettyKey(S[k]) || 'none'); } }
+function wheelRebindKey(e) {
+  e.preventDefault(); e.stopPropagation();
+  const k = e.key.toLowerCase(), which = wheelRebind;
+  if (k === 'control' || k === 'shift' || k === 'alt' || k === 'meta') return;
+  wheelRebind = null;
+  if (k === 'escape') { showWheelKeys(); return; }
+  if (k === 'backspace' || k === 'delete') { setSetting(which, ''); showWheelKeys(); return; }
+  const other = which === 'wheelPrev' ? 'wheelNext' : 'wheelPrev', open = keyOf('wheel').split('+').pop();
+  if (k === open) toast('That key opens the wheel, so it cannot also change layer.', true);
+  else if (/^[1-4]$/.test(k) || k === 'enter') toast('That key already does something while the wheel is open.', true);
+  else { if (S[other] === k) setSetting(other, ''); setSetting(which, k === ' ' ? 'space' : k); }
+  showWheelKeys();
+}
 /* The editor: each layer as a 3 x 3 grid of choices, laid out as the wheel is. */
 function renderWheelEditor() {
   const box = $('wheelLayers'), layers = wheelLayers().map(l => l.slice()), acts = wheelActions();
@@ -2299,6 +2322,7 @@ function renderWheelEditor() {
     card.append(head, grid); box.append(card);
   });
   $('bWheelAdd').disabled = layers.length >= 4;
+  showWheelKeys();
 }
 
 /* ============================================================ ui state */
@@ -2430,7 +2454,9 @@ const TIPS = {
   bSamCheck: 'Test whether the SAM server can be reached.',
   bWheelEdit: 'Choose which actions sit on the action wheel, and where.',
   bWheelAdd: 'Add another layer of eight places to the wheel (four at most).',
-  bWheelReset: 'Put the wheel back to your defaults.',
+  bWheelReset: 'Put the wheel and its two layer keys back to your defaults.',
+  bWheelPrev: 'The key that moves to the previous layer while the wheel is open. Click, then press the new key. Backspace removes it.',
+  bWheelNext: 'The key that moves to the next layer while the wheel is open. Click, then press the new key. Backspace removes it.',
   bSamSetup: 'Choose where SAM 3.1 comes from: a program that already runs it (ComfyUI, Fizgig), or Mask Studio’s own set-up.',
   samFolder: 'The top folder of a program that already runs SAM 3.1: the one holding its Python environment and its models.',
   samModel: 'The SAM 3.1 model file itself. Only needed when it is not somewhere inside the program folder.',
@@ -2494,7 +2520,7 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popWheel').hidden = true; rebinding = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys')) closePops(); });
 
@@ -2545,7 +2571,8 @@ $('bResetFactory').onclick = () => { if (confirm('Forget your saved defaults and
 $('bResetKeys').onclick = () => { resetKeys(['keys']); renderKeys(); refreshKeyHints(); };
 $('bWheelEdit').onclick = () => { closePops(); $('popWheel').hidden = false; renderWheelEditor(); };
 $('bWheelAdd').onclick = () => { if (S.wheel.length < 4) { setSetting('wheel', S.wheel.concat([['', '', '', '', '', '', '', '']])); renderWheelEditor(); } };
-$('bWheelReset').onclick = () => { resetKeys(['wheel']); renderWheelEditor(); };
+$('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']); renderWheelEditor(); };
+for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
 new ResizeObserver(resize).observe($('stage'));
 resize(); setTool('brush'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {

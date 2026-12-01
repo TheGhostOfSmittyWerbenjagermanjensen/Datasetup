@@ -53,8 +53,12 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(!(await st()).open && await count() === c0, 'clicking outside it closes it and paints nothing');
 
   // ---------------- layers
-  await hold(); await page.keyboard.press('Tab'); s = await st();
-  ok(s.layer === 1 && s.slots[0] === 'Copy mask' && /Layer 2 of 2/.test(s.mid), 'Tab moves to the second layer', s.slots);
+  await hold(); await page.keyboard.press('f'); s = await st();
+  ok(s.layer === 1 && s.slots[0] === 'Copy mask' && /Layer 2 of 2/.test(s.mid), 'F moves to the next layer while Q is held', s.slots);
+  await page.keyboard.press('d'); const viaD = (await st()).layer; await page.keyboard.press('Tab'); const viaTab = (await st()).layer;
+  const hint = await page.evaluate(() => document.getElementById('wheelHint').textContent);
+  ok(viaD === 0 && viaTab === 0 && /D \/ F or right-click/.test(hint), 'D moves back; Tab no longer changes layer; the hint names the keys', hint);
+  await page.keyboard.press('f');
   await page.mouse.wheel(0, 100); const back0 = (await st()).layer; await page.mouse.wheel(0, 100); const back1 = (await st()).layer;
   ok(back0 === 0 && back1 === 1, 'the mouse wheel in the centre moves between layers', [back0, back1]);
   await aim(-80, 80); s = await st(); const inv0 = await count();
@@ -95,6 +99,21 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.click('#bWheelReset'); await page.waitForTimeout(100);
   ed = await page.evaluate(() => ({ layers: document.querySelectorAll('.wlayer').length, top: document.querySelector('.wgrid select[data-layer="0"][data-pos="0"]').value }));
   ok(after === 2 && ed.layers === 2 && ed.top === 'grow', 'a layer can be removed, and Reset puts the original wheel back', [after, ed]);
+  // the two layer keys can be changed, and only apply while the wheel is open
+  let lk = await page.evaluate(() => [document.getElementById('bWheelPrev').textContent, document.getElementById('bWheelNext').textContent]);
+  await page.click('#bWheelNext'); const waiting = await page.textContent('#bWheelNext'); await page.keyboard.press('r');
+  await page.click('#bWheelPrev'); await page.keyboard.press('q'); const refused = await page.textContent('#bWheelPrev');
+  await page.click('#bWheelPrev'); await page.keyboard.press('e');
+  const set = await page.evaluate(() => [MaskStudio.S.wheelPrev, MaskStudio.S.wheelNext, MaskStudio.tool]);
+  ok(lk.join() === 'D,F' && /Press a key/.test(waiting) && refused === 'D' && set.join() === 'e,r,brush', 'the layer keys start as D and F and can be changed (the key that opens the wheel is refused)', [lk, refused, set]);
+  await page.keyboard.press('Escape');
+  await hold(); await page.keyboard.press('r'); const l1 = (await st()).layer; await page.keyboard.press('f'); const l2 = (await st()).layer; await page.keyboard.press('e'); const l3 = (await st()).layer;
+  await page.keyboard.press('Escape'); await page.keyboard.up('q');
+  ok(l1 === 1 && l2 === 1 && l3 === 0 && await page.evaluate(() => MaskStudio.tool) === 'brush', 'the new keys change layer, the old ones no longer do, and the Eraser key did not switch tool', [l1, l2, l3]);
+  await page.click('#bKeys'); await page.click('#bWheelEdit'); await page.waitForTimeout(150);
+  await page.click('#bWheelReset'); await page.waitForTimeout(100);
+  lk = await page.evaluate(() => [MaskStudio.S.wheelPrev, MaskStudio.S.wheelNext]);
+  ok(lk.join() === 'd,f', 'Reset puts D and F back', lk);
   const tips = await page.evaluate(() => [...document.querySelectorAll('#popWheel button, #popWheel select, #bWheelEdit')].filter(e => !e.title).length);
   ok(tips === 0, 'every control of the editor has a description', tips);
   await page.keyboard.press('Escape');

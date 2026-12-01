@@ -4,6 +4,7 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
 - [Tools](#tools)
 - [Selections](#selections)
+- [The action wheel](#the-action-wheel)
 - [Keys](#keys)
 - [Settings and defaults](#settings-and-defaults)
 - [What is kept, and for how long](#what-is-kept-and-for-how-long)
@@ -100,6 +101,39 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - **Invert selection** swaps to everything else.
 - **Erase inside** and **Fill inside** clear or fill it.
 - Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
+
+## The action wheel
+
+Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
+let go of the key to run it. Other keys do nothing while it is open.
+
+- **Cancel:** let go in the centre, or press Esc.
+- **Quick tap:** tapping Q instead of holding it leaves the wheel open, to click an action with the mouse.
+  Click outside it, or press Q or Esc, to close it.
+- **Amounts:** while Grow, Shrink, Smooth, Fill holes, Remove specks or Blur is highlighted, the mouse wheel
+  changes its pixel amount, shown in the centre.
+
+### Layers
+
+The wheel has two layers to begin with, and can have up to four. While it is open:
+
+- **D** and **F** move to the previous and next layer. They are under the fingers that rest there while the
+  little finger holds Q.
+- A **right-click** moves to the next layer.
+- The **mouse wheel** changes layer when nothing is highlighted.
+- **1 to 4** jump straight to a layer.
+
+### Making it your own
+
+**Keys → Customise the action wheel…** shows each layer as a grid laid out like the wheel.
+
+- Choose any action for any place, or leave a place empty.
+- Add or remove layers.
+- Change the two layer keys: click one, then press the new key. They only apply while the wheel is open, so
+  they can be keys that do something else the rest of the time.
+- Q itself is changed in the main Keys list ("Action wheel (hold)").
+
+The wheel is kept with your other settings.
 
 ## Keys
 

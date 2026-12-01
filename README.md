@@ -184,9 +184,12 @@ Hold **Q** over the image and a ring of eight actions opens at the pointer. Move
 it. Let go in the centre, or press Esc, to cancel.
 
 - **Amounts:** the mouse wheel changes the highlighted action's pixel amount.
-- **Layers:** Tab moves between the wheel's layers while it is open.
+- **Layers:** with Q held, D and F move to the previous and next layer.
 - **Quick tap:** tapping Q leaves the wheel open, to click an action instead.
-- **Your own wheel:** **Keys → Customise the action wheel…** sets which action sits where, and adds layers.
+- **Your own wheel:** **Keys → Customise the action wheel…** sets which action sits where, adds layers, and
+  changes the layer keys.
+
+More in the [full guide](docs/guide.md#the-action-wheel).
 
 <img src="docs/images/wheel-editor.png" alt="The wheel's editor: each layer as a grid of choices laid out like the wheel" width="420">
 
