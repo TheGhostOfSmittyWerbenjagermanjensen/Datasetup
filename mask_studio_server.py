@@ -652,11 +652,13 @@ def _run_step(cmd):
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _job["proc"] = proc
-    last = []
+    last, errors = [], []
     for raw in iter(proc.stdout.readline, b""):
         line = raw.decode("utf-8", "replace").strip()
         if line:
             last = (last + [line])[-6:]
+            if line.startswith("ERROR"):
+                errors = (errors + [line])[-3:]       # the installer's own reasons say more than its closing lines
             _job["detail"] = line[:160]
             print("  [setup] " + line, flush=True)
     code = proc.wait()
@@ -664,7 +666,8 @@ def _run_step(cmd):
     if _job["cancel"]:
         raise SamError("Cancelled.")
     if code:
-        raise SamError("It failed: " + " / ".join(last[-3:])[:400])
+        raise SamError("It failed: " + " / ".join(errors or last[-3:])[:400] +
+                       " (the server's window has the installer's full output)")
 
 
 def _download_model():
@@ -742,6 +745,15 @@ def _setup(model):
                                    "from python.org and start Mask Studio with it, or use an existing installation.")
                 py = next(p for p in (os.path.join(ENV_DIR, "Scripts", "python.exe"), os.path.join(ENV_DIR, "bin", "python"))
                           if os.path.isfile(p))
+                # The pip a new environment starts with can be years old, and an old pip cannot read today's package
+                # files: it then tries to build them from source and fails. Bring it up to date first.
+                _job.update(step="Updating the installer", detail="")
+                try:
+                    _run_step([py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off",
+                               "--upgrade", "pip"])
+                except SamError:
+                    if _job["cancel"]:
+                        raise                 # otherwise carry on: the pip that is there may be new enough
                 index, which = torch_index()
                 _job.update(step="Installing PyTorch: " + which, detail="")
                 torch_cmd = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off",
