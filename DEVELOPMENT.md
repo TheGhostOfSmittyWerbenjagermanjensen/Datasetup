@@ -82,8 +82,11 @@ Standard library only: the server needs nothing installed. Endpoints:
 ## SAM
 
 The model never runs in the server. `mask_studio_sam_worker.py` holds it in a process of its own, started on the
-first SAM call with whichever Python `effective()` chooses, and stopped when the server goes (its standard input
-closes). The server forwards `/text` and `/point` to it over a loopback connection with a one-time token.
+first SAM call with whichever Python `effective()` chooses. The server asks it `/info` every ten seconds; when
+that stops for a minute the worker exits. Do not go back to watching standard input for this: on Windows a thread
+blocked on a pipe can stall other programs the process starts, and a first version that did so hung on a real
+Windows machine. The worker's `stage` (what it is doing) and its last lines of output reach the page through
+`/health` and `/api/sam`. The server forwards `/text` and `/point` to it over a loopback connection with a one-time token.
 
 - **Which Python and model** (`effective()`): the Python found in the folder saved in `local_sam.json`, else
   Mask Studio's own (`sam_env`, valid once `ready.txt` is in it); the model named in `local_sam.json`, else one

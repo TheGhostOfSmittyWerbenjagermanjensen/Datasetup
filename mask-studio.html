@@ -362,6 +362,7 @@ footer b{color:var(--text);font-weight:500}
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
   <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
   <div id="samProblems" class="note"></div>
+  <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Mask Studio set it up</h3>
   <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's SAM License.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
@@ -1819,6 +1820,7 @@ function samShow(j) {
   const prob = $('samProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
   for (const t of (j.ready ? (j.notes || []) : (j.notes || []).slice(1))) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
+  $('samLogBox').hidden = !(j.log && j.log.length); $('samLog').textContent = (j.log || []).join('\n');
   const jb = $('samJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
   if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
   else if (job.error) { jb.append('Stopped: ' + job.error); jb.style.color = 'var(--warn)'; }
@@ -1881,8 +1883,13 @@ async function samCall(d, a, path, params) {
   const img = await samImage(d, a);
   const qs = new URLSearchParams(params(img, a)).toString();
   let r;
+  const began = Date.now(), watch = setInterval(async () => {       // while waiting, say what SAM's helper is doing
+    try { const h = await (await fetch(samBase() + '/health')).json(); const secs = Math.round((Date.now() - began) / 1000);
+      if ($('busy').style.display !== 'none') $('busy').textContent = 'SAM: ' + (h.stage && !/^ready/.test(h.stage) ? h.stage.replace(/, from .*/, '') : 'looking') + '… ' + secs + ' s' + (secs > 90 ? ' (open Settings > Set up SAM to see what it says)' : ''); } catch (e) {}
+  }, 1500);
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
   catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
+  finally { clearInterval(watch); }
   if (r.status === 503 && MS) { openSam(); throw new Error((await r.text()).slice(0, 300)); }
   if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
   const got = await readMaskFile(await r.blob(), a.w, a.h), out = new Uint8Array(d.w * d.h);

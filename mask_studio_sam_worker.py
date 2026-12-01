@@ -13,11 +13,13 @@ It is started by the server, not by hand:
 It prints one line, "READY <port>", and then answers on 127.0.0.1:<port> only, and only requests that carry the
 token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
 
-    GET  /info                                         what is loaded, and on which device
+    GET  /info                                         what is loaded, on which device, and what it is doing now
     POST /text?include=a,b&exclude=c&threshold=0.5     body: the picture -> a black-and-white PNG of the same size
     POST /point?points=x,y,1;x,y,0                     body: the picture -> a black-and-white PNG of the same size
 
-It stops when the server that started it goes away (its standard input closes).
+The server asks /info every few seconds. When nothing has been heard from it for a while, it has gone, and this
+worker stops too. (It does not watch its standard input for that: on Windows a thread waiting on a pipe can hold
+up the start of any other program this process runs, which PyTorch does while it loads.)
 """
 import argparse
 import importlib.util
@@ -26,6 +28,7 @@ import json
 import os
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -33,7 +36,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 64 * 1024 * 1024
 TOKEN = os.environ.get("MASK_STUDIO_WORKER_TOKEN", "")
 _lock = threading.Lock()                 # one picture on the model at a time
-_state = {"seg": None, "device": "?", "args": None}
+_state = {"seg": None, "device": "?", "args": None, "stage": "waiting", "since": time.time(), "heard": time.monotonic(),
+          "busy": 0}
+QUIET = 60                               # seconds without a word from the server before this worker stops
+
+
+def say(text):
+    """Write a line for the server's window. The server may be gone, and that must never stop anything here."""
+    try:
+        print(text, file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
+def stage(text):
+    """Say what the worker is doing now: shown in the page while it waits, and written to the server's window."""
+    _state["stage"], _state["since"] = text, time.time()
+    say(text)
 
 
 class MockSegmenter:
@@ -72,15 +91,19 @@ def segmenter():
     args = _state["args"]
     if args.mock:
         _state["seg"], _state["device"] = MockSegmenter(), "mock"
+        _state["stage"] = "ready"
+        return _state["seg"]
     elif args.adapter:
         spec = importlib.util.spec_from_file_location("mask_studio_sam_adapter", args.adapter)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        print(f"Loading SAM through {args.adapter} ...", file=sys.stderr, flush=True)
+        stage(f"loading the model through {os.path.basename(args.adapter)}")
         _state["seg"] = mod.load(args.model)
         _state["device"] = str(getattr(_state["seg"], "device", "adapter"))
     else:
+        stage("starting PyTorch")
         import torch
+        stage("starting the SAM engine")
         sys.path.insert(0, HERE)
         from sam_engine.segment import SAM3Segmenter
         if torch.cuda.is_available():
@@ -89,10 +112,10 @@ def segmenter():
             device, dtype = "mps", torch.float32
         else:
             device, dtype = "cpu", torch.float32
-        print(f"Loading SAM 3.1 from {args.model} on {device} ...", file=sys.stderr, flush=True)
+        stage(f"loading the model on {device}, from {args.model}")
         _state["seg"] = SAM3Segmenter(args.model, device=device, dtype=dtype)
         _state["device"] = device
-    print(f"SAM ready ({_state['device']}).", file=sys.stderr, flush=True)
+    stage(f"ready ({_state['device']})")
     return _state["seg"]
 
 
@@ -174,9 +197,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._allowed():
             return self._text(403, "Not allowed.")
+        _state["heard"] = time.monotonic()
         if urlparse(self.path).path == "/info":
-            return self._send(200, json.dumps({"loaded": _state["seg"] is not None, "device": _state["device"]}).encode(),
-                              "application/json")
+            info = {"loaded": _state["seg"] is not None, "device": _state["device"], "stage": _state["stage"],
+                    "seconds": round(time.time() - _state["since"]), "busy": _state["busy"] > 0}
+            return self._send(200, json.dumps(info).encode(), "application/json")
         self._text(404, "Not found")
 
     def do_POST(self):
@@ -184,6 +209,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._text(403, "Not allowed.")
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        _state["heard"] = time.monotonic()
+        _state["busy"] += 1
         try:
             n = int(self.headers.get("Content-Length", "0") or 0)
             if n <= 0 or n > MAX_BODY:
@@ -200,18 +227,23 @@ class Handler(BaseHTTPRequestHandler):
             self._text(400, str(e))
         except Exception as e:                       # the page shows this text to the user
             import traceback
-            traceback.print_exc()
+            say(traceback.format_exc())
+            if _state["seg"] is None:
+                _state["stage"] = f"could not load: {type(e).__name__}: {e}"[:300]
             self._text(500, f"{type(e).__name__}: {e}")
+        finally:
+            _state["busy"] -= 1
+            _state["heard"] = time.monotonic()
 
 
 def watch_parent(httpd):
-    """Stop when the server that started this worker is gone: its end of our standard input closes."""
-    try:
-        while sys.stdin.buffer.read(1):
-            pass
-    except Exception:
-        pass
-    httpd.shutdown()
+    """Stop when the server that started this worker has not been heard from for a while (it asks /info every few
+    seconds). A picture being worked on is finished first."""
+    while True:
+        time.sleep(5)
+        if _state["busy"] <= 0 and time.monotonic() - _state["heard"] > QUIET:
+            say("The server has gone quiet: stopping.")
+            os._exit(0)                           # at once: nothing here needs tidying, and nothing may hold it up
 
 
 def main():

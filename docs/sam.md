@@ -80,7 +80,14 @@ Studio's own.
 - **Confidence** sets how sure SAM must be before something found from words is kept.
 - **Result** chooses what happens to the mask: add to it, remove from it, replace it, or keep only the overlap.
 
-The first use after starting loads the model, which takes a few seconds.
+The first use after starting loads the model, which takes a few seconds. While you wait, the message at the
+top of the image says what SAM is doing and for how long.
+
+### If SAM does not answer
+
+Open **Settings → Set up SAM…** and unfold **What SAM's helper last said**. It shows the last lines the SAM
+process wrote: the step it reached, or the error that stopped it. The same lines appear in the server's window,
+marked `[SAM]`.
 
 ## Limiting SAM to a selection
 

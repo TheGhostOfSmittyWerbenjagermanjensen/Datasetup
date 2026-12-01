@@ -25,6 +25,7 @@ one-time `.bak` of a mask it is about to replace) inside the folder you give it.
 """
 import argparse
 import atexit
+import collections
 import http.client
 import json
 import os
@@ -300,6 +301,7 @@ SKIP_DIRS = {"venv", ".venv", "env", "python_embeded", "python", ".git", "node_m
 _sam_lock = threading.Lock()
 _probes = {}                               # python path -> what probe_python found
 _worker = {"proc": None, "port": 0, "token": "", "key": None}
+_worker_log = collections.deque(maxlen=30)     # the helper's latest lines, for the page to show when something is wrong
 _job = {"running": False, "step": "", "detail": "", "percent": None, "error": "", "done": False, "cancel": False,
         "proc": None}
 
@@ -464,7 +466,7 @@ def sam_status(probe=False):
     e = effective()
     job = {k: _job[k] for k in ("running", "step", "detail", "percent", "error", "done")}
     if e["kind"] != "engine":
-        return {"fixed": e["source"], "ready": True, "problems": [], "job": job}
+        return {"fixed": e["source"], "ready": True, "problems": [], "job": job, "log": list(_worker_log)[-12:]}
     cfg, problems, notes = e["config"], [], []
     if cfg["folder"] and not e["folder"]:
         problems.append(f"The folder {cfg['folder']} does not exist.")
@@ -493,7 +495,8 @@ def sam_status(probe=False):
             "uses_own_model": bool(e["model"]) and e["model"] == e["own_model"],
             "own_python": bool(e["own_python"]), "own_model": bool(e["own_model"]),
             "torch": info.get("torch", ""), "device": info.get("device", ""), "gpu": info.get("gpu", ""),
-            "problems": problems, "notes": notes, "job": job, "model_name": MODEL_NAME, "model_gb": MODEL_GB}
+            "problems": problems, "notes": notes, "job": job, "model_name": MODEL_NAME, "model_gb": MODEL_GB,
+            "log": list(_worker_log)[-12:]}
 
 
 def sam_use(folder, model):
@@ -519,10 +522,26 @@ def worker_stop():
         proc, _worker["proc"], _worker["key"] = _worker["proc"], None, None
     if proc and proc.poll() is None:
         try:
-            proc.stdin.close()                    # the worker stops when this closes
-            proc.wait(timeout=3)
+            proc.terminate()
+            proc.wait(timeout=5)
         except Exception:
             proc.kill()
+
+
+def _worker_output(proc):
+    """Pass on what the helper writes (its progress and its errors) to this window, and keep the latest lines."""
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line:
+            _worker_log.append(line[:400])
+            print("  [SAM] " + line, flush=True)
+
+
+def worker_keepalive():
+    """Tell a running helper every few seconds that this server is still here; it stops itself when that ends."""
+    while True:
+        time.sleep(10)
+        worker_info()
 
 
 def worker_start(e):
@@ -544,10 +563,12 @@ def worker_start(e):
     token = secrets.token_urlsafe(24)
     env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
     try:
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env,
+        _worker_log.clear()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as err:
         raise SamError(f"SAM's Python could not be started ({err}). Open Settings > Set up SAM.")
+    threading.Thread(target=_worker_output, args=(proc,), daemon=True).start()
     got = {}
 
     def first_line():
@@ -558,8 +579,10 @@ def worker_start(e):
     line = got.get("line", "")
     if not line.startswith("READY "):
         proc.kill()
-        raise SamError("SAM's helper did not start" + (f": {line[:200]}" if line else "") +
-                       ". Look at the server's window for the reason, then open Settings > Set up SAM.")
+        time.sleep(0.3)                           # let its last words arrive
+        why = line[:200] or (_worker_log[-1] if _worker_log else "")
+        raise SamError("SAM's helper did not start" + (f": {why}" if why else "") +
+                       ". Open Settings > Set up SAM to see what it said.")
     threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, b"")], daemon=True).start()
     with _sam_lock:
         _worker.update(proc=proc, port=int(line.split()[1]), token=token, key=key)
@@ -587,7 +610,7 @@ def worker_call(path, body):
 
 
 def worker_info():
-    """{"loaded", "device"} from the helper when it is running, else {}."""
+    """{"loaded", "device", "stage", "seconds", "busy"} from the helper when it is running, else {}."""
     with _sam_lock:
         proc, port, token = _worker["proc"], _worker["port"], _worker["token"]
     if not proc or proc.poll() is not None:
@@ -829,7 +852,8 @@ class Handler(BaseHTTPRequestHandler):
                 info = worker_info()
                 return self._json({"ok": True, "sam": e["ready"], "loaded": bool(info.get("loaded")),
                                    "model": "mock" if e["kind"] == "mock" else os.path.basename(e["model"] or ""),
-                                   "device": info.get("device", "?")}, cors=True)
+                                   "device": info.get("device", "?"), "stage": info.get("stage", ""),
+                                   "seconds": info.get("seconds", 0)}, cors=True)
             if url.path in ("/", "/mask-studio.html"):
                 with _clients_lock:
                     _stop["at"] = None            # a page is loading (or reloading): do not stop under it
@@ -945,6 +969,7 @@ def main():
         cfg = {"folder": os.path.abspath(first), "model": os.path.abspath(args.model) if args.model else ""}
         save_sam_config(cfg)                  # a folder given on the command line is the starting choice
     atexit.register(worker_stop)
+    threading.Thread(target=worker_keepalive, daemon=True).start()
     if args.folder:
         try:
             set_folder(args.folder)
