@@ -1,6 +1,6 @@
 # Code provenance and licensing rules
 
-Project license: <!-- MIT | GPL-3.0-or-later | ... fill in per project -->
+Project license: MIT, with the separately licensed components listed in section 5.
 
 These rules apply to everything added to this repository: source code, tests,
 build scripts, shaders, documentation, and assets (fonts, icons, images,
@@ -78,6 +78,29 @@ If this project is **MIT**:
   licence change or break the MIT grant.
 - Linking to LGPL or MPL libraries as separate, unmodified dependencies is
   usually acceptable; flag it to the user rather than deciding alone.
+
+**Exception: separately licensed components.** Code under a licence in the
+"Do NOT copy in" list may be kept in this repository only as a component the
+user has approved by name in the table below, and only while all of these hold:
+
+- It lives in a directory of its own, with its full license text and its
+  original copyright headers, and none of it is mixed into the project's own
+  files.
+- It runs as a separate program. The only project file that may import it is
+  the one small file written to start it (named in the table); everything
+  else in the project talks to that program over a local connection and
+  never imports or links to the component.
+- `THIRD_PARTY_NOTICES.md`, the README's license section and the component's
+  own README say which license covers it and where it came from.
+- Changes made to it here are dated in the changed files and listed in the
+  component's README.
+
+The project's own files stay under the project license. Adding a component to
+the table, or widening what one covers, is the user's decision, never Claude's.
+
+| Component | License | Source | Started by | Approved |
+|---|---|---|---|---|
+| `sam_engine/` | GPL-3.0 | Fizgig's port of ComfyUI's SAM 3 code (see `sam_engine/README.md`) | `mask_studio_sam_worker.py` | 2026-12-01 |
 
 If this project is **GPL**:
 
