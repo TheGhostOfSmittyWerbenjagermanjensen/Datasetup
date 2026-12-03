@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Draws the small picture set used for the README's screenshots (docs/screenshots.js).
     python docs/sample_images.py <folder>
 Needs Pillow. The pictures are simple drawings made here, so they can be published freely."""

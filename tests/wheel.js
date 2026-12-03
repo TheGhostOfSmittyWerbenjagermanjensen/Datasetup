@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // The action wheel: hold Q at the pointer, move towards an action, let go. Layers, amounts, and the editor.
 const { chromium } = require('playwright');
 let fails = 0;

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Keeps the actions the workflows use up to date. Mask Studio has no other dependencies to track: the page and
+# the server use nothing beyond the browser and Python's standard library.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Workflows:"
+    groups:
+      actions:
+        patterns: ["*"]

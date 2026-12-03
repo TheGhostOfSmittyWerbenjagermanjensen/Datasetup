@@ -14,7 +14,30 @@ General Public License v3.0, not Mask Studio's MIT licence; the full text is in 
 `sam_engine/clip_tokenizer/` is the tokenizer of OpenAI's CLIP ViT-L/14. Copyright (c) 2021 OpenAI, MIT License
 (`sam_engine/clip_tokenizer/LICENSE`).
 
-The SAM 3.1 model file is not distributed with Mask Studio. It is Meta's, under Meta's SAM License.
+**An open question about where this code comes from.** ComfyUI publishes its SAM 3 code under the GPL-3.0 and the
+files carry no notice from Meta. Meta's own SAM 3 code is under the SAM License, which says that works derived from
+it may be distributed only under that licence. Whether ComfyUI's code is an independent implementation or derives
+from Meta's has not been established here. Mask Studio relies on ComfyUI's GPL-3.0 declaration, as Fizgig does.
+Anyone for whom this matters should check it for themselves.
+
+## SAM 3.1 model (not distributed with Mask Studio)
+
+The model file (`sam3.1_multiplex_fp16.safetensors`) is Meta's. It is not in this repository or in any release.
+When a user asks Mask Studio to set SAM up, their computer downloads it from Comfy-Org on Hugging Face, or Mask
+Studio reads the copy another program already has.
+
+It is under Meta's **SAM License** (last updated 19 November 2025), which is not an open-source licence. Its full
+text is at https://github.com/facebookresearch/sam3/blob/main/LICENSE. In summary, and not as a substitute
+for reading it:
+
+- It allows using, copying, modifying and passing on the model, but only under the same licence and with a copy of
+  it.
+- It forbids uses subject to the International Traffic in Arms Regulations and end uses prohibited by trade
+  controls, including military or warfare purposes, nuclear industries or applications, espionage, and the
+  development or use of guns or illegal weapons.
+- Use must comply with applicable law, including trade controls and privacy and data protection law.
+- Published research that used it must acknowledge it.
+- Meta may end the licence for a breach, and may amend its terms.
 
 ## Lucide icons
 

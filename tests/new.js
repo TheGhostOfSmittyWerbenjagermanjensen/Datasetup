@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 let fails = 0;

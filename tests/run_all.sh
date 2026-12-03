@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 # Runs every suite against the stand-in SAM model. Needs: node with Playwright + Chromium, python3 with Pillow + numpy.
 # Exits with 1 if any suite did not fully pass. Each suite gets fresh data and a fresh server. Run from the tests/ folder:  bash run_all.sh
 R="$(cd "$(dirname "$0")/.." && pwd)"; cd "$(dirname "$0")"

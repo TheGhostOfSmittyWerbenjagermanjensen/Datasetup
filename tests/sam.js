@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // SAM set-up: an existing installation's folder, a model file given by itself, and Mask Studio's own set-up.
 // The server runs with --test-sam: no PyTorch is needed, the worker answers with fixed shapes, and the "own set-up"
 // only goes through the motions. Its files live in tests/samdata (MASK_STUDIO_DATA), not in the repository folder.
@@ -73,9 +74,11 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   p = await use(comfy);                                   // an installation is in use when the own set-up is asked for
   await page.click('#bSamOwn');
   const q = await page.evaluate(() => document.getElementById('dlgText').textContent);
+  const lic = await page.evaluate(() => ({ link: (document.querySelector('#dlgText a') || {}).href || '', button: document.querySelector('#dlgBtns button[data-value="yes"]').textContent }));
   await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForTimeout(300);
   await page.click('#bSamCancel'); await page.waitForFunction(() => /Stopped: Cancelled/.test(document.getElementById('samJob').textContent), null, { timeout: 8000 }).catch(() => {});
   p = await panel();
+  ok(/SAM License/.test(q) && /not an open-source licence/.test(q) && /military/.test(q) && /facebookresearch\/sam3\/blob\/main\/LICENSE$/.test(lic.link) && lic.button === 'Accept and set it up', 'before downloading the model, the confirmation names the SAM License, its restrictions and a link to it', lic);
   ok(/internet connection/.test(q) && /instead of .*ComfyUI/.test(q) && /Cancelled/.test(p.job) && p.ok && p.folder === comfy, 'the own set-up asks first and says it will replace the installation in use; cancelled, that installation stays in use', [q, p.job]);
   await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]');
   await page.waitForFunction(() => /Installing|Downloading|Making/.test(document.getElementById('samJob').textContent), null, { timeout: 5000 }).catch(() => {});

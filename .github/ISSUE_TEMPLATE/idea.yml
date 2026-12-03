@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+name: An idea or request
+description: A feature Mask Studio does not have, or something that could work better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to be able to do?
+      description: The task you are trying to get done says more than the feature you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it today, if at all?
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Mask Studio's SAM worker: the process that holds the SAM model.
 
 Mask Studio's server starts this file with a Python that has PyTorch (an existing installation's, or the one Mask

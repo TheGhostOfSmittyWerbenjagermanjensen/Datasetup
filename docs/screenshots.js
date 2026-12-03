@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Takes the README's screenshots into docs/images. Needs Playwright and a running server:
 //   python docs/sample_images.py sample_set
 //   MASK_STUDIO_DATA=/tmp/ms-shots python mask_studio_server.py --folder sample_set --test-sam --keep-running

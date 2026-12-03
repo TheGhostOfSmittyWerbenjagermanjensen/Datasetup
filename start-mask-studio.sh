@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 # Starts Mask Studio's local server and opens the page in your default browser (macOS and Linux).
 #   ./start-mask-studio.sh                 choose the dataset folder in the page
 #   ./start-mask-studio.sh /path/to/set    open that folder straight away

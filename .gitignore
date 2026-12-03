@@ -33,3 +33,7 @@ local_sam.json
 sam_env/
 models/
 tests/samdata/
+
+# Licence scan output (ScanCode Toolkit); the tool itself is installed outside the repository
+.scancode-venv/
+scancode-results.json
