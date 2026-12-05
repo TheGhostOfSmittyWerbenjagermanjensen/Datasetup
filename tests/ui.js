@@ -16,7 +16,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   // ---------------- layout
   ok((await visibleKeys()).join() === 'size,soft,strength,grey,blend', 'options bar shows the brush settings while the brush is active', await visibleKeys());
   await page.keyboard.press('g');
-  ok((await visibleKeys()).join() === 'fillThr,fillSrc,fillFeather,fillContig,fillTransp,fillStop,grey,strength', 'switching to Fill swaps in the fill settings', await visibleKeys());
+  ok((await visibleKeys()).join() === 'fillThr,fillSrc,fillFeather,fillContig,fillTransp,fillStop,fillSolid,grey,strength', 'switching to Fill swaps in the fill settings', await visibleKeys());
   await page.keyboard.press('s');
   ok((await visibleKeys()).join() === 'samInc,samExc,samThr,samMode,samConnected,samGap,samStop,samHoles' && await page.evaluate(() => MaskStudio.tool) === 'sam', 'S selects SAM click and shows its settings');
   for (const [w, h] of [[1920, 1080], [1500, 900], [1366, 768]]) {

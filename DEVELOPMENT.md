@@ -50,6 +50,10 @@ Things that are easy to get wrong:
 - **Selection (`doc.sel`)** is null, `{type:'region', shapes, inv, cov}` or `{type:'objects', cov}`. Shapes are
   `{kind:'rect', x0,y0,x1,y1}` or `{kind:'free'|'poly'|'spline', pts}`; `selectionCov` rasterises them on demand
   (set `cov = null` after editing a shape). The selection limits panel actions and SAM, not the paint tools.
+- **Fill up to the mask.** `doFill` passes the flood (`floodSelect`) through `solidSelect` when `fillSolid` is on
+  and the click adds mask: the fill climbs any faded edge beside it (never downhill, never onto pixels at or above
+  the fill level), then takes in fainter leftovers lying wholly within `cleanPx` of it. Feather is then applied
+  outward only (the larger of the fill and its blur), so it cannot thin the fill where it meets the mask.
 - **SAM** is sent the rectangle around the selection (`samArea`) as a JPEG; the answer is clipped to the
   selection, tidied (`tidyFound`: connected area, gap bridging, walls, fill holes) and merged (`combine`).
   Shift-click re-asks with all points so far and replaces the previous answer (`doc.samQ`).
