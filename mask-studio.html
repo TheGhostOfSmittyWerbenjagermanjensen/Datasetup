@@ -1225,13 +1225,38 @@ function pointInShape(s, x, y) {
   return inside;
 }
 const HANDLES = [['nw', 0, 0], ['n', 0.5, 0], ['ne', 1, 0], ['e', 1, 0.5], ['se', 1, 1], ['s', 0.5, 1], ['sw', 0, 1], ['w', 0, 0.5]];
-/* What of a shape is under the pointer: a resize handle, one of its points, or its inside. */
+/* What of a shape is under the pointer: one of its points, a resize handle, its outline, or its inside. A point is
+   looked for first, so one that sits on a resize handle can still be taken hold of and moved away. */
 function hitShape(s, p, handlesOnly) {
-  const b = shapeBox(s), tol = 8 / view.scale;
+  const b = shapeBox(s), tol = 8 / view.scale, pointed = s.kind === 'poly' || s.kind === 'spline';
+  if (pointed && !handlesOnly) for (let i = s.pts.length - 1; i >= 0; i--) if (Math.abs(p.x - s.pts[i].x) <= tol && Math.abs(p.y - s.pts[i].y) <= tol) return { part: 'point', idx: i };
   for (const [id, fx, fy] of HANDLES) if (Math.abs(p.x - (b.x0 + (b.x1 - b.x0) * fx)) <= tol && Math.abs(p.y - (b.y0 + (b.y1 - b.y0) * fy)) <= tol) return { part: 'handle', id };
   if (handlesOnly) return null;
-  if (s.kind === 'poly' || s.kind === 'spline') for (let i = 0; i < s.pts.length; i++) if (Math.abs(p.x - s.pts[i].x) <= tol && Math.abs(p.y - s.pts[i].y) <= tol) return { part: 'point', idx: i };
+  if (pointed) { const e = nearestOnOutline(s, p); if (e && e.dist <= 6 / view.scale) return { part: 'edge', after: e.after, x: e.x, y: e.y }; }
   return pointInShape(s, p.x, p.y) ? { part: 'inside' } : null;
+}
+/* The place on a lines or curve shape's outline nearest to p: {x, y, dist, after} - `after` is the index of the point
+   the place comes after, so a new point there goes in at after + 1. */
+function nearestOnOutline(s, p) {
+  const n = s.pts.length; if (n < 2) return null;
+  let best = null;
+  const tryRun = (run, after) => {
+    for (let k = 0; k + 1 < run.length; k++) {
+      const a = run[k], c = run[k + 1], vx = c.x - a.x, vy = c.y - a.y, L = vx * vx + vy * vy;
+      const t = L ? clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / L, 0, 1) : 0, x = a.x + vx * t, y = a.y + vy * t, dist = Math.hypot(p.x - x, p.y - y);
+      if (!best || dist < best.dist) best = { x, y, dist, after };
+    }
+  };
+  if (s.kind === 'poly') for (let i = 0; i < n; i++) tryRun([s.pts[i], s.pts[(i + 1) % n]], i);
+  else for (let i = 0; i < n; i++) {                          // the curve between point i and the next one, as splinePoints draws it
+    const q = s.pts, a = q[(i - 1 + n) % n], b = q[i], c = q[(i + 1) % n], d = q[(i + 2) % n], run = [];
+    const steps = Math.max(6, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / 2));
+    for (let k = 0; k <= steps; k++) { const t = k / steps, t2 = t * t, t3 = t2 * t;
+      run.push({ x: 0.5 * ((2 * b.x) + (-a.x + c.x) * t + (2 * a.x - 5 * b.x + 4 * c.x - d.x) * t2 + (-a.x + 3 * b.x - 3 * c.x + d.x) * t3),
+                 y: 0.5 * ((2 * b.y) + (-a.y + c.y) * t + (2 * a.y - 5 * b.y + 4 * c.y - d.y) * t2 + (-a.y + 3 * b.y - 3 * c.y + d.y) * t3) }); }
+    tryRun(run, i);
+  }
+  return best;
 }
 let edit = null;                     // a shape being moved or resized: {orig, box, hit, start, apply(shape), done()}
 function beginEdit(shape, hit, p, apply, done) { edit = { orig: shapeClone(shape), box: shapeBox(shape), hit, start: { x: p.x, y: p.y }, apply, done }; }
@@ -1361,10 +1386,21 @@ function pickObject(d, p, add) {
 }
 /* Start moving or resizing a selection shape under the pointer. In SAM click only the handles grab, so a click
    inside the selection is still a click. */
-function grabSelection(d, p, handlesOnly) {
+function grabSelection(d, p, handlesOnly, alt) {
   if (!d.sel || d.sel.type !== 'region') return false;
   for (let i = d.sel.shapes.length - 1; i >= 0; i--) {
-    const hit = hitShape(d.sel.shapes[i], p, handlesOnly);
+    let hit = hitShape(d.sel.shapes[i], p, handlesOnly);
+    if (hit && hit.part === 'point' && alt) {                  // Alt-click a point: take it out (a shape keeps at least three)
+      const sh = d.sel.shapes[i];
+      if (sh.pts.length > 3) { sh.pts.splice(hit.idx, 1); d.sel.cov = null; d.samBlob = null; selChanged(d); }
+      else toast('A shape needs at least three points.');
+      return true;
+    }
+    if (hit && hit.part === 'edge') {                          // a click on the outline: a new point there, already held for dragging
+      const sh = d.sel.shapes[i];
+      sh.pts.splice(hit.after + 1, 0, { x: hit.x, y: hit.y }); d.sel.cov = null; d.samBlob = null;
+      hit = { part: 'point', idx: hit.after + 1 }; selChanged(d);
+    }
     if (hit) { const sel = d.sel; beginEdit(sel.shapes[i], hit, p, (sh) => { sel.shapes[i] = sh; sel.cov = null; d.samBlob = null; }, () => selChanged(d)); return true; }
   }
   return false;
@@ -1374,7 +1410,7 @@ function selectDown(p, right, e) {
   if (lasso) { lassoDown(p, false, e, S.selMode, 'select', lasso.add); return; }       // a lines / curve outline being placed
   if (right) { selectNone(); return; }
   if (S.selMode === 'objects') { pickObject(d, p, e.shiftKey); return; }
-  if (!e.shiftKey && grabSelection(d, p, false)) return;
+  if (!e.shiftKey && grabSelection(d, p, false, e.altKey)) return;
   if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey };
   else lassoDown(p, false, e, S.selMode, 'select', e.shiftKey);
 }
@@ -1540,7 +1576,8 @@ function lassoHint() {
   $('lassoHint').textContent = S.lassoMode === 'free' ? 'Drag around an area. Right-drag erases it.'
     : 'Click to place points; right-click the first point to erase instead. Enter or double-click closes · Backspace removes a point · Esc cancels.';
   $('selHint').textContent = { rect: 'Drag a box.', free: 'Drag around an area.', poly: 'Click points; Enter or double-click closes.', spline: 'Click points; Enter or double-click closes.',
-    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.') + ' Actions and SAM then apply only there.';
+    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.')
+    + (S.selMode === 'poly' || S.selMode === 'spline' ? ' Click its outline to add a point; Alt-click a point to remove it.' : '') + ' Actions and SAM then apply only there.';
 }
 async function finishLasso() {
   const l = lasso, d = doc; lasso = null; requestDraw();

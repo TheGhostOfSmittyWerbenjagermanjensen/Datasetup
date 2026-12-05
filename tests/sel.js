@@ -75,6 +75,32 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await click(300, 100);
   ok(await page.evaluate(() => MaskStudio.doc.sel === null), 'clicking empty space selects nothing');
 
+  // ---------------- lines and curve selections: points come before resize handles; points can be added and removed
+  {
+    const drag2 = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80); };
+    const pts = () => page.evaluate(() => MaskStudio.doc.sel.shapes[0].pts.map(q => [Math.round(q.x), Math.round(q.y)]));
+    const make = (kind) => page.evaluate((kind) => { MaskStudio.doc.mask.fill(0); MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind, pts: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }, { x: 100, y: 300 }] }, false); }, kind);
+    await set({ selMode: 'poly' }); await page.keyboard.press('v');
+    await make('poly'); await drag2([100, 100], [60, 140]); let q = await pts();
+    ok(q.length === 4 && q[0].join() === '60,140' && q[1].join() === '300,100' && q[2].join() === '300,300' && q[3].join() === '100,300', 'a point lying on a resize handle is the one that is moved: only that point changes, the shape is not resized', q);
+    await make('poly'); await drag2([160, 100], [160, 60]); q = await pts();
+    ok(q.length === 5 && q[1].join() === '160,60' && q[0].join() === '100,100' && q[2].join() === '300,100', 'pressing on the outline adds a point there, already held: dragging moves it', q);
+    { const [x, y] = await scr(160, 60); await page.keyboard.down('Alt'); await page.mouse.click(x, y); await page.keyboard.up('Alt'); await page.waitForTimeout(80); }
+    q = await pts();
+    ok(q.length === 4 && q[1].join() === '300,100', 'Alt-click on a point removes it', q);
+    await page.evaluate(() => { MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind: 'poly', pts: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 200, y: 300 }] }, false); });
+    { const [x, y] = await scr(200, 300); await page.keyboard.down('Alt'); await page.mouse.click(x, y); await page.keyboard.up('Alt'); await page.waitForTimeout(80); }
+    ok((await pts()).length === 3 && /at least three/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'a shape keeps at least three points');
+    await make('spline'); const on = await page.evaluate(() => { const o = MaskStudio.splinePoints(MaskStudio.doc.sel.shapes[0].pts); let b = o[0]; for (const p of o) if (Math.abs(p.x - 150) < Math.abs(b.x - 150) && p.y < 200) b = p; return [b.x, b.y]; });
+    await drag2(on, [150, 40]); q = await pts();
+    ok(q.length === 5 && q[1].join() === '150,40', 'the same on a curve: a point is added on the curve between its two neighbours', q);
+    await drag2([200, 200], [220, 210]); q = await pts();
+    ok(q.length === 5 && q[0].join() === '120,110', 'dragging inside still moves the whole shape', q);
+    const hint = await page.evaluate(() => document.getElementById('selHint').textContent);
+    ok(/Click its outline to add a point; Alt-click a point to remove it/.test(hint), 'the hint under the tools says how', hint);
+    await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
+  }
+
   // ---------------- clicking mask areas: joined at half strength or more, each with its own soft edge
   {
     const scene = (soft, line) => page.evaluate(([soft, line]) => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();

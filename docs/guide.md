@@ -88,6 +88,19 @@ selection never limits the painting tools: brush, eraser, fill and lasso still p
 - Drag inside a selection to move it, and drag its handles to resize it.
 - Drag a curve's points to reshape it.
 
+### Reshaping a lines or curve selection
+
+Shapes made with **Straight lines** or **Smooth curve** keep their points, shown as small circles.
+
+- **Move a point:** drag its circle. A point that lies on one of the square resize handles is the one that is
+  taken, so it can always be moved away.
+- **Add a point:** press on the outline where you want it. The new point is already held, so keep dragging to
+  place it.
+- **Remove a point:** Alt-click it. A shape keeps at least three.
+
+Where a square resize handle sits on the outline, a press there resizes; press a little to either side to add
+a point.
+
 ### Selecting mask areas
 
 In "Clicking mask areas" mode, click a connected masked area to select all of it, with no outline to draw.
