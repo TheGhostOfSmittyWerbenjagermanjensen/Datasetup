@@ -88,11 +88,13 @@ passed on only under the same licence. Mask Studio shows this before it download
 
 ## Using SAM
 
-- **SAM click** (S): click an object and it is added to the mask. Right-click removes what SAM finds instead.
+- **SAM click** (S): click an object and it is applied to the mask as **Result** says. With the usual "Add to
+  mask" that adds it. A right-click does the opposite: it removes, or adds when Result is "Subtract from mask".
 - **Detect from words:** on the SAM click options bar, type what to mask in **Mask these** (for example
   `person, red dress`), optionally what to leave out, and press **Detect from words** (Shift+W).
 - **Confidence** sets how sure SAM must be before something found from words is kept.
-- **Result** chooses what happens to the mask: add to it, remove from it, replace it, or keep only the overlap.
+- **Result** chooses what happens to the mask, for clicks and for words alike: add to it, subtract from it,
+  replace it, or keep only the overlap.
 
 The first use after starting loads the model, which takes a few seconds. While you wait, the message at the
 top of the image says what SAM is doing and for how long.

@@ -4,7 +4,8 @@
 
 Please report security problems **privately**, not in a public issue:
 
-1. Open the repository's [Security tab](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Mask-Studio/security).
+1. Open the repository's [Security and quality tab](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Mask-Studio/security)
+   (named "Security" in some places).
 2. Click **Report a vulnerability**.
 3. Describe the problem. The report reaches only the maintainer.
 

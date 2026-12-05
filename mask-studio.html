@@ -195,7 +195,7 @@ footer b{color:var(--text);font-weight:500}
   <button id="bPrev" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
   <span id="sCount">–</span>
   <button id="bNext" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-  <button id="bFit" disabled>Fit</button>
+  <button id="bFit" disabled>Fit<kbd data-key="view.fit"></kbd></button>
   <span class="grow"></span>
   <label class="c"><span>View</span><select data-k="viewMode">
     <option value="overlay">Colour over image</option><option value="dim">Dim outside mask</option>
@@ -335,6 +335,10 @@ footer b{color:var(--text);font-weight:500}
   <h3>Mask display</h3>
   <label class="c"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></label>
   <label class="c two"><span>Colour</span><input type="color" data-k="viewColor"></label>
+  <h3>Selection display</h3>
+  <label class="c two"><span>Colour</span><input type="color" data-k="selColor"></label>
+  <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
+  <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
   <h3>Masks and memory</h3>
   <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
     <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
@@ -405,7 +409,7 @@ const FACTORY = {
   fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true, fillStop: false,
   growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
   samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
-  viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
+  viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b', selColor: '#28d2ff', selAnts: true, handleSize: 7,
   lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
   selMode: 'rect', cleanPx: 6,
   wheelPrev: 'd', wheelNext: 'f',
@@ -476,6 +480,8 @@ function onSetting(k) {
   if (k.startsWith('view')) { rebuildOverlay(); }
   if (k === 'maxSteps' || k === 'memMB') enforceBudget();
   if (k === 'viewMode') showEye();
+  if (k === 'selColor' || k === 'selAnts') { rebuildOverlay(); requestDraw(); }
+  if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
   if (FILL_LIVE.includes(k)) refill();
@@ -989,12 +995,12 @@ function rebuildOverlay(x0, y0, x1, y1) {
   x0 = clamp(x0 | 0, 0, W - 1); y0 = clamp(y0 | 0, 0, H - 1); x1 = clamp(x1 | 0, 0, W - 1); y1 = clamp(y1 | 0, 0, H - 1);
   const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w <= 0 || h <= 0) return;
   const img = ovCtx.createImageData(w, h), px = img.data, mode = S.viewMode, op = S.viewOpacity / 100;
-  const [cr, cg, cb] = hexRgb(S.viewColor), picked = doc.sel && doc.sel.type === 'objects' ? doc.sel.cov : null;
+  const [cr, cg, cb] = hexRgb(S.viewColor), [sr, sg, sb] = hexRgb(S.selColor), picked = doc.sel && doc.sel.type === 'objects' ? doc.sel.cov : null;
   for (let y = 0; y < h; y++) {
     let i = (y0 + y) * W + x0, p = y * w * 4;
     for (let x = 0; x < w; x++, i++, p += 4) {
       const v = m[i];
-      if (picked && picked[i] && mode !== 'mask') { px[p] = 40; px[p + 1] = 210; px[p + 2] = 255; px[p + 3] = Math.max(v, 60) * Math.max(op, 0.6); continue; }
+      if (picked && picked[i] && mode !== 'mask') { px[p] = sr; px[p + 1] = sg; px[p + 2] = sb; px[p + 3] = Math.max(v, 60) * Math.max(op, 0.6); continue; }
       if (mode === 'mask') { px[p] = px[p + 1] = px[p + 2] = v; px[p + 3] = 255; }
       else if (mode === 'dim') { px[p + 3] = (255 - v) * op; }
       else { px[p] = cr; px[p + 1] = cg; px[p + 2] = cb; px[p + 3] = v * op; }
@@ -1021,9 +1027,10 @@ function draw() {
       shapeOutline(shapes[0]).forEach((q, i) => { const x = ox + q.x * scale, y = oy + q.y * scale; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath();
       ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill('evenodd');
     }
-    for (const sh of shapes) drawShape(sh, ox, oy, scale, '#7fe3ff', tool === 'select' || tool === 'sam');
+    for (const sh of shapes) drawShape(sh, ox, oy, scale, S.selColor, tool === 'select' || tool === 'sam');
   }
-  if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, '#7fe3ff', false);
+  if (doc.sel && doc.sel.type === 'objects' && S.selAnts) drawAreaOutline(doc, ox, oy, scale);
+  if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, S.selColor, false);
   drawLasso(ox, oy, scale);
   if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
     const x = ox + q.x * scale, y = oy + q.y * scale;
@@ -1219,14 +1226,43 @@ function pointInShape(s, x, y) {
   for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const a = o[i], b = o[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside; }
   return inside;
 }
+/* Where a resize handle is drawn and taken hold of: a little outside the shape's box, so it never sits on the outline
+   or on one of the shape's own points. In mask pixels; the distance out follows the handle size setting. */
+function handleSize() { return clamp(+S.handleSize || 7, 5, 40); }
+function handleAt(b, fx, fy) { const out = (handleSize() / 2 + 6) / view.scale; return { x: b.x0 + (b.x1 - b.x0) * fx + (fx * 2 - 1) * out, y: b.y0 + (b.y1 - b.y0) * fy + (fy * 2 - 1) * out }; }
 const HANDLES = [['nw', 0, 0], ['n', 0.5, 0], ['ne', 1, 0], ['e', 1, 0.5], ['se', 1, 1], ['s', 0.5, 1], ['sw', 0, 1], ['w', 0, 0.5]];
-/* What of a shape is under the pointer: a resize handle, one of its points, or its inside. */
+/* What of a shape is under the pointer: one of its points, a resize handle, its outline, or its inside. A point is
+   looked for first, so one that sits on a resize handle can still be taken hold of and moved away. */
 function hitShape(s, p, handlesOnly) {
-  const b = shapeBox(s), tol = 8 / view.scale;
-  for (const [id, fx, fy] of HANDLES) if (Math.abs(p.x - (b.x0 + (b.x1 - b.x0) * fx)) <= tol && Math.abs(p.y - (b.y0 + (b.y1 - b.y0) * fy)) <= tol) return { part: 'handle', id };
+  const b = shapeBox(s), tol = Math.max(8, handleSize() / 2 + 4) / view.scale, pointed = s.kind === 'poly' || s.kind === 'spline';
+  if (pointed && !handlesOnly) for (let i = s.pts.length - 1; i >= 0; i--) if (Math.abs(p.x - s.pts[i].x) <= tol && Math.abs(p.y - s.pts[i].y) <= tol) return { part: 'point', idx: i };
+  for (const [id, fx, fy] of HANDLES) { const h = handleAt(b, fx, fy); if (Math.abs(p.x - h.x) <= tol && Math.abs(p.y - h.y) <= tol) return { part: 'handle', id }; }
   if (handlesOnly) return null;
-  if (s.kind === 'poly' || s.kind === 'spline') for (let i = 0; i < s.pts.length; i++) if (Math.abs(p.x - s.pts[i].x) <= tol && Math.abs(p.y - s.pts[i].y) <= tol) return { part: 'point', idx: i };
+  if (pointed) { const e = nearestOnOutline(s, p); if (e && e.dist <= 6 / view.scale) return { part: 'edge', after: e.after, x: e.x, y: e.y }; }
   return pointInShape(s, p.x, p.y) ? { part: 'inside' } : null;
+}
+/* The place on a lines or curve shape's outline nearest to p: {x, y, dist, after} - `after` is the index of the point
+   the place comes after, so a new point there goes in at after + 1. */
+function nearestOnOutline(s, p) {
+  const n = s.pts.length; if (n < 2) return null;
+  let best = null;
+  const tryRun = (run, after) => {
+    for (let k = 0; k + 1 < run.length; k++) {
+      const a = run[k], c = run[k + 1], vx = c.x - a.x, vy = c.y - a.y, L = vx * vx + vy * vy;
+      const t = L ? clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / L, 0, 1) : 0, x = a.x + vx * t, y = a.y + vy * t, dist = Math.hypot(p.x - x, p.y - y);
+      if (!best || dist < best.dist) best = { x, y, dist, after };
+    }
+  };
+  if (s.kind === 'poly') for (let i = 0; i < n; i++) tryRun([s.pts[i], s.pts[(i + 1) % n]], i);
+  else for (let i = 0; i < n; i++) {                          // the curve between point i and the next one, as splinePoints draws it
+    const q = s.pts, a = q[(i - 1 + n) % n], b = q[i], c = q[(i + 1) % n], d = q[(i + 2) % n], run = [];
+    const steps = Math.max(6, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / 2));
+    for (let k = 0; k <= steps; k++) { const t = k / steps, t2 = t * t, t3 = t2 * t;
+      run.push({ x: 0.5 * ((2 * b.x) + (-a.x + c.x) * t + (2 * a.x - 5 * b.x + 4 * c.x - d.x) * t2 + (-a.x + 3 * b.x - 3 * c.x + d.x) * t3),
+                 y: 0.5 * ((2 * b.y) + (-a.y + c.y) * t + (2 * a.y - 5 * b.y + 4 * c.y - d.y) * t2 + (-a.y + 3 * b.y - 3 * c.y + d.y) * t3) }); }
+    tryRun(run, i);
+  }
+  return best;
 }
 let edit = null;                     // a shape being moved or resized: {orig, box, hit, start, apply(shape), done()}
 function beginEdit(shape, hit, p, apply, done) { edit = { orig: shapeClone(shape), box: shapeBox(shape), hit, start: { x: p.x, y: p.y }, apply, done }; }
@@ -1236,8 +1272,9 @@ function moveEdit(p) {
   else if (e.hit.part === 'point') { out = shapeClone(e.orig); out.pts[e.hit.idx] = { x: e.orig.pts[e.hit.idx].x + dx, y: e.orig.pts[e.hit.idx].y + dy }; }
   else {
     const b = Object.assign({}, a), id = e.hit.id;
-    if (id.includes('w')) b.x0 = Math.min(p.x, a.x1 - 4); if (id.includes('e')) b.x1 = Math.max(p.x, a.x0 + 4);
-    if (id.includes('n')) b.y0 = Math.min(p.y, a.y1 - 4); if (id.includes('s')) b.y1 = Math.max(p.y, a.y0 + 4);
+    // the edge moves by as much as the pointer has: the handle is held where it was taken, a little outside the box
+    if (id.includes('w')) b.x0 = Math.min(a.x0 + dx, a.x1 - 4); if (id.includes('e')) b.x1 = Math.max(a.x1 + dx, a.x0 + 4);
+    if (id.includes('n')) b.y0 = Math.min(a.y0 + dy, a.y1 - 4); if (id.includes('s')) b.y1 = Math.max(a.y1 + dy, a.y0 + 4);
     out = shapeFit(e.orig, a, b);
   }
   e.apply(out); requestDraw();
@@ -1245,18 +1282,57 @@ function moveEdit(p) {
 function drawShape(s, ox, oy, scale, colour, handles) {
   const o = shapeOutline(s); if (o.length < 2) return;
   ctx.beginPath(); o.forEach((q, i) => { const x = ox + q.x * scale, y = oy + q.y * scale; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeStyle = colour; ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.lineDashOffset = S.selAnts ? -antsPhase : 0; ctx.strokeStyle = colour; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineWidth = 1;
   if (!handles) return;
   const b = shapeBox(s);
-  for (const [, fx, fy] of HANDLES) { const x = ox + (b.x0 + (b.x1 - b.x0) * fx) * scale, y = oy + (b.y0 + (b.y1 - b.y0) * fy) * scale; ctx.fillStyle = '#fff'; ctx.fillRect(x - 3.5, y - 3.5, 7, 7); ctx.strokeStyle = '#000'; ctx.strokeRect(x - 4, y - 4, 8, 8); }
-  if (s.kind === 'poly' || s.kind === 'spline') for (const q of s.pts) { const x = ox + q.x * scale, y = oy + q.y * scale; ctx.fillStyle = '#5aa9ff'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+  const hs = handleSize(), half = hs / 2;
+  for (const [, fx, fy] of HANDLES) { const h = handleAt(b, fx, fy), x = ox + h.x * scale, y = oy + h.y * scale; ctx.fillStyle = '#fff'; ctx.fillRect(x - half, y - half, hs, hs); ctx.strokeStyle = '#000'; ctx.strokeRect(x - half - 0.5, y - half - 0.5, hs + 1, hs + 1); }
+  if (s.kind === 'poly' || s.kind === 'spline') for (const q of s.pts) { const x = ox + q.x * scale, y = oy + q.y * scale; ctx.fillStyle = '#5aa9ff'; ctx.beginPath(); ctx.arc(x, y, half, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
 }
 
 /* ============================================================ selection: where the panel's actions apply */
 /* doc.sel is null (everything), {type:'region', shapes, inv, cov} (inside the outlines, or outside when inverted),
    or {type:'objects', cov} (whole connected mask areas, picked by clicking them). */
-let selDrag = null;
-function selChanged(d) { if (d === doc) { rebuildOverlay(); updateUi(); requestDraw(); } }
+let selDrag = null, antsPhase = 0;
+function selChanged(d) { if (d.sel) d.sel.outline = null; if (d === doc) { rebuildOverlay(); updateUi(); requestDraw(); } }
+/* The moving outline: while something is selected and the option is on, the dashes step along a few times a second. */
+setInterval(() => { if (S.selAnts && doc && (doc.sel || selDrag) && !document.hidden) { antsPhase = (antsPhase + 1) % 10; requestDraw(); } }, 110);
+/* The outline of the selected mask areas, as closed loops of mask-pixel corners: every edge between a selected pixel and
+   an unselected one, joined end to end with straight runs merged. Kept on the selection until it changes. */
+function areaOutline(d) {
+  const sel = d.sel; if (sel.outline) return sel.outline;
+  const W = d.w, H = d.h, c = sel.cov, V = W + 1, next = new Map();
+  const edge = (a, b) => { const e = next.get(a); if (e === undefined) next.set(a, b); else if (typeof e === 'number') next.set(a, [e, b]); else e.push(b); };
+  for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W; x++, i++) {
+    if (!c[i]) continue;                                      // edges run clockwise round each selected pixel
+    if (y === 0 || !c[i - W]) edge(y * V + x, y * V + x + 1);
+    if (x === W - 1 || !c[i + 1]) edge(y * V + x + 1, (y + 1) * V + x + 1);
+    if (y === H - 1 || !c[i + W]) edge((y + 1) * V + x + 1, (y + 1) * V + x);
+    if (x === 0 || !c[i - 1]) edge((y + 1) * V + x, y * V + x);
+  }
+  const take = (a) => { const e = next.get(a); if (e === undefined) return -1; if (typeof e === 'number') { next.delete(a); return e; } const b = e.pop(); if (!e.length) next.delete(a); return b; };
+  const path = new Path2D(); let segments = 0, loops = 0;
+  for (const start of Array.from(next.keys())) {
+    let a = start, b = take(a); if (b < 0) continue;
+    path.moveTo(a % V, (a / V) | 0);
+    let dir = b - a;
+    while (b >= 0) {
+      const nb = take(b);
+      if (nb < 0 || nb - b !== dir) { path.lineTo(b % V, (b / V) | 0); segments++; }     // a corner, or the end: the run stops here
+      if (nb < 0) break;
+      dir = nb - b; a = b; b = nb;
+    }
+    path.closePath(); loops++;
+  }
+  return (sel.outline = { path, segments, loops });
+}
+function drawAreaOutline(d, ox, oy, scale) {
+  const o = areaOutline(d);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); ctx.lineJoin = 'miter';
+  ctx.lineWidth = 3 / scale; ctx.strokeStyle = '#000'; ctx.stroke(o.path);
+  ctx.lineWidth = 1.5 / scale; ctx.setLineDash([6 / scale, 4 / scale]); ctx.lineDashOffset = -antsPhase / scale; ctx.strokeStyle = '#fff'; ctx.stroke(o.path);
+  ctx.restore();
+}
 function selectNone() { if (doc && doc.sel) { doc.sel = null; selChanged(doc); } }
 function addShape(d, shape, add) {
   if (!add || !d.sel || d.sel.type !== 'region') d.sel = { type: 'region', shapes: [], inv: false, cov: null };
@@ -1282,16 +1358,31 @@ function invertSelection() {
   selChanged(d);
 }
 /* Click a masked area to select all of it; with Shift, add it to (or take it out of) what is selected. */
+/* Select the mask area under the pointer. An area is what is joined at half strength or more (128+), so two areas
+   whose faint soft edges merely touch, or that a near-invisible trace connects, stay separate. Each area takes its
+   own soft edge with it: the fainter pixels reached from it by going downhill only. */
 function pickObject(d, p, add) {
   const W = d.w, H = d.h, m = d.mask, x = Math.floor(p.x), y = Math.floor(p.y);
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   if (!m[y * W + x]) { if (!add) selectNone(); return; }
   const comp = new Uint8Array(W * H); let stack = new Int32Array(1 << 16), top = 0;
   const push = (i) => { if (top === stack.length) { const t = new Int32Array(stack.length * 2); t.set(stack); stack = t; } comp[i] = 1; stack[top++] = i; };
-  push(y * W + x);
-  while (top) {
-    const i = stack[--top], cx = i % W, cy = (i / W) | 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (!comp[j] && m[j]) push(j); }
+  const around = (i, each) => { const cx = i % W, cy = (i / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = cx + dx, ny = cy + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < W && ny < H) each(ny * W + nx); } };
+  let start = y * W + x;
+  if (m[start] < 128) {                                       // clicked on a soft edge: find the solid area it belongs to
+    const seen = new Uint8Array(W * H), queue = [start]; seen[start] = 1; let found = -1;
+    for (let q = 0; q < queue.length && q < 60000 && found < 0; q++) around(queue[q], (j) => { if (found < 0 && !seen[j] && m[j]) { if (m[j] >= 128) found = j; else { seen[j] = 1; queue.push(j); } } });
+    if (found >= 0) start = found;
+  }
+  if (m[start] >= 128) {
+    push(start);
+    const solid = [];
+    while (top) { const i = stack[--top]; solid.push(i); around(i, (j) => { if (!comp[j] && m[j] >= 128) push(j); }); }
+    for (const i of solid) push(i);                          // then its own soft edge, downhill from the solid part
+    while (top) { const i = stack[--top]; around(i, (j) => { if (!comp[j] && m[j] && m[j] < 128 && m[j] <= m[i]) push(j); }); }
+  } else {                                                    // a faint area with no solid part: all of it
+    push(start);
+    while (top) { const i = stack[--top]; around(i, (j) => { if (!comp[j] && m[j] && m[j] < 128) push(j); }); }
   }
   if (!d.sel || d.sel.type !== 'objects') d.sel = { type: 'objects', cov: new Uint8Array(W * H) };
   const c = d.sel.cov, remove = add && c[y * W + x];
@@ -1303,10 +1394,21 @@ function pickObject(d, p, add) {
 }
 /* Start moving or resizing a selection shape under the pointer. In SAM click only the handles grab, so a click
    inside the selection is still a click. */
-function grabSelection(d, p, handlesOnly) {
+function grabSelection(d, p, handlesOnly, alt) {
   if (!d.sel || d.sel.type !== 'region') return false;
   for (let i = d.sel.shapes.length - 1; i >= 0; i--) {
-    const hit = hitShape(d.sel.shapes[i], p, handlesOnly);
+    let hit = hitShape(d.sel.shapes[i], p, handlesOnly);
+    if (hit && hit.part === 'point' && alt) {                  // Alt-click a point: take it out (a shape keeps at least three)
+      const sh = d.sel.shapes[i];
+      if (sh.pts.length > 3) { sh.pts.splice(hit.idx, 1); d.sel.cov = null; d.samBlob = null; selChanged(d); }
+      else toast('A shape needs at least three points.');
+      return true;
+    }
+    if (hit && hit.part === 'edge') {                          // a click on the outline: a new point there, already held for dragging
+      const sh = d.sel.shapes[i];
+      sh.pts.splice(hit.after + 1, 0, { x: hit.x, y: hit.y }); d.sel.cov = null; d.samBlob = null;
+      hit = { part: 'point', idx: hit.after + 1 }; selChanged(d);
+    }
     if (hit) { const sel = d.sel; beginEdit(sel.shapes[i], hit, p, (sh) => { sel.shapes[i] = sh; sel.cov = null; d.samBlob = null; }, () => selChanged(d)); return true; }
   }
   return false;
@@ -1316,7 +1418,7 @@ function selectDown(p, right, e) {
   if (lasso) { lassoDown(p, false, e, S.selMode, 'select', lasso.add); return; }       // a lines / curve outline being placed
   if (right) { selectNone(); return; }
   if (S.selMode === 'objects') { pickObject(d, p, e.shiftKey); return; }
-  if (!e.shiftKey && grabSelection(d, p, false)) return;
+  if (!e.shiftKey && grabSelection(d, p, false, e.altKey)) return;
   if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey };
   else lassoDown(p, false, e, S.selMode, 'select', e.shiftKey);
 }
@@ -1482,7 +1584,8 @@ function lassoHint() {
   $('lassoHint').textContent = S.lassoMode === 'free' ? 'Drag around an area. Right-drag erases it.'
     : 'Click to place points; right-click the first point to erase instead. Enter or double-click closes · Backspace removes a point · Esc cancels.';
   $('selHint').textContent = { rect: 'Drag a box.', free: 'Drag around an area.', poly: 'Click points; Enter or double-click closes.', spline: 'Click points; Enter or double-click closes.',
-    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.') + ' Actions and SAM then apply only there.';
+    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.')
+    + (S.selMode === 'poly' || S.selMode === 'spline' ? ' Click its outline to add a point; Alt-click a point to remove it.' : '') + ' Actions and SAM then apply only there.';
 }
 async function finishLasso() {
   const l = lasso, d = doc; lasso = null; requestDraw();
@@ -1513,7 +1616,7 @@ function drawLasso(ox, oy, scale) {
   if (line.length > 2) ctx.closePath();
   ctx.fillStyle = lasso.purpose === 'select' ? 'rgba(127,227,255,0.12)' : lasso.erase ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.18)'; ctx.fill();
   ctx.lineWidth = 1; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]);
-  if (!lasso.dragging) for (const [i, q] of lasso.pts.entries()) { const x = ox + q.x * scale, y = oy + q.y * scale; ctx.fillStyle = i ? '#fff' : '#5aa9ff'; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.strokeStyle = '#000'; ctx.strokeRect(x - 3.5, y - 3.5, 7, 7); }
+  if (!lasso.dragging) for (const [i, q] of lasso.pts.entries()) { const x = ox + q.x * scale, y = oy + q.y * scale; const k = handleSize() - 1; ctx.fillStyle = i ? '#fff' : '#5aa9ff'; ctx.fillRect(x - k / 2, y - k / 2, k, k); ctx.strokeStyle = '#000'; ctx.strokeRect(x - k / 2 - 0.5, y - k / 2 - 0.5, k + 1, k + 1); }
 }
 
 /* ============================================================ distance transform, grow/shrink, blur */
@@ -1923,16 +2026,18 @@ async function samCall(d, a, path, params) {
 }
 /* Tidy what SAM found inside its area: keep only the part connected to the click (pieces closer than `gap` pixels
    count as connected), and/or fill enclosed holes. `click` is in mask pixels, or null for a words search. */
-function tidyFound(d, found, click, a) {
+function tidyFound(d, found, click, a, removing) {
   a = a || samArea(d); if (!a) return found;
   const w = a.w, h = a.h, n = w * h;
-  const joined = click && (S.samConnected || S.samStop !== 'off');
+  const joined = click && (S.samConnected || S.samStop === 'manual' || (S.samStop === 'all' && !removing));
   if (!joined && !S.samHoles) return found;
   let r = extract(found, d.w, a.x, a.y, w, h);
   if (joined) {
     let reach = r;                                            // where two pieces may join: the area itself, widened by half the gap
     if (S.samGap > 0) { const D = distSq(r, w, h), lim = (S.samGap / 2) * (S.samGap / 2); reach = new Uint8Array(n); for (let i = 0; i < n; i++) reach[i] = D[i] <= lim ? 1 : 0; }
-    const wall = S.samStop !== 'off';                         // a wall the new area may not cross: mask painted by hand, or any mask
+    // a wall the area may not cross: mask painted by hand, or any mask. When the result takes mask away, only a
+    // hand-painted wall counts: "any mask" would wall off the very thing being removed.
+    const wall = S.samStop === 'manual' || (S.samStop === 'all' && !removing);
     if (wall) {
       const ex = extract(d.mask, d.w, a.x, a.y, w, h), man = S.samStop === 'manual' ? (d.manual ? extract(d.manual, d.w, a.x, a.y, w, h) : new Uint8Array(n)) : null;
       reach = reach.slice(); for (let i = 0; i < n; i++) if (ex[i] >= 128 && (!man || man[i])) reach[i] = 0;
@@ -1988,6 +2093,14 @@ function combine(d, found, mode, a) {
   if (!any) { m.set(before); return 'none'; }
   return commit(d, before) ? 'ok' : 'same';
 }
+/* After SAM changed the mask inside selected areas: what is no longer masked is no longer selected. */
+function pruneAreas(d) {
+  const sel = d.sel; if (!sel || sel.type !== 'objects') return;
+  const c = sel.cov, m = d.mask; let any = false, changed = false;
+  for (let i = 0; i < c.length; i++) if (c[i]) { if (m[i]) any = true; else { c[i] = 0; changed = true; } }
+  if (!any) d.sel = null;
+  if (changed) selChanged(d);
+}
 const EMPTY_SEL = 'The selection is empty here. Press Esc to drop it and use the whole image.';
 async function samText() {
   if (!doc) return;
@@ -1997,7 +2110,7 @@ async function samText() {
     const a = samArea(d); if (!a) { toast(EMPTY_SEL); return; }
     const found = tidyFound(d, await samCall(d, a, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 })), null, a);
     if (doc !== d) return;
-    const res = combine(d, found, S.samMode, a);
+    const res = combine(d, found, S.samMode, a); pruneAreas(d);
     if (res === 'none') toast('SAM found nothing for those words ' + (a.cov ? 'inside the selection.' : 'in this image.'));
     else if (res === 'same') toast('Found, but the mask already covers it.');
   });
@@ -2012,16 +2125,19 @@ async function samClick(x, y, remove, more) {
   if (fx < a.x || fy < a.y || fx >= a.x + a.w || fy >= a.y + a.h || (a.cov && a.cov[fy * d.w + fx] < 128)) { if (a.cov) toast('Click inside the selection, or press Esc to drop it and use the whole image.'); return; }
   const q = d.samQ, refine = more && q && q.id === d.stateId;
   if (more && !refine) toast('Shift-click adds a point to the SAM click just made. There is none to add to, so this starts a new one.');
-  const pts = refine ? q.pts.concat([{ x, y, l: remove ? 0 : 1 }]) : [{ x, y, l: 1 }], erase = refine ? q.erase : remove;
+  // What the click does to the mask is the Result setting; a right-click does the opposite (Subtract <-> Add).
+  const opposite = S.samMode === 'subtract' ? 'add' : 'subtract';
+  const pts = refine ? q.pts.concat([{ x, y, l: remove ? 0 : 1 }]) : [{ x, y, l: 1 }], mode = refine ? q.mode : (remove ? opposite : S.samMode);
   await withBusy('SAM is looking…', async () => {
     const raw = await samCall(d, a, '/point', (img) => ({ points: pts.map(p => `${((p.x - a.x) / a.w * img.w).toFixed(1)},${((p.y - a.y) / a.h * img.h).toFixed(1)},${p.l}`).join(';') }));
     if (doc !== d) return;
     if (refine) step(d, d.undo, d.redo, true);                 // the earlier answer goes; the new one replaces it
-    const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a);
-    const res = combine(d, found, erase ? 'subtract' : 'add', a);
-    if (res === 'ok') d.samQ = { pts, erase, id: d.stateId };
-    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, erase, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
+    const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a, mode === 'subtract' || mode === 'intersect');
+    const res = combine(d, found, mode, a); pruneAreas(d);
+    if (res === 'ok') d.samQ = { pts, mode, id: d.stateId };
+    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, mode, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
     else if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
+    else if (res === 'same') toast({ add: 'What SAM found there is already masked.', subtract: 'Nothing SAM found there was masked, so there was nothing to take away.', replace: 'The mask already matches what SAM found.', intersect: 'Everything masked is inside what SAM found, so nothing changed.' }[mode]);
     requestDraw();
   });
 }
@@ -2455,10 +2571,13 @@ const TIPS = {
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
   samThr: 'How sure SAM must be before it keeps a match from words. Lower finds more, with more mistakes.',
-  samMode: 'How what SAM finds from words combines with the mask. With a selection, this applies inside it only.',
+  samMode: 'What SAM’s result does to the mask, for a SAM click and for Detect from words: add to it, replace it, subtract from it, or keep only where they overlap. A right-click does the opposite of Add or Subtract. With a selection, this applies inside it only.',
   viewMode: 'How the mask is shown over the image.',
   viewOpacity: 'How strongly the mask colour, or the dimming, covers the image. Display only.',
   viewColor: 'The colour used to show the mask. Display only; saved masks are always black and white.',
+  selColor: 'The colour of selection outlines, and of mask areas picked by clicking them. Change it when it is too close to the picture’s own colours.',
+  handleSize: 'How large the square resize handles and the round point handles of a selection are drawn, and how easy they are to take hold of.',
+  selAnts: 'Show selections with a moving dashed outline, as image editors do, so their edge stands out on any picture.',
   maxSide: 'Largest size masks are edited and saved at. A smaller mask is stretched to its image when training.',
   maxSteps: 'How many undo steps each image keeps.',
   memMB: 'Memory shared by all open masks and their undo history. Oldest history of other images is dropped first.',
@@ -2535,7 +2654,7 @@ const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
   eraser: 'Paint black. Right-click paints.',
   fill: 'Fill an area with the grey level. Right-click fills with black.',
-  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Shift-click adds a point to the same object when part of it was missed; Ctrl+Shift-click (or Shift+right-click, except in Firefox) marks a spot to leave out. Make a selection first to limit how far it reaches.',
+  sam: 'Click an object and SAM applies it to the mask as Result says (adds it, unless you change that); right-click does the opposite. Shift-click adds a point to the same object when part of it was missed; Ctrl+Shift-click (or Shift+right-click, except in Firefox) marks a spot to leave out. Make a selection first to limit how far it reaches.',
   pan: 'Drag to move the image.',
   lasso: 'Outline an area to fill it with the grey level. Start with the right button to erase it instead.',
   select: 'Choose where the panel’s actions and SAM apply: a box, an outline, or whole mask areas. SAM then works inside it only, and sees it at a larger size. Right-click clears it.',
@@ -2622,7 +2741,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

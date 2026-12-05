@@ -88,13 +88,35 @@ selection never limits the painting tools: brush, eraser, fill and lasso still p
 - Drag inside a selection to move it, and drag its handles to resize it.
 - Drag a curve's points to reshape it.
 
+### Reshaping a lines or curve selection
+
+Shapes made with **Straight lines** or **Smooth curve** keep their points, shown as small circles.
+
+- **Move a point:** drag its circle.
+- **Add a point:** press on the outline where you want it. The new point is already held, so keep dragging to
+  place it.
+- **Remove a point:** Alt-click it. A shape keeps at least three.
+
+The square resize handles sit just outside the shape, so they never cover a point or the outline.
+
 ### Selecting mask areas
 
 In "Clicking mask areas" mode, click a connected masked area to select all of it, with no outline to draw.
 
+- An area is what is joined at half strength or more. Two areas whose faint soft edges only touch are separate,
+  and each takes its own soft edge with it.
+
 - Shift-click adds or removes areas.
 - Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
   edges.
+
+### How a selection is shown
+
+- Outlines, and mask areas picked by clicking, are drawn in the selection colour. If it is too close to the
+  picture's own colours, change it under **Settings → Selection display**.
+- With **Moving outline** on (the default), selections have a dashed outline that moves, as in image editors,
+  so their edge stands out on any picture. Turn it off there for a still outline.
+- **Handle size**, in the same place, makes the square and round handles larger and easier to take hold of.
 
 ### Acting on a selection
 

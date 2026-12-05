@@ -1,6 +1,6 @@
 # Mask Studio
 
-![Version](https://img.shields.io/badge/version-1.1.1-8f73d6)
+![Version](https://img.shields.io/badge/version-1.2.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **A mask editor for image datasets.** Point it at a folder of images and paint, fill, clean up and detect masks
@@ -173,6 +173,7 @@ By default the panel's actions, and SAM, use the whole mask. The **Select** tool
 - **Or click it:** in "Clicking mask areas" mode, click a masked area to select all of it.
 - **Adjust it:** drag inside to move, drag the handles to resize.
 - **Drop it:** Esc, or the ✕ on the panel's top line.
+- **See it:** selections have a moving dashed outline; its colour can be changed under Settings.
 
 The selection never limits the painting tools. More in the [full guide](docs/guide.md#selections).
 

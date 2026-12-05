@@ -31,7 +31,9 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await drag([160, 170], [410, 170]);                                     // drag from inside the selection: moves it 250 px right
   r = await page.evaluate(() => MaskStudio.doc.sel.shapes[0]);
   ok(Math.abs(r.x0 - 310) < 2 && Math.abs(r.x1 - 510) < 2 && Math.abs(r.y0 - 150) < 2, 'dragging inside a selection moves it', r);
-  await drag([510, 250], [470, 250]);                                     // its right-middle handle: 40 px narrower
+  // a resize handle sits a little outside the shape's box: take hold of it there and move it by (dx, dy) mask pixels
+  const hdrag = async (fx, fy, dx, dy) => { const h = await page.evaluate(([fx, fy]) => MaskStudio.handleAt(MaskStudio.shapeBox(MaskStudio.doc.sel.shapes[0]), fx, fy), [fx, fy]); await drag([h.x, h.y], [h.x + dx, h.y + dy]); };
+  await hdrag(1, 0.5, -40, 0);                                            // its right-middle handle: 40 px narrower
   r = await page.evaluate(() => MaskStudio.doc.sel.shapes[0]);
   ok(Math.abs(r.x1 - 470) < 2 && Math.abs(r.x0 - 310) < 2, 'dragging a handle resizes it', r);
   await press('bGrow'); r = await edges();
@@ -74,6 +76,91 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(await at(400, 250) === 0 && await at(150, 250) === 255 && await page.evaluate(() => MaskStudio.doc.sel === null), 'Shift-click removes an area from the selection; Erase inside then deletes only the remaining one');
   await click(300, 100);
   ok(await page.evaluate(() => MaskStudio.doc.sel === null), 'clicking empty space selects nothing');
+
+  // ---------------- lines and curve selections: points come before resize handles; points can be added and removed
+  {
+    const drag2 = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80); };
+    const pts = () => page.evaluate(() => MaskStudio.doc.sel.shapes[0].pts.map(q => [Math.round(q.x), Math.round(q.y)]));
+    const make = (kind) => page.evaluate((kind) => { MaskStudio.doc.mask.fill(0); MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind, pts: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }, { x: 100, y: 300 }] }, false); }, kind);
+    await set({ selMode: 'poly' }); await page.keyboard.press('v');
+    await make('poly'); await drag2([100, 100], [60, 140]); let q = await pts();
+    ok(q.length === 4 && q[0].join() === '60,140' && q[1].join() === '300,100' && q[2].join() === '300,300' && q[3].join() === '100,300', 'a point lying on a resize handle is the one that is moved: only that point changes, the shape is not resized', q);
+    await make('poly'); await drag2([160, 100], [160, 60]); q = await pts();
+    ok(q.length === 5 && q[1].join() === '160,60' && q[0].join() === '100,100' && q[2].join() === '300,100', 'pressing on the outline adds a point there, already held: dragging moves it', q);
+    { const [x, y] = await scr(160, 60); await page.keyboard.down('Alt'); await page.mouse.click(x, y); await page.keyboard.up('Alt'); await page.waitForTimeout(80); }
+    q = await pts();
+    ok(q.length === 4 && q[1].join() === '300,100', 'Alt-click on a point removes it', q);
+    await page.evaluate(() => { MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind: 'poly', pts: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 200, y: 300 }] }, false); });
+    { const [x, y] = await scr(200, 300); await page.keyboard.down('Alt'); await page.mouse.click(x, y); await page.keyboard.up('Alt'); await page.waitForTimeout(80); }
+    ok((await pts()).length === 3 && /at least three/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'a shape keeps at least three points');
+    await make('spline'); const on = await page.evaluate(() => { const o = MaskStudio.splinePoints(MaskStudio.doc.sel.shapes[0].pts); let b = o[0]; for (const p of o) if (Math.abs(p.x - 150) < Math.abs(b.x - 150) && p.y < 200) b = p; return [b.x, b.y]; });
+    await drag2(on, [150, 40]); q = await pts();
+    ok(q.length === 5 && q[1].join() === '150,40', 'the same on a curve: a point is added on the curve between its two neighbours', q);
+    await drag2([200, 200], [220, 210]); q = await pts();
+    ok(q.length === 5 && q[0].join() === '120,110', 'dragging inside still moves the whole shape', q);
+    // the square handles sit outside the shape, so a point exactly where one used to be leaves both usable
+    await page.evaluate(() => { MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind: 'poly', pts: [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }, { x: 100, y: 300 }] }, false); });
+    const where = await page.evaluate(() => { const b = MaskStudio.shapeBox(MaskStudio.doc.sel.shapes[0]), v = MaskStudio.view, n = MaskStudio.handleAt(b, 0.5, 0), nw = MaskStudio.handleAt(b, 0, 0); return { n: [(b.y0 - n.y) * v.scale, n.x], nw: [(b.x0 - nw.x) * v.scale, (b.y0 - nw.y) * v.scale] }; });
+    ok(Math.abs(where.n[0] - 9.5) < 0.01 && where.n[1] === 200 && Math.abs(where.nw[0] - 9.5) < 0.01 && Math.abs(where.nw[1] - 9.5) < 0.01, 'each square handle sits about 10 screen pixels outside the box', where);
+    await drag2([200, 100], [200, 70]); q = await pts();
+    ok(q.length === 5 && q[1].join() === '200,70' && q[3].join() === '300,300', 'a point at the middle of the top edge is moved as a point', q);
+    await page.evaluate(() => { MaskStudio.doc.sel.shapes[0].pts[1] = { x: 200, y: 100 }; MaskStudio.doc.sel.cov = null; });
+    await hdrag(0.5, 0, 0, -50); q = await pts();
+    ok(q.length === 5 && q[0].join() === '100,50' && q[1].join() === '200,50' && q[3].join() === '300,300', 'and the top-middle square handle, just above it, still resizes the shape', q);
+    await set({ handleSize: 21 }); await page.waitForTimeout(80);
+    const big = await page.evaluate(() => { const b = MaskStudio.shapeBox(MaskStudio.doc.sel.shapes[0]), v = MaskStudio.view, n = MaskStudio.handleAt(b, 0.5, 0); return (b.y0 - n.y) * v.scale; });
+    await hdrag(1, 1, 30, 30); q = await pts(); const far = await page.evaluate(() => MaskStudio.shapeBox(MaskStudio.doc.sel.shapes[0]));
+    ok(Math.abs(big - 16.5) < 0.01 && Math.round(far.x1) === 330 && Math.round(far.y1) === 330, 'a larger handle size moves the handles further out, and they still work', [big, far]);
+    await set({ handleSize: 7 });
+    const fitKey = await page.evaluate(() => document.querySelector('#bFit kbd').textContent);
+    ok(fitKey === 'F', 'the Fit button shows its key like the tools beside it', fitKey);
+    const hint = await page.evaluate(() => document.getElementById('selHint').textContent);
+    ok(/Click its outline to add a point; Alt-click a point to remove it/.test(hint), 'the hint under the tools says how', hint);
+    await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
+  }
+
+  // ---------------- clicking mask areas: joined at half strength or more, each with its own soft edge
+  {
+    const scene = (soft, line) => page.evaluate(([soft, line]) => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();
+      const blob = (cx, cy, rr) => { for (let y = 0; y < d.h; y++) for (let x = 0; x < W; x++) { const q = Math.hypot(x - cx, y - cy); const v = q <= rr ? 255 : soft ? Math.max(0, Math.round(255 * (1 - (q - rr) / soft))) : 0; if (v > m[y * W + x]) m[y * W + x] = v; } };
+      blob(180, 300, 90); blob(430, 300, 90); if (line) for (let x = 180; x < 430; x++) m[300 * W + x] = Math.max(m[300 * W + x], 3); }, [soft, line]);
+    const cov = () => page.evaluate(() => { const d = MaskStudio.doc, s = d.sel, W = d.w; if (!s) return null; const c = s.cov; return { type: s.type, left: c[300 * W + 180], right: c[300 * W + 430], ownEdge: c[300 * W + 285], otherEdge: c[300 * W + 325], valley: c[300 * W + 305] }; });
+    await set({ selMode: 'objects' }); await page.keyboard.press('v');
+    await scene(0, false); await click(180, 300); let o = await cov();
+    ok(o && o.type === 'objects' && o.left === 255 && o.right === 0, 'Clicking mask areas: a click selects that area and not the other', o);
+    await click(430, 300, { shift: true }); o = await cov(); const both = o.left === 255 && o.right === 255;
+    await click(180, 300, { shift: true }); o = await cov();
+    ok(both && o.left === 0 && o.right === 255, 'Shift-click adds an area, and Shift-click on a selected one takes it out', o);
+    await scene(40, false); await click(180, 300); o = await cov();
+    ok(o.left === 255 && o.right === 0 && o.ownEdge === 255 && o.otherEdge === 0, 'two areas whose faint soft edges touch are separate; the selected one keeps its own soft edge', o);
+    await click(292, 300); o = await cov();
+    ok(o && o.left === 255 && o.right === 0, 'a click on an area’s soft edge selects that area', o);
+    await scene(0, true); await click(180, 300); o = await cov();
+    ok(o.left === 255 && o.right === 0, 'a near-invisible trace between two areas does not join them', o);
+    await scene(40, false); await click(180, 300); await page.evaluate(() => document.getElementById('bSelErase').click()); await idle();
+    const left = await page.evaluate(() => { const d = MaskStudio.doc, W = d.w; let n = 0; for (let y = 0; y < d.h; y++) for (let x = 0; x < 300; x++) if (d.mask[y * W + x]) n++; return [n, d.mask[300 * W + 430]]; });
+    ok(left[0] === 0 && left[1] === 255, 'Erase inside removes the selected area with its soft edge, and leaves the other', left);
+    // the outline of selected areas, and the selection's colour
+    await page.evaluate(() => { const d = MaskStudio.doc, W = d.w; d.mask.fill(0); MaskStudio.selectNone(); for (let y = 100; y < 200; y++) for (let x = 100; x < 250; x++) d.mask[y * W + x] = 255; for (let y = 300; y < 340; y++) for (let x = 300; x < 340; x++) d.mask[y * W + x] = 255; for (let y = 130; y < 150; y++) for (let x = 150; x < 180; x++) d.mask[y * W + x] = 0; });
+    await click(110, 110);
+    const o1 = await page.evaluate(() => { const o = MaskStudio.areaOutline(MaskStudio.doc); return [o.loops, o.segments]; });
+    await click(310, 310, { shift: true });
+    const o2 = await page.evaluate(() => { const o = MaskStudio.areaOutline(MaskStudio.doc); return [o.loops, o.segments]; });
+    ok(o1[0] === 2 && o1[1] <= 10 && o2[0] === 3 && o2[1] <= 15, 'the outline follows the selected areas: a rectangle with a hole is two loops of straight runs, and a second area adds a third', [o1, o2]);
+    const px = (x, y) => page.evaluate(async ([x, y]) => { const c = document.getElementById('view'), r = c.getBoundingClientRect(), v = MaskStudio.view, k = c.width / r.width; const g = c.getContext('2d').getImageData(Math.round((v.ox + x * v.scale) * k), Math.round((v.oy + y * v.scale) * k), 1, 1).data; return [g[0], g[1], g[2]]; }, [x, y]);
+    await set({ selAnts: false, selColor: '#28d2ff', viewOpacity: 100 }); await page.waitForTimeout(150); const blue = await px(120, 120);
+    await set({ selColor: '#ffe000' }); await page.waitForTimeout(150); const yellow = await px(120, 120);
+    ok(blue[2] > 200 && blue[0] < 120 && yellow[0] > 200 && yellow[1] > 180 && yellow[2] < 120, 'the selection colour setting recolours the selected areas', [blue, yellow]);
+    await set({ selAnts: true }); await page.waitForTimeout(150);
+    const edge1 = await page.evaluate(() => document.getElementById('view').toDataURL()); await page.waitForTimeout(260);
+    const edge2 = await page.evaluate(() => document.getElementById('view').toDataURL());
+    await set({ selAnts: false }); await page.waitForTimeout(200);
+    const still1 = await page.evaluate(() => document.getElementById('view').toDataURL()); await page.waitForTimeout(260);
+    const still2 = await page.evaluate(() => document.getElementById('view').toDataURL());
+    ok(edge1 !== edge2 && still1 === still2, 'with the moving outline on, the picture keeps changing; with it off, it is still');
+    await page.evaluate(() => { MaskStudio.resetAll(false); });
+    await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
+  }
 
   // ---------------- clean up: fill holes
   await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();
@@ -197,7 +284,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(r.join() === '100,200,100,100', 'a selection made by clicking a mask area limits SAM the same way', r);
   await page.evaluate(() => { MaskStudio.selectNone(); MaskStudio.doc.mask.fill(0); MaskStudio.addShape(MaskStudio.doc, { kind: 'rect', x0: 100, y0: 100, x1: 300, y1: 250 }, false); MaskStudio.setTool('sam'); });
   const undoBefore = await page.evaluate(() => MaskStudio.doc.undo.length);
-  await drag([300, 175], [360, 175]);                                      // in SAM click: the right-middle handle
+  await hdrag(1, 0.5, 60, 0);                                              // in SAM click: the right-middle handle
   r = await page.evaluate(() => MaskStudio.doc.sel.shapes[0]);
   ok(Math.abs(r.x1 - 360) < 2 && Math.abs(r.x0 - 100) < 2 && await page.evaluate(() => MaskStudio.tool) === 'sam' && await page.evaluate(() => MaskStudio.doc.undo.length) === undoBefore, 'the selection’s handles can be dragged while SAM click is the active tool, without triggering a click', r);
   await page.keyboard.press('Escape');
