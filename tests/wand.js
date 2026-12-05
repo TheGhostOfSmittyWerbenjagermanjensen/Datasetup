@@ -124,7 +124,14 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(await at(300, 300) === 255 && await at(550, 550) === 0, 'Keep only overlap leaves just what SAM found', [await at(300, 300), await at(550, 550)]);
   await page.evaluate(() => MaskStudio.doc.mask.fill(0)); await set({ samMode: 'subtract' }); await click(300.5, 300.5);
   ok(await count() === 0 && /nothing to take away/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'subtracting where nothing is masked changes nothing and says so');
-  await set({ samMode: 'add' });
+  // the reported case: select an area by clicking it, then SAM click with Subtract to take part of it away
+  await page.evaluate(() => { const d = MaskStudio.doc, W = d.w; d.mask.fill(0); for (let y = 100; y < 500; y++) for (let x = 100; x < 500; x++) d.mask[y * W + x] = 255; for (let y = 520; y < 580; y++) for (let x = 520; x < 580; x++) d.mask[y * W + x] = 255; });
+  await set({ selMode: 'objects', samMode: 'subtract' }); await page.keyboard.press('v'); await click(120.5, 120.5);
+  await page.keyboard.press('s'); await click(300.5, 300.5);
+  r = await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, c = d.sel && d.sel.cov; return { centre: d.mask[300 * W + 300], corner: d.mask[110 * W + 110], other: d.mask[550 * W + 550], selCentre: c ? c[300 * W + 300] : null, selCorner: c ? c[110 * W + 110] : null }; });
+  ok(r.centre === 0 && r.corner === 255 && r.other === 255, 'an area selected by clicking it can have part removed by a SAM click set to Subtract', r);
+  ok(r.selCentre === 0 && r.selCorner === 255, 'what was removed is no longer part of the selection; the rest still is', r);
+  await page.keyboard.press('Escape'); await set({ samMode: 'add', selMode: 'rect' });
 
   // ---------------- a border painted across mask that is already there is still a wall ("Mask I painted")
   await reset(); await page.keyboard.press('Escape');

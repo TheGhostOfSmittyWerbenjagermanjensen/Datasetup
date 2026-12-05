@@ -335,6 +335,9 @@ footer b{color:var(--text);font-weight:500}
   <h3>Mask display</h3>
   <label class="c"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></label>
   <label class="c two"><span>Colour</span><input type="color" data-k="viewColor"></label>
+  <h3>Selection display</h3>
+  <label class="c two"><span>Colour</span><input type="color" data-k="selColor"></label>
+  <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <h3>Masks and memory</h3>
   <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
     <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
@@ -405,7 +408,7 @@ const FACTORY = {
   fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true, fillStop: false,
   growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
   samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
-  viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b',
+  viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b', selColor: '#28d2ff', selAnts: true,
   lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
   selMode: 'rect', cleanPx: 6,
   wheelPrev: 'd', wheelNext: 'f',
@@ -476,6 +479,7 @@ function onSetting(k) {
   if (k.startsWith('view')) { rebuildOverlay(); }
   if (k === 'maxSteps' || k === 'memMB') enforceBudget();
   if (k === 'viewMode') showEye();
+  if (k === 'selColor' || k === 'selAnts') { rebuildOverlay(); requestDraw(); }
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
   if (FILL_LIVE.includes(k)) refill();
@@ -989,12 +993,12 @@ function rebuildOverlay(x0, y0, x1, y1) {
   x0 = clamp(x0 | 0, 0, W - 1); y0 = clamp(y0 | 0, 0, H - 1); x1 = clamp(x1 | 0, 0, W - 1); y1 = clamp(y1 | 0, 0, H - 1);
   const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w <= 0 || h <= 0) return;
   const img = ovCtx.createImageData(w, h), px = img.data, mode = S.viewMode, op = S.viewOpacity / 100;
-  const [cr, cg, cb] = hexRgb(S.viewColor), picked = doc.sel && doc.sel.type === 'objects' ? doc.sel.cov : null;
+  const [cr, cg, cb] = hexRgb(S.viewColor), [sr, sg, sb] = hexRgb(S.selColor), picked = doc.sel && doc.sel.type === 'objects' ? doc.sel.cov : null;
   for (let y = 0; y < h; y++) {
     let i = (y0 + y) * W + x0, p = y * w * 4;
     for (let x = 0; x < w; x++, i++, p += 4) {
       const v = m[i];
-      if (picked && picked[i] && mode !== 'mask') { px[p] = 40; px[p + 1] = 210; px[p + 2] = 255; px[p + 3] = Math.max(v, 60) * Math.max(op, 0.6); continue; }
+      if (picked && picked[i] && mode !== 'mask') { px[p] = sr; px[p + 1] = sg; px[p + 2] = sb; px[p + 3] = Math.max(v, 60) * Math.max(op, 0.6); continue; }
       if (mode === 'mask') { px[p] = px[p + 1] = px[p + 2] = v; px[p + 3] = 255; }
       else if (mode === 'dim') { px[p + 3] = (255 - v) * op; }
       else { px[p] = cr; px[p + 1] = cg; px[p + 2] = cb; px[p + 3] = v * op; }
@@ -1021,9 +1025,10 @@ function draw() {
       shapeOutline(shapes[0]).forEach((q, i) => { const x = ox + q.x * scale, y = oy + q.y * scale; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath();
       ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill('evenodd');
     }
-    for (const sh of shapes) drawShape(sh, ox, oy, scale, '#7fe3ff', tool === 'select' || tool === 'sam');
+    for (const sh of shapes) drawShape(sh, ox, oy, scale, S.selColor, tool === 'select' || tool === 'sam');
   }
-  if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, '#7fe3ff', false);
+  if (doc.sel && doc.sel.type === 'objects' && S.selAnts) drawAreaOutline(doc, ox, oy, scale);
+  if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, S.selColor, false);
   drawLasso(ox, oy, scale);
   if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
     const x = ox + q.x * scale, y = oy + q.y * scale;
@@ -1245,7 +1250,7 @@ function moveEdit(p) {
 function drawShape(s, ox, oy, scale, colour, handles) {
   const o = shapeOutline(s); if (o.length < 2) return;
   ctx.beginPath(); o.forEach((q, i) => { const x = ox + q.x * scale, y = oy + q.y * scale; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeStyle = colour; ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.lineDashOffset = S.selAnts ? -antsPhase : 0; ctx.strokeStyle = colour; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineWidth = 1;
   if (!handles) return;
   const b = shapeBox(s);
   for (const [, fx, fy] of HANDLES) { const x = ox + (b.x0 + (b.x1 - b.x0) * fx) * scale, y = oy + (b.y0 + (b.y1 - b.y0) * fy) * scale; ctx.fillStyle = '#fff'; ctx.fillRect(x - 3.5, y - 3.5, 7, 7); ctx.strokeStyle = '#000'; ctx.strokeRect(x - 4, y - 4, 8, 8); }
@@ -1255,8 +1260,46 @@ function drawShape(s, ox, oy, scale, colour, handles) {
 /* ============================================================ selection: where the panel's actions apply */
 /* doc.sel is null (everything), {type:'region', shapes, inv, cov} (inside the outlines, or outside when inverted),
    or {type:'objects', cov} (whole connected mask areas, picked by clicking them). */
-let selDrag = null;
-function selChanged(d) { if (d === doc) { rebuildOverlay(); updateUi(); requestDraw(); } }
+let selDrag = null, antsPhase = 0;
+function selChanged(d) { if (d.sel) d.sel.outline = null; if (d === doc) { rebuildOverlay(); updateUi(); requestDraw(); } }
+/* The moving outline: while something is selected and the option is on, the dashes step along a few times a second. */
+setInterval(() => { if (S.selAnts && doc && (doc.sel || selDrag) && !document.hidden) { antsPhase = (antsPhase + 1) % 10; requestDraw(); } }, 110);
+/* The outline of the selected mask areas, as closed loops of mask-pixel corners: every edge between a selected pixel and
+   an unselected one, joined end to end with straight runs merged. Kept on the selection until it changes. */
+function areaOutline(d) {
+  const sel = d.sel; if (sel.outline) return sel.outline;
+  const W = d.w, H = d.h, c = sel.cov, V = W + 1, next = new Map();
+  const edge = (a, b) => { const e = next.get(a); if (e === undefined) next.set(a, b); else if (typeof e === 'number') next.set(a, [e, b]); else e.push(b); };
+  for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W; x++, i++) {
+    if (!c[i]) continue;                                      // edges run clockwise round each selected pixel
+    if (y === 0 || !c[i - W]) edge(y * V + x, y * V + x + 1);
+    if (x === W - 1 || !c[i + 1]) edge(y * V + x + 1, (y + 1) * V + x + 1);
+    if (y === H - 1 || !c[i + W]) edge((y + 1) * V + x + 1, (y + 1) * V + x);
+    if (x === 0 || !c[i - 1]) edge((y + 1) * V + x, y * V + x);
+  }
+  const take = (a) => { const e = next.get(a); if (e === undefined) return -1; if (typeof e === 'number') { next.delete(a); return e; } const b = e.pop(); if (!e.length) next.delete(a); return b; };
+  const path = new Path2D(); let segments = 0, loops = 0;
+  for (const start of Array.from(next.keys())) {
+    let a = start, b = take(a); if (b < 0) continue;
+    path.moveTo(a % V, (a / V) | 0);
+    let dir = b - a;
+    while (b >= 0) {
+      const nb = take(b);
+      if (nb < 0 || nb - b !== dir) { path.lineTo(b % V, (b / V) | 0); segments++; }     // a corner, or the end: the run stops here
+      if (nb < 0) break;
+      dir = nb - b; a = b; b = nb;
+    }
+    path.closePath(); loops++;
+  }
+  return (sel.outline = { path, segments, loops });
+}
+function drawAreaOutline(d, ox, oy, scale) {
+  const o = areaOutline(d);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); ctx.lineJoin = 'miter';
+  ctx.lineWidth = 3 / scale; ctx.strokeStyle = '#000'; ctx.stroke(o.path);
+  ctx.lineWidth = 1.5 / scale; ctx.setLineDash([6 / scale, 4 / scale]); ctx.lineDashOffset = -antsPhase / scale; ctx.strokeStyle = '#fff'; ctx.stroke(o.path);
+  ctx.restore();
+}
 function selectNone() { if (doc && doc.sel) { doc.sel = null; selChanged(doc); } }
 function addShape(d, shape, add) {
   if (!add || !d.sel || d.sel.type !== 'region') d.sel = { type: 'region', shapes: [], inv: false, cov: null };
@@ -2005,6 +2048,14 @@ function combine(d, found, mode, a) {
   if (!any) { m.set(before); return 'none'; }
   return commit(d, before) ? 'ok' : 'same';
 }
+/* After SAM changed the mask inside selected areas: what is no longer masked is no longer selected. */
+function pruneAreas(d) {
+  const sel = d.sel; if (!sel || sel.type !== 'objects') return;
+  const c = sel.cov, m = d.mask; let any = false, changed = false;
+  for (let i = 0; i < c.length; i++) if (c[i]) { if (m[i]) any = true; else { c[i] = 0; changed = true; } }
+  if (!any) d.sel = null;
+  if (changed) selChanged(d);
+}
 const EMPTY_SEL = 'The selection is empty here. Press Esc to drop it and use the whole image.';
 async function samText() {
   if (!doc) return;
@@ -2014,7 +2065,7 @@ async function samText() {
     const a = samArea(d); if (!a) { toast(EMPTY_SEL); return; }
     const found = tidyFound(d, await samCall(d, a, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 })), null, a);
     if (doc !== d) return;
-    const res = combine(d, found, S.samMode, a);
+    const res = combine(d, found, S.samMode, a); pruneAreas(d);
     if (res === 'none') toast('SAM found nothing for those words ' + (a.cov ? 'inside the selection.' : 'in this image.'));
     else if (res === 'same') toast('Found, but the mask already covers it.');
   });
@@ -2037,7 +2088,7 @@ async function samClick(x, y, remove, more) {
     if (doc !== d) return;
     if (refine) step(d, d.undo, d.redo, true);                 // the earlier answer goes; the new one replaces it
     const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a, mode === 'subtract' || mode === 'intersect');
-    const res = combine(d, found, mode, a);
+    const res = combine(d, found, mode, a); pruneAreas(d);
     if (res === 'ok') d.samQ = { pts, mode, id: d.stateId };
     else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, mode, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
     else if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
@@ -2479,6 +2530,8 @@ const TIPS = {
   viewMode: 'How the mask is shown over the image.',
   viewOpacity: 'How strongly the mask colour, or the dimming, covers the image. Display only.',
   viewColor: 'The colour used to show the mask. Display only; saved masks are always black and white.',
+  selColor: 'The colour of selection outlines, and of mask areas picked by clicking them. Change it when it is too close to the picture’s own colours.',
+  selAnts: 'Show selections with a moving dashed outline, as image editors do, so their edge stands out on any picture.',
   maxSide: 'Largest size masks are edited and saved at. A smaller mask is stretched to its image when training.',
   maxSteps: 'How many undo steps each image keeps.',
   memMB: 'Memory shared by all open masks and their undo history. Oldest history of other images is dropped first.',
@@ -2642,7 +2695,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

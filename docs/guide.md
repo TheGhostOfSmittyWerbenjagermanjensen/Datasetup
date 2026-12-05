@@ -99,6 +99,13 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
   edges.
 
+### How a selection is shown
+
+- Outlines, and mask areas picked by clicking, are drawn in the selection colour. If it is too close to the
+  picture's own colours, change it under **Settings → Selection display**.
+- With **Moving outline** on (the default), selections have a dashed outline that moves, as in image editors,
+  so their edge stands out on any picture. Turn it off there for a still outline.
+
 ### Acting on a selection
 
 - **Invert selection** swaps to everything else.

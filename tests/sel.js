@@ -96,6 +96,25 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     await scene(40, false); await click(180, 300); await page.evaluate(() => document.getElementById('bSelErase').click()); await idle();
     const left = await page.evaluate(() => { const d = MaskStudio.doc, W = d.w; let n = 0; for (let y = 0; y < d.h; y++) for (let x = 0; x < 300; x++) if (d.mask[y * W + x]) n++; return [n, d.mask[300 * W + 430]]; });
     ok(left[0] === 0 && left[1] === 255, 'Erase inside removes the selected area with its soft edge, and leaves the other', left);
+    // the outline of selected areas, and the selection's colour
+    await page.evaluate(() => { const d = MaskStudio.doc, W = d.w; d.mask.fill(0); MaskStudio.selectNone(); for (let y = 100; y < 200; y++) for (let x = 100; x < 250; x++) d.mask[y * W + x] = 255; for (let y = 300; y < 340; y++) for (let x = 300; x < 340; x++) d.mask[y * W + x] = 255; for (let y = 130; y < 150; y++) for (let x = 150; x < 180; x++) d.mask[y * W + x] = 0; });
+    await click(110, 110);
+    const o1 = await page.evaluate(() => { const o = MaskStudio.areaOutline(MaskStudio.doc); return [o.loops, o.segments]; });
+    await click(310, 310, { shift: true });
+    const o2 = await page.evaluate(() => { const o = MaskStudio.areaOutline(MaskStudio.doc); return [o.loops, o.segments]; });
+    ok(o1[0] === 2 && o1[1] <= 10 && o2[0] === 3 && o2[1] <= 15, 'the outline follows the selected areas: a rectangle with a hole is two loops of straight runs, and a second area adds a third', [o1, o2]);
+    const px = (x, y) => page.evaluate(async ([x, y]) => { const c = document.getElementById('view'), r = c.getBoundingClientRect(), v = MaskStudio.view, k = c.width / r.width; const g = c.getContext('2d').getImageData(Math.round((v.ox + x * v.scale) * k), Math.round((v.oy + y * v.scale) * k), 1, 1).data; return [g[0], g[1], g[2]]; }, [x, y]);
+    await set({ selAnts: false, selColor: '#28d2ff', viewOpacity: 100 }); await page.waitForTimeout(150); const blue = await px(120, 120);
+    await set({ selColor: '#ffe000' }); await page.waitForTimeout(150); const yellow = await px(120, 120);
+    ok(blue[2] > 200 && blue[0] < 120 && yellow[0] > 200 && yellow[1] > 180 && yellow[2] < 120, 'the selection colour setting recolours the selected areas', [blue, yellow]);
+    await set({ selAnts: true }); await page.waitForTimeout(150);
+    const edge1 = await page.evaluate(() => document.getElementById('view').toDataURL()); await page.waitForTimeout(260);
+    const edge2 = await page.evaluate(() => document.getElementById('view').toDataURL());
+    await set({ selAnts: false }); await page.waitForTimeout(200);
+    const still1 = await page.evaluate(() => document.getElementById('view').toDataURL()); await page.waitForTimeout(260);
+    const still2 = await page.evaluate(() => document.getElementById('view').toDataURL());
+    ok(edge1 !== edge2 && still1 === still2, 'with the moving outline on, the picture keeps changing; with it off, it is still');
+    await page.evaluate(() => { MaskStudio.resetAll(false); });
     await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
   }
 
