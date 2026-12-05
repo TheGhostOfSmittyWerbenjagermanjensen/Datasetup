@@ -92,6 +92,9 @@ selection never limits the painting tools: brush, eraser, fill and lasso still p
 
 In "Clicking mask areas" mode, click a connected masked area to select all of it, with no outline to draw.
 
+- An area is what is joined at half strength or more. Two areas whose faint soft edges only touch are separate,
+  and each takes its own soft edge with it.
+
 - Shift-click adds or removes areas.
 - Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
   edges.

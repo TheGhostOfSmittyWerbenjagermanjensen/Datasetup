@@ -1282,16 +1282,31 @@ function invertSelection() {
   selChanged(d);
 }
 /* Click a masked area to select all of it; with Shift, add it to (or take it out of) what is selected. */
+/* Select the mask area under the pointer. An area is what is joined at half strength or more (128+), so two areas
+   whose faint soft edges merely touch, or that a near-invisible trace connects, stay separate. Each area takes its
+   own soft edge with it: the fainter pixels reached from it by going downhill only. */
 function pickObject(d, p, add) {
   const W = d.w, H = d.h, m = d.mask, x = Math.floor(p.x), y = Math.floor(p.y);
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   if (!m[y * W + x]) { if (!add) selectNone(); return; }
   const comp = new Uint8Array(W * H); let stack = new Int32Array(1 << 16), top = 0;
   const push = (i) => { if (top === stack.length) { const t = new Int32Array(stack.length * 2); t.set(stack); stack = t; } comp[i] = 1; stack[top++] = i; };
-  push(y * W + x);
-  while (top) {
-    const i = stack[--top], cx = i % W, cy = (i / W) | 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (!comp[j] && m[j]) push(j); }
+  const around = (i, each) => { const cx = i % W, cy = (i / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = cx + dx, ny = cy + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < W && ny < H) each(ny * W + nx); } };
+  let start = y * W + x;
+  if (m[start] < 128) {                                       // clicked on a soft edge: find the solid area it belongs to
+    const seen = new Uint8Array(W * H), queue = [start]; seen[start] = 1; let found = -1;
+    for (let q = 0; q < queue.length && q < 60000 && found < 0; q++) around(queue[q], (j) => { if (found < 0 && !seen[j] && m[j]) { if (m[j] >= 128) found = j; else { seen[j] = 1; queue.push(j); } } });
+    if (found >= 0) start = found;
+  }
+  if (m[start] >= 128) {
+    push(start);
+    const solid = [];
+    while (top) { const i = stack[--top]; solid.push(i); around(i, (j) => { if (!comp[j] && m[j] >= 128) push(j); }); }
+    for (const i of solid) push(i);                          // then its own soft edge, downhill from the solid part
+    while (top) { const i = stack[--top]; around(i, (j) => { if (!comp[j] && m[j] && m[j] < 128 && m[j] <= m[i]) push(j); }); }
+  } else {                                                    // a faint area with no solid part: all of it
+    push(start);
+    while (top) { const i = stack[--top]; around(i, (j) => { if (!comp[j] && m[j] && m[j] < 128) push(j); }); }
   }
   if (!d.sel || d.sel.type !== 'objects') d.sel = { type: 'objects', cov: new Uint8Array(W * H) };
   const c = d.sel.cov, remove = add && c[y * W + x];
@@ -1923,16 +1938,18 @@ async function samCall(d, a, path, params) {
 }
 /* Tidy what SAM found inside its area: keep only the part connected to the click (pieces closer than `gap` pixels
    count as connected), and/or fill enclosed holes. `click` is in mask pixels, or null for a words search. */
-function tidyFound(d, found, click, a) {
+function tidyFound(d, found, click, a, removing) {
   a = a || samArea(d); if (!a) return found;
   const w = a.w, h = a.h, n = w * h;
-  const joined = click && (S.samConnected || S.samStop !== 'off');
+  const joined = click && (S.samConnected || S.samStop === 'manual' || (S.samStop === 'all' && !removing));
   if (!joined && !S.samHoles) return found;
   let r = extract(found, d.w, a.x, a.y, w, h);
   if (joined) {
     let reach = r;                                            // where two pieces may join: the area itself, widened by half the gap
     if (S.samGap > 0) { const D = distSq(r, w, h), lim = (S.samGap / 2) * (S.samGap / 2); reach = new Uint8Array(n); for (let i = 0; i < n; i++) reach[i] = D[i] <= lim ? 1 : 0; }
-    const wall = S.samStop !== 'off';                         // a wall the new area may not cross: mask painted by hand, or any mask
+    // a wall the area may not cross: mask painted by hand, or any mask. When the result takes mask away, only a
+    // hand-painted wall counts: "any mask" would wall off the very thing being removed.
+    const wall = S.samStop === 'manual' || (S.samStop === 'all' && !removing);
     if (wall) {
       const ex = extract(d.mask, d.w, a.x, a.y, w, h), man = S.samStop === 'manual' ? (d.manual ? extract(d.manual, d.w, a.x, a.y, w, h) : new Uint8Array(n)) : null;
       reach = reach.slice(); for (let i = 0; i < n; i++) if (ex[i] >= 128 && (!man || man[i])) reach[i] = 0;
@@ -2012,16 +2029,19 @@ async function samClick(x, y, remove, more) {
   if (fx < a.x || fy < a.y || fx >= a.x + a.w || fy >= a.y + a.h || (a.cov && a.cov[fy * d.w + fx] < 128)) { if (a.cov) toast('Click inside the selection, or press Esc to drop it and use the whole image.'); return; }
   const q = d.samQ, refine = more && q && q.id === d.stateId;
   if (more && !refine) toast('Shift-click adds a point to the SAM click just made. There is none to add to, so this starts a new one.');
-  const pts = refine ? q.pts.concat([{ x, y, l: remove ? 0 : 1 }]) : [{ x, y, l: 1 }], erase = refine ? q.erase : remove;
+  // What the click does to the mask is the Result setting; a right-click does the opposite (Subtract <-> Add).
+  const opposite = S.samMode === 'subtract' ? 'add' : 'subtract';
+  const pts = refine ? q.pts.concat([{ x, y, l: remove ? 0 : 1 }]) : [{ x, y, l: 1 }], mode = refine ? q.mode : (remove ? opposite : S.samMode);
   await withBusy('SAM is looking…', async () => {
     const raw = await samCall(d, a, '/point', (img) => ({ points: pts.map(p => `${((p.x - a.x) / a.w * img.w).toFixed(1)},${((p.y - a.y) / a.h * img.h).toFixed(1)},${p.l}`).join(';') }));
     if (doc !== d) return;
     if (refine) step(d, d.undo, d.redo, true);                 // the earlier answer goes; the new one replaces it
-    const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a);
-    const res = combine(d, found, erase ? 'subtract' : 'add', a);
-    if (res === 'ok') d.samQ = { pts, erase, id: d.stateId };
-    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, erase, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
+    const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a, mode === 'subtract' || mode === 'intersect');
+    const res = combine(d, found, mode, a);
+    if (res === 'ok') d.samQ = { pts, mode, id: d.stateId };
+    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, mode, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
     else if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
+    else if (res === 'same') toast({ add: 'What SAM found there is already masked.', subtract: 'Nothing SAM found there was masked, so there was nothing to take away.', replace: 'The mask already matches what SAM found.', intersect: 'Everything masked is inside what SAM found, so nothing changed.' }[mode]);
     requestDraw();
   });
 }
@@ -2455,7 +2475,7 @@ const TIPS = {
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
   samThr: 'How sure SAM must be before it keeps a match from words. Lower finds more, with more mistakes.',
-  samMode: 'How what SAM finds from words combines with the mask. With a selection, this applies inside it only.',
+  samMode: 'What SAM’s result does to the mask, for a SAM click and for Detect from words: add to it, replace it, subtract from it, or keep only where they overlap. A right-click does the opposite of Add or Subtract. With a selection, this applies inside it only.',
   viewMode: 'How the mask is shown over the image.',
   viewOpacity: 'How strongly the mask colour, or the dimming, covers the image. Display only.',
   viewColor: 'The colour used to show the mask. Display only; saved masks are always black and white.',
@@ -2535,7 +2555,7 @@ const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
   eraser: 'Paint black. Right-click paints.',
   fill: 'Fill an area with the grey level. Right-click fills with black.',
-  sam: 'Click an object and SAM adds it to the mask; right-click removes it. Shift-click adds a point to the same object when part of it was missed; Ctrl+Shift-click (or Shift+right-click, except in Firefox) marks a spot to leave out. Make a selection first to limit how far it reaches.',
+  sam: 'Click an object and SAM applies it to the mask as Result says (adds it, unless you change that); right-click does the opposite. Shift-click adds a point to the same object when part of it was missed; Ctrl+Shift-click (or Shift+right-click, except in Firefox) marks a spot to leave out. Make a selection first to limit how far it reaches.',
   pan: 'Drag to move the image.',
   lasso: 'Outline an area to fill it with the grey level. Start with the right button to erase it instead.',
   select: 'Choose where the panel’s actions and SAM apply: a box, an outline, or whole mask areas. SAM then works inside it only, and sees it at a larger size. Right-click clears it.',

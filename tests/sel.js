@@ -75,6 +75,30 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await click(300, 100);
   ok(await page.evaluate(() => MaskStudio.doc.sel === null), 'clicking empty space selects nothing');
 
+  // ---------------- clicking mask areas: joined at half strength or more, each with its own soft edge
+  {
+    const scene = (soft, line) => page.evaluate(([soft, line]) => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();
+      const blob = (cx, cy, rr) => { for (let y = 0; y < d.h; y++) for (let x = 0; x < W; x++) { const q = Math.hypot(x - cx, y - cy); const v = q <= rr ? 255 : soft ? Math.max(0, Math.round(255 * (1 - (q - rr) / soft))) : 0; if (v > m[y * W + x]) m[y * W + x] = v; } };
+      blob(180, 300, 90); blob(430, 300, 90); if (line) for (let x = 180; x < 430; x++) m[300 * W + x] = Math.max(m[300 * W + x], 3); }, [soft, line]);
+    const cov = () => page.evaluate(() => { const d = MaskStudio.doc, s = d.sel, W = d.w; if (!s) return null; const c = s.cov; return { type: s.type, left: c[300 * W + 180], right: c[300 * W + 430], ownEdge: c[300 * W + 285], otherEdge: c[300 * W + 325], valley: c[300 * W + 305] }; });
+    await set({ selMode: 'objects' }); await page.keyboard.press('v');
+    await scene(0, false); await click(180, 300); let o = await cov();
+    ok(o && o.type === 'objects' && o.left === 255 && o.right === 0, 'Clicking mask areas: a click selects that area and not the other', o);
+    await click(430, 300, { shift: true }); o = await cov(); const both = o.left === 255 && o.right === 255;
+    await click(180, 300, { shift: true }); o = await cov();
+    ok(both && o.left === 0 && o.right === 255, 'Shift-click adds an area, and Shift-click on a selected one takes it out', o);
+    await scene(40, false); await click(180, 300); o = await cov();
+    ok(o.left === 255 && o.right === 0 && o.ownEdge === 255 && o.otherEdge === 0, 'two areas whose faint soft edges touch are separate; the selected one keeps its own soft edge', o);
+    await click(292, 300); o = await cov();
+    ok(o && o.left === 255 && o.right === 0, 'a click on an area’s soft edge selects that area', o);
+    await scene(0, true); await click(180, 300); o = await cov();
+    ok(o.left === 255 && o.right === 0, 'a near-invisible trace between two areas does not join them', o);
+    await scene(40, false); await click(180, 300); await page.evaluate(() => document.getElementById('bSelErase').click()); await idle();
+    const left = await page.evaluate(() => { const d = MaskStudio.doc, W = d.w; let n = 0; for (let y = 0; y < d.h; y++) for (let x = 0; x < 300; x++) if (d.mask[y * W + x]) n++; return [n, d.mask[300 * W + 430]]; });
+    ok(left[0] === 0 && left[1] === 255, 'Erase inside removes the selected area with its soft edge, and leaves the other', left);
+    await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
+  }
+
   // ---------------- clean up: fill holes
   await page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; m.fill(0); MaskStudio.selectNone();
     const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m[y * W + x] = v; };
