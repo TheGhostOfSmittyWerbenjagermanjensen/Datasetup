@@ -28,6 +28,9 @@ paints the opposite, and Shift-click draws a straight line from the last point.
   scroll it up or down until the area is right.
 - **Feather** softens the edge, **Contiguous** off fills every matching area, and **Stop at existing mask**
   keeps a fill from running past borders you painted.
+- **Fill up to the mask** (on by default) makes one click fill an enclosed area completely. The fill runs up the
+  faded edge of a brushed border and takes in stray holes and pixels along a rough edge, so no faint seam is left
+  between the fill and the mask around it. Feather then softens the fill outward only.
 
 ### Lasso
 

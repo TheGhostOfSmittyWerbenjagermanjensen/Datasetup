@@ -148,6 +148,31 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const back = await page.evaluate(() => { const d = MaskStudio.doc; return [d.manual[150 * d.w + 300], d.mask[150 * d.w + 300]]; });
   ok(back.join() === '0,0', 'undoing the stroke takes its painted mark away with it', back);
 
+  // ---------------- Fill up to the mask: one click fills an enclosed area with no faint seam
+  const ring = () => page.evaluate(() => { const d = MaskStudio.doc, W = d.w, H = d.h, hard = new Uint8Array(W * H); MaskStudio.selectNone(); if (d.manual) d.manual.fill(0);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = Math.hypot(x - 300, y - 300); if (q >= 150 && q <= 200) hard[y * W + x] = 255; }
+    const soft = MaskStudio.gaussBlur(hard, W, H, 6); d.mask.set(soft);
+    for (const [x, y] of [[300, 143], [457, 300], [300, 455], [160, 300]]) d.mask[y * W + x] = 0;      // stray holes just inside the border
+    window.RING = d.mask.slice(); });
+  const ringStats = () => page.evaluate(() => { const d = MaskStudio.doc, W = d.w, m = d.mask; let low = 0, outer = 0, dark = 0; for (let y = 0; y < d.h; y++) for (let x = 0; x < W; x++) { const q = Math.hypot(x - 300, y - 300), i = y * W + x;
+    if (q < 165 && m[i] < 255) low++; if (q > 180 && m[i] !== RING[i]) outer++; if (m[i] < RING[i]) dark++; } return { low, outer, dark }; });
+  // settings are changed with another tool chosen, so that no earlier fill is redone by the change
+  const fillWith = async (o, x, y) => { await page.keyboard.press('b'); await set(o); await page.waitForTimeout(150); await idle(); await ring(); await page.keyboard.press('g'); const u = await undoN(); await click(x, y); return u; };
+  await fillWith({ fillSrc: 'mask', fillThr: 32, fillContig: true, fillFeather: 2, fillStop: false, fillSolid: false, grey: 255, strength: 100, cleanPx: 10 }, 300.5, 300.5); r = await ringStats();
+  ok(r.low > 500 && r.outer === 0, 'a plain fill inside a soft border leaves a faint seam against it', r);
+  let u0 = await fillWith({ fillSolid: true }, 300.5, 300.5); r = await ringStats();
+  ok(r.low === 0, '"Fill up to the mask": one click leaves nothing fainter than white inside, stray holes included', r);
+  ok(r.outer === 0 && r.dark === 0, 'the outer edge of the border keeps its fade, and nothing is made fainter', r);
+  ok(await undoN() === u0 + 1, 'it is one undo step');
+  await set({ fillThr: 0, fillFeather: 0 }); await page.waitForTimeout(250); await idle(); r = await ringStats();
+  ok(r.low === 0 && r.outer === 0, 'it does not depend on Threshold or Feather', r);
+  await fillWith({ grey: 128, fillThr: 32 }, 300.5, 300.5); r = await ringStats();
+  ok(r.dark === 0 && await at(300, 300) === 128 && await at(300, 125) === 255, 'a grey fill stops where the border is stronger than the fill, and darkens nothing', r);
+  await fillWith({ grey: 255 }, 20.5, 20.5); r = await page.evaluate(() => { const d = MaskStudio.doc; return [d.mask[300 * d.w + 300], d.mask[20 * d.w + 20]]; });
+  ok(r.join() === '0,255', 'a fill outside the border does not get into the area it encloses', r);
+  await page.keyboard.press('b');
+  await set({ fillFeather: 0 }); await page.evaluate(() => { MaskStudio.doc.mask.fill(0); if (MaskStudio.doc.manual) MaskStudio.doc.manual.fill(0); });
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

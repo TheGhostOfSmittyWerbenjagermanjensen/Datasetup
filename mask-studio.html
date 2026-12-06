@@ -223,6 +223,7 @@ footer b{color:var(--text);font-weight:500}
     <label class="c chk"><input type="checkbox" data-k="fillContig"><span>Contiguous</span></label>
     <label class="c chk"><input type="checkbox" data-k="fillTransp"><span>Fill transparent areas</span></label>
     <label class="c chk"><input type="checkbox" data-k="fillStop"><span>Stop at existing mask</span></label>
+    <label class="c chk"><input type="checkbox" data-k="fillSolid"><span>Fill up to the mask</span></label>
     <label class="c"><span>Grey level</span><input type="number" data-k="grey" min="0" max="255" step="1"></label>
     <label class="c"><span>Strength</span><input type="number" data-k="strength" min="1" max="100" step="1"></label>
   </div>
@@ -406,12 +407,12 @@ const MS = window.MS_SERVER || null;       // set when mask_studio_server.py ser
 /* The original values. The user's own defaults (USER) sit on top of these, and the current values (S) on top of both. */
 const FACTORY = {
   size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
-  fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true, fillStop: false,
+  fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true, fillStop: false, fillSolid: true,
   growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
   samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
   viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b', selColor: '#28d2ff', selAnts: true, handleSize: 7,
   lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
-  selMode: 'rect', cleanPx: 6,
+  selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
@@ -1165,6 +1166,33 @@ function floodSelect(d, sx, sy) {
   }
   return sel;
 }
+/* "Fill up to the mask": widen a fill so that it meets the mask around it with no faint seam.
+   1. From the filled area, climb any faded edge next to it: a neighbour that is at least as strong as the pixel it
+      is reached from, and still fainter than the fill, joins the fill. The climb ends at the top of the edge (the
+      solid middle of a brushed border), so it never runs down the far side.
+   2. Whatever fainter-than-the-fill pixels are then left wholly within `reach` pixels of the fill (stray holes and
+      pixels along a rough edge, small dips the climb could not cross) join it too. Anything that runs on beyond that
+      distance, such as the open background outside a border, is left alone. */
+function solidSelect(d, sel, target, reach) {
+  const W = d.w, H = d.h, n = W * H, m = d.mask, out = sel.slice();
+  let stack = new Int32Array(1 << 16), top = 0;
+  const push = (v) => { if (top === stack.length) { const t = new Int32Array(stack.length * 2); t.set(stack); stack = t; } stack[top++] = v; };
+  const around = (i, f) => { const x = i % W; if (x > 0) f(i - 1); if (x < W - 1) f(i + 1); if (i >= W) f(i - W); if (i < n - W) f(i + W); };
+  let any = false;
+  for (let i = 0; i < n; i++) if (out[i]) { any = true; let edge = false; around(i, j => { if (!out[j]) edge = true; }); if (edge) push(i); }
+  if (!any) return out;
+  while (top) { const i = stack[--top], v = m[i]; around(i, j => { if (!out[j] && m[j] > 0 && m[j] >= v && m[j] < target) { out[j] = 255; push(j); } }); }
+  if (!(reach > 0)) return out;
+  const D = distSq(out, W, H), lim = reach * reach, seen = new Uint8Array(n), list = [];
+  for (let s = 0; s < n; s++) {
+    if (out[s] || seen[s] || m[s] >= target || D[s] > lim) continue;
+    list.length = 0; let far = false; seen[s] = 1; push(s);
+    while (top) { const i = stack[--top]; list.push(i);
+      around(i, j => { if (out[j] || seen[j] || m[j] >= target) return; if (D[j] > lim) { far = true; return; } seen[j] = 1; push(j); }); }
+    if (!far) for (const i of list) out[i] = 255;
+  }
+  return out;
+}
 function applySelection(d, sel, target, strength, blend) {
   const m = d.mask, before = m.slice(), k = strength / 255;
   for (let i = 0; i < m.length; i++) {
@@ -1176,7 +1204,7 @@ function applySelection(d, sel, target, strength, blend) {
   return commit(d, before, null, true, sel);
 }
 let lastFill = null;                 // the latest fill click: changing a fill setting right after re-does it
-const FILL_LIVE = ['fillThr', 'fillFeather', 'fillContig', 'fillSrc', 'fillTransp', 'fillStop'];
+const FILL_LIVE = ['fillThr', 'fillFeather', 'fillContig', 'fillSrc', 'fillTransp', 'fillStop', 'fillSolid'];
 async function doFill(x, y, black) {
   const d = doc; x = Math.floor(x); y = Math.floor(y);
   if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
@@ -1184,7 +1212,10 @@ async function doFill(x, y, black) {
     lastFill = { d, x, y, black, applied: false, id: d.stateId };
     let sel = floodSelect(d, x, y);
     if (!sel) { toast(S.fillStop && S.fillSrc === 'image' && d.mask[y * d.w + x] >= 128 ? 'That spot is already masked, and “Stop at existing mask” is on.' : 'That spot is see-through in the image. Tick “Fill transparent areas” to fill it.'); return; }
-    if (S.fillFeather > 0) sel = gaussBlur(sel, d.w, d.h, S.fillFeather);
+    const solid = S.fillSolid && !black;
+    if (solid) sel = solidSelect(d, sel, S.grey, S.cleanPx);
+    if (S.fillFeather > 0) { const soft = gaussBlur(sel, d.w, d.h, S.fillFeather);
+      if (solid) { for (let i = 0; i < sel.length; i++) if (soft[i] > sel[i]) sel[i] = soft[i]; } else sel = soft; }   // a solid fill fades outward only
     lastFill.applied = applySelection(d, sel, black ? 0 : S.grey, S.strength / 100, S.blend);
     lastFill.id = d.stateId;
     if (!lastFill.applied) toast('Nothing changed: that area already has this value.');
@@ -2144,7 +2175,7 @@ async function samClick(x, y, remove, more) {
 
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
-  fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
+  fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'fillSolid', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
   select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
 /* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
 function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser') ? 'none' : 'crosshair'; }
@@ -2638,6 +2669,7 @@ const TIPS = {
   bSpecks: 'Remove isolated dots and thin lines up to this width, such as stray patches left by SAM. Larger areas are kept exactly as they are.',
   samStop: 'A wall SAM click will not cross. Mask I painted: only what you drew with the brush, lasso or fill this session, so earlier SAM results do not block later clicks. Any existing mask: everything already masked.',
   fillStop: 'When sampling image colours, the fill will not run through areas that are already masked.',
+  fillSolid: 'The fill meets the mask around it with no faint seam: it runs up the faded edge of a brushed border, and takes in stray holes and pixels along a rough edge (up to the Clean up width). Feather then softens the fill outward only. Does not apply to a right-click (black) fill.',
   bExit: 'Close Mask Studio: offers to save unsaved masks, then stops the server and its window.',
   lassoMode: 'Freehand: drag around an area. Straight lines or Smooth curve: click points, then Enter or double-click to close.',
   lassoAA: 'On: the outline’s edge pixels are partly filled, for a smooth edge. Off: every pixel is fully in or out.',
@@ -2741,7 +2773,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  samArea, keyOf, resetAll, refill, holesArr, specksArr, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Mask Studio
 
-![Version](https://img.shields.io/badge/version-1.2.0-8f73d6)
+![Version](https://img.shields.io/badge/version-1.3.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **A mask editor for image datasets.** Point it at a folder of images and paint, fill, clean up and detect masks
