@@ -99,12 +99,43 @@ const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSO
   await page.click('#dlgBtns .primary'); await shown('02_same_shape-crop.png'); await idle();
   ok(size('02_same_shape-crop.png') === '(300, 300)' && same('02_same_shape-crop.png', 'originals/02_same_shape.png', 150, 0, 300, 300, 'RGB') === '0' && size('03_bigger-crop.png') === '(450, 450)' && +same('03_bigger-crop.png', 'originals/03_bigger.jpg', 225, 0, 450, 450, 'RGB') <= 2 && has('originals/03_bigger.jpg'), 'both are cropped; the JPEG becomes a PNG of the same picture');
 
-  // ---------------- a browser that adds privacy noise
+  // ---------------- everything is checked first; a browser that adds privacy noise
+  const btns = () => page.evaluate(() => [...document.querySelectorAll('#dlgBtns button')].map(b => b.textContent).join('|'));
+  const press = async (label) => { await page.locator('#dlgBtns button', { hasText: label }).first().click(); await page.waitForTimeout(150); };
+  const listing = () => fs.readdirSync(D).sort().join() + ' | ' + fs.readdirSync(D + 'originals').sort().join();
   await page.evaluate(() => MaskStudio.pretendNoise(true)); await page.keyboard.press('Escape');
-  await page.locator('#list .row').nth(3).click(); await shown('04_wide.jpg'); await page.click('#bCrop'); await field('cropW', 400); await page.click('#bCropGo'); await dlg(); await idle(); await page.waitForTimeout(200);
-  ok(has('04_wide.jpg') && !has('04_wide-crop.png') && !has('originals/04_wide.jpg') && /privacy noise/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'where the browser adds privacy noise, a JPEG is refused and left untouched, with the reason');
-  await page.keyboard.press('Escape'); await page.locator('#list .row').nth(0).click(); await shown('01_jagged.png'); await page.click('#bCrop'); await field('cropX', 7); await field('cropY', 9); await field('cropW', 311); await field('cropH', 123); await page.click('#bCropGo'); await dlg(); await shown('01_jagged-crop.png'); await idle();
-  ok(same('01_jagged-crop.png', 'originals/01_jagged.png', 7, 9, 311, 123, 'RGB') === '0', 'a PNG is still cropped there, exactly, because its rows are cut without redrawing');
+  const jpg = await page.evaluate(() => MaskStudio.state.entries.findIndex(e => e.rel === '04_wide.jpg'));
+  await page.locator('#list .row').nth(jpg).click(); await shown('04_wide.jpg'); await page.click('#bCrop'); await field('cropW', 400); let was = listing(); await page.click('#bCropGo');
+  r = await dlg(false);
+  ok(/One image cannot be cropped/.test(r) && /04_wide\.jpg: it is not a PNG, and this browser adds privacy noise/.test(r) && /Nothing has been changed/.test(r) && await btns() === 'Crop it anyway|Cancel', 'what stands in the way is listed before anything is touched, with what “anyway” would mean', await btns());
+  await press('Cancel'); await idle(); ok(listing() === was && await page.evaluate(() => MaskStudio.crop !== null), 'Cancel leaves every file as it was and the rectangle in place, to be adjusted');
+  await page.keyboard.press('Escape'); await page.locator('#list .row').nth(0).click(); await shown('01_jagged.png');
+  await page.keyboard.down('Control'); await page.locator('#list .row').nth(jpg).click(); await page.keyboard.up('Control'); await shown('04_wide.jpg');
+  await page.click('#bCrop'); await field('cropX', 0); await field('cropY', 0); await field('cropW', 400); await field('cropH', 200); await page.click('#bCropGo'); r = await dlg(false);
+  ok(await btns() === 'Crop the other 1|Crop all 2 anyway|Cancel', 'with other images selected, they can be cropped without the one in the way', await btns());
+  await press('Crop the other 1'); r = await dlg(false); ok(/01_jagged\.png: 600 × 600 → 300 × 300/.test(r) && !/04_wide/.test(r), 'the sizes shown are then of those images only', r.slice(0, 70));
+  await press('Crop'); await page.waitForFunction(() => MaskStudio.state.entries.some(e => e.rel === '01_jagged-crop.png') && MaskStudio.doc && MaskStudio.doc.bmp); await idle();
+  ok(has('01_jagged-crop.png') && has('04_wide.jpg') && !has('04_wide-crop.png') && same('01_jagged-crop.png', 'originals/01_jagged.png', 0, 0, 300, 300, 'RGB') === '0', 'a PNG is cropped exactly even there, because its rows are cut without redrawing; the JPEG is left alone');
+  await page.locator('#list .row').nth(await page.evaluate(() => MaskStudio.state.entries.findIndex(e => e.rel === '04_wide.jpg'))).click(); await shown('04_wide.jpg'); await page.click('#bCrop'); await field('cropW', 400); await page.click('#bCropGo'); await dlg(false); await press('Crop it anyway'); await dlg(); await shown('04_wide-crop.png'); await idle();
+  ok(size('04_wide-crop.png') === '(400, 400)' && has('originals/04_wide.jpg'), '“anyway” crops it all the same');
+  await page.evaluate(() => MaskStudio.pretendNoise(false));
+
+  // ---------------- an earlier crop in the way; a failure half way
+  fs.copyFileSync(D + 'originals/04_wide.jpg', D + '04_wide.jpg'); await page.evaluate(() => MaskStudio.openServerFolder('', true)); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.locator('#list .row').nth(await page.evaluate(() => MaskStudio.state.entries.findIndex(e => e.rel === '04_wide.jpg'))).click(); await shown('04_wide.jpg'); await page.click('#bCrop'); await field('cropW', 300); await page.click('#bCropGo'); r = await dlg(false);
+  ok(/04_wide-crop\.png is already there from an earlier crop/.test(r) && /moved into the originals folder as well/.test(r), 'an earlier crop of the same name is reported, not overwritten', r.slice(0, 120));
+  await press('Crop it anyway'); await dlg(); await shown('04_wide-crop.png'); await idle();
+  ok(size('04_wide-crop.png') === '(300, 400)' && size('originals/04_wide-crop.png') === '(400, 400)', '“anyway” there puts the earlier crop with the originals and makes the new one');
+  fs.copyFileSync(D + 'originals/04_wide.jpg', D + 'aa_one.jpg'); fs.copyFileSync(D + 'originals/04_wide.jpg', D + 'ab_two.jpg'); fs.writeFileSync(D + 'aa_one.txt', 'kept'); fs.mkdirSync(D + 'ab_two-crop.png');      // a folder where the second crop must be written: that write will fail
+  await page.evaluate(() => MaskStudio.openServerFolder('', true)); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  const ia = await page.evaluate(() => MaskStudio.state.entries.findIndex(e => e.rel === 'aa_one.jpg'));
+  await page.click('#bWsTags'); await page.locator('#list .row').nth(ia).click(); await shown('aa_one.jpg'); await page.keyboard.down('Shift'); await page.locator('#list .row').nth(ia + 1).click(); await page.keyboard.up('Shift'); await shown('ab_two.jpg');
+  was = listing(); await page.click('#bCrop'); await field('cropW', 200); await page.click('#bCropGo'); await dlg(); r = await dlg(false);
+  ok(/could not be finished/.test(r) && /taken back/.test(r) && /no image was cropped/.test(r), 'if writing fails half way, the steps already taken are taken back and you are told', r.slice(0, 90));
+  await press('OK'); await idle();
+  ok(listing() === was && read('aa_one.txt') === 'kept' && has('aa_one.jpg') && !has('aa_one-crop.png'), 'the folder is exactly as it was: the first image, already cropped by then, is back too');
+  fs.rmdirSync(D + 'ab_two-crop.png'); fs.unlinkSync(D + 'aa_one.jpg'); fs.unlinkSync(D + 'ab_two.jpg'); fs.unlinkSync(D + 'aa_one.txt');
+  await page.click('#bWsMasks'); await page.evaluate(() => MaskStudio.openServerFolder('', true)); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   await page.evaluate(() => MaskStudio.pretendNoise(false));
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
   await page.click('#bCrop'); const r2 = await page.evaluate(() => [...document.querySelectorAll('#cropBar button')].filter(b => b.offsetParent && !b.title).map(b => b.id));

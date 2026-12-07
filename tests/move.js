@@ -62,6 +62,12 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(t0.x + 40, t0.y + 30, { steps: 4 }); await page.mouse.move(t0.x + 40, t0.y + 3, { steps: 3 }); await page.mouse.up();
   r = await list(); ok(r[0] === 'gloves' && r[1] === 'mychar' && (await rows())[0] === 'gloves' && await undoN() === u + 1, 'dragging a line by its grip moves the tag, as one Undo step', r.slice(0, 3));
   await page.locator('#tagLines .tl input').nth(0).click(); await page.keyboard.press('Control+z');
+  await page.evaluate(() => MaskStudio.setSetting('tagBoxH', 120)); await page.waitForTimeout(100);
+  { const box = await page.locator('#tagLines').boundingBox(), g0 = await page.locator('#tagLines .tl:not(.add) .grip').first().boundingBox();
+    await page.mouse.move(g0.x + g0.width / 2, g0.y + g0.height / 2); await page.mouse.down(); await page.mouse.move(box.x + 60, box.y + box.height - 6, { steps: 4 }); await page.waitForTimeout(900);
+    r = await page.evaluate(() => { const b = document.getElementById('tagLines'); return [b.scrollTop, b.scrollHeight - b.clientHeight]; }); await page.mouse.up(); }
+  ok(r[0] > 40 && r[0] === r[1], 'holding a dragged line at the edge of the list scrolls it, so a tag can be taken past what is in view', r);
+  await page.evaluate(() => MaskStudio.setSetting('tagBoxH', 420)); await page.waitForTimeout(100);
   ok((await list())[0] === 'mychar' && (await rows())[0] === 'mychar', 'Ctrl+Z works in the lines too');
   await page.evaluate(() => MaskStudio.setSetting('hlGroups', [{ name: 'Hair', color: '#6cb6ff', words: 'long hair', on: true }])); await page.waitForTimeout(150);
   r = await page.evaluate(() => [...document.querySelectorAll('#tagLines .tl input')].filter(i => i.style.color).map(i => i.value + ':' + i.style.color));

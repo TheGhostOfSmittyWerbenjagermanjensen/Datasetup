@@ -154,20 +154,33 @@ train on them: move that folder away first if yours does.
 all. For an image of another size, the rectangle is placed at the same relative position, and its own resulting
 size is in the list you are shown first.
 
+**All or nothing.** Every image is checked before any file is touched. If something stands in the way, you are
+shown which images and why, and nothing has been changed. You can then crop the others without them, cancel to
+change the rectangle or the selection, or, where it is possible, crop **anyway**:
+
+| In the way | What "anyway" does |
+|---|---|
+| A crop of the same name is already there | The earlier crop is moved into `originals` as well |
+| Not a PNG, in a browser that adds privacy noise | It is cropped with that slight noise in its pixels |
+| The image cannot be read, the rectangle covers all of it, or two images would get the same name | Not possible: leave it out |
+
+After that, every crop is made in memory first and only then written. If a step of the writing fails, the steps
+already taken are taken back, and you are told that no image was cropped.
+
 **Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
 originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
 mask, and puts the crop away in `originals`, with any `.bak` files it had. The tags and caption stay as they
 are at that moment, under the original's name.
 
 **File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
-from. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
+from. Masks are packed the same way. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
 identical at every level. The level applies when Mask Studio runs through its server (the launcher). A browser
 that opened the folder by itself has only its own fixed level, about 6.
 
 **Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
 Any other format has to be redrawn by the browser and is saved as a PNG; a colour profile is not kept. Brave,
-and Firefox with its strictest privacy setting, add slight noise to pictures a page redraws: there, Mask Studio
-refuses to crop anything but a PNG and says why, and leaves the files untouched.
+and Firefox with its strictest privacy setting, add slight noise to pictures a page redraws: there, anything
+but a PNG is reported before the crop, as above.
 
 ## Tags and captions
 
@@ -272,7 +285,7 @@ The menu beside All / Any sets how a term must match:
   you are over its first half, after it over its second. With text selected, every tag the selection touches
   moves together. Esc cancels. The tags are then written with one separator between them.
 - **One per line:** the button beside the copy button shows the same tags as a list, one line each. Drag a line
-  by its grip to move it. Type in a line to change the tag, press Enter for a new line after it, and empty a line
+  by its grip to move it; held at the top or bottom edge, the list scrolls. Type in a line to change the tag, press Enter for a new line after it, and empty a line
   to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
 
 Both are one step for Undo.

@@ -80,11 +80,14 @@ Things that are easy to get wrong:
 - **The image area** can have bars over its top (`#selBar`, `#cropBar`); `setInset` measures them and `fitFor`
   fits the image under them. `resize` draws at once, in the ResizeObserver's own callback: setting a canvas's
   size empties it, and leaving the redraw to the next frame shows a blank one.
-- **PNG files written here** (crops) go through `pngPack`: the adaptive filter per row, then deflate, by the
+- **PNG files written here** (crops and masks) go through `pngPack`: the adaptive filter per row, then deflate, by the
   server at `S.pngLevel` (`/api/deflate`) when there is one, else by the browser at its fixed level.
 - **Crop** (`cropApply`) never deletes: it moves the source image and its files into `cropSub()` and writes
-  `stem-crop.*`. File work goes through `cropFs` (`names`, `write`, `move`), which is the same for both backends
-  (server: `/api/ls`, `/api/new`, `/api/move`, none of which replaces a file). PNGs are cut by `cropPng` without
+  `stem-crop.*`. It is all or nothing: check every image first (problems are listed, some can be forced), make
+  every output in memory, then move and write while keeping a list of steps that is undone in reverse on failure.
+  File work goes through `cropFs` (`names`, `write`, `move`, `discard`), which is the same for both backends
+  (server: `/api/ls`, `/api/new`, `/api/move`, none of which replaces a file; `/api/discard` removes only a file
+  `/api/new` wrote in this run). PNGs are cut by `cropPng` without
   a canvas; other formats use a canvas only where `canvasExact()` holds. The rectangle is in image pixels and is
   applied to other sizes as fractions. Both backends skip the originals folder when listing sub-folders.
 - **Redundant tags** are judged by `redundancy(tags)`: `sure` (a tag's words end a longer tag) or `maybe` (the
@@ -159,7 +162,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fourteen suites, 542 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fourteen suites, 551 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 

@@ -212,7 +212,23 @@ def new_file(rel, body):
     with open(tmp, "wb") as f:
         f.write(body)
     os.replace(tmp, full)
+    _created.add(full)
     return {"name": os.path.basename(full)}
+
+
+_created = set()        # files written by new_file since the server started: the only ones discard_file may remove
+
+
+def discard_file(rel):
+    """Take back a file new_file wrote, when the work it was part of could not be finished. Nothing else can be
+    removed this way."""
+    full = inside(rel)
+    if full not in _created:
+        raise ValueError("Only a file just written here can be taken back.")
+    _created.discard(full)
+    if os.path.isfile(full):
+        os.remove(full)
+    return {"ok": True}
 
 
 def move_file(src, dst):
@@ -1164,6 +1180,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, zlib.compress(self._body(), level), "application/octet-stream")
                 if url.path == "/api/new":
                     return self._json(new_file(q.get("rel", ""), self._body()))
+                if url.path == "/api/discard":
+                    self._body()
+                    return self._json(discard_file(q.get("rel", "")))
                 if url.path == "/api/move":
                     self._body()
                     return self._json(move_file(q.get("from", ""), q.get("to", "")))
