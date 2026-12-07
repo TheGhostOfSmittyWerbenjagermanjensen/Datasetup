@@ -42,7 +42,7 @@ for reading it:
 ## Lucide icons
 
 The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). Lucide is
-under the ISC License; some of its icons, including seven used here (chevron-down, chevron-left, chevron-right, move, plus, power, x),
+under the ISC License; some of its icons, including eight used here (chevron-down, chevron-left, chevron-right, maximize, move, plus, power, x),
 derive from the Feather project and are under the MIT License. Lucide's licence file, in full:
 
 ```

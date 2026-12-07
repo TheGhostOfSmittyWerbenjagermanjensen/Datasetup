@@ -157,7 +157,44 @@ In Tags & captions, several images can be chosen together:
   keys step through the selected images only.
 - **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
 
-Acting on several images at once (adding and removing tags, and so on) is the next part to be built.
+### The three faces of the right panel
+
+The switch at the top of the right panel chooses what it shows:
+
+- **This image:** the tags and caption of the image on screen.
+- **Selected:** what the selected images share and where they differ. The panel turns to this by itself when
+  you select more than one image.
+- **Bulk:** add, remove and replace across many images.
+
+Everything in Selected and Bulk changes the text in memory, exactly as typing would: the images become unsaved,
+nothing is written until you save, and each action is one step for Undo.
+
+### Selected
+
+- **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
+  to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
+- **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
+  chip only chooses it. Buttons then appear for it: add it to the images that lack it, remove it from those that
+  have it, rename it, or filter the list by it. Each button says how many images it would change.
+
+### Bulk
+
+- **Apply to** the selected images, the images the list is showing, or all of them.
+- **In** the tag files or the caption files.
+- **Add** at the end, at the start, or straight after a tag you name (only in images that have that tag).
+- **Remove** and **Replace**. A tag can be replaced by several, which take its place.
+- **To front** moves tags, such as a trigger word, to the front of every image that has them.
+- **Remove duplicate tags.**
+
+An action that would change more than one image first says how many and asks. A tag matches whatever its letter
+case, and with a space and an underscore counting as the same. A tag file is only rewritten when the action
+really changes it.
+
+### Dataset tags
+
+The **Dataset tags** tab at the bottom of the panel lists every tag in the folder as a chip with the number of
+images it is on, with a search box and two orders. Choose a chip to add it to the selected images, filter by it,
+rename it everywhere, or remove it everywhere.
 
 ### The filter
 
@@ -221,7 +258,8 @@ there in a third.
 ### Choosing a colour
 
 Every colour in Mask Studio (a highlight group, the mask, the selection) is chosen in the same small picker,
-which opens beside the swatch you clicked. Drag in the square and along the hue bar, type a hex value or R, G and
+which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
+instead, and it is used by itself if Mask Studio's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
 B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
 
 ### Unsaved badges

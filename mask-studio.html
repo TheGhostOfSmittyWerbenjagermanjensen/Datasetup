@@ -19,7 +19,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
   PERFORMANCE OF THIS SOFTWARE.
 
-  Seven of the icons (chevron-down, chevron-left, chevron-right, move, plus, power, x) derive from Feather:
+  Eight of the icons (chevron-down, chevron-left, chevron-right, maximize, move, plus, power, x) derive from Feather:
   The MIT License (MIT). Copyright (c) 2013-present Cole Bemis.
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
@@ -176,6 +176,8 @@ footer b{color:var(--text);font-weight:500}
 /* the two workspaces share the page: masks, or tags and captions */
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
+header.snug kbd,header.snug #viewPick>span,header.tight .lbl{display:none}
+header.tight #saveAllN:not(:empty){margin-left:-3px}
 #wsSwitch{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 #wsSwitch button{border:0;border-radius:0;color:#c3cad6}
 #wsSwitch button.on{background:var(--accent2);color:#fff;font-weight:600}
@@ -219,6 +221,23 @@ body:not(.tags) .tk{display:none !important}
 #selGrid .tile canvas{width:100%;height:100%;display:block}
 #selGrid .tile span{position:absolute;left:6px;bottom:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[hidden]{display:none !important}
+.tmode{padding:8px 10px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px;min-height:0}
+.chip{height:24px;padding:0 9px;border-radius:12px;font-size:12.5px;gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
+.chip i{font-style:normal;font-size:11px;color:var(--muted)}
+.chip.on{background:#24406e;border-color:var(--accent);color:#fff !important}
+.chip.on i{color:#c3cad6}
+.chipact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);flex:none}
+.chipact b{font-weight:600} .chipact .note{margin-right:auto}
+.chipact button{padding:2px 8px;font-size:12px}
+.thead input[type=text]{width:110px;padding:2px 6px;flex:none} .thead select{padding:2px 4px;font-size:12px;flex:none}
+.brow{display:flex;align-items:center;gap:6px;min-width:0}
+.brow>span:first-child{width:58px;flex:none;color:#c3cad6}
+.brow input[type=text]{flex:1;min-width:0}
+.brow button,.brow select{flex:none}
+#lowHl,#lowTags{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+#dataChips{flex:1}
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
 .tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
 .tsec.rest{flex:1}
@@ -272,35 +291,35 @@ body:not(.tags) .tk{display:none !important}
 <body>
 <div id="app">
 <header>
-  <span id="wsSwitch"><button id="bWsMasks" class="on">Masks</button><button id="bWsTags">Tags &amp; captions</button></span>
+  <span id="wsSwitch"><button id="bWsMasks" class="on"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/></svg><span class="lbl">Masks</span></button><button id="bWsTags"><svg viewBox="0 0 24 24"><path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/> <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/> <circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/></svg><span class="lbl">Tags &amp; captions</span></button></span>
   <span class="sep"></span>
-  <button id="bOpen" class="primary">Open folder…</button>
-  <button id="bSave" disabled>Save</button>
-  <button id="bSaveAll" disabled>Save all</button>
+  <button id="bOpen" class="primary"><svg viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Open folder…</span></button>
+  <button id="bSave" disabled><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="lbl">Save</span></button>
+  <button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button>
   <span class="sep"></span>
   <button id="bUndo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
   <button id="bRedo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
   <span class="sep"></span>
-  <button class="tool on" data-tool="brush"><svg viewBox="0 0 24 24"><path d="m11 10 3 3"/> <path d="M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z"/> <path d="M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031"/></svg>Brush<kbd data-key="tool.brush"></kbd></button>
-  <button class="tool" data-tool="eraser"><svg viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/> <path d="m5.082 11.09 8.828 8.828"/></svg>Eraser<kbd data-key="tool.eraser"></kbd></button>
-  <button class="tool" data-tool="fill"><svg viewBox="0 0 24 24"><path d="M11 7 6 2"/> <path d="M18.992 12H2.041"/> <path d="M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595"/> <path d="m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33"/></svg>Fill<kbd data-key="tool.fill"></kbd></button>
-  <button class="tool" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/> <path d="M7 22a5 5 0 0 1-2-3.994"/> <circle cx="5" cy="16" r="2"/></svg>Lasso<kbd data-key="tool.lasso"></kbd></button>
-  <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg>Select<kbd data-key="tool.select"></kbd></button>
-  <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg>SAM click<kbd data-key="tool.sam"></kbd></button>
-  <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg>Pan<kbd data-key="tool.pan"></kbd></button>
+  <button class="tool on" data-tool="brush"><svg viewBox="0 0 24 24"><path d="m11 10 3 3"/> <path d="M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z"/> <path d="M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031"/></svg><span class="lbl">Brush</span><kbd data-key="tool.brush"></kbd></button>
+  <button class="tool" data-tool="eraser"><svg viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/> <path d="m5.082 11.09 8.828 8.828"/></svg><span class="lbl">Eraser</span><kbd data-key="tool.eraser"></kbd></button>
+  <button class="tool" data-tool="fill"><svg viewBox="0 0 24 24"><path d="M11 7 6 2"/> <path d="M18.992 12H2.041"/> <path d="M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595"/> <path d="m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33"/></svg><span class="lbl">Fill</span><kbd data-key="tool.fill"></kbd></button>
+  <button class="tool" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/> <path d="M7 22a5 5 0 0 1-2-3.994"/> <circle cx="5" cy="16" r="2"/></svg><span class="lbl">Lasso</span><kbd data-key="tool.lasso"></kbd></button>
+  <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg><span class="lbl">Select</span><kbd data-key="tool.select"></kbd></button>
+  <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg><span class="lbl">SAM click</span><kbd data-key="tool.sam"></kbd></button>
+  <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg><span class="lbl">Pan</span><kbd data-key="tool.pan"></kbd></button>
   <span class="sep" id="toolSep"></span>
   <button id="bPrev" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
   <span id="sCount">–</span>
   <button id="bNext" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-  <button id="bFit" disabled>Fit<kbd data-key="view.fit"></kbd></button>
+  <button id="bFit" disabled><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/> <path d="M21 8V5a2 2 0 0 0-2-2h-3"/> <path d="M3 16v3a2 2 0 0 0 2 2h3"/> <path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="lbl">Fit</span><kbd data-key="view.fit"></kbd></button>
   <span class="grow"></span>
   <label class="c" id="viewPick"><span>View</span><select data-k="viewMode">
     <option value="overlay">Colour over image</option><option value="dim">Dim outside mask</option>
     <option value="mask">Mask only</option><option value="image">Image only</option></select></label>
   <button id="bEye" class="ic"><span id="eyeOn"><svg viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/> <circle cx="12" cy="12" r="3"/></svg></span><span id="eyeOff" hidden><svg viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/> <path d="m2 2 20 20"/></svg></span></button>
-  <button id="bKeys">Keys</button>
-  <button id="bSettings">Settings</button>
-  <button id="bExit"><svg viewBox="0 0 24 24"><path d="M12 2v10"/> <path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Exit</button>
+  <button id="bKeys"><svg viewBox="0 0 24 24"><path d="M10 8h.01"/> <path d="M12 12h.01"/> <path d="M14 8h.01"/> <path d="M16 12h.01"/> <path d="M18 8h.01"/> <path d="M6 8h.01"/> <path d="M7 16h10"/> <path d="M8 12h.01"/> <rect width="20" height="16" x="2" y="4" rx="2"/></svg><span class="lbl">Keys</span></button>
+  <button id="bSettings"><svg viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/> <circle cx="12" cy="12" r="3"/></svg><span class="lbl">Settings</span></button>
+  <button id="bExit"><svg viewBox="0 0 24 24"><path d="M12 2v10"/> <path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg><span class="lbl">Exit</span></button>
 </header>
 
 <div id="opts">
@@ -438,6 +457,8 @@ body:not(.tags) .tk{display:none !important}
 
 <aside id="tpanel">
   <div id="tgripW"></div>
+  <div class="thead tmode"><span class="seg"><button id="bPmImage" class="on">This image</button><button id="bPmSel">Selected</button><button id="bPmBulk">Bulk</button></span></div>
+  <div id="pmImage">
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea></div>
@@ -448,10 +469,46 @@ body:not(.tags) .tk{display:none !important}
     <div class="tbox" id="capBox"><div class="tback"></div><textarea id="capText" readonly aria-label="Caption"></textarea></div>
   </section>
   <div class="hgrip" id="tgripCap"></div>
+  </div>
+  <div id="pmSel" hidden>
+    <section class="tsec">
+      <div class="thead"><b>Tags in all</b><span id="allInfo" class="note"></span></div>
+      <div class="tbox" id="allBox"><div class="tback"></div><textarea id="allText" spellcheck="false" readonly aria-label="Tags in all the selected images"></textarea></div>
+    </section>
+    <div class="hgrip" id="tgripAll"></div>
+    <section class="tsec">
+      <div class="thead"><b>Tags in some</b><span id="someInfo" class="note"></span><input type="text" id="someFind" placeholder="Search" spellcheck="false" aria-label="Search these tags"><select id="someSort" aria-label="Order"><option value="count">Most images first</option><option value="name">A to Z</option></select></div>
+      <div class="chips" id="someChips"></div>
+      <div class="chipact" id="someAct" hidden></div>
+    </section>
+    <div class="hgrip" id="tgripSome"></div>
+  </div>
+  <div id="pmBulk" hidden>
+    <section class="tsec">
+      <div class="brow"><span>Apply to</span><span class="seg"><button id="bScopeSelected" class="on">Selected</button><button id="bScopeFiltered">Filtered</button><button id="bScopeAll">All</button></span></div>
+      <div class="brow"><span>In</span><span class="seg"><button id="bInTags" class="on">Tags</button><button id="bInCap">Captions</button></span></div>
+      <div class="brow"><span>Add</span><input type="text" id="bulkAdd" spellcheck="false" aria-label="What to add"><select id="bulkPos" aria-label="Where to add"><option value="end">at the end</option><option value="start">at the start</option><option value="after">after the tag…</option></select><button id="bBulkAdd" class="primary">Add</button></div>
+      <div class="brow" id="bulkAnchorRow"><span></span><input type="text" id="bulkAnchor" spellcheck="false" placeholder="the tag to add them after" aria-label="The tag to add them after"></div>
+      <div class="brow"><span>Remove</span><input type="text" id="bulkRemove" spellcheck="false" aria-label="What to remove"><button id="bBulkRemove">Remove</button></div>
+      <div class="brow"><span>Replace</span><input type="text" id="bulkFrom" spellcheck="false" aria-label="Replace this"><span class="note">with</span><input type="text" id="bulkTo" spellcheck="false" aria-label="With this"><button id="bBulkReplace">Replace</button></div>
+      <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
+      <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button></div>
+      <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
+    </section>
+    <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
+  </div>
   <section class="tsec rest">
-    <div class="thead"><b>Highlight groups</b><span class="note"></span><button id="bHlOpen" class="ic"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/> <path d="m7 9 5-5 5 5"/></svg></button><button id="bHlShut" class="ic"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/> <path d="m7 4 5 5 5-5"/></svg></button><button id="bHlAdd" class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></svg></button></div>
+    <div class="thead"><span class="seg"><button id="bLowHl" class="on">Highlight</button><button id="bLowTags">Dataset tags</button></span><span id="dataInfo" class="note"></span>
+      <span class="lowHlOnly" style="display:inline-flex;gap:6px"><button id="bHlOpen" class="ic"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/> <path d="m7 9 5-5 5 5"/></svg></button><button id="bHlShut" class="ic"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/> <path d="m7 4 5 5 5-5"/></svg></button><button id="bHlAdd" class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></svg></button></span>
+      <input type="text" id="dataFind" class="lowTagsOnly" placeholder="Search" spellcheck="false" aria-label="Search the dataset’s tags"><select id="dataSort" class="lowTagsOnly" aria-label="Order"><option value="count">Most used first</option><option value="name">A to Z</option></select></div>
+    <div id="lowHl">
     <div id="hlNone" class="note">Add a group, give it a colour, and list words or tags in it. They are coloured wherever they appear in the tags and the caption, which makes a review quicker.</div>
     <div id="hlList"></div>
+    </div>
+    <div id="lowTags" hidden>
+      <div class="chips" id="dataChips"></div>
+      <div class="chipact" id="dataAct" hidden></div>
+    </div>
   </section>
 </aside>
 
@@ -473,6 +530,8 @@ body:not(.tags) .tk{display:none !important}
   <label class="c two"><span>Colour</span><button class="swatch" data-color="selColor"></button></label>
   <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
+  <h3>Colours</h3>
+  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   <h3>Masks and memory</h3>
   <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
     <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
@@ -565,7 +624,8 @@ const FACTORY = {
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
+  lowTab: 'hl', allBoxH: 96, someH: 190,
+  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
 const DEFAULTS = FACTORY;
@@ -640,6 +700,8 @@ function onSetting(k) {
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
   if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
+  if (k === 'lowTab' || k === 'txtSep') showPanels();
+  if (k === 'allBoxH' || k === 'someH') applyTextLayout();
   if (k === 'listMode') applyListMode(true);
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
   if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }
@@ -802,7 +864,7 @@ async function loadListing(be) {
   try { out = await be.list(); } catch (e) { backend = prevBackend; throw e; }
   out.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }));
   closeDoc();
-  docs.clear(); histBytes = 0; texts.clear(); textsEra++; allTextsState = 0; picked.clear(); pickAnchor = -1; showAll = false;
+  docs.clear(); histBytes = 0; texts.clear(); textsEra++; allTextsState = 0; picked.clear(); pickAnchor = -1; showAll = false; bulkUndo.length = bulkRedo.length = 0;
   state.entries = out; state.cur = -1;
   buildList();
   $('empty').style.display = out.length ? 'none' : 'flex';
@@ -898,7 +960,7 @@ function applyFilter() {
     e.hide = !ok;
     if (e.row) e.row.style.display = ok ? '' : 'none';
   }
-  filterCount();
+  filterCount(); if (panelMode === 'bulk') showPanels();
 }
 
 /* ============================================================ documents */
@@ -1144,8 +1206,8 @@ function step(d, from, to, isUndo) {
   rebuildOverlay(e.x, e.y, e.x + e.w - 1, e.y + e.h - 1);
   updateRow(d.entry); updateUi(); requestDraw();
 }
-function undo() { if (ws === 'tags') return textUndo(lastTextKind, false); if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
-function redo() { if (ws === 'tags') return textUndo(lastTextKind, true); if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
+function undo() { if (ws === 'tags') return panelMode === 'image' ? textUndo(lastTextKind, false) : bulkStep(false); if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
+function redo() { if (ws === 'tags') return panelMode === 'image' ? textUndo(lastTextKind, true) : bulkStep(true); if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
 
 function memoryUsed() { let t = histBytes; for (const d of docs.values()) t += d.mask.length + (d.manual ? d.manual.length : 0); return t; }
 function enforceBudget() {
@@ -2511,7 +2573,7 @@ async function showTexts() {
     ta.value = ok ? T.text : ''; ta.readOnly = !ok; ta.scrollTop = 0;
     renderBack(kind); textInfo(kind);
   }
-  updateUi();
+  updateUi(); showPanels();
 }
 function textInfo(kind) {
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind], el = $(kind === 'tags' ? 'tagInfo' : 'capInfo');
@@ -2541,8 +2603,9 @@ function hlWords() {
 }
 function escHtml(s) { return s.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'); }
 /* The coloured copy of the text that sits under a text box: the box itself is see-through apart from its caret. */
-function renderBack(kind) {
-  const ta = textBox(kind), back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
+function renderBack(kind) { renderBackEl(textBox(kind)); }
+function renderBackEl(ta) {
+  const back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
   let out = '', at = 0;
   if (re) {
     re.lastIndex = 0; let m;
@@ -2556,7 +2619,7 @@ function renderBack(kind) {
   back.innerHTML = out + escHtml(text.slice(at)) + (text.endsWith('\n') ? ' ' : '');
   back.scrollTop = ta.scrollTop;
 }
-function renderBacks() { for (const kind in TEXT_KINDS) renderBack(kind); }
+function renderBacks() { for (const kind in TEXT_KINDS) renderBack(kind); renderBackEl($('allText')); showPanels(); }
 
 function onTextInput(kind) {
   const e = curEntry(); if (!e) return;
@@ -2564,7 +2627,7 @@ function onTextInput(kind) {
   if (ta.value === T.text) return;
   if (!T.undo.length || now - T.at > 800) { T.undo.push({ text: T.text, c: T.caret }); if (T.undo.length > 300) T.undo.shift(); }
   T.redo.length = 0; T.at = now; T.text = ta.value;
-  renderBack(kind); textInfo(kind); updateRow(e); updateUi();
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels();
 }
 function textUndo(kind, redo) {
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind]; if (!T) return;
@@ -2573,7 +2636,7 @@ function textUndo(kind, redo) {
   to.push({ text: T.text, c: ta.selectionStart });
   T.text = ta.value = s.text; T.at = 0;
   ta.focus(); ta.setSelectionRange(s.c, s.c);
-  renderBack(kind); textInfo(kind); updateRow(e); updateUi();
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels();
 }
 
 /* What Save writes for a tag file: by default one separator between tags, nothing at the ends, no tag twice. */
@@ -2598,7 +2661,7 @@ async function saveTexts(e) {
   if (e === curEntry() && ws === 'tags') {
     for (const kind in TEXT_KINDS) { const ta = textBox(kind), T = t[kind]; if (ta.value !== T.text) { const c = Math.min(ta.selectionStart, T.text.length); ta.value = T.text; ta.setSelectionRange(c, c); } renderBack(kind); textInfo(kind); }
   }
-  updateRow(e);
+  updateRow(e); showPanels();
   return names;
 }
 /* A text file ending was changed in Settings: files already read under the old ending are forgotten, unless they
@@ -2606,7 +2669,7 @@ async function saveTexts(e) {
 async function textExtChanged() {
   if (extOf('tags') === extOf('caption')) toast('Tag files and caption files need different endings.', true);
   for (const [rel, t] of texts) if (!textDirty(rel)) texts.delete(rel);
-  textsEra++; allTextsState = 0;
+  textsEra++; allTextsState = 0; bulkUndo.length = bulkRedo.length = 0;
   if (!backend) return;
   try {
     const fresh = new Map((await backend.list()).map(e => [e.rel, e]));
@@ -2623,7 +2686,7 @@ function setWorkspace(w) {
   document.body.classList.toggle('tags', w === 'tags');
   $('bWsMasks').classList.toggle('on', w === 'masks'); $('bWsTags').classList.toggle('on', w === 'tags');
   if (w === 'tags') { toolBefore = tool; setTool('pan'); } else setTool(toolBefore);
-  kindOptions();
+  kindOptions(); fitHeader();
   for (const e of state.entries) updateRow(e);
   if (w === 'tags') renderHl(); else pickOnly();
   paintPicked();
@@ -2709,8 +2772,22 @@ function parseColor(text) {
   return m && m.slice(1).every(v => +v <= 255) ? rgbHex(+m[1], +m[2], +m[3]) : null;
 }
 function closeColorPicker() { if (cpState) { cpState = null; $('cp').hidden = true; } }
+/* The operating system's picker: chosen in Settings, and used by itself whenever ours cannot be shown. */
+function systemPicker(anchor, hex, onInput) {
+  let el = $('cpNative');
+  if (!el) { el = document.createElement('input'); el.type = 'color'; el.id = 'cpNative'; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0'; document.body.append(el); }
+  const a = anchor.getBoundingClientRect(); el.style.left = Math.round(a.left) + 'px'; el.style.top = Math.round(a.bottom) + 'px';
+  el.value = parseColor(hex) || '#ffffff'; el.oninput = () => onInput(el.value);
+  try { if (el.showPicker) el.showPicker(); else el.click(); } catch (e) { el.click(); }
+}
 function openColorPicker(anchor, hex, onInput) {
   if (cpState && cpState.anchor === anchor) { closeColorPicker(); return; }
+  if (S.sysPicker) { closeColorPicker(); systemPicker(anchor, hex, onInput); return; }
+  try { ownPicker(anchor, hex, onInput); const r = $('cp').getBoundingClientRect(); if (r.width < 50 || r.height < 50) throw new Error('the picker did not appear'); }
+  catch (e) { console.error(e); cpState = null; $('cp').hidden = true; systemPicker(anchor, hex, onInput); }
+}
+function ownPicker(anchor, hex, onInput) {
   const start = parseColor(hex) || '#ffffff', [r, g, b] = hexRgb(start), [h, s, v] = rgbHsv(r, g, b);
   cpState = { anchor, onInput, h, s, v };
   const el = $('cp'); el.hidden = false; $('cpMsg').textContent = '';
@@ -2762,6 +2839,7 @@ function wireColorPicker() {
 function applyTextLayout() {
   $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px'); $('app').style.setProperty('--fw', clamp(S.filesW, 170, 900) + 'px');
   $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
+  $('allBox').style.height = clamp(S.allBoxH, 50, 600) + 'px'; $('someChips').style.height = clamp(S.someH, 60, 900) + 'px';
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
 function dragSize(el, key, axis, sign, lo, hi) {
@@ -2839,7 +2917,7 @@ function paintPicked() {
   } else showAll = false;
   const grid = $('selGrid'), want = many && showAll;
   if (want) renderSelGrid(); else { grid.hidden = true; grid.textContent = ''; grid._key = ''; }
-  filterCount();
+  filterCount(); showPanels();
 }
 /* The chosen images side by side in the middle. The tiles are as large as lets them all fit; past that, it scrolls. */
 function renderSelGrid() {
@@ -2955,6 +3033,241 @@ function wireList() {
   applyListMode(false); showFiltMode();
 }
 function showFiltMode() { $('bFiltAll').classList.toggle('on', S.filtMode !== 'any'); $('bFiltAny').classList.toggle('on', S.filtMode === 'any'); }
+
+/* ============================================================ the selected images, bulk edits, the dataset's tags */
+/* The right panel of Tags & captions has three faces: "This image" (its two text boxes), "Selected" (what the chosen
+   images share and where they differ) and "Bulk" (add, remove, replace across many). Below them, a tab lists every
+   tag of the dataset. Everything here changes the text held in memory, exactly as typing would: the images become
+   unsaved, nothing is written until Save, and each action is one step for Undo. */
+let panelMode = 'image', keepImage = false, bulkScope = 'selected', bulkIn = 'tags', panelTimer = 0;
+const bulkUndo = [], bulkRedo = [], chipPick = { some: null, data: null };
+function tagsOf(text) { return String(text).split(/[,\n]/).map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean); }
+function joinTags(list) { return list.join(String(S.txtSep).includes(',') ? S.txtSep : ', '); }
+function phraseRe(term, flags) { return new RegExp('(?<![\\p{L}\\p{N}])' + term.trim().replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/[ _]+/g, '[ _]+') + '(?![\\p{L}\\p{N}])', flags); }
+/* What an action does to one tag file's text. Each returns the text unchanged when it has nothing to do there, so
+   that a file is only rewritten (and tidied) when it really changes. */
+const tagFns = {
+  add: (tags, pos, anchor) => (text) => {
+    const list = tagsOf(text), have = new Set(list.map(normText)), fresh = tags.filter(t => !have.has(normText(t)) && have.add(normText(t)));
+    if (!fresh.length) return text;
+    if (pos === 'start') return joinTags(fresh.concat(list));
+    if (pos === 'after') { const i = list.findIndex(t => normText(t) === normText(anchor)); if (i < 0) return text; list.splice(i + 1, 0, ...fresh); return joinTags(list); }
+    return joinTags(list.concat(fresh));
+  },
+  remove: (tags) => (text) => { const gone = new Set(tags.map(normText)), list = tagsOf(text), kept = list.filter(t => !gone.has(normText(t))); return kept.length === list.length ? text : joinTags(kept); },
+  replace: (from, to) => (text) => {
+    const list = tagsOf(text), i = list.findIndex(t => normText(t) === normText(from)); if (i < 0) return text;
+    const rest = list.filter(t => normText(t) !== normText(from)), have = new Set(rest.map(normText));
+    rest.splice(Math.min(i, rest.length), 0, ...to.filter(t => !have.has(normText(t)) && have.add(normText(t))));
+    return joinTags(rest);
+  },
+  front: (tags) => (text) => {
+    const list = tagsOf(text), keys = tags.map(normText), moved = keys.map(k => list.find(t => normText(t) === k)).filter(Boolean); if (!moved.length) return text;
+    const out = moved.concat(list.filter(t => !keys.includes(normText(t)))); return out.join('\n') === list.join('\n') ? text : joinTags(out);
+  },
+  dedupe: () => (text) => { const seen = new Set(), list = tagsOf(text), kept = list.filter(t => !seen.has(normText(t)) && seen.add(normText(t))); return kept.length === list.length ? text : joinTags(kept); },
+};
+const capFns = {
+  add: (words, pos) => (text) => { const w = words.trim(); if (!w || phraseRe(w, 'iu').test(text)) return text; const t = text.trim(); return !t ? w : pos === 'start' ? w + ' ' + t : t + ' ' + w; },
+  remove: (words) => (text) => { const out = text.replace(phraseRe(words, 'giu'), '').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.;:!?])/g, '$1').trim(); return out === text.trim() ? text : out; },
+  replace: (from, to) => (text) => text.replace(phraseRe(from, 'giu'), () => to),
+};
+function bulkTargets() { return bulkScope === 'all' ? state.entries.slice() : bulkScope === 'filtered' ? state.entries.filter(e => !e.hide) : pickedEntries(); }
+/* Run `fn` over the text of `kind` in each of `entries`. `sure` asks first, saying how many images would change. */
+async function applyBulk(label, entries, kind, fn, sure) {
+  await loadAllTexts();
+  const items = [];
+  for (const e of entries) {
+    const t = textState(e), T = t[kind];
+    if (!T.loaded) { try { await loadTexts(e); } catch (err) { continue; } }
+    const after = fn(T.text); if (after !== T.text) items.push({ e, kind, before: T.text, after });
+  }
+  if (!items.length) { toast('Nothing to change: ' + label.toLowerCase() + ' makes no difference to ' + (entries.length === 1 ? 'that image.' : 'those images.')); return 0; }
+  if (sure && items.length > 1 && await ask(`${label}: this will change ${items.length} image${items.length === 1 ? '' : 's'}. Nothing is written until you save, and Undo takes it back.`, [['yes', 'Do it', true], ['no', 'Cancel']]) !== 'yes') return 0;
+  for (const it of items) { const T = textState(it.e)[it.kind]; T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = it.after; }
+  bulkUndo.push({ label, items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0;
+  afterBulk(items);
+  toast(`${label}: ${items.length} image${items.length === 1 ? '' : 's'} changed.`);
+  return items.length;
+}
+function afterBulk(items) {
+  const cur = curEntry();
+  for (const it of items) { updateRow(it.e); if (it.e === cur) { const ta = textBox(it.kind), T = textState(cur)[it.kind]; ta.value = T.text; renderBack(it.kind); textInfo(it.kind); } }
+  applyFilter(); updateUi(); showPanels();
+}
+/* Undo or redo the last bulk action as a whole. An image whose text was changed again since is left as it is. */
+function bulkStep(redo) {
+  const from = redo ? bulkRedo : bulkUndo, to = redo ? bulkUndo : bulkRedo, op = from.pop(); if (!op) return;
+  let skipped = 0;
+  for (const it of op.items) {
+    const T = textState(it.e)[it.kind], was = redo ? it.before : it.after, now = redo ? it.after : it.before;
+    if (T.text !== was) { skipped++; continue; }
+    const a = redo ? T.redo : T.undo, b = redo ? T.undo : T.redo;
+    if (a.length && a[a.length - 1].text === now) a.pop();
+    b.push({ text: was, c: 0 }); T.text = now; T.at = 0;
+  }
+  to.push(op); afterBulk(op.items);
+  toast(`${redo ? 'Redid' : 'Undid'} “${op.label}”` + (skipped ? `; ${skipped} image${skipped === 1 ? ' was' : 's were'} left alone because the text had changed since.` : '.'));
+}
+
+/* Counts of tags: over the chosen images, and over the whole dataset. Key: the tag in lower case with spaces. */
+function tagCounts(entries) {
+  const m = new Map();
+  for (const e of entries) { const t = texts.get(e.rel); if (!t || !t.tags.loaded) continue; const seen = new Set();
+    for (const tag of tagsOf(t.tags.text)) { const k = normText(tag); if (seen.has(k)) continue; seen.add(k); const o = m.get(k); if (o) o.n++; else m.set(k, { label: tag, n: 1, key: k }); } }
+  return m;
+}
+function chipColor(label) { const { re, color } = hlWords(); if (!re) return ''; re.lastIndex = 0; const m = re.exec(label); return m ? color.get(m[0].toLowerCase().replace(/[ _]+/g, ' ')) || '' : ''; }
+/* Chips: a click only chooses one; what happens to it is decided by the buttons below. A chip never changes size. */
+function renderChips(box, list, total, which, find, sort) {
+  const q = normText(find);
+  let rows = q ? list.filter(o => o.key.includes(q)) : list.slice();
+  rows.sort(sort === 'name' ? (a, b) => a.key.localeCompare(b.key) : (a, b) => b.n - a.n || a.key.localeCompare(b.key));
+  const more = Math.max(0, rows.length - 600); rows = rows.slice(0, 600);
+  box.textContent = '';
+  if (chipPick[which] && !list.some(o => o.key === chipPick[which])) chipPick[which] = null;
+  for (const o of rows) {
+    const b = document.createElement('button'); b.className = 'chip' + (o.key === chipPick[which] ? ' on' : ''); b.dataset.key = o.key;
+    const c = chipColor(o.label); if (c) b.style.color = c;
+    b.append(o.label); const i = document.createElement('i'); i.textContent = which === 'some' ? `${o.n}/${total}` : o.n; b.append(i);
+    b.title = `“${o.label}” is on ${o.n} of ${total} image${total === 1 ? '' : 's'}. Click to choose it, then use a button below.`;
+    b.onclick = () => { chipPick[which] = chipPick[which] === o.key ? null : o.key; showPanels(); };
+    box.append(b);
+  }
+  if (more) { const n = document.createElement('span'); n.className = 'note'; n.textContent = `+ ${more} more: search to narrow them down`; box.append(n); }
+  else if (!rows.length) { const n = document.createElement('span'); n.className = 'note'; n.textContent = q ? 'No tag matches that search.' : which === 'some' ? 'The selected images have exactly the same tags.' : 'No tags yet.'; box.append(n); }
+}
+function actBar(el, o, total, buttons) {
+  el.textContent = ''; el.hidden = !o; if (!o) return;
+  const b = document.createElement('b'); b.textContent = o.label; const n = document.createElement('span'); n.className = 'note'; n.textContent = `on ${o.n} of ${total}`;
+  el.append(b, n);
+  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const x = document.createElement('button'); x.textContent = label; x.title = tip; if (primary) x.className = 'primary'; x.onclick = fn; el.append(x); }
+}
+function filterBy(label) {
+  const f = $('tFilter'), term = label.includes(',') ? `"${label}"` : label;
+  f.value = f.value.trim() ? f.value.replace(/[\s,]+$/, '') + ', ' + term : term; applyFilter(); toast('Added to the filter.');
+}
+async function renameTag(label, entries, sure) {
+  const to = prompt(`Rename the tag “${label}” to (several tags may be given, separated by commas):`, label); if (to === null) return;
+  const list = tagsOf(to); if (!list.length || (list.length === 1 && list[0] === label)) return;
+  await applyBulk(`Rename “${label}”`, entries, 'tags', tagFns.replace(label, list), sure);
+}
+
+function setPanelMode(m) { if (m === 'selected' && !manyPicked()) m = 'image'; keepImage = m === 'image' && manyPicked(); panelMode = m; showPanels(); }
+/* Draw whatever of the panel is on screen. Asked for often, so it is put off for a moment and done once. */
+function showPanels() { clearTimeout(panelTimer); panelTimer = setTimeout(drawPanels, 60); }
+function drawPanels() {
+  if (ws !== 'tags') return;
+  const many = manyPicked();
+  if (many && panelMode === 'image' && !keepImage) panelMode = 'selected';
+  if (!many) { keepImage = false; if (panelMode === 'selected') panelMode = 'image'; }
+  for (const [id, m] of [['bPmImage', 'image'], ['bPmSel', 'selected'], ['bPmBulk', 'bulk']]) $(id).classList.toggle('on', panelMode === m);
+  $('bPmSel').disabled = !many;
+  $('pmImage').hidden = panelMode !== 'image'; $('pmSel').hidden = panelMode !== 'selected'; $('pmBulk').hidden = panelMode !== 'bulk';
+  const lowTags = S.lowTab === 'tags'; if (!lowTags) $('dataInfo').textContent = '';
+  $('bLowHl').classList.toggle('on', !lowTags); $('bLowTags').classList.toggle('on', lowTags);
+  $('lowHl').hidden = lowTags; $('lowTags').hidden = !lowTags;
+  for (const el of document.querySelectorAll('.lowHlOnly')) el.hidden = lowTags; for (const el of document.querySelectorAll('.lowTagsOnly')) el.hidden = !lowTags;
+  if (!lowTags && drawPanels.low !== 'hl') renderHl();          // its rows could not be measured while hidden
+  drawPanels.low = lowTags ? 'tags' : 'hl';
+  const need = panelMode !== 'image' || lowTags;
+  if (need && allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2) showPanels(); }); }
+  const ready = allTextsState === 2;
+  if (panelMode === 'selected') drawSelected(ready);
+  if (panelMode === 'bulk') drawBulk();
+  if (lowTags) drawDataTags(ready);
+  updateUi();
+}
+function drawSelected(ready) {
+  const list = pickedEntries(), N = list.length, counts = ready ? tagCounts(list) : new Map(), cur = curEntry();
+  const order = cur && texts.get(cur.rel) && texts.get(cur.rel).tags.loaded ? tagsOf(texts.get(cur.rel).tags.text).map(normText) : [];
+  const all = [...counts.values()].filter(o => o.n === N).sort((a, b) => (order.indexOf(a.key) + 1 || 1e9) - (order.indexOf(b.key) + 1 || 1e9));
+  const some = [...counts.values()].filter(o => o.n < N);
+  $('allInfo').textContent = ready ? `${all.length} · type here to change all ${N} images, then press Enter` : 'Reading text files…';
+  const ta = $('allText');
+  if (document.activeElement !== ta) { ta.value = joinTags(all.map(o => o.label)); ta._keys = all.map(o => o.key); ta._labels = all.map(o => o.label); ta.readOnly = !ready; renderBackEl(ta); }
+  $('someInfo').textContent = ready ? String(some.length) : '';
+  renderChips($('someChips'), some, N, 'some', $('someFind').value, $('someSort').value);
+  const o = some.find(x => x.key === chipPick.some), has = o ? list.filter(e => tagCounts([e]).has(o.key)) : [];
+  actBar($('someAct'), o, N, o ? [
+    [`Add to the other ${N - o.n}`, 'Add this tag, at the end, to the selected images that do not have it.', () => applyBulk(`Add “${o.label}”`, list, 'tags', tagFns.add([o.label], 'end')), true],
+    [`Remove from ${o.n}`, 'Remove this tag from the selected images that have it.', () => applyBulk(`Remove “${o.label}”`, list, 'tags', tagFns.remove([o.label]))],
+    ['Rename…', 'Give this tag another name on the selected images that have it.', () => renameTag(o.label, has)],
+    ['Filter by', 'Add this tag to the filter of the image list.', () => filterBy(o.label)],
+  ] : []);
+}
+/* The "Tags in all" box was edited: work out what was taken out and what was put in, and do that to every image. */
+async function commitAll() {
+  const ta = $('allText'), list = pickedEntries(); if (ta.readOnly || !ta._keys) return;
+  const now = tagsOf(ta.value), nowKeys = now.map(normText), was = ta._keys, wasLabels = ta._labels;
+  const gone = wasLabels.filter((l, i) => !nowKeys.includes(was[i])), fresh = now.filter((l, i) => !was.includes(nowKeys[i]));
+  ta._keys = null;
+  if (!gone.length && !fresh.length) { showPanels(); return; }
+  let fn, label;
+  if (gone.length === 1 && fresh.length === 1 && was.length === now.length) { fn = tagFns.replace(gone[0], fresh); label = `Rename “${gone[0]}” to “${fresh[0]}”`; }
+  else { const rem = tagFns.remove(gone), add = tagFns.add(fresh, 'end'); fn = (t) => add(gone.length ? rem(t) : t); label = [gone.length ? `Remove ${gone.length} tag${gone.length === 1 ? '' : 's'}` : '', fresh.length ? `add ${fresh.length}` : ''].filter(Boolean).join(', ').replace(/^add/, 'Add'); }
+  await applyBulk(label, list, 'tags', fn);
+  showPanels();
+}
+function drawBulk() {
+  const n = { selected: pickedEntries().length, filtered: state.entries.filter(e => !e.hide).length, all: state.entries.length };
+  for (const k of ['selected', 'filtered', 'all']) { const b = $('bScope' + k[0].toUpperCase() + k.slice(1)); b.classList.toggle('on', bulkScope === k); b.textContent = `${k[0].toUpperCase() + k.slice(1)} (${n[k]})`; }
+  const cap = bulkIn === 'caption';
+  $('bInTags').classList.toggle('on', !cap); $('bInCap').classList.toggle('on', cap);
+  $('bInTags').textContent = `Tags (${extOf('tags')})`; $('bInCap').textContent = `Captions (${extOf('caption')})`;
+  $('bulkAnchorRow').hidden = cap || $('bulkPos').value !== 'after';
+  $('bulkPos').querySelector('[value=after]').hidden = cap; if (cap && $('bulkPos').value === 'after') $('bulkPos').value = 'end';
+  for (const el of document.querySelectorAll('.tagsOnly')) el.hidden = cap;
+  $('bulkAdd').placeholder = cap ? 'words to add to each caption' : 'tags to add, separated by commas';
+  $('bulkRemove').placeholder = cap ? 'a word or phrase to take out' : 'tags to remove, separated by commas';
+  $('bulkFrom').placeholder = cap ? 'this word or phrase' : 'this tag'; $('bulkTo').placeholder = cap ? 'that' : 'that (one tag or several)';
+}
+async function bulkRun(what) {
+  const entries = bulkTargets(), kind = bulkIn === 'caption' ? 'caption' : 'tags', sure = bulkScope !== 'selected' || entries.length > 1, v = (id) => $(id).value.trim();
+  if (!entries.length) { toast('There are no images to change.', true); return; }
+  let fn, label;
+  if (kind === 'tags') {
+    if (what === 'add') { const tags = tagsOf(v('bulkAdd')), pos = $('bulkPos').value; if (!tags.length) return need('bulkAdd'); if (pos === 'after' && !v('bulkAnchor')) return need('bulkAnchor'); fn = tagFns.add(tags, pos, v('bulkAnchor')); label = `Add ${tags.length === 1 ? '“' + tags[0] + '”' : tags.length + ' tags'}`; }
+    if (what === 'remove') { const tags = tagsOf(v('bulkRemove')); if (!tags.length) return need('bulkRemove'); fn = tagFns.remove(tags); label = `Remove ${tags.length === 1 ? '“' + tags[0] + '”' : tags.length + ' tags'}`; }
+    if (what === 'replace') { const from = tagsOf(v('bulkFrom'))[0], to = tagsOf(v('bulkTo')); if (!from) return need('bulkFrom'); if (!to.length) return need('bulkTo'); fn = tagFns.replace(from, to); label = `Replace “${from}”`; }
+    if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = 'Move to the front'; }
+    if (what === 'dedupe') { fn = tagFns.dedupe(); label = 'Remove duplicate tags'; }
+  } else {
+    if (what === 'add') { if (!v('bulkAdd')) return need('bulkAdd'); fn = capFns.add(v('bulkAdd'), $('bulkPos').value); label = 'Add to captions'; }
+    if (what === 'remove') { if (!v('bulkRemove')) return need('bulkRemove'); fn = capFns.remove(v('bulkRemove')); label = `Remove “${v('bulkRemove')}” from captions`; }
+    if (what === 'replace') { if (!v('bulkFrom')) return need('bulkFrom'); fn = capFns.replace(v('bulkFrom'), v('bulkTo')); label = `Replace “${v('bulkFrom')}” in captions`; }
+  }
+  if (fn) await applyBulk(label, entries, kind, fn, sure);
+}
+function lowShown() { return S.lowTab === 'tags'; }
+function need(id) { $(id).focus(); toast('Fill in the highlighted box first.', true); }
+function drawDataTags(ready) {
+  const total = state.entries.length, counts = ready ? tagCounts(state.entries) : new Map(), list = [...counts.values()];
+  $('dataInfo').textContent = !lowShown() ? '' : ready ? String(list.length) : 'Reading…'; $('dataInfo').title = `${list.length} different tags across ${total} image${total === 1 ? '' : 's'}`;
+  renderChips($('dataChips'), list, total, 'data', $('dataFind').value, $('dataSort').value);
+  const o = list.find(x => x.key === chipPick.data), sel = pickedEntries(), has = o ? state.entries.filter(e => tagCounts([e]).has(o.key)) : [];
+  actBar($('dataAct'), o, total, o ? [
+    [sel.length > 1 ? `Add to selected (${sel.length})` : sel.length ? 'Add to this image' : '', 'Add this tag, at the end, to the selected images that do not have it.', () => applyBulk(`Add “${o.label}”`, sel, 'tags', tagFns.add([o.label], 'end')), true],
+    ['Filter by', 'Add this tag to the filter of the image list.', () => filterBy(o.label)],
+    ['Rename…', 'Give this tag another name on every image that has it.', () => renameTag(o.label, has, true)],
+    ['Remove…', 'Remove this tag from every image that has it.', () => applyBulk(`Remove “${o.label}” everywhere`, has, 'tags', tagFns.remove([o.label]), true)],
+  ] : []);
+}
+function wirePanels() {
+  $('bPmImage').onclick = () => setPanelMode('image'); $('bPmSel').onclick = () => setPanelMode('selected'); $('bPmBulk').onclick = () => setPanelMode('bulk');
+  $('bLowHl').onclick = () => setSetting('lowTab', 'hl'); $('bLowTags').onclick = () => setSetting('lowTab', 'tags');
+  for (const id of ['someFind', 'someSort', 'dataFind', 'dataSort']) $(id).oninput = showPanels;
+  const ta = $('allText');
+  ta.addEventListener('input', () => renderBackEl(ta)); ta.addEventListener('scroll', () => { ta.previousElementSibling.scrollTop = ta.scrollTop; });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); ta._keys = null; ta.blur(); } });
+  ta.addEventListener('blur', () => { if (ta._keys) commitAll(); else showPanels(); });
+  for (const k of ['selected', 'filtered', 'all']) $('bScope' + k[0].toUpperCase() + k.slice(1)).onclick = () => { bulkScope = k; showPanels(); };
+  $('bInTags').onclick = () => { bulkIn = 'tags'; showPanels(); }; $('bInCap').onclick = () => { bulkIn = 'caption'; showPanels(); };
+  $('bulkPos').onchange = showPanels;
+  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe']]) $(id).onclick = () => bulkRun(what);
+  for (const [id, btn] of [['bulkAdd', 'bBulkAdd'], ['bulkAnchor', 'bBulkAdd'], ['bulkRemove', 'bBulkRemove'], ['bulkFrom', 'bBulkReplace'], ['bulkTo', 'bBulkReplace'], ['bulkFront', 'bBulkFront']]) $(id).onkeydown = (e) => { if (e.key === 'Enter') $(btn).click(); };
+  dragSize($('tgripAll'), 'allBoxH', 'y', 1, 50, 600); dragSize($('tgripSome'), 'someH', 'y', 1, 60, 900);
+}
 
 /* ============================================================ keys */
 /* [id, what it does, its original key]. Changed keys are kept in S.keys. */
@@ -3231,9 +3544,10 @@ function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 function updateUi() {
   const has = !!doc, dirtyCount = dirtyEntries().length;
   $('bSave').disabled = !has || !entryDirty(doc.entry);
-  $('bSaveAll').disabled = !dirtyCount; $('bSaveAll').textContent = dirtyCount ? `Save all (${dirtyCount})` : 'Save all';
+  $('bSaveAll').disabled = !dirtyCount; $('saveAllN').textContent = dirtyCount ? ` (${dirtyCount})` : ''; fitHeader();
   $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
-  if (ws === 'tags') { const t = has && texts.get(doc.entry.rel), T = t && t[lastTextKind]; $('bUndo').disabled = !T || !T.undo.length; $('bRedo').disabled = !T || !T.redo.length; }
+  if (ws === 'tags') { const t = has && texts.get(doc.entry.rel), T = t && t[lastTextKind]; $('bUndo').disabled = !T || !T.undo.length; $('bRedo').disabled = !T || !T.redo.length;
+    if (panelMode !== 'image') { $('bUndo').disabled = !bulkUndo.length; $('bRedo').disabled = !bulkRedo.length; } }
   $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has;
   $('sCount').textContent = state.cur >= 0 ? `${state.cur + 1} / ${state.entries.length}` : '–';
   for (const id of ['bGrow', 'bShrink', 'bSmooth', 'bCopy', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText', 'bHoles', 'bSpecks']) $(id).disabled = !has;
@@ -3257,6 +3571,17 @@ function updateUi() {
   }
   $('sMem').innerHTML = docs.size ? `memory <b>${fmtMB(memoryUsed())}</b>` : '';
   document.title = (dirtyCount ? '● ' : '') + 'Mask Studio';
+}
+
+/* The top bar shows each button's word and key beside its icon while they fit on one row. When they would wrap,
+   the key hints go first ("snug"), then the words as well ("tight"), leaving the icons. Measured from the fullest
+   form each time, so everything returns as soon as there is room. */
+function fitHeader() {
+  const h = document.querySelector('header'); if (!h) return;
+  const wraps = () => { const first = h.firstElementChild, below = first.offsetTop + first.offsetHeight - 2;      // anything starting under the first row has wrapped
+    for (const el of h.children) if (el.offsetParent && el.offsetHeight && el.offsetTop >= below) return true; return false; };
+  h.classList.remove('snug', 'tight');
+  if (wraps()) { h.classList.add('snug'); if (wraps()) h.classList.add('tight'); }
 }
 
 /* ============================================================ show / hide the mask */
@@ -3344,6 +3669,7 @@ const TIPS = {
   bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
   bTagCopy: 'Copy this image’s tags.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
+  sysPicker: 'Choose colours in the operating system’s own colour picker instead of Mask Studio’s. It is also used by itself if Mask Studio’s picker cannot be shown.',
   bHlOpen: 'Open every group’s words in full.', bHlShut: 'Shut every group’s words to one line. A group still opens while you type in it.',
   cpCopy: 'Copy this colour as #rrggbb.', cpPaste: 'Use the colour on the clipboard (#rrggbb or r, g, b).', cpDone: 'Close the colour picker.',
   tagExt: 'The ending of the file that holds an image’s tags, such as .txt. The file has the image’s name with this ending.',
@@ -3352,8 +3678,8 @@ const TIPS = {
   txtSep: 'What is written between two tags when the spacing is tidied. It must contain a comma.',
   txtDedupe: 'When a tag file is saved, a tag that appears more than once is kept only where it first appears.',
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
-  bSave: 'Write this image’s mask to name-masklabel.png.',
-  bSaveAll: 'Write every mask that has unsaved changes.',
+  bSave: 'Save this image: its mask to name-masklabel.png, and its tags and caption if they have changed.',
+  bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
   bUndo: 'Undo the last change to this image’s mask.',
   bRedo: 'Redo the change just undone.',
   bPrev: 'Go to the previous image in the list. Unsaved edits are kept.',
@@ -3417,6 +3743,17 @@ const TIPS = {
   warnUnsaved: 'When there are unsaved masks: Exit offers to save them, and the browser asks before closing the tab.',
   stopServer: 'When the last Mask Studio tab closes, the local server and its window close too.',
   fText: 'Show only images whose name contains this text.',
+  bPmImage: 'The tags and caption of the image on screen.',
+  bPmSel: 'What the selected images have in common and where they differ. Needs more than one image selected.',
+  bPmBulk: 'Add, remove or replace tags or caption words across many images at once.',
+  bLowHl: 'Your highlight groups.', bLowTags: 'Every tag in the dataset, with the number of images it is on.',
+  bScopeSelected: 'Change the selected images.', bScopeFiltered: 'Change every image the list is showing now.', bScopeAll: 'Change every image in the folder.',
+  bInTags: 'Work on the tag files.', bInCap: 'Work on the caption files. Words and phrases are matched whole, in any letter case.',
+  bBulkAdd: 'Add these to each image that does not have them. For captions, the words are added once, with a space.',
+  bBulkRemove: 'Remove these from each image that has them.',
+  bBulkReplace: 'Replace the first with the second wherever it appears. A tag may be replaced by several, which take its place.',
+  bBulkFront: 'Move these tags to the front of each image that has them, in this order. Images without them are not changed.',
+  bBulkDedupe: 'Keep each tag once in every image, where it first appears.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
   gridSize: 'The size of the thumbnails in the grid.',
   tFilter: 'Show only images whose tags or caption hold these words. Separate terms with commas. Put a minus in front of a term that must be absent, and double quotes around a term that contains a comma. Unsaved edits count.',
@@ -3454,7 +3791,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); wireTexts(); wireList(); refreshKeyHints();
+bindControls(); wireTexts(); wireList(); wirePanels(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -3504,6 +3841,7 @@ $('bWheelAdd').onclick = () => { if (S.wheel.length < 4) { setSetting('wheel', S
 $('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']); renderWheelEditor(); };
 for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
 new ResizeObserver(resize).observe($('stage'));
+new ResizeObserver(fitHeader).observe(document.querySelector('header')); document.fonts && document.fonts.ready.then(fitHeader);
 resize(); setTool('brush'); if (S.workspace === 'tags') setWorkspace('tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
   $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Mask Studio server on this computer reads and saves the masks.';
@@ -3518,7 +3856,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagFns, capFns, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
