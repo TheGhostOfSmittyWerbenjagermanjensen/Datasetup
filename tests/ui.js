@@ -24,7 +24,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const m = await page.evaluate(() => { const p = document.getElementById('panel'), o = document.getElementById('opts'); return { panel: p.scrollHeight - p.clientHeight, optsH: o.offsetHeight, pageScroll: document.documentElement.scrollHeight - innerHeight }; });
     ok(m.panel <= 0 && m.pageScroll <= 0, `at ${w}×${h} the right panel fits without scrolling`, m);
   }
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(250);     // the image is re-seated when the window changes size
 
   // ---------------- SAM inside a selection (this replaced the separate SAM box)
   await page.evaluate(() => { MaskStudio.doc.mask.fill(0); MaskStudio.setSetting('grey', 255); MaskStudio.setSetting('samMode', 'add'); });

@@ -64,6 +64,11 @@ Things that are easy to get wrong:
 - **A text box is two layers:** a see-through `<textarea>` over a `.tback` div holding the same text with the
   highlight words wrapped in coloured spans (`renderBack`). The two must share font, padding, wrapping and
   scrollbar gutter exactly, or the colours drift off the words; `tests/tags.js` checks this.
+- **Colours are chosen in `#cp`** (`openColorPicker(anchor, hex, onInput)`), never an `<input type=color>`. A
+  setting's swatch is a `button.swatch[data-color=key]`. The picker was written for this project: do not copy
+  ComfyUI's or Region Genie's, which are GPL.
+- **The image's place** (`view`) is re-seated by `reseat` when the stage changes size: refitted if it was fitted,
+  otherwise shifted so it stays put relative to the middle. Tests that resize the window must wait for it.
 - **SAM** is sent the rectangle around the selection (`samArea`) as a JPEG; the answer is clipped to the
   selection, tidied (`tidyFound`: connected area, gap bridging, walls, fill holes) and merged (`combine`).
   Shift-click re-asks with all points so far and replaces the previous answer (`doc.samQ`).
@@ -123,7 +128,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Ten suites, 361 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Ten suites, 381 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 

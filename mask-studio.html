@@ -19,7 +19,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
   PERFORMANCE OF THIS SOFTWARE.
 
-  Four of the icons (chevron-left, chevron-right, move, power) derive from Feather:
+  Seven of the icons (chevron-down, chevron-left, chevron-right, move, plus, power, x) derive from Feather:
   The MIT License (MIT). Copyright (c) 2013-present Cole Bemis.
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
@@ -183,10 +183,10 @@ header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{gri
 body.tags #app{grid-template-columns:230px minmax(0,1fr) var(--tw,480px)}
 body.tags button.tool,body.tags #opts,body.tags #panel,body.tags #bEye,body.tags #viewPick,body.tags #toolSep{display:none}
 body.tags #tpanel{display:flex;flex-direction:column;min-height:0;position:relative;background:var(--panel);border-left:1px solid var(--line)}
-body.tags .row{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;row-gap:2px}
-body.tags .row canvas{grid-row:1/3}
-body.tags .row .tags{grid-column:2}
-body.tags .row .tags:empty{display:none}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;row-gap:2px}
+.row canvas{grid-row:1/3}
+.row .tags{grid-column:2}
+.row .tags:empty{display:none}
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
 .tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
 .tsec.rest{flex:1}
@@ -206,13 +206,35 @@ body.tags .row .tags:empty{display:none}
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
-#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start}
-.hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto;gap:6px;align-items:start}
+#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px}       /* room for the focus outline */
+.hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
 .hl input[type=checkbox]{margin-top:6px}
-.hl input[type=color]{width:30px;height:26px;padding:0 2px;background:var(--panel2);border:1px solid var(--line);border-radius:5px}
+.swatch{width:30px;height:26px;padding:0;flex:none;border:1px solid var(--line);border-radius:5px}
+.pop .c .swatch{width:100%}
+.hl button.ic2{padding:3px;margin-top:1px;background:none;border-color:transparent;color:var(--muted)}
+.hl button.ic2 svg{transition:transform .12s}
+.hl.shut button.tog svg{transform:rotate(-90deg)}
+.thead button.ic{padding:3px 5px}
+.thead button svg{width:15px;height:15px}
+/* the colour picker: opens beside the swatch that asked for it */
+#cp{position:fixed;z-index:9;width:232px;display:grid;gap:8px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  box-shadow:0 10px 34px #000b;user-select:none;touch-action:none}
+#cp[hidden]{display:none}
+#cpSV{position:relative;height:150px;border-radius:4px;cursor:crosshair;background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent)}
+#cpHue{position:relative;height:14px;border-radius:7px;cursor:pointer;background:linear-gradient(to right,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00)}
+.cpKnob{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 2px #000;pointer-events:none}
+#cpHue .cpKnob{top:50%}
+.cpRow{display:flex;gap:5px;align-items:center}
+.cpRow input{width:0;flex:1;min-width:0;padding:3px 2px;text-align:center}
+.cpRow input#cpHex{flex:2.6;font-family:ui-monospace,Consolas,monospace}
+.cpRow span{color:var(--muted);font-size:11px}
+.cpRow button.ic{padding:4px 5px}
+#cpSw{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#cpSw button{height:18px;padding:0;border-radius:3px}
 .hl input[type=text]{width:100%;min-width:0}
-.hl textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
-  resize:vertical;min-height:27px;height:27px;max-height:160px;width:100%}
+.hl textarea{font:inherit;line-height:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
+  resize:vertical;min-height:27px;height:27px;width:100%;display:block}
+.hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -368,17 +390,17 @@ body.tags .row .tags:empty{display:none}
 <aside id="tpanel">
   <div id="tgripW"></div>
   <section class="tsec">
-    <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagCopy">Copy</button></div>
+    <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea></div>
   </section>
   <div class="hgrip" id="tgripTags"></div>
   <section class="tsec">
-    <div class="thead"><b>Caption</b><span id="capInfo" class="note"></span><button id="bCapCopy">Copy</button></div>
+    <div class="thead"><b>Caption</b><span id="capInfo" class="note"></span><button id="bCapCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="capBox"><div class="tback"></div><textarea id="capText" readonly aria-label="Caption"></textarea></div>
   </section>
   <div class="hgrip" id="tgripCap"></div>
   <section class="tsec rest">
-    <div class="thead"><b>Highlight groups</b><span class="note"></span><button id="bHlAdd">+ Group</button></div>
+    <div class="thead"><b>Highlight groups</b><span class="note"></span><button id="bHlOpen" class="ic"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/> <path d="m7 9 5-5 5 5"/></svg></button><button id="bHlShut" class="ic"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/> <path d="m7 4 5 5 5-5"/></svg></button><button id="bHlAdd" class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></svg></button></div>
     <div id="hlNone" class="note">Add a group, give it a colour, and list words or tags in it. They are coloured wherever they appear in the tags and the caption, which makes a review quicker.</div>
     <div id="hlList"></div>
   </section>
@@ -397,9 +419,9 @@ body.tags .row .tags:empty{display:none}
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
   <h3>Mask display</h3>
   <label class="c"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></label>
-  <label class="c two"><span>Colour</span><input type="color" data-k="viewColor"></label>
+  <label class="c two"><span>Colour</span><button class="swatch" data-color="viewColor"></button></label>
   <h3>Selection display</h3>
-  <label class="c two"><span>Colour</span><input type="color" data-k="selColor"></label>
+  <label class="c two"><span>Colour</span><button class="swatch" data-color="selColor"></button></label>
   <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
   <h3>Masks and memory</h3>
@@ -467,6 +489,13 @@ body.tags .row .tags:empty{display:none}
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><div class="btns" id="dlgBtns"></div></div></div>
 <div id="closed" hidden><div><h1>Mask Studio has closed</h1><p id="closedText">You can close this tab.</p></div></div>
+<div id="cp" hidden>
+  <div id="cpSV"><div class="cpKnob"></div></div>
+  <div id="cpHue"><div class="cpKnob"></div></div>
+  <div class="cpRow"><input type="text" id="cpHex" spellcheck="false" maxlength="7" aria-label="Hex colour"><span>R</span><input type="text" id="cpR" inputmode="numeric" aria-label="Red"><span>G</span><input type="text" id="cpG" inputmode="numeric" aria-label="Green"><span>B</span><input type="text" id="cpB" inputmode="numeric" aria-label="Blue"></div>
+  <div id="cpSw"></div>
+  <div class="cpRow"><button id="cpCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="cpPaste" class="ic"><svg viewBox="0 0 24 24"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 012 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg></button><span class="grow" id="cpMsg"></span><button id="cpDone">Done</button></div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -517,6 +546,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 
 function showValue(k) {
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; });
+  document.querySelectorAll(`[data-color="${k}"]`).forEach(o => { o.style.background = S[k]; });
 }
 function bindControls() {
   document.querySelectorAll('[data-k]').forEach(el => {
@@ -797,10 +827,13 @@ function updateRow(e) {
   if (!e.row) return;
   const tags = e.row.querySelector('.tags'); tags.textContent = '';
   const d = docs.get(e.rel);
-  const badge = (label) => { const t = document.createElement('span'); t.className = 'tag mask'; t.textContent = label; tags.append(t); };
-  if (ws === 'tags') { if (e.has && e.has.tags) badge('tags'); if (e.has && e.has.caption) badge('caption'); }
-  else if (e.hasMask) badge('mask');
-  if (isDirty(d) || textDirty(e.rel)) { const t = document.createElement('span'); t.className = 'tag dirty'; t.textContent = 'unsaved'; tags.append(t); }
+  /* One badge per thing an image has. Green: its file is there and saved. Orange with a dot: unsaved changes.
+     The things of the other workspace are shown only while they are unsaved. */
+  const badge = (label, dirty, what) => { const t = document.createElement('span'); t.className = 'tag ' + (dirty ? 'dirty' : 'mask'); t.textContent = (dirty ? '• ' : '') + label; t.title = dirty ? 'Unsaved changes to ' + what + '.' : 'This image has ' + what + '.'; tags.append(t); };
+  const t = texts.get(e.rel), md = isDirty(d), td = !!t && t.tags.text !== t.tags.saved, cd = !!t && t.caption.text !== t.caption.saved;
+  if (md || (ws !== 'tags' && e.hasMask)) badge('mask', md, md ? 'the mask' : 'a mask file');
+  if (td || (ws === 'tags' && e.has && e.has.tags)) badge('tags', td, td ? 'the tags' : 'a tags file');
+  if (cd || (ws === 'tags' && e.has && e.has.caption)) badge('caption', cd, cd ? 'the caption' : 'a caption file');
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
 }
 function applyFilter() {
@@ -969,7 +1002,7 @@ async function gotoIndex(i) {
   if (token !== navToken) { if (d.bmp) { d.bmp.close(); d.bmp = null; } return; }
   doc = d;
   ovCanvas.width = d.w; ovCanvas.height = d.h;
-  if (!d.view) fitView(); else view = d.view;
+  if (!d.view) fitView(); else { reseat(d, d.view.cw, d.view.ch); view = d.view; }
   rebuildOverlay();
   enforceBudget();
   updateUi(); requestDraw();
@@ -1084,14 +1117,24 @@ let pointer = { x: 0, y: 0, inside: false };
 
 function resize() {
   const r = $('stage').getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  const ow = cssW, oh = cssH;
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
+  if (doc && doc.view === view) reseat(doc, ow, oh);
   canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
   requestDraw();
 }
+function fitFor(d, w, h) { const s = Math.min(w / d.w, h / d.h) * 0.95; return { scale: s, ox: (w - d.w * s) / 2, oy: (h - d.h * s) / 2, cw: w, ch: h }; }
+/* The space for the image changed size (the window, or a panel). An image that was fitted to the old space is
+   fitted to the new one; one that was zoomed or moved keeps its zoom and its place relative to the middle. */
+function reseat(d, ow, oh) {
+  const v = d.view; if (!v || ow < 2 || oh < 2 || (ow === cssW && oh === cssH)) return;
+  const f = fitFor(d, ow, oh);
+  if (Math.abs(v.scale - f.scale) < 1e-6 && Math.abs(v.ox - f.ox) < 0.5 && Math.abs(v.oy - f.oy) < 0.5) Object.assign(v, fitFor(d, cssW, cssH));
+  else { v.ox += (cssW - ow) / 2; v.oy += (cssH - oh) / 2; v.cw = cssW; v.ch = cssH; }
+}
 function fitView() {
   if (!doc) return;
-  const s = Math.min(cssW / doc.w, cssH / doc.h) * 0.95;
-  view = doc.view = { scale: s, ox: (cssW - doc.w * s) / 2, oy: (cssH - doc.h * s) / 2 };
+  view = doc.view = fitFor(doc, cssW, cssH);
   updateUi(); requestDraw();
 }
 function zoomAt(cx, cy, factor) {
@@ -2538,36 +2581,128 @@ function kindOptions() {
   for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
 }
 
+/* A group's word box is one line while shut and grows to fit its words while the caret is in it. `g.open` keeps
+   it grown; `g.h` is a height set by dragging its corner, kept until the group is shut again. */
 function renderHl() {
   const list = $('hlList'); list.textContent = '';
   const changed = () => { hlCache = null; saveSettings(); renderBacks(); };
   S.hlGroups.forEach((g, i) => {
     const row = document.createElement('div'); row.className = 'hl';
     const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = 'Colour this group’s words in the text boxes.';
-    const col = document.createElement('input'); col.type = 'color'; col.value = g.color; col.title = 'This group’s colour.';
+    const col = document.createElement('button'); col.className = 'swatch'; col.style.background = g.color; col.title = 'This group’s colour.';
     const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = 'Group name'; name.title = 'A name for this group, for your own reference.';
     const words = document.createElement('textarea'); words.value = g.words || ''; words.spellcheck = false; words.placeholder = 'words or tags, separated by commas'; words.rows = 1;
-    words.title = 'The words to colour. Whole words are matched in any letter case, in both the tags and the caption; a space and an underscore count as the same.';
-    const del = document.createElement('button'); del.className = 'rst'; del.textContent = '✕'; del.title = 'Remove this group.';
+    words.title = 'The words to colour. Whole words are matched in any letter case, in both the tags and the caption; a space and an underscore count as the same. The box grows while you type in it; drag its corner to set a height of your own.';
+    const tog = document.createElement('button'); tog.className = 'ic2 tog'; tog.innerHTML = ICON_DOWN;
+    const del = document.createElement('button'); del.className = 'ic2'; del.innerHTML = ICON_X; del.title = 'Remove this group.';
+    let set = 0;                                              // the height last given to the box, to tell a drag of its corner from it
+    const size = () => {
+      const shut = !g.open && !g.h;
+      row.classList.toggle('shut', shut);
+      tog.title = shut ? 'Keep this group’s words open.' : 'Shut this group’s words to one line.';
+      if (!words.offsetParent) return;
+      if (g.h) words.style.height = g.h + 'px';
+      else if (shut && document.activeElement !== words) words.style.height = '27px';
+      else { words.style.height = 'auto'; words.style.height = Math.min(400, Math.max(27, words.scrollHeight + 2)) + 'px'; }
+      set = words.offsetHeight;
+    };
     on.onchange = () => { g.on = on.checked; changed(); };
-    col.oninput = () => { g.color = col.value; changed(); };
+    col.onclick = () => openColorPicker(col, g.color, (hex) => { g.color = hex; col.style.background = hex; changed(); });
     name.oninput = () => { g.name = name.value; saveSettings(); };
-    words.oninput = () => { g.words = words.value; changed(); };
+    words.oninput = () => { g.words = words.value; changed(); size(); };
+    words.onfocus = size; words.onblur = () => setTimeout(size, 180);      // not at once: shutting moves the rows, and a click in progress would miss what it aimed at
+    words.addEventListener('pointerup', () => { if (set && Math.abs(words.offsetHeight - set) > 2) { g.h = words.offsetHeight; saveSettings(); size(); } });
+    tog.onclick = () => { if (g.open || g.h) { g.open = false; delete g.h; } else g.open = true; saveSettings(); size(); };
     del.onclick = async () => {
       if (String(g.words || '').trim() && await ask(`Remove the highlight group “${g.name || 'unnamed'}” and its words?`, [['yes', 'Remove it', true], ['no', 'Cancel']]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
-    row.append(on, col, name, words, del); list.append(row);
-    const fit = () => { if (!words.scrollHeight) return; words.style.height = 'auto'; words.style.height = Math.min(160, words.scrollHeight + 2) + 'px'; };
-    words.addEventListener('input', fit); fit();
+    row.append(on, col, name, words, tog, del); list.append(row); size();
   });
   $('hlNone').hidden = S.hlGroups.length > 0;
 }
+function hlAll(open) { for (const g of S.hlGroups) { g.open = open; delete g.h; } saveSettings(); renderHl(); }
 function addHlGroup() {
   S.hlGroups.push({ name: '', color: HL_COLORS[S.hlGroups.length % HL_COLORS.length], words: '', on: true });
   hlCache = null; saveSettings(); renderHl();
   const rows = $('hlList').querySelectorAll('.hl'); rows[rows.length - 1].querySelector('input[type=text]').focus();
 }
+
+/* ============================================================ colour picker */
+/* A small picker of our own, used wherever a colour is chosen, in place of the operating system's. It opens beside
+   the swatch that asked for it and reports every change as it is made. */
+const ICON_DOWN = '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>', ICON_X = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg>';
+let cpState = null;
+function hsvRgb(h, s, v) {
+  const f = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return [f(5), f(3), f(1)];
+}
+function rgbHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, mx ? d / mx : 0, mx];
+}
+function rgbHex(r, g, b) { return '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join(''); }
+function parseColor(text) {
+  const t = String(text).trim().replace(/^#/, '');
+  if (/^[0-9a-f]{6}$/i.test(t)) return '#' + t.toLowerCase();
+  if (/^[0-9a-f]{3}$/i.test(t)) return '#' + [...t.toLowerCase()].map(c => c + c).join('');
+  const m = /^(?:rgb\()?\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*\)?$/i.exec(String(text).trim());
+  return m && m.slice(1).every(v => +v <= 255) ? rgbHex(+m[1], +m[2], +m[3]) : null;
+}
+function closeColorPicker() { if (cpState) { cpState = null; $('cp').hidden = true; } }
+function openColorPicker(anchor, hex, onInput) {
+  if (cpState && cpState.anchor === anchor) { closeColorPicker(); return; }
+  const start = parseColor(hex) || '#ffffff', [r, g, b] = hexRgb(start), [h, s, v] = rgbHsv(r, g, b);
+  cpState = { anchor, onInput, h, s, v };
+  const el = $('cp'); el.hidden = false; $('cpMsg').textContent = '';
+  const a = anchor.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight;
+  let x = a.right + 8; if (x + w > innerWidth - 6) x = a.left - w - 8; if (x < 6) x = clamp(a.left, 6, innerWidth - w - 6);
+  el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(clamp(a.top - 20, 6, Math.max(6, innerHeight - ht - 6))) + 'px';
+  cpShow(null);
+}
+/* Put the picker's current colour on screen; `from` is the field being typed in, which is left as typed. */
+function cpShow(from) {
+  const c = cpState, [r, g, b] = hsvRgb(c.h, c.s, c.v), sv = $('cpSV'), hue = $('cpHue');
+  sv.style.backgroundColor = rgbHex(...hsvRgb(c.h, 1, 1));
+  sv.firstElementChild.style.left = c.s * 100 + '%'; sv.firstElementChild.style.top = (1 - c.v) * 100 + '%'; sv.firstElementChild.style.background = rgbHex(r, g, b);
+  hue.firstElementChild.style.left = c.h / 360 * 100 + '%'; hue.firstElementChild.style.background = rgbHex(...hsvRgb(c.h, 1, 1));
+  if (from !== 'hex') $('cpHex').value = rgbHex(r, g, b);
+  if (from !== 'rgb') { $('cpR').value = r; $('cpG').value = g; $('cpB').value = b; }
+}
+function cpSet(hex, from) {
+  const [r, g, b] = hexRgb(hex), [h, s, v] = rgbHsv(r, g, b), c = cpState;
+  if (s > 0 && v > 0) c.h = h;                               // a grey has no hue of its own: keep the one in use
+  c.s = s; c.v = v; cpShow(from); c.onInput(hex);
+}
+function cpEmit() { const c = cpState; cpShow(null); c.onInput(rgbHex(...hsvRgb(c.h, c.s, c.v))); }
+function wireColorPicker() {
+  const drag = (el, fn) => el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const at = (m) => { const r = el.getBoundingClientRect(); fn(clamp((m.clientX - r.left) / r.width, 0, 1), clamp((m.clientY - r.top) / r.height, 0, 1)); cpEmit(); };
+    const up = () => { el.removeEventListener('pointermove', at); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', at); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); at(e);
+  });
+  drag($('cpSV'), (x, y) => { cpState.s = x; cpState.v = 1 - y; });
+  drag($('cpHue'), (x) => { cpState.h = Math.min(359.999, x * 360); });
+  $('cpHex').oninput = () => { const hex = parseColor($('cpHex').value); if (hex && $('cpHex').value.trim().replace('#', '').length === 6) cpSet(hex, 'hex'); };
+  for (const id of ['cpR', 'cpG', 'cpB']) $(id).oninput = () => { const v = ['cpR', 'cpG', 'cpB'].map(i => parseInt($(i).value, 10)); if (v.every(n => n >= 0 && n <= 255)) cpSet(rgbHex(...v), 'rgb'); };
+  for (const id of ['cpHex', 'cpR', 'cpG', 'cpB']) { $(id).onkeydown = (e) => { if (e.key === 'Enter') closeColorPicker(); }; $(id).onblur = () => { if (cpState) cpShow(null); }; }
+  for (const c of HL_COLORS) { const b = document.createElement('button'); b.style.background = c; b.title = c; b.onclick = () => cpSet(c, null); $('cpSw').append(b); }
+  $('cpCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cpHex').value); $('cpMsg').textContent = 'Copied ' + $('cpHex').value; } catch (e) { $('cpMsg').textContent = 'Copying was not allowed.'; } };
+  $('cpPaste').onclick = async () => {
+    let text = null; try { text = await navigator.clipboard.readText(); } catch (e) {}
+    if (!cpState) return;                                   // closed while the browser was asked for the clipboard
+    const hex = text === null ? null : parseColor(text);
+    if (hex) { cpSet(hex, null); $('cpMsg').textContent = ''; } else $('cpMsg').textContent = text === null ? 'Pasting was not allowed: type the colour instead.' : 'That is not a colour (#rrggbb or r, g, b).';
+  };
+  $('cpDone').onclick = closeColorPicker;
+  document.addEventListener('pointerdown', (e) => { if (cpState && !e.target.closest('#cp') && e.target !== cpState.anchor) closeColorPicker(); }, true);
+  document.querySelectorAll('[data-color]').forEach(b => { const k = b.dataset.color; b.style.background = S[k]; b.onclick = (e) => { e.preventDefault(); openColorPicker(b, S[k], (hex) => setSetting(k, hex)); }; });
+}
+
 function applyTextLayout() {
   $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px');
   $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
@@ -2596,11 +2731,11 @@ function wireTexts() {
     });
   }
   $('bTagCopy').onclick = () => copyText('tags'); $('bCapCopy').onclick = () => copyText('caption');
-  $('bHlAdd').onclick = addHlGroup;
+  $('bHlAdd').onclick = addHlGroup; $('bHlOpen').onclick = () => hlAll(true); $('bHlShut').onclick = () => hlAll(false);
   $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
   dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
   dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
-  applyTextLayout(); renderHl(); kindOptions();
+  applyTextLayout(); renderHl(); kindOptions(); wireColorPicker();
 }
 async function copyText(kind) {
   const text = textBox(kind).value;
@@ -2703,6 +2838,7 @@ window.addEventListener('keydown', (e) => {
   if (rebinding) { rebind(e); return; }
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
+  if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
   if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
@@ -2988,6 +3124,8 @@ const TIPS = {
   bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
   bTagCopy: 'Copy this image’s tags.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
+  bHlOpen: 'Open every group’s words in full.', bHlShut: 'Shut every group’s words to one line. A group still opens while you type in it.',
+  cpCopy: 'Copy this colour as #rrggbb.', cpPaste: 'Use the colour on the clipboard (#rrggbb or r, g, b).', cpDone: 'Close the colour picker.',
   tagExt: 'The ending of the file that holds an image’s tags, such as .txt. The file has the image’s name with this ending.',
   capExt: 'The ending of the file that holds an image’s caption, such as .caption.',
   txtTidy: 'When a tag file is saved: one separator between tags, no spaces at the ends of a tag, and no empty tags. A line break counts as a comma.',
@@ -3077,6 +3215,7 @@ function applyTips() {
   for (const [key, tip] of Object.entries(TIPS)) {
     const text = withKey(tip, TIP_ACTION[key]), byId = document.getElementById(key);
     if (byId) { byId.title = text; continue; }
+    document.querySelectorAll(`[data-color="${key}"]`).forEach(el => { el.title = text; });
     document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { const c = el.closest('.c'); (c && !c.classList.contains('col') && !c.querySelector('button') ? c : el).title = text; });
   }
   document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(TOOL_TIPS[b.dataset.tool], 'tool.' + b.dataset.tool); });
@@ -3086,7 +3225,7 @@ function applyTips() {
 /* ============================================================ wiring */
 function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg')) closePops(); });      // answering a question leaves the panel that asked it open
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); wireTexts(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */

@@ -147,7 +147,7 @@ only the images with no tags file or no caption file.
 - Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
   and its undo history while you look at others.
 - Page Up and Page Down move to the previous and next image without leaving the box.
-- **Copy** copies the whole box.
+- The copy button above a box copies all of it.
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider.
 
 ### Saving
@@ -170,11 +170,27 @@ A group is a named list of words with a colour. Its words are coloured wherever 
 the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
 there in a third.
 
-- **+ Group** adds one. There is no limit on their number, and each has its own colour.
+- The **+** button adds one. There is no limit on their number, and each has its own colour: click its swatch
+  to change it.
+- A group's words take one line until you click into them, then the box opens to show them all and shuts again
+  when you leave. The arrow beside a group keeps it open; the two buttons at the top open or shut every group.
+- Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
 - A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
   also colours `Long_Hair`, but `hat` does not colour `hats`.
 - The tick box switches a group off without losing its words.
 - Groups are kept with your settings.
+
+### Choosing a colour
+
+Every colour in Mask Studio (a highlight group, the mask, the selection) is chosen in the same small picker,
+which opens beside the swatch you clicked. Drag in the square and along the hue bar, type a hex value or R, G and
+B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
+
+### Unsaved badges
+
+Under an image's name, a green badge (`mask`, `tags`, `caption`) means that file exists and is saved. An orange
+badge with a dot means that item has unsaved changes. The other workspace's items appear only while they are
+unsaved, so an unsaved mask is visible from Tags & captions and unsaved text from Masks.
 
 ## The action wheel
 

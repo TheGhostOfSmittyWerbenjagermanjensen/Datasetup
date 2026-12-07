@@ -147,7 +147,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok((await st()).undo === u1 - 1, 'undo still works on image 1 after switching away and back');
   await page.keyboard.press('Control+y');
   const tags = await page.evaluate(() => MaskStudio.state.entries.map(e => [...e.row.querySelectorAll('.tag')].map(t => t.textContent).join('+')));
-  ok(tags[0] === 'mask+unsaved' && tags[1] === 'unsaved' && tags[2] === '', 'file list shows which images are unsaved', tags);
+  ok(tags[0] === '• mask' && tags[1] === '• mask' && tags[2] === '', 'file list shows which images are unsaved', tags);
 
   // ---- many undo steps
   await page.keyboard.press('PageDown'); await page.keyboard.press('PageDown');
