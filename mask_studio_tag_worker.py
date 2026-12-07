@@ -5,10 +5,19 @@ Mask Studio's server starts this file with a Python that has onnxruntime (an exi
 Mask Studio set up for itself) and sends it pictures over a local connection. Keeping the model in a process of its
 own means the server itself needs nothing installed.
 
-It runs the WD tagger family published by SmilingWolf as ONNX files (for example wd-eva02-large-tagger-v3): one
-`model.onnx` and its list of tags, `selected_tags.csv`. What those models expect is taken from their model cards:
-the picture laid on white, padded to a square, resized to the model's input size, as blue-green-red numbers from
-0 to 255; the answer is one probability for each line of the tag list.
+It runs tagging models in ONNX form. Which kind a model is, is told from the list of tags beside it, and how each
+kind wants its picture was taken from the model's own card or documentation and checked against the real model:
+
+    WD taggers (SmilingWolf), IdolSankaku (deepghs)   selected_tags.csv
+        laid on white, padded to a square, bicubic to the input size, blue-green-red, 0 to 255
+    Z3D-E621-Convnext                                 tags-selected.csv
+        the same; its categories are e621's
+    JoyTag (fancyfeast)                               top_tags.txt
+        padded as above, red-green-blue, 0 to 1, less CLIP's mean over CLIP's deviation; the answer needs a sigmoid
+    models converted by deepghs (PixAI Tagger)        selected_tags.csv with preprocess.json
+        resized as preprocess.json says (stretched, not padded), normalised as it says; output "prediction"
+    Camie Tagger v2                                   <name>-metadata.json
+        padded as above to 512, 0 to 1, ImageNet's mean and deviation; output "refined_predictions", then a sigmoid
 
 It is started by the server, not by hand:
 
@@ -20,8 +29,9 @@ token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
 
     GET  /info                 what is loaded, on what, and what it is doing now
     POST /tag?floor=0.05       body: the picture -> {"tags": [[name, probability, kind], ...]}, likeliest first.
-                               kind is "g" (general), "c" (character) or "r" (rating). Tags under `floor` are left
-                               out, except the ratings, which are always all given.
+                               kind is "g" (general), "c" (character), "r" (rating), or the name of another
+                               category the model has ("artist", "copyright", "meta", ...). Tags under `floor`
+                               are left out, except the ratings, which are always all given.
 
 The server asks /info every few seconds. When nothing has been heard from it for a while, this worker stops too.
 """
@@ -39,7 +49,10 @@ from urllib.parse import parse_qs, urlparse
 
 MAX_BODY = 64 * 1024 * 1024
 TOKEN = os.environ.get("MASK_STUDIO_WORKER_TOKEN", "")
-KINDS = {"0": "g", "4": "c", "9": "r"}     # the category numbers of selected_tags.csv
+DANBOORU = {"0": "g", "1": "artist", "3": "copyright", "4": "c", "5": "meta", "9": "r"}     # selected_tags.csv
+E621 = {"0": "g", "1": "artist", "3": "copyright", "4": "c", "5": "g", "7": "meta", "8": "lore"}    # 5 is species
+CLIP_MEAN, CLIP_STD = (0.48145466, 0.4578275, 0.40821073), (0.26862954, 0.26130258, 0.27577711)
+IMAGENET_MEAN, IMAGENET_STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 QUIET = 60                               # seconds without a word from the server before this worker stops
 _lock = threading.Lock()                 # one picture on the model at a time
 _state = {"tagger": None, "device": "?", "args": None, "stage": "waiting", "since": time.time(),
@@ -71,15 +84,52 @@ def read_picture(body):
         return im.convert("RGB")
 
 
-def read_labels(path):
-    """[(name, kind)] in the order of the model's outputs."""
-    out = []
-    with open(path, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            out.append((row["name"], KINDS.get(str(row.get("category", "0")).strip(), "g")))
-    if not out:
-        raise ValueError(f"No tags were found in {path}.")
-    return out
+def read_model(labels):
+    """What kind of model the list of tags belongs to. -> {"names": [(name, kind)], and how it wants its picture:
+    "pad" (to a square, on white) or stretched, "resample", "bgr", "mean" and "std" (None: plain 0 to 255),
+    "output" (a name to prefer), "sigmoid" (True, False, or None to tell from the numbers)}."""
+    low = os.path.basename(labels).lower()
+    spec = {"pad": True, "resample": "bicubic", "bgr": False, "mean": None, "std": None, "output": "", "sigmoid": None,
+            "size": 0}
+    if low.endswith(".json"):                     # Camie Tagger: its metadata file
+        with open(labels, encoding="utf-8") as f:
+            meta = json.load(f)
+        maps = meta["dataset_info"]["tag_mapping"]
+        kinds = {"general": "g", "character": "c", "rating": "r"}
+        names = []
+        for i in range(len(maps["idx_to_tag"])):
+            name = maps["idx_to_tag"][str(i)]
+            kind = str(maps["tag_to_category"].get(name, "general"))
+            kind = kinds.get(kind, kind)
+            names.append((name[7:] if kind == "r" and name.startswith("rating_") else name, kind))
+        spec.update(names=names, mean=IMAGENET_MEAN, std=IMAGENET_STD, output="refined_predictions", sigmoid=True,
+                    size=int(meta.get("model_info", {}).get("img_size") or 0))
+    elif low.endswith(".txt"):                    # JoyTag: one tag a line, no categories
+        with open(labels, encoding="utf-8") as f:
+            spec.update(names=[(line.strip(), "g") for line in f if line.strip()], mean=CLIP_MEAN, std=CLIP_STD,
+                        sigmoid=True)
+    else:
+        with open(labels, newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        table = E621 if rows and ("post_count" in rows[0] or low == "tags-selected.csv") else DANBOORU
+        spec.update(names=[(r["name"], table.get(str(r.get("category", "0")).strip(), "g")) for r in rows], bgr=True)
+        steps = os.path.join(os.path.dirname(labels), "preprocess.json")
+        if os.path.isfile(steps):                 # a model converted by deepghs says how it wants its picture
+            with open(steps, encoding="utf-8") as f:
+                stages = json.load(f).get("stages", [])
+            spec.update(pad=False, bgr=False, output="prediction", mean=(0.0, 0.0, 0.0), std=(1.0, 1.0, 1.0))
+            for st in stages:
+                if st.get("type") == "resize":
+                    size = st.get("size")
+                    spec.update(size=int(size[0] if isinstance(size, (list, tuple)) else size or 0),
+                                resample=str(st.get("interpolation") or "bilinear"))
+                elif st.get("type") == "normalize":
+                    spec.update(mean=tuple(st["mean"]), std=tuple(st["std"]))
+                elif st.get("type") not in ("to_tensor", "convert_rgb"):
+                    raise ValueError(f"preprocess.json asks for a step Mask Studio does not know: {st.get('type')}.")
+    if not spec.get("names"):
+        raise ValueError(f"No tags were found in {labels}.")
+    return spec
 
 
 class MockTagger:
@@ -91,7 +141,8 @@ class MockTagger:
         return [("general", 0.91, "r"), ("sensitive", 0.07, "r"), ("questionable", 0.01, "r"), ("explicit", 0.01, "r"),
                 ("1girl", 0.99, "g"), ("solo", 0.95, "g"), ("test_character_(mask_studio)", 0.92, "c"),
                 ("wide_image" if w >= h else "tall_image", 0.80, "g"), ("long_hair", 0.62, "g"), ("^_^", 0.55, "g"),
-                ("outdoors", 0.40, "g"), ("smile", 0.30, "g"), ("other_character", 0.50, "c"), ("blue_sky", 0.12, "g")]
+                ("outdoors", 0.40, "g"), ("smile", 0.30, "g"), ("other_character", 0.50, "c"), ("blue_sky", 0.12, "g"),
+                ("test_series", 0.97, "copyright"), ("test_artist", 0.45, "artist")]
 
 
 class OnnxTagger:
@@ -100,7 +151,8 @@ class OnnxTagger:
         import numpy
         import onnxruntime as ort
         self.np = numpy
-        self.labels = read_labels(labels)
+        self.spec = spec = read_model(labels)
+        self.labels = spec["names"]
         have = ort.get_available_providers()
         want = [p for p in ("CUDAExecutionProvider", "DmlExecutionProvider", "CoreMLExecutionProvider") if p in have]
         if "CUDAExecutionProvider" in want and hasattr(ort, "preload_dlls"):
@@ -125,26 +177,51 @@ class OnnxTagger:
         inp = self.session.get_inputs()[0]
         self.input = inp.name
         shape = list(inp.shape)
-        if len(shape) != 4 or shape[3] != 3:
-            raise ValueError("This model does not take pictures the way the WD taggers do (its input is "
-                             f"{shape}), so Mask Studio cannot run it.")
-        self.size = shape[1] if isinstance(shape[1], int) and shape[1] > 0 else 448
-        count = self.session.get_outputs()[0].shape[-1]
+        if len(shape) == 4 and shape[3] == 3:
+            self.channels_last, side = True, shape[1]
+        elif len(shape) == 4 and shape[1] == 3:
+            self.channels_last, side = False, shape[2]
+            if spec["mean"] is None:              # a list of tags in the WD form, but not a WD model
+                raise ValueError("This model takes its picture in a form Mask Studio has no description of "
+                                 f"(input {shape}, and no preprocess.json beside it).")
+        else:
+            raise ValueError(f"This model does not take a picture (its input is {shape}), so Mask Studio cannot run it.")
+        self.size = side if isinstance(side, int) and side > 0 else spec["size"] or 448
+        outs = self.session.get_outputs()
+        out = next((o for o in outs if o.name == spec["output"]), None)
+        out = out or next((o for o in outs if o.shape and o.shape[-1] == len(self.labels)), outs[0])
+        self.output = out.name
+        count = out.shape[-1] if out.shape else None
         if isinstance(count, int) and count != len(self.labels):
             raise ValueError(f"The tag list has {len(self.labels)} tags but the model gives {count}: "
                              "they do not belong together.")
 
     def tag(self, image):
         from PIL import Image
-        np = self.np
-        w, h = image.size
-        side = max(w, h)
-        square = Image.new("RGB", (side, side), (255, 255, 255))
-        square.paste(image, ((side - w) // 2, (side - h) // 2))
-        if side != self.size:
-            square = square.resize((self.size, self.size), Image.BICUBIC)
-        arr = np.asarray(square, dtype=np.float32)[:, :, ::-1]          # red-green-blue -> blue-green-red
-        out = self.session.run(None, {self.input: np.ascontiguousarray(arr)[None]})[0][0]
+        np, spec = self.np, self.spec
+        how = {"bicubic": Image.BICUBIC, "bilinear": Image.BILINEAR, "lanczos": Image.LANCZOS,
+               "nearest": Image.NEAREST}.get(spec["resample"], Image.BICUBIC)
+        if spec["pad"]:
+            w, h = image.size
+            side = max(w, h)
+            square = Image.new("RGB", (side, side), (255, 255, 255))
+            square.paste(image, ((side - w) // 2, (side - h) // 2))
+            image = square
+        if image.size != (self.size, self.size):
+            image = image.resize((self.size, self.size), how)
+        arr = np.asarray(image, dtype=np.float32)
+        if spec["mean"] is not None:
+            arr = (arr / 255.0 - np.array(spec["mean"], np.float32)) / np.array(spec["std"], np.float32)
+        if spec["bgr"]:
+            arr = arr[:, :, ::-1]
+        if not self.channels_last:
+            arr = arr.transpose(2, 0, 1)
+        out = self.session.run([self.output], {self.input: np.ascontiguousarray(arr, dtype=np.float32)[None]})[0][0]
+        sigmoid = spec["sigmoid"]
+        if sigmoid is None:                       # probabilities lie between 0 and 1; anything else is not one yet
+            sigmoid = bool(out.min() < 0.0 or out.max() > 1.0)
+        if sigmoid:
+            out = 1.0 / (1.0 + np.exp(-out.astype(np.float64)))
         return [(name, float(p), kind) for (name, kind), p in zip(self.labels, out)]
 
 

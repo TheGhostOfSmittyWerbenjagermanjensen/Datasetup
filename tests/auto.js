@@ -66,15 +66,32 @@ const loose = mk('loose'); fs.writeFileSync(path.join(loose, 'my-tagger.onnx'), 
   ok(JSON.parse(fs.readFileSync(path.join(DATA, 'local_tagger.json'), 'utf8')).model === model, 'the choice is kept beside the server');
   ok(await page.evaluate(() => window.MS_SERVER.tagger) === true && /wd-test/.test(await text('atState')), 'the Auto-tag face now names the model', await text('atState'));
 
-  // ---------------- Mask Studio's own set-up
+  // ---------------- models Mask Studio can fetch
+  const cfg = () => JSON.parse(fs.readFileSync(path.join(DATA, 'local_tagger.json'), 'utf8'));
+  const own = (...q) => fs.existsSync(path.join(DATA, ...q));
+  const choose = async (id) => { await page.selectOption('#tgPick', id); await settle(); return page.evaluate(() => [document.getElementById('bTgOwn').textContent, document.getElementById('tgAbout').textContent, document.getElementById('bTgRemoveOne').style.display !== 'none']); };
+  const fetched = async () => { await page.waitForFunction(() => /Done/.test(document.getElementById('tgJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500); return panel(); };
+  r = await page.evaluate(() => [...document.getElementById('tgPick').options].map(o => o.textContent));
+  ok(r.length === 15 && r[0] === 'wd-eva02-large-tagger-v3 · 1.26 GB · Apache-2.0' && r.some(t => /^joytag · 0\.37 GB · Apache-2\.0$/.test(t)) && r.some(t => /^camie-tagger-v2 · 0\.8 GB · GPL-3\.0$/.test(t)) && r.some(t => /^pixai/.test(t)) && r.some(t => /^idolsankaku/.test(t)) && r.filter(t => /^wd-/.test(t)).length === 10, 'the models on offer are listed with size and licence', r.length);
+  r = await choose('camie-tagger-v2'); ok(/GNU General Public License 3\.0/.test(r[1]) && /Camais03\/camie-tagger-v2/.test(r[1]), 'choosing one says where it comes from and under which licence', r[1]);
+  p = await use(prog, ''); ok(!p.ok && /No tagging model has been chosen/.test(p.problems), 'a Python alone is still not enough', p.problems);
+  r = await choose('joytag'); ok(r[0] === 'Download this model' && !r[2], 'with a Python named, only the model needs fetching', r);
   await page.click('#bTgOwn'); r = await yes();
-  ok(/onnxruntime/.test(r) && /MIT License/.test(r) && !/Apache/.test(r), 'with a model already named, only the Python environment is offered', r.slice(0, 160));
-  await page.waitForFunction(() => /finished|Done/.test(document.getElementById('tgJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(400); p = await panel();
-  ok(p.ok && /Mask Studio’s own/.test(p.state) && fs.existsSync(path.join(DATA, 'tag_env', 'ready.txt')) && !fs.existsSync(path.join(DATA, 'models', 'wd-eva02-large-tagger-v3')), 'it makes the environment, keeps the named model and downloads none', p.state);
-  p = await use('', ''); ok(!p.ok && /No tagging model/.test(p.problems) && p.own === 'Download the model', 'without a model the own set-up offers to download one', [p.problems, p.own]);
-  await page.click('#bTgOwn'); r = await yes(); ok(/Apache License 2\.0/.test(r) && /Danbooru/.test(r) && /1\.26 GB/.test(r), 'and says whose model it is and under which licence before fetching it', r.slice(0, 200));
-  await page.waitForFunction(() => /Done/.test(document.getElementById('tgJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(400); p = await panel();
-  ok(p.ok && fs.existsSync(path.join(DATA, 'models', 'wd-eva02-large-tagger-v3', 'model.onnx')) && p.remove, 'after which the tagger runs entirely from Mask Studio’s own set-up', p.state);
+  ok(/fancyfeast\/joytag/.test(r) && /Apache License 2\.0/.test(r) && /0\.37 GB/.test(r) && !/onnxruntime/.test(r), 'the question before a download names the model, its source and its licence', r.slice(0, 220));
+  p = await fetched();
+  ok(p.ok && own('models', 'joytag', 'model.onnx') && own('models', 'joytag', 'top_tags.txt') && !own('tag_env') && cfg().pick === 'joytag' && cfg().folder === prog, 'it fetches the model’s files and keeps using the named Python: no environment is made', p.state);
+  r = await choose('joytag'); ok(r[0] === 'This model is in use' && r[2] && /joytag · 0\.37 GB · Apache-2\.0 · downloaded/.test(await page.evaluate(() => document.getElementById('tgPick').selectedOptions[0].textContent)), 'the list marks it as downloaded and in use', r);
+  p = await use('', ''); r = await choose('joytag');
+  ok(!p.ok && r[0] === 'Set up inside Mask Studio', 'without a Python of your own, Mask Studio offers to make one', [p.state, r[0]]);
+  await page.click('#bTgOwn'); r = await yes(); ok(/onnxruntime/.test(r) && /MIT License/.test(r) && /NVIDIA’s own licence/.test(r) && !/download the model/.test(r), 'and says what that brings, without fetching the model again', r.slice(0, 200));
+  p = await fetched(); ok(p.ok && /Mask Studio’s own/.test(p.state) && own('tag_env', 'ready.txt'), 'after which the tagger runs entirely from Mask Studio’s own set-up', p.state);
+  r = await choose('wd-eva02-large-tagger-v3'); ok(r[0] === 'Download this model', 'another model can be added', r[0]);
+  await page.click('#bTgOwn'); r = await yes(); ok(/1\.26 GB/.test(r) && /Danbooru/.test(r) && !/onnxruntime/.test(r), 'with the same question', r.slice(0, 160));
+  p = await fetched(); ok(p.ok && cfg().pick === 'wd-eva02-large-tagger-v3' && own('models', 'wd-eva02-large-tagger-v3', 'selected_tags.csv') && own('models', 'joytag', 'model.onnx') && /wd-eva02-large-tagger-v3/.test(p.state), 'and becomes the one in use, beside the first', p.state);
+  r = await choose('joytag'); ok(r[0] === 'Use this model', 'a downloaded model that is not in use can be switched to', r[0]);
+  await page.click('#bTgOwn'); await page.waitForTimeout(500); ok(cfg().pick === 'joytag' && /joytag/.test((await panel()).state), 'at once, without a question', (await panel()).state);
+  p = await use('', model); ok(p.ok && /wd-test/.test(p.state) && cfg().pick === 'joytag', 'a model you name is used in place of the downloaded ones', p.state);
+  r = await choose('wd-eva02-large-tagger-v3'); await page.click('#bTgOwn'); await page.waitForTimeout(500); ok(cfg().model === '' && cfg().pick === 'wd-eva02-large-tagger-v3', 'until a downloaded one is chosen again', cfg());
   await page.keyboard.press('Escape'); await settle(); ok(!(await panel()).open, 'Esc closes the panel');
 
   // ---------------- one image
@@ -85,7 +102,7 @@ const loose = mk('loose'); fs.writeFileSync(path.join(loose, 'my-tagger.onnx'), 
   ok(/5|6 new · 1 already in the file/.test(await text('suggInfo')), 'with a count of those the file already has', await text('suggInfo'));
   r = await chips('onlyChips'); ok(JSON.stringify(r) === JSON.stringify(['mychar–', 'red dress–', 'hat–']), 'tags of the file that the tagger does not suggest are listed apart', r);
   ok(await tagsOf('01_') === 'mychar, red dress, long hair, hat' && read('01_jagged.txt') === 'mychar, red dress, long hair, hat', 'running changes neither the text nor the file');
-  ok(/stand-in|wd-eva02/.test(await text('atState')), 'the state line says what the tagger runs on', await text('atState'));
+  ok(/wd-eva02/.test(await text('atState')), 'the state line says what the tagger runs on', await text('atState'));
 
   // thresholds and options re-sort without running again
   await set('atGen', 0.25); r = await chips('suggChips'); ok(r.includes('smile30%') && calls === 1, 'a lower General threshold brings in less certain tags without running again', r);
@@ -117,7 +134,28 @@ const loose = mk('loose'); fs.writeFileSync(path.join(loose, 'my-tagger.onnx'), 
   ok(await tagsOf('01_') === 'mychar, red dress, long hair, hat', 'Undo takes each of those back', await tagsOf('01_'));
   await chip('suggChips', 'outdoors').click(); await settle(); await act('suggAct', 'Never suggest').click(); await settle();
   ok(await page.evaluate(() => MaskStudio.S.atSkip) === 'outdoors' && !(await chips('suggChips')).some(c => /outdoors/.test(c)), 'Never suggest puts a tag in Leave out', await page.evaluate(() => MaskStudio.S.atSkip));
+  r = await chips('skipChips'); ok(JSON.stringify(r) === JSON.stringify(['outdoorsalways']), 'what is left out is listed under the suggestions, with which list holds it', r);
+  await chip('skipChips', 'outdoors').click(); await settle(); await act('skipAct', 'Suggest again').click(); await settle();
+  ok(await page.evaluate(() => MaskStudio.S.atSkip) === '' && (await chips('suggChips')).includes('outdoors40%') && await page.evaluate(() => document.getElementById('skipChips').hidden), 'Suggest again takes it out of Leave out, and it is suggested once more');
+  await chip('suggChips', 'solo').click(); await settle(); await act('suggAct', 'Not for this image').click(); await settle();
+  r = await page.evaluate(() => Object.entries(MaskStudio.S.atSkipHere));
+  ok(r.length === 1 && /01_jagged/.test(r[0][0]) && r[0][1].join() === 'solo' && !(await chips('suggChips')).some(c => /solo/.test(c)) && (await chips('skipChips')).join() === 'solothis image' && await page.evaluate(() => MaskStudio.S.atSkip) === '', 'Not for this image leaves a tag out of this image only', r);
+  await page.click('#bAtAdd'); await settle(); ok(!/solo/.test(await tagsOf('01_')) && /1girl/.test(await tagsOf('01_')), 'and Add new tags then skips it here', await tagsOf('01_'));
+  await page.keyboard.press('Control+z'); await settle();
+  await page.click('#bSettings'); await settle();
+  ok(await page.evaluate(() => document.getElementById('atSkipList').value) === '', 'Settings shows the Leave out list');
+  await page.fill('#atSkipList', 'smile\nwide_image, 1girl'); await page.evaluate(() => document.getElementById('atSkipList').dispatchEvent(new Event('change'))); await settle();
+  ok(await page.evaluate(() => MaskStudio.S.atSkip) === 'smile, wide_image, 1girl', 'and it can be edited there, on lines or with commas', await page.evaluate(() => MaskStudio.S.atSkip));
+  await page.keyboard.press('Escape'); await settle();
+  r = await chips('suggChips'); ok(!r.some(c => /wide image|1girl/.test(c)) && await page.evaluate(() => document.querySelector('#pmAuto [data-k=atSkip]').value) === 'smile, wide_image, 1girl', 'the box on the Auto-tag face shows the same list', r);
   await set('atSkip', '');
+  await page.click('#bSettings'); await settle(); await page.click('#bAtHereReset'); await settle(); await page.keyboard.press('Escape'); await settle();
+  ok(await page.evaluate(() => Object.keys(MaskStudio.S.atSkipHere).length) === 0 && (await chips('suggChips')).includes('solo95%'), 'Settings can forget every tag left out for single images');
+  r = await page.evaluate(() => [...document.querySelectorAll('#atOtherBox label')].map(l => l.textContent));
+  ok(r.join() === 'Artist,Copyright', 'kinds of tag a model has beyond general and character are offered once it has run', r);
+  await page.locator('#atOtherBox label', { hasText: 'Copyright' }).locator('input').check(); await settle(); r = await chips('suggChips');
+  ok(r[r.length - 1] === 'test series97%' && !r.some(c => /artist/.test(c)), 'and are suggested only when ticked', r);
+  await page.locator('#atOtherBox label', { hasText: 'Copyright' }).locator('input').uncheck(); await settle();
 
   // whole-image apply
   await page.click('#bAtAdd'); await settle();
@@ -156,6 +194,15 @@ const loose = mk('loose'); fs.writeFileSync(path.join(loose, 'my-tagger.onnx'), 
   let seen = []; await page.route('**/api/tag?*', async (route) => { const b = route.request().postDataBuffer(); seen.push(b.slice(1, 4).toString()); if (seen.length === 1) return route.fulfill({ status: 415, body: 'That picture could not be read.' }); route.continue(); });
   await page.click('#bAtImage'); await settle(); await page.click('#bAtRun'); await done(); await settle(); await page.unroute('**/api/tag?*');
   ok(seen.length === 2 && seen[1] === 'PNG' && !/could not/.test(await text('toast')), 'a picture the tagger cannot read is sent again as a plain PNG', seen);
+
+  // ---------------- switching model from the face
+  r = await page.evaluate(() => [!document.getElementById('atModelRow').hidden, [...document.getElementById('atModel').options].map(o => o.value), document.getElementById('atModel').value, MaskStudio.sugg.size]);
+  ok(r[0] && r[1].join() === 'wd-eva02-large-tagger-v3,joytag' && r[2] === 'wd-eva02-large-tagger-v3' && r[3] > 0, 'with more than one model, the face has a list to switch between them', r);
+  await page.selectOption('#atModel', 'joytag'); await page.waitForTimeout(600);
+  ok(cfg().pick === 'joytag' && await page.evaluate(() => MaskStudio.sugg.size) === 0 && /joytag/.test(await text('atState')) && /Run the tagger to see/.test(await text('suggChips')), 'switching drops the results, which belonged to the other model', await text('atState'));
+  await page.click('#bAtSetup'); await page.waitForTimeout(400); await choose('joytag'); await page.click('#bTgRemoveOne'); r = await yes(); await idle(); await page.waitForTimeout(300);
+  ok(/joytag/.test(r) && !own('models', 'joytag') && own('models', 'wd-eva02-large-tagger-v3', 'model.onnx') && cfg().pick === 'joytag' && /wd-eva02/.test((await panel()).state), 'one downloaded model can be deleted; the tagger falls back to another', (await panel()).state);
+  await page.keyboard.press('Escape'); await settle(); ok(await page.evaluate(() => document.getElementById('atModelRow').hidden), 'and with one model left the list on the face goes away');
 
   // ---------------- descriptions, and the end of the own set-up
   r = await page.evaluate(() => ['bPmAuto', 'bAtRun', 'bAtAdd', 'bAtReplace', 'bAtSetup', 'bAtAll'].filter(id => !document.getElementById(id).title).concat([...document.querySelectorAll('#pmAuto [data-k]')].filter(el => !(el.title || (el.closest('label') || el.closest('.brow')).title)).map(el => el.dataset.k)));

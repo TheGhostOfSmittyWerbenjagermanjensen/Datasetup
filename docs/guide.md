@@ -438,28 +438,44 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 
 ### Auto-tagging
 
-A tagging model looks at each picture and says how sure it is of every tag it knows. Mask Studio runs the WD
-tagger models that SmilingWolf publishes in ONNX form, such as `wd-eva02-large-tagger-v3`. They were trained on
-Danbooru images, so they speak Danbooru's tags and are best at drawn and anime-style pictures.
+A tagging model looks at each picture and says how sure it is of every tag it knows. The model runs in a helper
+process of the server, as SAM does, so auto-tagging needs Mask Studio to be started through its server.
 
-The model runs in a helper process of the server, as SAM does, so auto-tagging needs Mask Studio to be started
-through its server.
+**The models.** Mask Studio runs tagging models in ONNX form. It can download these:
+
+| Model | Good for | Size | Licence |
+|---|---|---|---|
+| WD v3: `wd-eva02-large-tagger-v3`, `wd-vit-large-tagger-v3`, `wd-swinv2-tagger-v3`, `wd-convnext-tagger-v3`, `wd-vit-tagger-v3` (SmilingWolf) | Drawn and anime-style pictures, Danbooru tags. The large ones are the most accurate, the small ones the quickest | 0.4 to 1.3 GB | Apache-2.0 |
+| WD 1.4 v2: `moat`, `swinv2`, `convnextv2`, `convnext`, `vit` (SmilingWolf) | The same, older (tags up to early 2023) | 0.3 to 0.5 GB | Apache-2.0 |
+| `pixai-tagger-v0.9` (PixAI, in deepghs's ONNX form) | Danbooru tags, strong on characters; gives no rating | 1.3 GB | Apache-2.0 |
+| `joytag` (fancyfeast) | Danbooru-style tags, also trained on photographs. One list: no separate characters or rating | 0.4 GB | Apache-2.0 |
+| `idolsankaku-eva02-large-tagger-v1`, `idolsankaku-swinv2-tagger-v1` (deepghs) | Real-world photographs of people | 0.4 to 1.2 GB | Apache-2.0 |
+| `camie-tagger-v2` (Camais03) | 70,527 Danbooru tags, with artists, copyrights and years as well | 0.8 GB | GPL-3.0 |
+
+Any other model of these kinds works when you name its folder, for example an older WD tagger. So does
+**Z3D-E621-Convnext** (e621 tags) if you have a copy: Mask Studio does not offer to download it, because it was
+published without a licence. A model's kind is told from the list of tags beside it: `selected_tags.csv`,
+`tags-selected.csv`, `top_tags.txt`, or a file named like the model and ending `-metadata.json`.
 
 **Setting it up** (Settings → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
-and each can be yours or Mask Studio's own:
+and each can be yours or one Mask Studio fetches:
 
 - **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
   its `venv`, `.venv` or `python_embeded`). Nothing is installed or changed there.
-- **A model.** Give the folder that holds `model.onnx` and `selected_tags.csv`, or the `.onnx` file itself when
-  its list of tags sits beside it under the same name ending `.csv`.
-- **Set up inside Mask Studio** provides whichever of the two you have not named. It makes a Python environment
-  in `tag_env` beside the server and downloads `wd-eva02-large-tagger-v3` (1.26 GB) into `models`. With an NVIDIA
-  card it installs the graphics-card build of onnxruntime, which brings NVIDIA's CUDA and cuDNN libraries with it
-  (about 1 GB more). Without one the model runs on the processor, a few seconds an image. **Remove Mask Studio's
-  own set-up** deletes both again.
-- The licences: the model is SmilingWolf's, under the Apache License 2.0. onnxruntime is Microsoft's, under the
-  MIT License. NVIDIA's libraries come under NVIDIA's own licence terms. None of them is part of Mask Studio; the
-  panel names them before anything is fetched.
+- **A model.** Give the folder that holds the `.onnx` file and its list of tags, or the `.onnx` file itself.
+- **Or let Mask Studio fetch them.** Choose a model in the list; the line under it says what it is, where it comes
+  from and its licence. The button beside it downloads the model into `models` beside the server and, when you
+  have named no Python, makes a Python environment in `tag_env`. With an NVIDIA card it installs the
+  graphics-card build of onnxruntime, which brings NVIDIA's CUDA and cuDNN libraries with it (about 1 GB more).
+  Without one the model runs on the processor, a second or two an image.
+- **Several models** can be downloaded. The same button switches to one that is already there, **Delete this
+  model** removes one, and **Remove Mask Studio's own set-up** removes them all with the environment. With more
+  than one, the Auto-tag face shows a **Model** list to switch between them; results are dropped on a switch,
+  because they belong to the model that gave them. To combine two models, run one, press Add new tags, switch,
+  and do the same again.
+- **The licences:** each model keeps its publisher's licence, shown in the list and asked about before a
+  download. onnxruntime is Microsoft's, under the MIT License. NVIDIA's libraries come under NVIDIA's own licence
+  terms. None of them is part of Mask Studio.
 
 **Running it.** On the **Auto-tag** face:
 
@@ -471,10 +487,13 @@ and each can be yours or Mask Studio's own:
 - **General** and **Character** are how sure the tagger must be before a tag is suggested. Characters have their
   own, higher threshold because a wrong name does more harm than a missing one. Moving either re-sorts the
   results at once; the tagger does not run again.
-- **Include** character names, and the image's rating (written as `rating:general` and so on).
+- **Include** character names, and the image's rating (written as `rating:general` and so on). A model that
+  has further kinds of tag (Camie's artists, copyrights, years and meta tags, for example) gets a tick box for
+  each once it has run; they are off until ticked and use the General threshold.
 - **Write** tags with spaces instead of underscores (faces such as `^_^` keep theirs), and brackets as `\(` and
   `\)` for trainers that need that.
-- **Leave out** lists tags that are never suggested.
+- **Leave out** lists tags that are never suggested, for any image. It is an ordinary text box: take a tag out
+  to have it suggested again. Settings shows the same list in a larger box.
 
 **Comparing.** For the image on screen, the face shows two sets of chips:
 
@@ -484,8 +503,16 @@ and each can be yours or Mask Studio's own:
   percentage where it has one. These are either things only you know (a trigger word, a name) or possible
   mistakes.
 
-A click chooses a chip and Ctrl-click chooses several. Buttons then add the chosen tags to this image, put them
-in Leave out, remove them from this image, or filter the list by them.
+A click chooses a chip and Ctrl-click chooses several. Buttons then act on the chosen tags:
+
+- **Add to this image**, or **Remove from this image** for tags of the file.
+- **Not for this image** leaves a suggestion out of this image only. Add new tags and Replace tags skip it here.
+- **Never suggest** puts it in Leave out, for every image.
+- **Filter by** adds it to the filter of the image list.
+
+Suggestions that are being left out are shown in a third set, **Left out**, each marked "always" or "this image".
+Choose one and press **Suggest again** to take it off its list. Settings has a button that forgets every "Not for
+this image" at once.
 
 **Applying.** **Add new tags** adds, at the end, the suggestions each image does not have yet. **Replace tags**
 leaves each image with exactly the tagger's tags. Both apply to the chosen images that have results, ask first

@@ -82,8 +82,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const drag2 = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80); };
     const pts = () => page.evaluate(() => MaskStudio.doc.sel.shapes[0].pts.map(q => [Math.round(q.x), Math.round(q.y)]));
     const make = (kind) => page.evaluate((kind) => { MaskStudio.doc.mask.fill(0); MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind, pts: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }, { x: 100, y: 300 }] }, false); }, kind);
-    await set({ selMode: 'poly' }); await page.keyboard.press('v');
-    await make('poly'); await drag2([100, 100], [60, 140]); let q = await pts();
+    await set({ selMode: 'poly' }); await page.keyboard.press('v'); await page.waitForTimeout(250);     // the options bar changes height, and the image is re-seated: wait for that
+    await make('poly'); await page.waitForTimeout(60); await drag2([100, 100], [60, 140]); let q = await pts();
     ok(q.length === 4 && q[0].join() === '60,140' && q[1].join() === '300,100' && q[2].join() === '300,300' && q[3].join() === '100,300', 'a point lying on a resize handle is the one that is moved: only that point changes, the shape is not resized', q);
     await make('poly'); await drag2([160, 100], [160, 60]); q = await pts();
     ok(q.length === 5 && q[1].join() === '160,60' && q[0].join() === '100,100' && q[2].join() === '300,100', 'pressing on the outline adds a point there, already held: dragging moves it', q);

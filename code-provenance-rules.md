@@ -166,6 +166,13 @@ Also approved by the user, for the tagger's own set-up (2026-12-07), under the s
 MIT) from PyPI; and, on a computer with an NVIDIA card, installing `onnxruntime-gpu[cuda,cudnn]`, with which pip
 fetches NVIDIA's CUDA and cuDNN libraries under NVIDIA's proprietary licence.
 
+Further tagging models approved by the user for download on request (2026-12-07), all from Hugging Face:
+SmilingWolf's other WD v3 taggers and the WD 1.4 v2 series (Apache-2.0); `fancyfeast/joytag` (Apache-2.0);
+`deepghs/pixai-tagger-v0.9-onnx` (Apache-2.0); deepghs's two IdolSankaku taggers (Apache-2.0); and
+`Camais03/camie-tagger-v2` (GPL-3.0: the model is only ever downloaded by the user's computer, and none of its
+project's code is used). `Z3D-E621-Convnext` has no licence, so it is not offered for download; by the user's
+decision Mask Studio may run a copy the user already has.
+
 ## 8. When uncertain
 
 Stop and ask the user before proceeding if:

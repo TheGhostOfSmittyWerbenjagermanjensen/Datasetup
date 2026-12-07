@@ -66,9 +66,29 @@ WORKER = os.path.join(HERE, "mask_studio_sam_worker.py")
 TAG_FILE = os.path.join(DATA, "local_tagger.json")  # which Python and which tagging model the user chose
 TAG_ENV = os.path.join(DATA, "tag_env")               # the Python environment Mask Studio sets up for the tagger
 TAG_WORKER = os.path.join(HERE, "mask_studio_tag_worker.py")
-TAG_MODEL = "wd-eva02-large-tagger-v3"                # the tagger Mask Studio can download: SmilingWolf's, Apache-2.0
-TAG_URL = "https://huggingface.co/SmilingWolf/" + TAG_MODEL + "/resolve/main/"
-TAG_GB = 1.26
+TAG_MODEL = "wd-eva02-large-tagger-v3"                # the tagger offered first
+_WD = ("model.onnx", "selected_tags.csv")
+# The tagging models Mask Studio can download, each approved by the owner with its licence (code-provenance-rules.md).
+# id (also its folder under models/) -> repository on Hugging Face, its files, download size in GB, licence, a line
+# for the page. Other models work too when the user names their folder; these are only the ones offered.
+TAG_MODELS = {
+    "wd-eva02-large-tagger-v3": ("SmilingWolf/wd-eva02-large-tagger-v3", _WD, 1.26, "Apache-2.0", "WD v3, the largest and most accurate. Danbooru tags, for drawn and anime-style pictures."),
+    "wd-vit-large-tagger-v3": ("SmilingWolf/wd-vit-large-tagger-v3", _WD, 1.26, "Apache-2.0", "WD v3, large. Danbooru tags."),
+    "wd-swinv2-tagger-v3": ("SmilingWolf/wd-swinv2-tagger-v3", _WD, 0.47, "Apache-2.0", "WD v3, mid-sized and the most widely used. Danbooru tags."),
+    "wd-convnext-tagger-v3": ("SmilingWolf/wd-convnext-tagger-v3", _WD, 0.39, "Apache-2.0", "WD v3, mid-sized. Danbooru tags."),
+    "wd-vit-tagger-v3": ("SmilingWolf/wd-vit-tagger-v3", _WD, 0.38, "Apache-2.0", "WD v3, the smallest and quickest. Danbooru tags."),
+    "wd-v1-4-moat-tagger-v2": ("SmilingWolf/wd-v1-4-moat-tagger-v2", _WD, 0.33, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-swinv2-tagger-v2": ("SmilingWolf/wd-v1-4-swinv2-tagger-v2", _WD, 0.46, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-convnextv2-tagger-v2": ("SmilingWolf/wd-v1-4-convnextv2-tagger-v2", _WD, 0.39, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-convnext-tagger-v2": ("SmilingWolf/wd-v1-4-convnext-tagger-v2", _WD, 0.39, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-vit-tagger-v2": ("SmilingWolf/wd-v1-4-vit-tagger-v2", _WD, 0.37, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "pixai-tagger-v0.9": ("deepghs/pixai-tagger-v0.9-onnx", _WD + ("preprocess.json",), 1.27, "Apache-2.0", "PixAI's tagger in deepghs's ONNX form. 13,461 Danbooru tags, strong on characters; no rating."),
+    "joytag": ("fancyfeast/joytag", ("model.onnx", "top_tags.txt"), 0.37, "Apache-2.0", "JoyTag. Danbooru-style tags; also trained on photographs. One list, without separate characters or rating."),
+    "idolsankaku-eva02-large-tagger-v1": ("deepghs/idolsankaku-eva02-large-tagger-v1", _WD, 1.21, "Apache-2.0", "For real-world photographs of people. Large."),
+    "idolsankaku-swinv2-tagger-v1": ("deepghs/idolsankaku-swinv2-tagger-v1", _WD, 0.42, "Apache-2.0", "For real-world photographs of people. Mid-sized."),
+    "camie-tagger-v2": ("Camais03/camie-tagger-v2", ("camie-tagger-v2.onnx", "camie-tagger-v2-metadata.json"), 0.80, "GPL-3.0", "Camie Tagger v2. 70,527 Danbooru tags, with artists, copyrights and years as well."),
+}
+LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # then <model>.csv, <model>-metadata.json
 TAG_NEEDS = ("onnxruntime", "numpy", "PIL")
 NEEDS = ("torch", "torchvision", "transformers", "safetensors", "numpy", "scipy", "PIL")   # what the SAM engine imports
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
@@ -1069,16 +1089,17 @@ def load_tag_config():
         with open(TAG_FILE, encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, dict):
-            return {"folder": str(data.get("folder") or ""), "model": str(data.get("model") or "")}
+            return {"folder": str(data.get("folder") or ""), "model": str(data.get("model") or ""),
+                    "pick": str(data.get("pick") or "")}
     except (OSError, ValueError):
         pass
-    return {"folder": "", "model": ""}
+    return {"folder": "", "model": "", "pick": ""}
 
 
 def save_tag_config(cfg):
     tmp = TAG_FILE + ".part"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"folder": cfg.get("folder", ""), "model": cfg.get("model", "")}, f, indent=1)
+        json.dump({"folder": cfg.get("folder", ""), "model": cfg.get("model", ""), "pick": cfg.get("pick", "")}, f, indent=1)
     os.replace(tmp, TAG_FILE)
 
 
@@ -1106,12 +1127,20 @@ def tag_model_files(path):
         onnx = path
     else:
         return "", "", f"{path} is not a folder or an .onnx file."
-    for name in ("selected_tags.csv", os.path.splitext(os.path.basename(onnx))[0] + ".csv"):
+    stem = os.path.splitext(os.path.basename(onnx))[0]
+    for name in LABEL_NAMES + (stem + ".csv", stem + "-metadata.json", stem + ".txt"):
         csv_file = os.path.join(os.path.dirname(onnx), name)
         if os.path.isfile(csv_file):
             return onnx, csv_file, ""
-    return onnx, "", ("The model's list of tags was not found beside it. It is a file named selected_tags.csv "
-                      "(or named like the model, ending .csv) that is published with the model.")
+    return onnx, "", ("The model's list of tags was not found beside it. It is the file published with the model: "
+                      "selected_tags.csv, tags-selected.csv, top_tags.txt, or one named like the model and ending "
+                      ".csv or -metadata.json.")
+
+
+def tag_own_models():
+    """The offered models that have been downloaded whole: [id, ...] in the order they are offered."""
+    return [mid for mid, m in TAG_MODELS.items()
+            if all(os.path.isfile(os.path.join(MODELS_DIR, mid, n)) for n in m[1])]
 
 
 def tag_model_name(onnx):
@@ -1174,21 +1203,21 @@ def tag_effective():
     if folder_python and own_python and (bad.get("missing") or bad.get("error")):
         folder_python = ""                    # that program's Python cannot run the tagger: fall back to our own
     named = tag_model_files(cfg["model"]) if cfg["model"] else ("", "", "")
-    own = tag_model_files(os.path.join(MODELS_DIR, TAG_MODEL)) if os.path.isdir(os.path.join(MODELS_DIR, TAG_MODEL)) else ("", "", "")
+    have = tag_own_models()
+    pick = cfg["pick"] if cfg["pick"] in have else have[0] if have else ""
+    own = tag_model_files(os.path.join(MODELS_DIR, pick)) if pick else ("", "", "")
     own_ok = bool(own[0] and own[1])
     onnx, csv_file = (named[0], named[1]) if cfg["model"] else (own[0], own[1]) if own_ok else ("", "")
     python = folder_python or own_python
     return {"kind": "engine", "python": python, "onnx": onnx, "csv": csv_file, "ready": bool(python and onnx and csv_file),
             "source": ("the installation in " + folder) if folder_python else "Mask Studio's own set-up" if own_python else "",
             "folder": folder, "folder_python": folder_python, "own_python": own_python, "own_model": own[0] if own_ok else "",
-            "model_problem": named[2], "config": cfg}
+            "model_problem": named[2], "config": cfg, "have": have, "pick": pick if not cfg["model"] else ""}
 
 
 def tag_own_files():
     out = [TAG_ENV] if os.path.isdir(TAG_ENV) else []
-    if os.path.isdir(os.path.join(MODELS_DIR, TAG_MODEL)):
-        out.append(os.path.join(MODELS_DIR, TAG_MODEL))
-    return out
+    return out + [os.path.join(MODELS_DIR, mid) for mid in TAG_MODELS if os.path.isdir(os.path.join(MODELS_DIR, mid))]
 
 
 def tag_own_gb(fresh=False):
@@ -1247,7 +1276,9 @@ def tag_status(probe=False):
             "own_python": bool(e["own_python"]), "own_model": bool(e["own_model"]),
             "runtime": info.get("runtime", ""), "device": live.get("device") if live.get("loaded") else info.get("device", ""),
             "loaded": bool(live.get("loaded")), "problems": problems, "notes": notes, "job": job,
-            "default_model": TAG_MODEL, "model_gb": TAG_GB, "log": list(_tag_log)[-12:],
+            "default_model": TAG_MODEL, "pick": e["pick"], "log": list(_tag_log)[-12:],
+            "models": [{"id": mid, "repo": m[0], "gb": m[2], "licence": m[3], "about": m[4], "have": mid in e["have"]}
+                       for mid, m in TAG_MODELS.items()],
             "own_exists": bool(tag_own_files()), "own_gb": tag_own_gb(fresh=probe) if tag_own_files() else 0}
 
 
@@ -1259,11 +1290,21 @@ def tag_use(folder, model):
             folder, model = "", folder
         else:
             folder = os.path.dirname(folder)
-    save_tag_config({"folder": folder, "model": model})
+    save_tag_config({"folder": folder, "model": model, "pick": load_tag_config()["pick"]})
     tag_stop()
     e = tag_effective()
     if e["kind"] == "engine" and e["python"]:
         tag_probe(e["python"], fresh=True)
+    return tag_status(probe=True)
+
+
+def tag_pick(mid):
+    """Switch to one of the downloaded models. A model the user named gives way to it."""
+    if mid not in tag_own_models():
+        raise ValueError("That model has not been downloaded.")
+    cfg = load_tag_config()
+    save_tag_config({"folder": cfg["folder"], "model": "", "pick": mid})
+    tag_stop()
     return tag_status(probe=True)
 
 
@@ -1363,15 +1404,23 @@ def tag_info():
 
 
 # ----- Mask Studio's own set-up for the tagger: an environment in tag_env, the model in models/<TAG_MODEL>
-def _tag_setup(model):
-    """Make the own set-up whole, then switch the tagger to it. With a model the user named, none is downloaded."""
+def _tag_setup(model, get):
+    """Make the own set-up whole, then switch the tagger to it. `get` is the offered model to download and use;
+    without one, a model the user named is kept and none is downloaded."""
     job = _tag_job
     try:
-        own_dir = os.path.join(MODELS_DIR, TAG_MODEL)
-        named = tag_model_files(model) if model else ("", "", "")
+        named = tag_model_files(model) if model and not get else ("", "", "")
         keep_model = model if named[0] and named[1] else ""
-        need_env = not tag_env_python()
-        need_model = not keep_model and not all(os.path.isfile(os.path.join(own_dir, n)) for n in ("model.onnx", "selected_tags.csv"))
+        get = get or ("" if keep_model else (load_tag_config()["pick"] or TAG_MODEL))
+        if get and get not in TAG_MODELS:
+            raise TagError("That is not a model Mask Studio offers.")
+        own_dir = os.path.join(MODELS_DIR, get or TAG_MODEL)
+        files = TAG_MODELS[get][1] if get else ()
+        theirs = tag_effective().get("folder_python", "")          # a Python the user named, if it can run the tagger
+        if theirs and (tag_probe(theirs).get("missing") or tag_probe(theirs).get("error")):
+            theirs = ""
+        need_env = not theirs and not tag_env_python()
+        need_model = bool(get) and get not in tag_own_models()
         if _state["args"].test_sam:                         # the automated checks: go through the motions only
             for step in ("Making a Python environment", "Installing onnxruntime", "Downloading the model"):
                 job.update(step=step, detail="", percent=None)
@@ -1380,14 +1429,15 @@ def _tag_setup(model):
                         raise TagError("Cancelled.")
                     job["percent"] = i * 20
                     time.sleep(0.12)
-            os.makedirs(os.path.join(TAG_ENV, "bin"), exist_ok=True)
-            link = os.path.join(TAG_ENV, "bin", "python")
-            if not os.path.exists(link):
-                os.symlink(sys.executable, link)
-            open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+            if need_env:
+                os.makedirs(os.path.join(TAG_ENV, "bin"), exist_ok=True)
+                link = os.path.join(TAG_ENV, "bin", "python")
+                if not os.path.exists(link):
+                    os.symlink(sys.executable, link)
+                open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
             if need_model:
                 os.makedirs(own_dir, exist_ok=True)
-                for n in ("model.onnx", "selected_tags.csv"):
+                for n in files:
                     open(os.path.join(own_dir, n), "wb").close()
         else:
             free = shutil.disk_usage(DATA).free / 2**30
@@ -1422,11 +1472,14 @@ def _tag_setup(model):
                                    (info.get("error") or "missing " + ", ".join(info["missing"])))
                 open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
             if need_model:
-                job.update(step="Downloading the model's list of tags", detail="", percent=None)
-                _download_model(TAG_URL + "selected_tags.csv", os.path.join(own_dir, "selected_tags.csv"), job)
-                job.update(step="Downloading the model", detail="", percent=0)
-                _download_model(TAG_URL + "model.onnx", os.path.join(own_dir, "model.onnx"), job)
-        save_tag_config({"folder": "", "model": keep_model})        # from now on: our own
+                url = "https://huggingface.co/" + TAG_MODELS[get][0] + "/resolve/main/"
+                for n in sorted(files, key=lambda n: n.endswith(".onnx")):      # the small files first
+                    if not os.path.isfile(os.path.join(own_dir, n)):
+                        job.update(step="Downloading " + (get if n.endswith(".onnx") else "the model's list of tags"),
+                                   detail="", percent=0 if n.endswith(".onnx") else None)
+                        _download_model(url + n, os.path.join(own_dir, n), job)
+        cfg = load_tag_config()
+        save_tag_config({"folder": cfg["folder"] if theirs else "", "model": keep_model, "pick": get or cfg["pick"]})
         tag_stop()
         job.update(step="", detail="", percent=None, done=True)
     except SamError as err:
@@ -1439,11 +1492,11 @@ def _tag_setup(model):
         job.update(running=False, proc=None)
 
 
-def tag_setup_start(model=""):
+def tag_setup_start(model="", get=""):
     with _tag_lock:
         if not _tag_job["running"]:
             _tag_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
-            threading.Thread(target=_tag_setup, args=(clean_path(model),), daemon=True).start()
+            threading.Thread(target=_tag_setup, args=(clean_path(model), get), daemon=True).start()
     return tag_status()
 
 
@@ -1454,14 +1507,19 @@ def tag_cancel():
         proc.terminate()
 
 
-def tag_remove():
-    """Delete the tagger's own set-up, finished or not. A Python or model named in the settings is not touched."""
+def tag_remove(only=""):
+    """Delete the tagger's own set-up, finished or not, or just the one downloaded model `only`. A Python or model
+    named in the settings is not touched."""
     if _tag_job["running"]:
         raise ValueError("The set-up is still running. Cancel it first.")
+    if only and only not in TAG_MODELS:
+        raise ValueError("That is not a model Mask Studio offers.")
     tag_stop()
     time.sleep(0.5)
     failed = []
-    for path in tag_own_files():
+    for path in ([os.path.join(MODELS_DIR, only)] if only else tag_own_files()):
+        if not os.path.isdir(path):
+            continue
         try:
             shutil.rmtree(path)
         except OSError as err:
@@ -1623,10 +1681,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tag_use(q.get("folder", ""), q.get("model", "")))
                 if url.path == "/api/tagger/setup":
                     self._body()
-                    return self._json(tag_setup_start(q.get("model", "")))
+                    return self._json(tag_setup_start(q.get("model", ""), q.get("get", "")))
+                if url.path == "/api/tagger/pick":
+                    self._body()
+                    return self._json(tag_pick(q.get("id", "")))
                 if url.path == "/api/tagger/remove":
                     self._body()
-                    return self._json(tag_remove())
+                    return self._json(tag_remove(q.get("id", "")))
                 if url.path == "/api/tagger/cancel":
                     self._body()
                     tag_cancel()

@@ -30,8 +30,7 @@ Agreed with the owner but not built yet, in the order discussed:
    chosen separately (theirs are on different drives); safetensors through `transformers`; LM Studio and similar
    servers are a priority. Own set-up was to be worked out then; JamePeng's `llama-cpp-python` builds were named
    as useful.
-2. Later, not ruled out: taggers outside the WD family (each needs its own picture preparation and a licence
-   check, and adding one is the owner's call), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
+2. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
    configurable mask file naming, moving all `.bak` files to one folder (their "option C").
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
@@ -42,10 +41,10 @@ folder and file name in settings, so a rename (a crop included) loses them. The 
 `name-crop.caption` left behind after Restore; it could not be reproduced (a stray `.caption.bak` was found and
 fixed instead), so ask again if it recurs.
 
-One check in `sel.js` ("a point lying on a resize handle...") fails once in a long while (seen twice) and passes
-when run again. The second time the dragged point ended at 65,137 instead of 60,140, as if the last step of the
-simulated drag had not arrived before the button was released, so it looks like the test's timing and not the
-editor; no cause has been confirmed.
+One check in `sel.js` ("a point lying on a resize handle...") used to fail now and then, always with the point
+at 65,137 instead of 60,140. The likely cause was the test and not the editor: it pressed the mouse button before
+the image had been re-seated after the tool's options bar changed height, so the point was grabbed a few pixels
+off-centre and kept that offset. The test now waits first. If it fails again, that explanation was wrong.
 
 ## Files
 
@@ -208,10 +207,25 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 - **The worker** returns every tag at or above a floor (0.05) with its probability and kind (`g`, `c`, `r`), and
   always all four ratings. The page keeps those per image in `sugg` and applies thresholds, options and the
   Leave out list itself (`suggFor`), which is why moving a slider needs no new run.
-- **Picture preparation** is the WD family's: laid on white, padded to a square, bicubic resize to the model's
-  input size, blue-green-red, 0 to 255, no normalising. A model whose input is not `[n, size, size, 3]` is
-  refused with a message. Checked with the real `wd-eva02-large-tagger-v3` on a processor: plain red and plain
-  blue pictures come back as `red_theme` and `blue_theme`.
+- **Kinds of model:** `read_model` in the worker tells the kind from the list of tags beside the `.onnx` file
+  and returns how that kind wants its picture (the table is in the worker's opening comment). Each was taken from
+  the model card or the publisher's documentation and checked with the real model on a processor:
+  WD and IdolSankaku by which channel order gives the right hair and eye colours; PixAI by reproducing the
+  probabilities printed in deepghs's model card for their sample picture; JoyTag from its README; Camie from its
+  metadata file, where the colour of the padding is not stated and was found to make almost no difference (white
+  is used); Z3D by the colour test. Kinds a model has beyond general, character and rating come back under
+  their own names (`artist`, `copyright`, `meta`, `year`, `lore`) and the page offers a tick box for each.
+- **Models on offer** are the table `TAG_MODELS` in the server (repository, files, size, licence, a line of
+  description). Each is downloaded to `models/<id>`; `local_tagger.json` holds `pick`, the one in use. A model the
+  user names takes precedence until a downloaded one is picked. Adding a model to the table needs the owner's
+  approval and a line in `code-provenance-rules.md` and `THIRD_PARTY_NOTICES.md`.
+- **Why ONNX only:** an ONNX file carries the network itself, so one small runtime runs every model. A
+  safetensors or PyTorch tagger also needs its architecture's Python code (timm, or the project's own), a PyTorch
+  install of several GB, and a licence check of that code. Every tagger asked for so far is published as ONNX;
+  RedRocket's JTP taggers (e621) are the known exception and are not supported.
+- **Left out:** `S.atSkip` (the Leave out box, for every image) and `S.atSkipHere` (per image, keyed like the
+  redundancy exceptions by folder and file, so a rename loses them). `suggFor(e, left)` fills `left` with what
+  they suppressed, which is what the "Left out" chips show.
 - **Graphics card:** the worker prefers CUDA, then DirectML, then Core ML, then the processor, and calls
   `onnxruntime.preload_dlls()` first so the NVIDIA libraries pip installed are found. If the model cannot be
   loaded on the card it falls back to the processor and says so in its log.
@@ -225,7 +239,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fifteen suites, 618 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fifteen suites, 644 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
@@ -276,10 +290,11 @@ Report these honestly whenever they are relevant:
   `python.exe` when none is found has not been seen by anyone. `start-mask-studio.sh` has been run on Linux only,
   not on a Mac.
 - The system folder dialog (`/api/pick`) cannot be shown in the cloud session; the owner uses it on Windows.
-- The tagger has been run by the developer on a processor only (Linux, onnxruntime 1.32, the real
-  `wd-eva02-large-tagger-v3`, about two seconds an image). Never run by anyone: the tagger's own set-up outside
-  the tests' pretend mode, the graphics-card build (`onnxruntime-gpu[cuda,cudnn]`, CUDA, DirectML, Core ML),
-  and anything of it on Windows or a Mac.
+- The tagger has been run by the developer on a processor only (Linux, onnxruntime 1.32): one real model of
+  every kind (eva02-large v3, moat v2, IdolSankaku swinv2, PixAI, JoyTag, Camie v2, Z3D), and the own set-up
+  once from start to finish with `wd-vit-tagger-v3`. Never run by anyone: the graphics-card build
+  (`onnxruntime-gpu[cuda,cudnn]`, CUDA, DirectML, Core ML), and anything of it on Windows or a Mac. The other
+  models on offer were not downloaded; their files and sizes were read from Hugging Face.
 - Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends

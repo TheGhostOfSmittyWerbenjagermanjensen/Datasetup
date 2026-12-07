@@ -222,7 +222,7 @@ body:not(.tags) .tk{display:none !important}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#atSkipList{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -255,7 +255,8 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow>span:first-child{width:66px}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
-#onlyChips{max-height:80px}
+#onlyChips,#skipChips{max-height:80px} #suggAct .actrow{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
+#tgPick,#atModel{flex:1;min-width:0;max-width:100%} #tgAbout{margin-top:2px}
 #lowHl,#lowTags{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
 #dataChips{flex:1}
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
@@ -546,10 +547,11 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="pmAuto" hidden>
     <section class="tsec">
       <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up…</button></div>
+      <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
       <div class="brow"><span>Character</span><input type="range" data-k="atChar" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a character"><input type="number" data-k="atChar" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a character"></div>
-      <div class="brow"><span>Include</span><label><input type="checkbox" data-k="atChars">Characters</label><label><input type="checkbox" data-k="atRating">Rating</label></div>
+      <div class="brow"><span>Include</span><label><input type="checkbox" data-k="atChars">Characters</label><label><input type="checkbox" data-k="atRating">Rating</label><span id="atOtherBox" style="display:contents"></span></div>
       <div class="brow"><span>Write</span><label><input type="checkbox" data-k="atSpaces">Spaces for underscores</label><label><input type="checkbox" data-k="atEscape">\( \) for brackets</label></div>
       <div class="brow"><span>Leave out</span><input type="text" data-k="atSkip" spellcheck="false" placeholder="tags never to suggest, separated by commas" aria-label="Tags never to suggest"></div>
       <div class="brow"><span></span><button id="bAtRun" class="primary">Run the tagger</button><button id="bAtStop" hidden>Stop</button><span id="atProg" class="note"></span></div>
@@ -561,6 +563,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <div class="thead" id="onlyHead"><b>In the file, not suggested</b><span id="onlyInfo" class="note"></span></div>
       <div class="chips" id="onlyChips"></div>
       <div class="chipact" id="onlyAct" hidden></div>
+      <div class="thead" id="skipHead"><b>Left out</b><span id="skipInfo" class="note"></span></div>
+      <div class="chips" id="skipChips"></div>
+      <div class="chipact" id="skipAct" hidden></div>
       <div class="brow"><span>Apply</span><button id="bAtAdd" class="primary">Add new tags</button><button id="bAtReplace">Replace tags</button></div>
     </section>
     <div class="hgrip" id="tgripAuto"></div>
@@ -627,6 +632,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
+  <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
+  <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags the tagger never suggests"></textarea>
+  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
   <h3>SAM 3.1</h3>
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
@@ -660,17 +668,19 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="tgNoServer" class="note" hidden>The tagger is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
   <div id="tgBody">
   <h3>Use what is already on this computer</h3>
-  <div class="note">The tagger is a WD tagger model in ONNX form, such as SmilingWolf's <code>wd-eva02-large-tagger-v3</code>, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Mask Studio uses it where it is and changes nothing there. Leave a box empty to use Mask Studio's own for that part.</div>
+  <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Mask Studio uses it where it is and changes nothing there. Leave a box empty to use Mask Studio's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
   <div class="lbl">Program folder (its Python must have onnxruntime)</div>
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
-  <div class="lbl">Model: the folder that holds model.onnx and selected_tags.csv, or the .onnx file</div>
+  <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse…</button></div>
   <div class="btns"><button id="bTgUse" class="primary">Use these</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
-  <h3>Or let Mask Studio set it up</h3>
-  <div class="note">Mask Studio makes its own Python environment with onnxruntime (Microsoft's, MIT License) and downloads <a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener">wd-eva02-large-tagger-v3</a> (1.26 GB; SmilingWolf's, Apache License 2.0) into its own folder, fetching only what is still missing. With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms). Without one the tagger runs on the processor, a few seconds an image.</div>
-  <div class="btns"><button id="bTgOwn">Set up inside Mask Studio</button><button id="bTgCancel" style="display:none">Cancel</button></div>
+  <h3>Or let Mask Studio fetch them</h3>
+  <div class="note">Choose a model. Mask Studio downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
+  <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
+  <div id="tgAbout" class="note"></div>
+  <div class="btns"><button id="bTgOwn">Set up inside Mask Studio</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
   <div class="btns"><button id="bTgRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="tgJob" class="note" hidden></div>
   </div>
@@ -724,7 +734,7 @@ const FACTORY = {
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
-  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', autoH: 150,
+  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
@@ -804,7 +814,7 @@ function onSetting(k) {
   if (k === 'tagLines') showLines();
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
-  if (k.startsWith('at')) showPanels();
+  if (k.startsWith('at')) { showPanels(); showSkipList(); }
   if (k === 'listMode') applyListMode(true);
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
   if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }
@@ -3179,7 +3189,7 @@ function showFiltMode() { $('bFiltAll').classList.toggle('on', S.filtMode !== 'a
    tag of the dataset. Everything here changes the text held in memory, exactly as typing would: the images become
    unsaved, nothing is written until Save, and each action is one step for Undo. */
 let panelMode = 'image', keepImage = false, bulkScope = 'selected', bulkIn = 'tags', panelTimer = 0;
-const bulkUndo = [], bulkRedo = [], chipPick = { some: new Set(), data: new Set(), sugg: new Set(), only: new Set() };
+const bulkUndo = [], bulkRedo = [], chipPick = { some: new Set(), data: new Set(), sugg: new Set(), only: new Set(), skip: new Set() };
 function tagsOf(text) { return String(text).split(/[,\n]/).map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean); }
 function joinTags(list) { return list.join(String(S.txtSep).includes(',') ? S.txtSep : ', '); }
 function phraseRe(term, flags) { return new RegExp('(?<![\\p{L}\\p{N}])' + term.trim().replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/[ _]+/g, '[ _]+') + '(?![\\p{L}\\p{N}])', flags); }
@@ -3443,22 +3453,32 @@ function fmtTag(name) {
 }
 /* The tagger's tags for one image at the present thresholds: characters first, then general tags, likeliest first,
    then the rating. null when the tagger has not looked at it. */
-function suggFor(e) {
+function skipKeys() { return new Set(tagsOf(String(S.atSkip).replace(/\\/g, '')).map(normText)); }
+function skipHere(e) { return new Set((S.atSkipHere || {})[hereKey(e)] || []); }
+function suggFor(e, left) {
   const raw = sugg.get(e.rel); if (!raw) return null;
-  const skip = new Set(tagsOf(String(S.atSkip).replace(/\\/g, '')).map(normText)), chars = [], general = [], rest = []; let rating = null;
+  const skip = skipKeys(), here = skipHere(e), other = new Set(S.atOther || []), chars = [], general = [], rest = []; let rating = null;
   for (const [name, p, kind] of raw) {
     if (kind === 'r') { if (!rating || p > rating[1]) rating = [name, p]; continue; }
     if (kind === 'c' ? (!S.atChars || p < S.atChar) : p < S.atGen) continue;
-    if (skip.has(normText(name))) continue;
-    const label = fmtTag(name); (kind === 'c' ? chars : general).push({ label, key: normText(label), n: p, kind });
+    if (kind !== 'c' && kind !== 'g' && !other.has(kind)) continue;
+    const key = normText(name), label = fmtTag(name), out = skip.has(key) ? 'always' : here.has(key) ? 'here' : '';
+    if (out) { if (left) left.push({ label, key: normText(label), raw: key, n: p, kind, out }); continue; }
+    (kind === 'c' ? chars : kind === 'g' ? general : rest).push({ label, key: normText(label), raw: key, n: p, kind });
   }
-  if (S.atRating && rating) rest.push({ label: 'rating:' + rating[0], key: normText('rating:' + rating[0]), n: rating[1], kind: 'r' });
+  if (S.atRating && rating) rest.push({ label: 'rating:' + rating[0], key: normText('rating:' + rating[0]), raw: normText('rating:' + rating[0]), n: rating[1], kind: 'r' });
   return chars.concat(general, rest);
 }
+/* Put tags in, or take them out of, the list of tags never suggested, or the list for one image. */
+function skipChange(rawKeys, add, e) {
+  if (e) { const all = Object.assign({}, S.atSkipHere), k = hereKey(e), cur = new Set(all[k] || []); for (const t of rawKeys) add ? cur.add(t) : cur.delete(t); if (cur.size) all[k] = [...cur]; else delete all[k]; setSetting('atSkipHere', all); }
+  else { const gone = new Set(rawKeys), kept = tagsOf(String(S.atSkip).replace(/\\/g, '')).filter(t => !gone.has(normText(t))); setSetting('atSkip', joinTags(add ? kept.concat(rawKeys) : kept)); }
+}
+function showSkipList() { const el = $('atSkipList'); if (el && document.activeElement !== el) el.value = tagsOf(S.atSkip).join(', '); }
 const pct = (p) => Math.round(p * 100) + '%';
 function deviceWords(d) { return d === 'cuda' ? 'the graphics card' : d === 'directml' ? 'the graphics card (DirectML)' : d === 'coreml' ? 'Core ML' : d === 'cpu' ? 'the processor' : d === 'mock' ? 'a stand-in model' : d || ''; }
 function drawAuto() {
-  if (suggEra !== textsEra) { sugg.clear(); suggEra = textsEra; chipPick.sugg.clear(); chipPick.only.clear(); }
+  if (suggEra !== textsEra) { sugg.clear(); suggEra = textsEra; chipPick.sugg.clear(); chipPick.only.clear(); chipPick.skip.clear(); }
   const cur = curEntry(), n = { image: cur ? 1 : 0, selected: pickedEntries().length, filtered: state.entries.filter(e => !e.hide).length, all: state.entries.length };
   for (const [id, k, word] of [['bAtImage', 'image', 'This image'], ['bAtSelected', 'selected', 'Selected'], ['bAtFiltered', 'filtered', 'Filtered'], ['bAtAll', 'all', 'All']]) { $(id).classList.toggle('on', S.atScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
   const st = $('atState'), j = tgInfo;
@@ -3475,27 +3495,43 @@ function drawAuto() {
     const left = atRun.i ? (Date.now() - atRun.began) / atRun.i * (atRun.n - atRun.i) / 1000 : 0;
     pr.append(atRun.i ? `${atRun.i} of ${atRun.n}` + (atRun.n - atRun.i > 1 && left >= 5 ? ` · about ${left >= 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s'} left` : '') : 'Starting: the model is loaded for the first image…');
   } else if (targets.length > 1 && done.length) pr.append(`${done.length} of ${targets.length} have results`);
-  const list = cur ? suggFor(cur) : null, T = cur && texts.get(cur.rel), have = new Map(T && T.tags.loaded ? tagsOf(T.tags.text).map(t => [normText(t), t]) : []);
+  const left = [], list = cur ? suggFor(cur, left) : null, T = cur && texts.get(cur.rel), have = new Map(T && T.tags.loaded ? tagsOf(T.tags.text).map(t => [normText(t), t]) : []);
   const fresh = list ? list.filter(o => !have.has(o.key)) : [], keys = new Set((list || []).map(o => o.key));
   const score = new Map(((cur && sugg.get(cur.rel)) || []).map(([name, p]) => [normText(fmtTag(name)), p]));
   const only = list ? [...have].filter(([k]) => !keys.has(k)).map(([k, label]) => ({ label, key: k, n: score.get(k) || 0 })) : [];
-  for (const o of fresh) { o.badge = pct(o.n); o.tip = `The tagger is ${pct(o.n)} sure of “${o.label}”${o.kind === 'c' ? ' (a character)' : ''}, and it is not in the tag file. Click to choose it, Ctrl-click to choose several, then use a button below.`; }
+  for (const o of fresh) { o.badge = pct(o.n); o.tip = `The tagger is ${pct(o.n)} sure of “${o.label}”${o.kind === 'c' ? ' (a character)' : o.kind !== 'g' && o.kind !== 'r' ? ' (' + o.kind + ')' : ''}, and it is not in the tag file. Click to choose it, Ctrl-click to choose several, then use a button below.`; }
   for (const o of only) { o.badge = o.n ? pct(o.n) : '–'; o.tip = `“${o.label}” is in the tag file, but the tagger ${o.n ? 'is only ' + pct(o.n) + ' sure of it' : 'does not suggest it'}. Click to choose it, then use a button below.`; }
   $('suggInfo').textContent = list ? `${fresh.length} new · ${list.length - fresh.length} already in the file` : '';
   $('onlyInfo').textContent = list ? String(only.length) : '';
   renderChips($('suggChips'), fresh, 1, 'sugg', '', 'given', !cur ? 'No image is open.' : !list ? 'Run the tagger to see its tags for this image.' : list.length ? 'The file already has every tag the tagger suggests.' : 'The tagger suggests nothing at these thresholds.');
   renderChips($('onlyChips'), only, 1, 'only', '', 'given', list ? 'Every tag in the file is one the tagger suggests too.' : '');
   $('onlyHead').hidden = $('onlyChips').hidden = !list;
-  const pickOf = (rows, which) => rows.filter(o => chipPick[which].has(o.key)), a = pickOf(fresh, 'sugg'), b = pickOf(only, 'only');
+  for (const o of left) { o.badge = o.out === 'always' ? 'always' : 'this image'; o.tip = `The tagger is ${pct(o.n)} sure of “${o.label}”, but it is left out ${o.out === 'always' ? 'of every image (it is in Leave out)' : 'of this image'}. Click to choose it, then use the button below to have it suggested again.`; }
+  $('skipHead').hidden = $('skipChips').hidden = !left.length; $('skipInfo').textContent = left.length ? String(left.length) : '';
+  renderChips($('skipChips'), left, 1, 'skip', '', 'given', '');
+  const kinds = [...new Set(((cur && sugg.get(cur.rel)) || []).map(t => t[2]).filter(k => !['g', 'c', 'r'].includes(k)).concat(S.atOther || []))].sort(), box = $('atOtherBox');
+  if (box.dataset.kinds !== kinds.join()) { box.dataset.kinds = kinds.join(); box.textContent = '';
+    for (const k of kinds) { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = (S.atOther || []).includes(k); c.dataset.kind = k;
+      c.onchange = () => setSetting('atOther', c.checked ? [...new Set((S.atOther || []).concat(k))] : (S.atOther || []).filter(x => x !== k));
+      l.title = `Suggest the tags this model files under “${k}”, at the General threshold.`; l.append(c, k[0].toUpperCase() + k.slice(1)); box.append(l); } }
+  for (const c of box.querySelectorAll('input')) c.checked = (S.atOther || []).includes(c.dataset.kind);
+  const models = tgInfo && tgInfo.models ? tgInfo.models.filter(m => m.have) : [], sel = $('atModel'), named = tgInfo && tgInfo.model_setting ? tgInfo.model_name : '';
+  $('atModelRow').hidden = models.length + (named ? 1 : 0) < 2;
+  if (!$('atModelRow').hidden && document.activeElement !== sel) { sel.textContent = ''; if (named) sel.append(new Option(named + ' (the one you named)', '')); for (const m of models) sel.append(new Option(m.id, m.id)); sel.value = named ? '' : tgInfo.pick || ''; }
+  const pickOf = (rows, which) => rows.filter(o => chipPick[which].has(o.key)), a = pickOf(fresh, 'sugg'), b = pickOf(only, 'only'), c = pickOf(left, 'skip');
   const what = (c) => c.length === 1 ? `“${c[0].label}”` : `${c.length} tags`, names = (c) => c.map(o => o.label);
   actBar($('suggAct'), a, a.length === 1 ? pct(a[0].n) : 'Ctrl-click chooses more', a.length ? [
     ['Add to this image', `Add ${a.length === 1 ? 'this tag' : 'these tags'} at the end of this image’s tags.`, () => applyBulk(`Add ${what(a)}`, [cur], 'tags', tagFns.add(names(a), 'end')), true],
-    ['Never suggest', `Put ${a.length === 1 ? 'this tag' : 'these tags'} in “Leave out”, so the tagger’s results never include ${a.length === 1 ? 'it' : 'them'}.`, () => { setSetting('atSkip', joinTags(tagsOf(S.atSkip).concat(names(a).map(l => l.replace(/\\/g, ''))))); chipPick.sugg.clear(); }],
+    [a.some(o => o.kind === 'r') ? '' : 'Not for this image', `Leave ${a.length === 1 ? 'this tag' : 'these tags'} out of this image’s suggestions only. Add new tags and Replace tags then skip ${a.length === 1 ? 'it' : 'them'} here.`, () => { skipChange(a.map(o => o.raw), true, cur); chipPick.sugg.clear(); }],
+    [a.some(o => o.kind === 'r') ? '' : 'Never suggest', `Put ${a.length === 1 ? 'this tag' : 'these tags'} in “Leave out”, so the tagger’s results never include ${a.length === 1 ? 'it' : 'them'} for any image. The list can be changed in the Leave out box, or under Settings.`, () => { skipChange(a.map(o => o.raw), true); chipPick.sugg.clear(); }],
     ['Filter by', 'Add to the filter of the image list.', () => filterBy(names(a))],
   ] : []);
   actBar($('onlyAct'), b, b.length === 1 ? 'in the file only' : 'Ctrl-click chooses more', b.length ? [
     ['Remove from this image', `Remove ${b.length === 1 ? 'this tag' : 'these tags'} from this image’s tags.`, () => applyBulk(`Remove ${what(b)}`, [cur], 'tags', tagFns.remove(names(b))), true],
     ['Filter by', 'Add to the filter of the image list.', () => filterBy(names(b))],
+  ] : []);
+  actBar($('skipAct'), c, c.length === 1 ? (c[0].out === 'always' ? 'left out of every image' : 'left out of this image') : 'Ctrl-click chooses more', c.length ? [
+    ['Suggest again', `Take ${c.length === 1 ? 'this tag' : 'these tags'} out of the list that leaves ${c.length === 1 ? 'it' : 'them'} out.`, () => { const al = c.filter(o => o.out === 'always').map(o => o.raw), he = c.filter(o => o.out === 'here').map(o => o.raw); if (al.length) skipChange(al, false); if (he.length) skipChange(he, false, cur); chipPick.skip.clear(); }, true],
   ] : []);
   $('bAtAdd').disabled = $('bAtReplace').disabled = !done.length || !!atRun;
   $('bAtAdd').textContent = done.length > 1 ? `Add new tags (${done.length} images)` : 'Add new tags'; $('bAtReplace').textContent = done.length > 1 ? `Replace tags (${done.length} images)` : 'Replace tags';
@@ -3552,6 +3588,7 @@ async function tgRefresh(probe) {
   catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
 }
 function tgShow(j) {
+  if (tgInfo && (tgInfo.model || '') !== (j.model || '')) { sugg.clear(); for (const k of ['sugg', 'only', 'skip']) chipPick[k].clear(); }     // results belong to the model that gave them
   tgInfo = j; MS.tagger = !!j.ready;
   const state = $('tgState'), fixed = !!j.fixed, job = j.job || {};
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
@@ -3571,9 +3608,13 @@ function tgShow(j) {
   else if (job.done) { jb.append(j.ready ? 'Done. The tagger is ready.' : 'Done.'); }
   if (!job.error) jb.style.color = '';
   $('bTgCancel').style.display = job.running ? '' : 'none'; $('bTgUse').disabled = !!job.running;
-  const ownWhole = j.own_python && (j.own_model || j.model_setting);
-  $('bTgOwn').textContent = ownWhole ? (j.uses_own_python ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
-  $('bTgOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
+  const pick = $('tgPick'), list = j.models || [];
+  if (pick.options.length !== list.length || list.some((m, i) => pick.options[i].dataset.have !== String(m.have))) {
+    const was = pick.value; pick.textContent = '';
+    for (const m of list) { const o = new Option(`${m.id} · ${m.gb} GB · ${m.licence}${m.have ? ' · downloaded' : ''}`, m.id); o.dataset.have = String(m.have); pick.append(o); }
+    pick.value = list.some(m => m.id === was) ? was : j.pick || j.default_model || (list[0] || {}).id || '';
+  }
+  tgPickShow();
   $('bTgRemove').style.display = j.own_exists && !job.running ? '' : 'none';
   $('bTgRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
   clearTimeout(tgPoll);
@@ -3589,23 +3630,38 @@ async function tgUse() {
   await withBusy('Looking at those…', async () => { tgShow(await samApi('/api/tagger/use?' + q, 'POST')); });
   if (tgInfo && tgInfo.ready) toast('The tagger is ready.');
 }
+function tgChosen() { const j = tgInfo || {}; return (j.models || []).find(m => m.id === $('tgPick').value) || null; }
+/* The line under the list of models, and what the button beside it would do. */
+function tgPickShow() {
+  const j = tgInfo || {}, m = tgChosen(), job = j.job || {}, about = $('tgAbout'); about.textContent = '';
+  if (m) { about.append(m.about + ' From '); const a = document.createElement('a'); a.href = 'https://huggingface.co/' + m.repo; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.repo; about.append(a, `, under the ${licenceWords(m.licence)}.`); }
+  const inUse = m && m.have && j.pick === m.id && !j.model_setting && j.ready;
+  $('bTgOwn').textContent = !m ? 'Set up inside Mask Studio' : inUse ? 'This model is in use' : m.have && j.python ? 'Use this model' : j.python ? 'Download this model' : m.have ? 'Set up inside Mask Studio' : 'Set up inside Mask Studio';
+  $('bTgOwn').disabled = !!job.running || !m || !!inUse;
+  $('bTgRemoveOne').style.display = m && m.have && !job.running ? '' : 'none';
+}
+function licenceWords(l) { return l === 'Apache-2.0' ? 'Apache License 2.0' : l === 'GPL-3.0' ? 'GNU General Public License 3.0' : l === 'MIT' ? 'MIT License' : l; }
 async function tgOwn() {
   if (!MS) return;
-  const j = tgInfo || {}, model = $('tgModel').value.trim(), from = j.folder ? ' The tagger will then run with Mask Studio’s own Python instead of the one in ' + j.folder + '.' : '';
-  const hasModel = j.own_model || model, whole = j.own_python && hasModel;
-  const what = [j.own_python ? '' : 'make a Python environment with onnxruntime (with an NVIDIA card: the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries with it, about 1 GB to download)', hasModel ? '' : `download the model ${j.default_model || ''} (${j.model_gb || 1.26} GB)`].filter(Boolean).join(' and ');
-  const terms = (hasModel ? '' : '\n\nThe model is SmilingWolf’s, from Hugging Face, under the Apache License 2.0. It was trained on Danbooru images and their tags.')
-    + (j.own_python ? '' : '\n\nonnxruntime is Microsoft’s, under the MIT License. NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.');
-  const text = whole ? 'Switch the tagger to Mask Studio’s own set-up?' + from
-    : 'Mask Studio will ' + what + ', into its own folder. This needs an internet connection and can take several minutes.' + from + terms;
-  if (await ask(text, [['yes', whole ? 'Switch' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  const j = tgInfo || {}, m = tgChosen(); if (!m) return;
+  if (m.have && j.python) { try { tgShow(await samApi('/api/tagger/pick?id=' + encodeURIComponent(m.id), 'POST')); toast('The tagger now uses ' + m.id + '.'); } catch (e) { toast(e.message, true); } return; }
+  const what = [j.python ? '' : 'make a Python environment with onnxruntime (with an NVIDIA card: the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries with it, about 1 GB to download)', m.have ? '' : `download the model ${m.id} (${m.gb} GB)`].filter(Boolean).join(' and ');
+  const terms = (m.have ? '' : `\n\nThe model comes from ${m.repo} on Hugging Face, under the ${licenceWords(m.licence)}. ${m.about}`)
+    + (j.python ? '' : '\n\nonnxruntime is Microsoft’s, under the MIT License. NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.');
+  if (await ask('Mask Studio will ' + what + ', into its own folder. This needs an internet connection and can take several minutes.' + (j.model_setting ? ' The tagger will then use this model instead of the one you named.' : '') + terms, [['yes', j.python ? 'Download it' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popTag').hidden = false; tgTyped = false;
-  try { tgShow(await samApi('/api/tagger/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+  try { tgShow(await samApi('/api/tagger/setup?' + new URLSearchParams({ get: m.id }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function tgRemoveOne() {
+  const m = tgChosen(); if (!MS || !m || !m.have) return;
+  if (await ask(`Delete the downloaded model ${m.id}, freeing about ${m.gb} GB? It can be downloaded again later.`, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popTag').hidden = false;
+  await withBusy('Deleting…', async () => { tgShow(await samApi('/api/tagger/remove?id=' + encodeURIComponent(m.id), 'POST')); toast(m.id + ' was deleted.'); });
 }
 async function tgRemove() {
   if (!MS) return;
   const j = tgInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
-  const text = 'Delete the Python environment and model that Mask Studio set up for the tagger' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+  const text = 'Delete the Python environment and every model that Mask Studio fetched for the tagger' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
     + (inUse ? 'The tagger is running from it now, so auto-tagging will stop working until you set it up again.' : 'What you named above is not touched, and the tagger keeps working from it.');
   if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popTag').hidden = false;
@@ -3621,6 +3677,11 @@ function wireAuto() {
   $('bAtRun').onclick = atGo; $('bAtStop').onclick = () => { if (atRun) { atRun.stop = true; $('bAtStop').disabled = true; } };
   $('bAtAdd').onclick = () => atApply(false); $('bAtReplace').onclick = () => atApply(true);
   $('bAtSetup').onclick = openTagger; $('bTagSetup').onclick = openTagger;
+  $('tgPick').onchange = tgPickShow; $('bTgRemoveOne').onclick = tgRemoveOne;
+  $('atModel').onchange = async () => { const id = $('atModel').value; $('atModel').blur(); if (!id) return; try { tgShow(await samApi('/api/tagger/pick?id=' + encodeURIComponent(id), 'POST')); } catch (e) { toast(e.message, true); } };
+  $('atSkipList').onchange = () => setSetting('atSkip', joinTags([...new Set(tagsOf($('atSkipList').value.replace(/\\/g, '')))]));
+  $('bAtHereReset').onclick = () => { const n = Object.keys(S.atSkipHere || {}).length; setSetting('atSkipHere', {}); toast(n ? `Forgotten for ${n} image${n === 1 ? '' : 's'}.` : 'There were none.'); };
+  showSkipList();
   $('bTgUse').onclick = tgUse; $('bTgOwn').onclick = tgOwn; $('bTgCancel').onclick = tgCancel; $('bTgRemove').onclick = tgRemove;
   $('bTgBrowse').onclick = () => samBrowse('tagger', 'tgFolder').then(() => { tgTyped = true; }); $('bTgModelBrowse').onclick = () => samBrowse('tagmodel', 'tgModel').then(() => { tgTyped = true; });
   for (const id of ['tgFolder', 'tgModel']) { $(id).oninput = () => { tgTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') tgUse(); }; }
@@ -4582,9 +4643,12 @@ const TIPS = {
   samModel: 'The SAM 3.1 model file itself. Only needed when it is not somewhere inside the program folder.',
   bTgBrowse: 'Choose the program folder in a window.', bTgModelBrowse: 'Choose the model’s .onnx file in a window.',
   bTgUse: 'Remember this folder and model, and check that the tagger can run with them.',
-  bTgOwn: 'Make a Python environment with onnxruntime and download the tagging model into Mask Studio’s own folder. Only what is missing is fetched; with a model named above, no model is downloaded.',
+  bTgOwn: 'Fetch what is missing for the model chosen beside this: the model itself, and a Python environment with onnxruntime when no Python is named above. A model already downloaded is switched to at once.',
+  tgPick: 'The models Mask Studio can download, each with its size and licence.', atModel: 'Which of your tagging models to use. Results are dropped when it changes, because they belong to the model that gave them.',
+  bTgRemoveOne: 'Delete this one downloaded model to free disk space.',
+  bAtHereReset: 'Forget every “Not for this image”, so that those tags are suggested there again.',
   bTgCancel: 'Stop the set-up. What was downloaded so far is kept.',
-  bTgRemove: 'Delete the Python environment and model that Mask Studio set up for the tagger, finished or not, to free disk space. What you named above is never touched.',
+  bTgRemove: 'Delete the Python environment and every model that Mask Studio fetched for the tagger, finished or not, to free disk space. What you named above is never touched.',
   bSamBrowse: 'Choose the program folder in a window.',
   bSamModelBrowse: 'Choose the model file in a window.',
   bSamUse: 'Remember this folder and model file, and check that SAM can run with them.',
@@ -4632,7 +4696,7 @@ const TIPS = {
   atChar: 'How sure the tagger must be of a character’s name before it is suggested. Kept high because a wrong name does more harm than a missing one.',
   atChars: 'Suggest the names of characters the tagger recognises.', atRating: 'Suggest the tagger’s rating of the image, written as rating:general, rating:sensitive, rating:questionable or rating:explicit.',
   atSpaces: 'Write long_hair as “long hair”. Faces such as ^_^ keep their underscores.', atEscape: 'Write brackets as \\( and \\), which some trainers need so that they are not read as emphasis.',
-  atSkip: 'Tags the tagger’s results never include, separated by commas. Spaces and underscores count as the same.',
+  atSkip: 'Tags the tagger’s results never include, for any image, separated by commas. Spaces and underscores count as the same. Take a tag out of this box to have it suggested again; the same list is under Settings.',
   bAtRun: 'Run the tagger on the chosen images that have no results yet (or on all of them again, once they all have). Nothing is written to any file.',
   bAtStop: 'Stop after the image being looked at. Results so far are kept.',
   bAtAdd: 'Add, at the end, the suggested tags each image does not have yet. Applies to the chosen images that have results. Nothing is written until you save, and Undo takes it back.',

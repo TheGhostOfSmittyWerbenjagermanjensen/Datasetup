@@ -39,16 +39,29 @@ for reading it:
 - Published research that used it must acknowledge it.
 - Meta may end the licence for a breach, and may amend its terms.
 
-## The tagger: its model and what runs it (not distributed with Mask Studio)
+## The tagger: its models and what runs them (not distributed with Mask Studio)
 
 Auto-tagging runs a model with a Python package. Neither is in this repository or in any release. A user's
-computer downloads them only when the user presses **Set up inside Mask Studio** in the tagger's panel, which
-names them and their licences first; or Mask Studio uses copies another program already has.
+computer downloads them only when the user asks for one in the tagger's panel, which names the model, its source
+and its licence first; or Mask Studio uses copies another program already has.
 
-- **`wd-eva02-large-tagger-v3`** (`model.onnx`, `selected_tags.csv`), by SmilingWolf, from
-  https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3 . Its model card declares the **Apache License
-  2.0** and says it was trained on Danbooru images. Other models of the same family can be used by naming their
-  folder; each comes under whatever licence its publisher gives it.
+The models Mask Studio offers to download, all from Hugging Face, with the licence each model card declares:
+
+| Model | Publisher | Licence |
+|---|---|---|
+| `wd-eva02-large-tagger-v3`, `wd-vit-large-tagger-v3`, `wd-swinv2-tagger-v3`, `wd-convnext-tagger-v3`, `wd-vit-tagger-v3` | SmilingWolf | Apache-2.0 |
+| `wd-v1-4-moat-tagger-v2`, `wd-v1-4-swinv2-tagger-v2`, `wd-v1-4-convnextv2-tagger-v2`, `wd-v1-4-convnext-tagger-v2`, `wd-v1-4-vit-tagger-v2` | SmilingWolf | Apache-2.0 |
+| `pixai-tagger-v0.9-onnx`, an ONNX conversion of PixAI's `pixai-tagger-v0.9` | deepghs (model by PixAI) | Apache-2.0 |
+| `joytag` | fancyfeast | Apache-2.0 |
+| `idolsankaku-eva02-large-tagger-v1`, `idolsankaku-swinv2-tagger-v1` | deepghs | Apache-2.0 |
+| `camie-tagger-v2` | Camais03 | GPL-3.0 |
+
+Most were trained on Danbooru images and their tags; the IdolSankaku models on photographs. Mask Studio can also
+run a copy of `Z3D-E621-Convnext` that a user already has, but does not offer to download it: it was published
+without a licence.
+
+What runs them:
+
 - **onnxruntime** (or **onnxruntime-gpu**), by Microsoft, from PyPI: **MIT License**. With it pip installs its
   own dependencies, such as numpy, each under its own licence, and Pillow is installed beside it.
 - **NVIDIA's CUDA and cuDNN libraries**, only on a computer with an NVIDIA card, where the graphics-card build
@@ -57,7 +70,8 @@ names them and their licences first; or Mask Studio uses copies another program 
   computer brings NVIDIA libraries of the same kind.
 
 `mask_studio_tag_worker.py`, which loads the model, is Mask Studio's own code under the MIT License. What the
-model expects of a picture was taken from the model card and checked against the model's behaviour.
+model of each kind expects of a picture was taken from its model card or its publisher's documentation and
+checked against the real model; no code of any of those projects is included.
 
 ## Lucide icons
 
