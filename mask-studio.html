@@ -123,14 +123,18 @@ kbd:empty{display:none}
 .btns{display:flex;gap:6px}
 .btns button{flex:1;min-width:0;padding:4px 6px}
 
-.pop{position:fixed;top:46px;right:8px;width:370px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
+.pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
   border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
 .pop[hidden]{display:none}
 .pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.pop .c{display:grid;grid-template-columns:112px minmax(0,1fr) 62px}
-.pop .c.two{grid-template-columns:112px minmax(0,1fr)}
+.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) 62px}
+.pop .c.two{grid-template-columns:132px minmax(0,1fr)}
 .pop .c input[type=range],.pop .c input[type=text],.pop .c select{width:100%;min-width:0}
-.pop .c.chk{display:flex}
+.pop .c.chk{display:flex;align-items:flex-start}
+.pop .c>span{white-space:normal;overflow-wrap:anywhere}
+.pop .c.chk input{margin-top:3px;flex:none}
+.pop .note,.pop .keyrow span{overflow-wrap:anywhere;min-width:0}
+.pop .btns button{white-space:normal}
 .keyrow{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;align-items:center}
 .keyrow button{font:12px ui-monospace,Consolas,monospace;padding:3px 6px}
 .keyrow small{color:var(--muted)}
@@ -167,13 +171,15 @@ footer .grow{flex:1;overflow:hidden;text-overflow:ellipsis}
 footer b{color:var(--text);font-weight:500}
 #dlg,#closed{position:fixed;inset:0;background:#000b;z-index:8;display:flex;align-items:center;justify-content:center}
 #dlg[hidden],#closed[hidden]{display:none}
-#dlgBox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;max-width:440px;display:grid;gap:14px;box-shadow:0 10px 34px #000b}
+#dlgInput{width:100%;padding:6px 8px;font-size:14px}
+#dlgBox{min-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;max-width:440px;display:grid;gap:14px;box-shadow:0 10px 34px #000b}
 #closed{background:var(--bg);text-align:center;color:var(--muted)} #closed h1{color:var(--text);font-size:20px}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
   padding:8px 16px;border-radius:6px;display:none;max-width:70vw;z-index:7}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
+header{gap:4px} header button{padding:4px 6px} header .sep{margin:0 2px} header kbd{padding:0 3px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.snug #viewPick>span,header.tight .lbl{display:none}
@@ -257,6 +263,19 @@ body:not(.tags) .tk{display:none !important}
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
+#tagBar{position:absolute;width:2px;background:#fff;box-shadow:0 0 0 1px #0008;pointer-events:none;z-index:1}
+body.alt #tagBox textarea:not([readonly]){cursor:grab}
+#tagBox.moving textarea{cursor:grabbing}
+.thead button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+#tagLines{position:absolute;inset:0;overflow:auto;padding:5px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px 10px;align-content:start}
+.tl{display:flex;align-items:center;gap:3px;border-radius:4px;min-width:0}
+.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px;font-size:14px}
+.tl input:hover{border-color:var(--line)} .tl input:focus{border-color:var(--accent);background:var(--panel2);outline:0}
+.tl .grip{cursor:grab;color:#5a6373;user-select:none;padding:0 2px;touch-action:none;font-size:12px;letter-spacing:-2px;width:14px;text-align:center;flex:none}
+.tl.add .grip{cursor:default;letter-spacing:0}
+.tl button.ic2{padding:2px;background:none;border-color:transparent;color:var(--muted);visibility:hidden}
+.tl:hover button.ic2,.tl:focus-within button.ic2{visibility:visible}
+.tl.drag{opacity:.4} .tl.over-a{box-shadow:inset 0 2px 0 #fff} .tl.over-b{box-shadow:inset 0 -2px 0 #fff}
 #hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px}       /* room for the focus outline */
 .hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
 .hl input[type=checkbox]{margin-top:6px}
@@ -460,8 +479,8 @@ body:not(.tags) .tk{display:none !important}
   <div class="thead tmode"><span class="seg"><button id="bPmImage" class="on">This image</button><button id="bPmSel">Selected</button><button id="bPmBulk">Bulk</button></span></div>
   <div id="pmImage">
   <section class="tsec">
-    <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
-    <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea></div>
+    <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
+    <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea><div id="tagBar" hidden></div><div id="tagLines" hidden></div></div>
   </section>
   <div class="hgrip" id="tgripTags"></div>
   <section class="tsec">
@@ -595,7 +614,7 @@ body:not(.tags) .tk{display:none !important}
   <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel…</button></div>
   <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
-<div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><div class="btns" id="dlgBtns"></div></div></div>
+<div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
 <div id="closed" hidden><div><h1>Mask Studio has closed</h1><p id="closedText">You can close this tab.</p></div></div>
 <div id="cp" hidden>
   <div id="cpSV"><div class="cpKnob"></div></div>
@@ -624,7 +643,7 @@ const FACTORY = {
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  lowTab: 'hl', allBoxH: 96, someH: 190,
+  lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false,
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
@@ -701,6 +720,7 @@ function onSetting(k) {
   if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
+  if (k === 'tagLines') showLines();
   if (k === 'allBoxH' || k === 'someH') applyTextLayout();
   if (k === 'listMode') applyListMode(true);
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
@@ -894,7 +914,7 @@ async function openFolder(ev) {
       catch (e) { path = null; }
       finally { $('busy').style.display = 'none'; }
     }
-    if (!path) { const p = prompt('Full path of the folder with your images:', MS.folder || ''); path = p && p.trim(); }
+    if (!path) { const p = await askText('Full path of the folder with your images:', MS.folder || '', 'Open'); path = p && p.trim(); }
     if (path) await withBusy('Reading folder…', () => openServerFolder(path, true));
     return;
   }
@@ -2605,6 +2625,7 @@ function escHtml(s) { return s.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c ==
 /* The coloured copy of the text that sits under a text box: the box itself is see-through apart from its caret. */
 function renderBack(kind) { renderBackEl(textBox(kind)); }
 function renderBackEl(ta) {
+  if (ta.id === 'tagText' && linesOn() && !linesBusy) renderLines();
   const back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
   let out = '', at = 0;
   if (re) {
@@ -3148,7 +3169,7 @@ function filterBy(label) {
   f.value = f.value.trim() ? f.value.replace(/[\s,]+$/, '') + ', ' + term : term; applyFilter(); toast('Added to the filter.');
 }
 async function renameTag(label, entries, sure) {
-  const to = prompt(`Rename the tag “${label}” to (several tags may be given, separated by commas):`, label); if (to === null) return;
+  const to = await askText(`Rename the tag “${label}”. Several tags may be given, separated by commas; they take its place.`, label, 'Rename'); if (to === null) return;
   const list = tagsOf(to); if (!list.length || (list.length === 1 && list[0] === label)) return;
   await applyBulk(`Rename “${label}”`, entries, 'tags', tagFns.replace(label, list), sure);
 }
@@ -3267,6 +3288,143 @@ function wirePanels() {
   for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe']]) $(id).onclick = () => bulkRun(what);
   for (const [id, btn] of [['bulkAdd', 'bBulkAdd'], ['bulkAnchor', 'bBulkAdd'], ['bulkRemove', 'bBulkRemove'], ['bulkFrom', 'bBulkReplace'], ['bulkTo', 'bBulkReplace'], ['bulkFront', 'bBulkFront']]) $(id).onkeydown = (e) => { if (e.key === 'Enter') $(btn).click(); };
   dragSize($('tgripAll'), 'allBoxH', 'y', 1, 50, 600); dragSize($('tgripSome'), 'someH', 'y', 1, 60, 900);
+}
+
+/* ============================================================ moving tags: by dragging in the box, or one per line */
+/* Where each tag of the Tags box sits: its place in the text and its rectangles on screen, taken from the coloured
+   copy under the box, which is laid out exactly like it. */
+function tagSpans(text) {
+  const out = []; let at = 0;
+  for (const part of text.split(/([,\n])/)) {
+    if (part !== ',' && part !== '\n') { const lead = part.length - part.trimStart().length, body = part.trim(); if (body) out.push({ start: at + lead, end: at + lead + body.length, text: body }); }
+    at += part.length;
+  }
+  return out;
+}
+function textRects(back, start, end) {
+  const walk = document.createTreeWalker(back, NodeFilter.SHOW_TEXT), r = document.createRange(); let at = 0, n, a = null, b = null;
+  while ((n = walk.nextNode())) { const len = n.data.length; if (!a && start <= at + len) a = [n, start - at]; if (end <= at + len) { b = [n, end - at]; break; } at += len; }
+  if (!a || !b) return [];
+  r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]);
+  return [...r.getClientRects()].filter(q => q.width > 0);
+}
+function tagRects() { const ta = $('tagText'), back = ta.previousElementSibling; return tagSpans(ta.value).map(s => Object.assign(s, { rects: textRects(back, s.start, s.end) })); }
+/* Put new text in the Tags box as one step for Undo, as if it had been typed. */
+function setTagText(text, caret) {
+  const e = curEntry(), ta = $('tagText'); if (!e || ta.readOnly || text === ta.value) return;
+  const T = textState(e).tags; T.at = 0; T.caret = ta.selectionStart;
+  ta.value = text; if (caret !== undefined) ta.setSelectionRange(caret, caret);
+  onTextInput('tags'); T.at = 0;
+}
+let tagDrag = null, altUsed = false;
+/* Hold Alt and drag a tag to another place in the box. With text selected, every tag the selection touches moves. */
+function tagDragStart(e) {
+  const ta = $('tagText'); if (!e.altKey || e.button !== 0 || ta.readOnly) return;
+  const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
+  if (hit < 0) return;
+  e.preventDefault();
+  let a = hit, b = hit; const s0 = ta.selectionStart, s1 = ta.selectionEnd;
+  if (s1 > s0 && tags[hit].end > s0 && tags[hit].start < s1) { a = tags.findIndex(t => t.end > s0); b = tags.length - 1 - [...tags].reverse().findIndex(t => t.start < s1); }
+  tagDrag = { tags, a, b, at: -1, id: e.pointerId }; altUsed = true;
+  ta.setPointerCapture(e.pointerId); $('tagBox').classList.add('moving'); tagDragMove(e);
+}
+function tagDragMove(e) {
+  if (!tagDrag) return;
+  const { tags } = tagDrag, bar = $('tagBar'), box = $('tagBox').getBoundingClientRect();
+  let best = null;
+  for (let i = 0; i < tags.length; i++) for (const q of tags[i].rects) {
+    const dy = e.clientY < q.top ? q.top - e.clientY : e.clientY > q.bottom ? e.clientY - q.bottom : 0, dx = e.clientX < q.left ? q.left - e.clientX : e.clientX > q.right ? e.clientX - q.right : 0, d = dy * 1000 + dx;
+    if (!best || d < best.d) best = { d, i, q, after: e.clientX > (q.left + q.right) / 2 };
+  }
+  if (!best) return;
+  tagDrag.at = best.i + (best.after ? 1 : 0);
+  const q = best.q; bar.hidden = false;
+  bar.style.left = Math.round((best.after ? q.right + 2 : q.left - 3) - box.left) + 'px'; bar.style.top = Math.round(q.top - box.top) + 'px'; bar.style.height = Math.round(q.height) + 'px';
+}
+function tagDragEnd(e, cancel) {
+  if (!tagDrag) return;
+  const { tags, a, b, at } = tagDrag, ta = $('tagText');
+  tagDrag = null; $('tagBar').hidden = true; $('tagBox').classList.remove('moving');
+  try { ta.releasePointerCapture(e.pointerId); } catch (err) {}
+  if (cancel || at < 0 || (at >= a && at <= b + 1)) return;            // dropped on itself: nothing moves
+  const names = tags.map(t => t.text), moved = names.slice(a, b + 1), rest = names.slice(0, a).concat(names.slice(b + 1)), to = at > b ? at - moved.length : at;
+  rest.splice(to, 0, ...moved);
+  const text = joinTags(rest), caret = joinTags(rest.slice(0, to + moved.length)).length;
+  setTagText(text, caret); ta.focus();
+}
+
+/* One tag per line: the same text, shown as a row for each tag with a grip to drag it by. */
+let linesBusy = false;
+function linesOn() { return !!S.tagLines; }
+function showLines() {
+  const on = linesOn(), ta = $('tagText');
+  $('tagLines').hidden = !on; ta.hidden = on; ta.previousElementSibling.hidden = on; $('bTagLines').classList.toggle('on', on);
+  if (on) renderLines();
+}
+function lineValues() { return [...$('tagLines').querySelectorAll('.tl:not(.add) input')].map(i => i.value.trim().replace(/\s+/g, ' ')); }
+function commitLines(step) {
+  linesBusy = true;
+  try { if (step) { const e = curEntry(); if (e) textState(e).tags.at = 0; } const ta = $('tagText'), text = joinTags(lineValues().filter(Boolean)); if (text !== ta.value) { ta.value = text; onTextInput('tags'); } }
+  finally { linesBusy = false; }
+}
+function renderLines(focus) {
+  const box = $('tagLines'), ta = $('tagText'), ro = ta.readOnly, tags = tagsOf(ta.value);
+  box.textContent = '';
+  const row = (value, add) => {
+    const r = document.createElement('div'); r.className = 'tl' + (add ? ' add' : '');
+    const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = add ? '+' : '⋮⋮'; if (!add) grip.title = 'Drag to move this tag.';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = value; inp.spellcheck = false; inp.readOnly = ro; inp.title = add ? 'Type a tag to add. Several may be given, separated by commas.' : 'This tag. Enter adds one after it; emptying it removes it.';
+    if (add) inp.placeholder = 'add a tag…'; else { const c = chipColor(value); if (c) inp.style.color = c; }
+    r.append(grip, inp);
+    if (!add) { const del = document.createElement('button'); del.className = 'ic2'; del.innerHTML = ICON_X; del.title = 'Remove this tag.'; del.disabled = ro; del.onclick = () => { r.remove(); commitLines(true); renderLines(); }; r.append(del); }
+    const rows = () => [...box.querySelectorAll('.tl')];
+    inp.addEventListener('input', () => {
+      if (inp.value.includes(',')) { const at = rows().indexOf(r), parts = tagsOf(inp.value); if (add) { r.classList.remove('add'); } inp.value = parts.join(','); spreadRow(r, parts); commitLines(true); renderLines(at + parts.length); return; }
+      if (!add) { inp.style.color = chipColor(inp.value) || ''; commitLines(false); }
+    });
+    inp.addEventListener('keydown', (e) => {
+      const list = rows(), at = list.indexOf(r), c = comboOf(e);
+      if (c === 'ctrl+z' || c === 'ctrl+y' || c === 'ctrl+shift+z') { e.preventDefault(); textUndo('tags', c !== 'ctrl+z'); renderLines(Math.min(at, tagsOf(ta.value).length)); return; }
+      if (e.key === 'Enter') { e.preventDefault(); if (add) { if (inp.value.trim()) { r.classList.remove('add'); commitLines(true); renderLines(at + 1); } } else if (inp.value.trim()) { const n = row('', false); r.after(n); n.querySelector('input').focus(); } }
+      else if (e.key === 'Backspace' && !inp.value && !add) { e.preventDefault(); r.remove(); commitLines(true); renderLines(Math.max(0, at - 1)); }
+      else if (e.key === 'ArrowUp' && at > 0) { e.preventDefault(); list[at - 1].querySelector('input').focus(); }
+      else if (e.key === 'ArrowDown' && at < list.length - 1) { e.preventDefault(); list[at + 1].querySelector('input').focus(); }
+    });
+    inp.addEventListener('blur', () => { if (add && inp.value.trim()) { r.classList.remove('add'); commitLines(true); setTimeout(() => { if (!box.contains(document.activeElement)) renderLines(); }, 0); } else if (!add && !inp.value.trim() && box.contains(r)) setTimeout(() => { if (!box.contains(document.activeElement)) { commitLines(true); renderLines(); } }, 0); });
+    if (!add && !ro) grip.addEventListener('pointerdown', (e) => lineDrag(e, r));
+    return r;
+  };
+  const spreadRow = (r, parts) => { r.querySelector('input').value = parts[0] || ''; let last = r; for (const p of parts.slice(1)) { const n = row(p, false); last.after(n); last = n; } };
+  for (const t of tags) box.append(row(t, false));
+  if (!ro) box.append(row('', true));
+  if (focus !== undefined) { const list = box.querySelectorAll('.tl input'), el = list[Math.min(focus, list.length - 1)]; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+}
+function lineDrag(e, r) {
+  e.preventDefault(); const box = $('tagLines'), grip = e.currentTarget; grip.setPointerCapture(e.pointerId); r.classList.add('drag');
+  let target = null, after = false;
+  const clear = () => { for (const x of box.querySelectorAll('.over-a, .over-b')) x.classList.remove('over-a', 'over-b'); };
+  const move = (m) => {
+    clear(); target = null;
+    const el = document.elementFromPoint(m.clientX, m.clientY), row = el && el.closest('#tagLines .tl:not(.add)');
+    if (!row || row === r) return;
+    const q = row.getBoundingClientRect(); after = m.clientY > q.top + q.height / 2; target = row; row.classList.add(after ? 'over-b' : 'over-a');
+  };
+  const up = () => {
+    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+    clear(); r.classList.remove('drag');
+    if (target) { if (after) target.after(r); else target.before(r); commitLines(true); renderLines(); }
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+}
+function wireMoves() {
+  const ta = $('tagText');
+  ta.addEventListener('pointerdown', tagDragStart); ta.addEventListener('pointermove', tagDragMove);
+  ta.addEventListener('pointerup', (e) => tagDragEnd(e, false)); ta.addEventListener('pointercancel', (e) => tagDragEnd(e, true));
+  window.addEventListener('keydown', (e) => { if (e.key === 'Alt') document.body.classList.add('alt'); if (e.key === 'Escape' && tagDrag) { e.stopPropagation(); tagDragEnd({ pointerId: tagDrag.id }, true); } }, true);
+  window.addEventListener('keyup', (e) => { if (e.key === 'Alt') { document.body.classList.remove('alt'); if (altUsed) { e.preventDefault(); altUsed = false; } } }, true);   // or the browser's menu would take the Alt
+  window.addEventListener('blur', () => document.body.classList.remove('alt'));
+  $('bTagLines').onclick = () => setSetting('tagLines', !S.tagLines);
+  showLines();
 }
 
 /* ============================================================ keys */
@@ -3612,6 +3770,15 @@ function ask(text, buttons) {
     $('dlg').hidden = false; box.querySelector('.primary, button').focus();
   });
 }
+/* A question answered by typing: resolves to the text, or null when cancelled. */
+async function askText(text, value, okLabel) {
+  const inp = $('dlgInput'); inp.hidden = false; inp.value = value || '';
+  const p = ask(text, [['ok', okLabel || 'OK', true], ['cancel', 'Cancel']]);
+  inp.focus(); inp.select();
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('dlg')._done('ok'); } };
+  const a = await p; inp.hidden = true;
+  return a === 'ok' ? inp.value : null;
+}
 async function exitApp() {
   endStroke(); cancelLasso();
   const n = dirtyEntries().length;
@@ -3667,7 +3834,8 @@ const TIPS = {
   bOpen: 'Choose the dataset folder to edit.',
   bWsMasks: 'Work on the masks of the images in this folder.',
   bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
-  bTagCopy: 'Copy this image’s tags.', bCapCopy: 'Copy this image’s caption.',
+  bTagCopy: 'Copy this image’s tags.',
+  bTagLines: 'Show the tags one per line, each with a grip to drag it by, or back as one box of text. In the box, hold Alt and drag a tag to move it; with text selected, every tag the selection touches moves.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
   sysPicker: 'Choose colours in the operating system’s own colour picker instead of Mask Studio’s. It is also used by itself if Mask Studio’s picker cannot be shown.',
   bHlOpen: 'Open every group’s words in full.', bHlShut: 'Shut every group’s words to one line. A group still opens while you type in it.',
@@ -3791,7 +3959,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); wireTexts(); wireList(); wirePanels(); refreshKeyHints();
+bindControls(); wireTexts(); wireList(); wirePanels(); wireMoves(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -3842,7 +4010,7 @@ $('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']
 for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(fitHeader).observe(document.querySelector('header')); document.fonts && document.fonts.ready.then(fitHeader);
-resize(); setTool('brush'); if (S.workspace === 'tags') setWorkspace('tags'); updateUi(); showEye(); lassoHint(); serverPresence();
+resize(); fitHeader(); setTool('brush'); if (S.workspace === 'tags') setWorkspace('tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
   $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Mask Studio server on this computer reads and saves the masks.';
   if (MS.folder) withBusy('Reading folder…', () => openServerFolder(''));
@@ -3856,7 +4024,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagFns, capFns, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, tagFns, capFns, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

@@ -20,5 +20,6 @@ run data2 sam.js         "SAM set-up"                        --keep-running
 run data2 tags.js        "tags and captions"                 --keep-running
 run data2 pick.js        "list, grid, selection, filter"     --keep-running
 run data2 bulk.js        "selected, bulk, dataset tags"      --keep-running
+run data2 move.js        "moving tags"                       --keep-running
 pkill -f "mask_studio_serve[r]\.py --folder"; rm -f "$R/local_settings.json"; rm -rf "$R/__pycache__" samdata
 exit $BAD

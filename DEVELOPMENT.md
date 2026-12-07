@@ -27,7 +27,7 @@ How the project is put together, how it is tested, and what has and has not been
 One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
 storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
 shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
-saving; SAM; tools and pointer; tags and captions; colour picker; list, grid, selection and filter; selected, bulk and dataset tags; keys; ui state; show/hide; closing; descriptions; wiring.
+saving; SAM; tools and pointer; tags and captions; colour picker; list, grid, selection and filter; selected, bulk and dataset tags; moving tags; keys; ui state; show/hide; closing; descriptions; wiring.
 
 Things that are easy to get wrong:
 
@@ -74,6 +74,10 @@ Things that are easy to get wrong:
   text or the same string when it has nothing to do (see `tagFns`, `capFns`). It changes `T.text` only, pushes one
   entry on each text's own undo and one on `bulkUndo`, and `bulkStep` reverses the whole action. Tags are compared
   by `normText` (lower case, underscore as space). `showPanels()` redraws the panel, debounced.
+- **Where a tag is on screen** comes from `tagRects()`: ranges over the `.tback` copy's text nodes, never from
+  the textarea. Alt-drag (`tagDragStart`) and the one-per-line view (`renderLines`) both end in the same text,
+  set through `setTagText` / `commitLines` so that it is one undo step.
+- **Questions that need typing** use `askText`, not the browser's `prompt`.
 - **Chips never change size** on hover or when chosen, and a click on one only chooses it; what is done with it
   is a named button in the bar below. Keep it so.
 - **The top bar** drops its key hints (`header.snug`), then its words (`header.tight`), when its buttons would
@@ -142,13 +146,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Twelve suites, 462 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Thirteen suites, 490 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twelve; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all thirteen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

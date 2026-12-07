@@ -36,6 +36,17 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.setViewportSize({ width: 2100, height: 950 }); await page.waitForTimeout(250); r = await bar(); ok(!r.tight && r.word, 'and the words return when there is room again', r);
   await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(250);
 
+  await page.setViewportSize({ width: 1920, height: 950 }); await page.waitForTimeout(250);
+  r = await page.evaluate(() => { const h = document.querySelector('header'); return [h.classList.contains('snug'), h.offsetHeight < 50]; });
+  ok(!r[0] && r[1], 'at 1920 pixels wide the Masks bar still shows every word and key on one row', r);
+  await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(250);
+  for (const [btn, pop] of [['bSettings', 'popSettings'], ['bKeys', 'popKeys']]) {
+    await page.click('#' + btn);
+    r = await page.evaluate(id => { const p = document.getElementById(id), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('span, button, input, select, label, div, small, kbd, h3')) { if (!el.offsetParent) continue; const b = el.getBoundingClientRect(); if (b.right > pr.right - 1 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === 'visible' && el.tagName !== 'SELECT' && el.tagName !== 'INPUT') out.push((el.id || el.tagName) + ':' + el.textContent.slice(0, 30)); } return { wide: p.scrollWidth > p.clientWidth, out }; }, pop);
+    ok(!r.wide && r.out.length === 0, `nothing in ${pop === 'popSettings' ? 'Settings' : 'Keys'} runs past its edge`, r);
+    await page.keyboard.press('Escape');
+  }
+
   // ---------------- the system colour picker, by choice and as a fallback
   await page.evaluate(() => { HTMLInputElement.prototype.showPicker = function () { window.__opened = (window.__opened || 0) + 1; }; });      // the real one would open a window of the operating system
   await page.click('#bSettings'); await page.locator('[data-k="sysPicker"]').check(); await page.locator('[data-color="viewColor"]').click();
@@ -75,7 +86,9 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.click('#bRedo'); await settle(); ok(await tagsOf('03') === 'mychar, Blue Dress, that thing, hat', 'and Redo does it again');
   await chip('someChips', 'red dress').click(); await settle(); await act('someAct', 'Remove from 2').click(); await settle();
   ok(await tagsOf('01') === 'mychar, long hair, hat' && await tagsOf('02') === 'mychar, short hair, hat', '“Remove from 2” removes the tag whatever its spelling', [await tagsOf('01'), await tagsOf('02')]);
-  page.once('dialog', d => d.accept('thing, object')); await chip('someChips', 'that thing').click(); await settle(); await act('someAct', 'Rename').click(); await settle();
+  const typeAnswer = async (text) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden && !document.getElementById('dlgInput').hidden); const had = await page.evaluate(() => [document.getElementById('dlgInput').value, document.activeElement.id]); await page.keyboard.type(text); await page.keyboard.press('Enter'); await settle(); return had; };
+  await chip('someChips', 'that thing').click(); await settle(); await act('someAct', 'Rename').click(); r = await typeAnswer('thing, object');
+  ok(r[0] === 'that thing' && r[1] === 'dlgInput', 'Rename asks in Mask Studio’s own box, with the present name ready to be typed over', r);
   ok(await tagsOf('03') === 'mychar, Blue Dress, thing, object, hat', 'Rename can turn one tag into several, in its place', await tagsOf('03'));
 
   // ---------------- typing in "Tags in all"
@@ -121,7 +134,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await tagsOf('02') === 'mychar, short hair, cap, long hair', 'a tag of the dataset can be added to the selected images', await tagsOf('02'));
   await chip('dataChips', 'cap').click(); await settle(); await act('dataAct', 'Remove').click(); r = await yes();
   ok(/change 3 images/.test(r) && await tagsOf('01') === 'mychar, long hair' && !(await chips('dataChips')).some(c => c.startsWith('cap')), 'removing a tag everywhere asks first, then removes it', r);
-  page.once('dialog', d => d.accept('character')); await chip('dataChips', 'mychar').click(); await settle(); await act('dataAct', 'Rename').click(); await yes();
+  await chip('dataChips', 'mychar').click(); await settle(); await act('dataAct', 'Rename').click(); await typeAnswer('character'); await yes();
   ok(await tagsOf('03') === 'character, Blue Dress, thing, object, long hair', 'and so does renaming one everywhere', await tagsOf('03'));
   await chip('dataChips', 'short hair').click(); await settle(); await act('dataAct', 'Filter by').click(); await settle();
   ok(await page.evaluate(() => document.getElementById('tFilter').value) === 'short hair' && await page.evaluate(() => MaskStudio.state.entries.filter(e => !e.hide).length) === 1, '“Filter by” puts the tag in the list’s filter');

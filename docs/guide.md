@@ -223,6 +223,17 @@ The menu beside All / Any sets how a term must match:
   and its undo history while you look at others.
 - Page Up and Page Down move to the previous and next image without leaving the box.
 - The copy button above a box copies all of it.
+
+### Moving tags
+
+- **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
+  you are over its first half, after it over its second. With text selected, every tag the selection touches
+  moves together. Esc cancels. The tags are then written with one separator between them.
+- **One per line:** the button beside the copy button shows the same tags as a list, one line each. Drag a line
+  by its grip to move it. Type in a line to change the tag, press Enter for a new line after it, and empty a line
+  to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
+
+Both are one step for Undo.
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider.
 
 ### Saving
