@@ -141,6 +141,44 @@ Each image can have two text files beside it, named after the image:
 Both endings can be changed under Settings. The list shows which images have which file, and its filter can show
 only the images with no tags file or no caption file.
 
+### The image list: list or grid
+
+The two buttons at the top of the left column switch between a list and a grid of thumbnails, in either
+workspace. In the grid, the slider beside them sets the thumbnail size. Drag the column's right edge to make it
+wider; a wide column stays a list until you press the grid button.
+
+### Choosing several images
+
+In Tags & captions, several images can be chosen together:
+
+- **Ctrl-click** adds an image to the selection or takes it out. **Shift-click** selects a range. **Ctrl+A**
+  selects every image the list is showing. A plain click, or Esc, goes back to one image.
+- The image on screen is always one of the selected. A bar above it says which, and its arrows and the arrow
+  keys step through the selected images only.
+- **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
+
+Acting on several images at once (adding and removing tags, and so on) is the next part to be built.
+
+### The filter
+
+The box under "Filter by name" shows only the images whose tags or caption hold what you type. Unsaved edits
+count, and nothing is written.
+
+- Separate terms with commas: `red dress, smile`.
+- A minus in front means the term must be absent: `red dress, -hat`.
+- Double quotes keep a comma inside a term: `"a portrait, indoors"`.
+- **All** needs every term; **Any** needs one.
+- Any words can be typed, not only tags, and nothing is completed or replaced as you type.
+- Letter case never matters, and a space and an underscore count as the same.
+
+The menu beside All / Any sets how a term must match:
+
+| Setting | `hat` finds |
+|---|---|
+| Whole tags | the tag `hat`, and the word "hat" in a caption |
+| Whole words | also the tag `red hat` |
+| Any part | also `that` |
+
 ### Editing
 
 - Each file has its own plain text box. Type, paste and select as in any text box.

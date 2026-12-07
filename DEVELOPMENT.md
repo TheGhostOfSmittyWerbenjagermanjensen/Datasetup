@@ -27,7 +27,7 @@ How the project is put together, how it is tested, and what has and has not been
 One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
 storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
 shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
-saving; SAM; tools and pointer; tags and captions; keys; ui state; show/hide; closing; descriptions; wiring.
+saving; SAM; tools and pointer; tags and captions; colour picker; list, grid, selection and filter; keys; ui state; show/hide; closing; descriptions; wiring.
 
 Things that are easy to get wrong:
 
@@ -64,6 +64,12 @@ Things that are easy to get wrong:
 - **A text box is two layers:** a see-through `<textarea>` over a `.tback` div holding the same text with the
   highlight words wrapped in coloured spans (`renderBack`). The two must share font, padding, wrapping and
   scrollbar gutter exactly, or the colours drift off the words; `tests/tags.js` checks this.
+- **Choosing several images.** `picked` is a Set of rels (Tags & captions only; `manyPicked()`); the image on
+  screen (`state.cur`) is always in it, and `gotoIndex` resets it when asked for an image outside it. `stepImage`
+  steps through `picked` when there are several. `paintPicked` keeps the rows, the bar over the image and the
+  side-by-side view (`#selGrid`) in step.
+- **The text filter** needs every text file: `loadAllTexts` reads them once (`/api/texts` in one request on the
+  server), guarded by `textsEra` against a folder change. `entry.hide` says whether the filters hide an image.
 - **Colours are chosen in `#cp`** (`openColorPicker(anchor, hex, onInput)`), never an `<input type=color>`. A
   setting's swatch is a `button.swatch[data-color=key]`. The picker was written for this project: do not copy
   ComfyUI's or Region Genie's, which are GPL.
@@ -128,13 +134,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Ten suites, 381 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Eleven suites, 415 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all ten; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all eleven; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

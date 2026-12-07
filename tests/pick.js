@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: MIT
+// The image list as a list or a grid, choosing several images, and the filter by tags and words.
+const { chromium } = require('playwright');
+const fs = require('fs');
+let fails = 0;
+const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
+const D = 'data2/';
+(async () => {
+  fs.writeFileSync(D + '01_jagged.txt', 'mychar, red dress, long hair, hat'); fs.writeFileSync(D + '01_jagged.caption', 'A woman in a red dress wears a hat.');
+  fs.writeFileSync(D + '02_same_shape.txt', 'mychar, red_dress, short hair'); fs.writeFileSync(D + '02_same_shape.caption', 'She stands on a city street, smiling.');
+  fs.writeFileSync(D + '03_bigger.txt', 'mychar, Blue Dress, that thing'); fs.writeFileSync(D + '03_bigger.caption', 'A portrait, indoors.');
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1600, height: 950 } })).newPage();
+  page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
+  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  const shown = () => page.evaluate(() => MaskStudio.doc && MaskStudio.doc.entry.rel.slice(0, 2));
+  const waitShown = (n) => page.waitForFunction(n => MaskStudio.doc && MaskStudio.doc.entry.rel.startsWith(n) && MaskStudio.doc.bmp, n);
+  const vis = () => page.evaluate(() => MaskStudio.state.entries.filter(e => e.row.style.display !== 'none').map(e => e.rel.slice(0, 2)).join());
+  const pk = () => page.evaluate(() => MaskStudio.state.entries.filter(e => MaskStudio.picked.has(e.rel)).map(e => e.rel.slice(0, 2)).join());
+  const row = (n) => page.locator('#list .row').nth(n - 1);
+  const filt = async (text) => { await page.fill('#tFilter', text); await page.waitForFunction(() => !/Reading/.test(document.getElementById('tfCount').textContent)); await page.waitForTimeout(60); return vis(); };
+  let r;
+
+  // ---------------- list and grid (either workspace)
+  r = await page.evaluate(() => { const l = document.getElementById('list'); return [l.classList.contains('grid'), l.querySelector('canvas').width, getComputedStyle(document.getElementById('gridSize')).visibility]; });
+  ok(!r[0] && r[1] === 40 && r[2] === 'hidden', 'the images start as a list, with no size slider', r);
+  await page.click('#bGrid');
+  r = await page.evaluate(() => { const l = document.getElementById('list'), t = l.querySelector('.row').getBoundingClientRect(), f = document.getElementById('files').getBoundingClientRect(); return { grid: l.classList.contains('grid'), w: Math.round(t.width), h: Math.round(t.height), px: l.querySelector('canvas').width, inside: t.right <= f.right, cols: getComputedStyle(l).gridTemplateColumns.split(' ').length, slider: getComputedStyle(document.getElementById('gridSize')).visibility }; });
+  ok(r.grid && r.w === r.h && r.w >= 96 && r.px >= 96 && r.inside && r.cols === 2 && r.slider === 'visible', 'the grid button shows square thumbnails inside the left column', r);
+  await page.evaluate(() => MaskStudio.setSetting('gridSize', 60)); await page.waitForTimeout(400);
+  r = await page.evaluate(() => getComputedStyle(document.getElementById('list')).gridTemplateColumns.split(' ').length); ok(r === 3, 'the slider changes the thumbnail size: smaller thumbnails, more columns', r);
+  const fw = await page.evaluate(() => document.getElementById('files').offsetWidth);
+  let b = await page.locator('#fgripW').boundingBox(); await page.mouse.move(b.x + 3, b.y + 300); await page.mouse.down(); await page.mouse.move(b.x + 203, b.y + 300, { steps: 5 }); await page.mouse.up();
+  r = await page.evaluate(() => [document.getElementById('files').offsetWidth, document.getElementById('list').classList.contains('grid'), getComputedStyle(document.getElementById('list')).gridTemplateColumns.split(' ').length]);
+  ok(r[0] === fw + 200 && r[1] && r[2] > 3, 'dragging the column’s edge makes it wider and fits more thumbnails', r);
+  await page.click('#bList');
+  r = await page.evaluate(() => [document.getElementById('files').offsetWidth, document.getElementById('list').classList.contains('grid')]);
+  ok(r[0] === fw + 200 && !r[1], 'a wide column stays a list until the grid button is pressed', r);
+  await page.keyboard.down('Control'); await row(3).click(); await page.keyboard.up('Control'); await waitShown('03');
+  ok(await page.evaluate(() => document.getElementById('selBar').hidden) && await pk() === '03', 'in the Masks workspace Ctrl-click simply opens the image');
+  await page.click('#bGrid'); await page.evaluate(() => MaskStudio.setSetting('gridSize', 110)); await page.waitForTimeout(400);
+
+  // ---------------- choosing several (Tags & captions)
+  await page.click('#bWsTags'); await row(1).click(); await waitShown('01');
+  await page.keyboard.down('Control'); await row(3).click(); await page.keyboard.up('Control'); await waitShown('03');
+  r = await page.evaluate(() => ({ bar: !document.getElementById('selBar').hidden, count: document.getElementById('selCount').textContent, sel: [...document.querySelectorAll('#list .row.sel')].length, cur: [...document.querySelectorAll('#list .row.cur')].length }));
+  ok(await pk() === '01,03' && r.bar && r.count === '2 of 2 selected' && r.sel === 2 && r.cur === 1, 'Ctrl-click adds an image to the selection and shows it', r);
+  await page.keyboard.press('ArrowLeft'); await waitShown('01');
+  ok(await page.evaluate(() => document.getElementById('selCount').textContent) === '1 of 2 selected', 'the arrow keys step through the selected images only (02 is skipped)');
+  await page.click('#bSelNext'); await waitShown('03'); ok(await page.evaluate(() => document.getElementById('bSelNext').disabled), 'so do the arrows above the image, and they stop at the ends');
+  await row(1).click(); await waitShown('01'); ok(await pk() === '01' && await page.evaluate(() => document.getElementById('selBar').hidden), 'a plain click chooses that image alone');
+  await page.keyboard.down('Shift'); await row(3).click(); await page.keyboard.up('Shift'); await waitShown('03');
+  ok(await pk() === '01,02,03', 'Shift-click selects the range', await pk());
+  await page.keyboard.down('Control'); await row(3).click(); await page.keyboard.up('Control'); await page.waitForFunction(() => MaskStudio.doc && !MaskStudio.doc.entry.rel.startsWith('03') && MaskStudio.doc.bmp);
+  ok(await pk() === '01,02' && await shown() === '01', 'Ctrl-click on the image on screen takes it out of the selection and shows another', [await pk(), await shown()]);
+  await page.locator('#stage').click({ position: { x: 300, y: 500 } }); await page.keyboard.press('Control+a');
+  ok(await pk() === '01,02,03,04', 'Ctrl+A selects every image in the list');
+
+  // ---------------- all the selected images side by side
+  await page.click('#bShowAll'); await page.waitForTimeout(500);
+  r = await page.evaluate(() => { const g = document.getElementById('selGrid'), t = [...g.querySelectorAll('.tile')], s = document.getElementById('stage').getBoundingClientRect(); const last = t[t.length - 1].getBoundingClientRect(); return { open: !g.hidden, n: t.length, fits: last.bottom <= s.bottom + 1, big: Math.round(t[0].getBoundingClientRect().width), drawn: t.every(x => { const c = x.querySelector('canvas'), d = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[3] > 0; }), count: document.getElementById('selCount').textContent }; });
+  ok(r.open && r.n === 4 && r.fits && r.big > 250 && r.drawn && r.count === '4 selected', '“All selected” shows them together, as large as lets them all fit', r);
+  await page.locator('#selGrid .tile').nth(1).click(); await waitShown('02');
+  ok(await page.evaluate(() => document.getElementById('selGrid').hidden) && await pk() === '01,02,03,04' && await page.evaluate(() => document.getElementById('selCount').textContent) === '2 of 4 selected', 'clicking one opens it on its own, with the selection kept');
+  await page.keyboard.press('Escape'); ok(await pk() === '02' && await page.evaluate(() => document.getElementById('selBar').hidden), 'Esc goes back to the one image on screen');
+
+  // ---------------- the filter
+  ok(await filt('red dress') === '01,02', 'a tag is found whatever its spacing: “red dress” finds red_dress too', await vis());
+  ok(await page.evaluate(() => document.getElementById('tfCount').textContent) === '2 of 4', 'the count says how many are shown');
+  ok(await filt('red dress, -hat') === '02', 'a minus in front means the term must be absent', await vis());
+  ok(await filt('hat') === '01', 'by whole tags, “hat” finds the tag hat but not “that thing”', await vis());
+  ok(await filt('street') === '02' && await filt('a city street') === '02', 'words and phrases of the caption are found as well as tags', await vis());
+  ok(await filt('dress') === '01', 'by whole tags, a word that is only part of a tag finds captions alone', await vis());
+  await page.selectOption('[data-k="filtMatch"]', 'word'); ok(await vis() === '01,02,03', 'by whole words, “dress” finds every tag with that word, in any letter case', await vis());
+  await page.selectOption('[data-k="filtMatch"]', 'part'); ok(await filt('hat') === '01,03', 'by any part, “hat” also finds “that”', await vis());
+  ok(await filt('"portrait, indoors"') === '03', 'double quotes keep a comma inside a term', await vis());
+  await page.selectOption('[data-k="filtMatch"]', 'tag');
+  ok(await filt('short hair, hat') === '', 'with All, every term must match');
+  await page.click('#bFiltAny'); ok(await vis() === '01,02', 'with Any, one is enough', await vis());
+  await page.click('#bFiltAll');
+  ok(await filt('-mychar') === '04', 'a filter of absent terms alone shows the images without them, files or not', await vis());
+  ok(await filt('some phrase nobody tagged') === '' && await page.evaluate(() => document.getElementById('tFilter').value) === 'some phrase nobody tagged', 'the box takes any words as typed; nothing is completed or replaced');
+  await filt(''); await row(4).click(); await waitShown('04'); await page.waitForFunction(() => !document.getElementById('tagText').readOnly);
+  await page.click('#tagText'); await page.keyboard.type('green coat');
+  ok(await filt('green coat') === '04', 'unsaved text is searched too', await vis());
+  ok(!fs.existsSync(D + '04_wide.txt'), 'and filtering writes nothing');
+  await page.locator('#stage').click({ position: { x: 300, y: 500 } }); await page.keyboard.press('Control+a'); r = await pk();
+  await filt(''); await page.locator('#stage').click({ position: { x: 300, y: 500 } }); await page.keyboard.press('Control+a'); ok(r === '04' && await pk() === '01,02,03,04', 'Ctrl+A selects only what the filter shows', [r, await pk()]);
+  await page.keyboard.press('Escape');
+
+  // ---------------- remembered, described
+  await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  r = await page.evaluate(() => [document.getElementById('list').classList.contains('grid'), MaskStudio.S.gridSize, document.getElementById('files').offsetWidth]);
+  ok(r[0] && r[1] === 110 && r[2] === fw + 200, 'the grid, its size and the column width are remembered', r);
+  r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind, #tFilter').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
+  ok(r.length === 0, 'every control shown has a description', r);
+
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

@@ -40,7 +40,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{display:grid;height:100vh;grid-template-columns:230px minmax(0,1fr) 262px;
+#app{display:grid;height:100vh;grid-template-columns:var(--fw,230px) minmax(0,1fr) 262px;
   grid-template-rows:auto auto minmax(0,1fr) auto}
 header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 8px;
   background:var(--panel);border-bottom:1px solid var(--line)}
@@ -180,13 +180,45 @@ header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{gri
 #wsSwitch button{border:0;border-radius:0;color:#c3cad6}
 #wsSwitch button.on{background:var(--accent2);color:#fff;font-weight:600}
 #tpanel{display:none}
-body.tags #app{grid-template-columns:230px minmax(0,1fr) var(--tw,480px)}
+body.tags #app{grid-template-columns:var(--fw,230px) minmax(0,1fr) var(--tw,480px)}
 body.tags button.tool,body.tags #opts,body.tags #panel,body.tags #bEye,body.tags #viewPick,body.tags #toolSep{display:none}
 body.tags #tpanel{display:flex;flex-direction:column;min-height:0;position:relative;background:var(--panel);border-left:1px solid var(--line)}
 .row{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;row-gap:2px}
 .row canvas{grid-row:1/3}
 .row .tags{grid-column:2}
 .row .tags:empty{display:none}
+body:not(.tags) .tk{display:none !important}
+.row:not(:has(.tags:not(:empty))) .nm{grid-row:1/3;align-self:center}
+.row.cur{box-shadow:inset 3px 0 0 #fff}
+.row.sel{background:#24406e}
+#files{position:relative}
+#fgripW{position:absolute;right:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
+#files .bar{align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;color:#c3cad6}
+.seg button.on{background:var(--accent2);color:#fff}
+#gridSize{flex:1;min-width:0}
+#tfCount{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#files .bar select{min-width:0}
+#list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,96px),1fr));gap:6px;padding:6px;align-content:start}
+#list.grid .row{display:block;position:relative;padding:0;border:0;border-radius:5px;overflow:hidden;aspect-ratio:1;background:#0f1115;box-shadow:none}
+#list.grid .row canvas{width:100%;height:100%;display:block;border-radius:0}
+#list.grid .row .nm{position:absolute;left:4px;bottom:3px;max-width:calc(100% - 8px);font-size:11px;background:#101216cc;padding:1px 4px;border-radius:3px}
+#list.grid .row .tags{position:absolute;left:4px;top:4px;right:4px;flex-wrap:wrap}
+#list.grid .row .tag{background:#101216e0}
+#list.grid .row.sel{outline:3px solid var(--accent);outline-offset:-3px}
+#list.grid .row.cur{outline:3px solid #fff;outline-offset:-3px}
+#selBar{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#1a1d23f2;
+  border-bottom:1px solid var(--line);z-index:1}
+#selBar[hidden],#selGrid[hidden]{display:none}
+#selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#selGrid{position:absolute;inset:40px 0 0 0;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
+#selGrid .tile{position:relative;aspect-ratio:1;background:#0f1115;border-radius:4px;overflow:hidden;cursor:pointer;border:2px solid transparent}
+#selGrid .tile:hover{border-color:var(--accent)}
+#selGrid .tile.cur{border-color:#fff}
+#selGrid .tile canvas{width:100%;height:100%;display:block}
+#selGrid .tile span{position:absolute;left:6px;bottom:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
 .tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
 .tsec.rest{flex:1}
@@ -332,12 +364,23 @@ body.tags #tpanel{display:flex;flex-direction:column;min-height:0;position:relat
 </div>
 
 <aside id="files">
+  <div id="fgripW"></div>
+  <div class="bar">
+    <span class="seg"><button id="bList" class="ic on"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bGrid" class="ic"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/> <rect width="7" height="7" x="14" y="3" rx="1"/> <rect width="7" height="7" x="14" y="14" rx="1"/> <rect width="7" height="7" x="3" y="14" rx="1"/></svg></button></span>
+    <input type="range" id="gridSize" data-k="gridSize" min="56" max="320" step="4" aria-label="Thumbnail size">
+  </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
     <select id="fKind">
       <option value="all">All</option><option value="mask">With mask</option>
       <option value="nomask">No mask</option><option value="dirty">Unsaved</option>
     </select>
+  </div>
+  <div class="bar tk"><input id="tFilter" type="text" spellcheck="false" placeholder="Filter by tags or words" aria-label="Filter by tags or words"></div>
+  <div class="bar tk">
+    <span class="seg"><button id="bFiltAll" class="on">All</button><button id="bFiltAny">Any</button></span>
+    <select data-k="filtMatch" aria-label="How a term must match"><option value="tag">Whole tags</option><option value="word">Whole words</option><option value="part">Any part</option></select>
+    <span id="tfCount"></span>
   </div>
   <div id="list"></div>
 </aside>
@@ -350,6 +393,12 @@ body.tags #tpanel{display:flex;flex-direction:column;min-height:0;position:relat
     <code>name-masklabel.png</code> mask, which is edited in place.</p>
     <p>Edits and undo history stay in memory for every image you visit until you save or close the page.</p>
   </div></div>
+  <div id="selBar" hidden>
+    <button id="bSelPrev" class="ic"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b id="selCount"></b><button id="bSelNext" class="ic"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <span id="selName" class="note"></span><span class="grow"></span>
+    <span class="seg"><button id="bShowOne" class="on">One</button><button id="bShowAll">All selected</button></span>
+  </div>
+  <div id="selGrid" hidden></div>
   <div id="busy">Working…</div>
 </main>
 
@@ -516,6 +565,7 @@ const FACTORY = {
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
+  listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
 const DEFAULTS = FACTORY;
@@ -589,7 +639,10 @@ function onSetting(k) {
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
   if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
-  if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW') applyTextLayout();
+  if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
+  if (k === 'listMode') applyListMode(true);
+  if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
+  if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }
   if (k === 'workspace') setWorkspace(S.workspace);
   if (k.startsWith('txt')) { const e = curEntry(); if (e) updateRow(e); }
   requestDraw();
@@ -749,7 +802,7 @@ async function loadListing(be) {
   try { out = await be.list(); } catch (e) { backend = prevBackend; throw e; }
   out.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }));
   closeDoc();
-  docs.clear(); histBytes = 0; texts.clear();
+  docs.clear(); histBytes = 0; texts.clear(); textsEra++; allTextsState = 0; picked.clear(); pickAnchor = -1; showAll = false;
   state.entries = out; state.cur = -1;
   buildList();
   $('empty').style.display = out.length ? 'none' : 'flex';
@@ -799,11 +852,11 @@ function buildList() {
   }, { root: list, rootMargin: '200px' });
   state.entries.forEach((e, i) => {
     const row = document.createElement('div'); row.className = 'row'; row._entry = e;
-    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const c = document.createElement('canvas'); c.width = c.height = thumbPx();
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
     const tags = document.createElement('div'); tags.className = 'tags';
     row.append(c, nm, tags); e.row = row; e.thumb = c;
-    row.addEventListener('click', () => gotoIndex(i));
+    row.addEventListener('click', (ev) => rowClick(i, ev));
     list.append(row); thumbObserver.observe(row); updateRow(e);
   });
   applyFilter();
@@ -811,14 +864,7 @@ function buildList() {
 function pumpThumbs() {
   while (thumbBusy < 2 && thumbQueue.length) {
     const e = thumbQueue.shift(); thumbBusy++;
-    (async () => {
-      try {
-        const bmp = await bitmap(await backend.readImage(e), { resizeWidth: 80, resizeQuality: 'low' });
-        const g = e.thumb.getContext('2d'); const s = Math.max(40 / bmp.width, 40 / bmp.height);
-        g.drawImage(bmp, (40 - bmp.width * s) / 2, (40 - bmp.height * s) / 2, bmp.width * s, bmp.height * s); bmp.close();
-      } catch (err) {}
-      thumbBusy--; pumpThumbs();
-    })();
+    drawThumb(e, e.thumb, S.listMode === 'grid').then(() => { thumbBusy--; pumpThumbs(); });
   }
 }
 function isDirty(d) { return !!d && d.stateId !== d.savedId; }
@@ -835,9 +881,12 @@ function updateRow(e) {
   if (td || (ws === 'tags' && e.has && e.has.tags)) badge('tags', td, td ? 'the tags' : 'a tags file');
   if (cd || (ws === 'tags' && e.has && e.has.caption)) badge('caption', cd, cd ? 'the caption' : 'a caption file');
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
+  e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
 }
 function applyFilter() {
   const q = $('fText').value.trim().toLowerCase(), kind = $('fKind').value;
+  const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
+  if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && kind === 'mask') ok = e.hasMask;
@@ -845,8 +894,11 @@ function applyFilter() {
     if (ok && kind === 'dirty') ok = entryDirty(e);
     if (ok && kind === 'notags') ok = !(e.has && e.has.tags);
     if (ok && kind === 'nocap') ok = !(e.has && e.has.caption);
-    e.row.style.display = ok ? '' : 'none';
+    if (ok && byText && allTextsState === 2) ok = textMatch(e, tq);
+    e.hide = !ok;
+    if (e.row) e.row.style.display = ok ? '' : 'none';
   }
+  filterCount();
 }
 
 /* ============================================================ documents */
@@ -993,6 +1045,8 @@ async function gotoIndex(i) {
   const entry = state.entries[i];
   closeDoc();
   state.cur = i;
+  if (!picked.has(entry.rel)) { picked.clear(); picked.add(entry.rel); pickAnchor = i; }
+  paintPicked();
   if (prev) updateRow(prev);
   updateRow(entry);
   entry.row.scrollIntoView({ block: 'nearest' });
@@ -2552,6 +2606,7 @@ async function saveTexts(e) {
 async function textExtChanged() {
   if (extOf('tags') === extOf('caption')) toast('Tag files and caption files need different endings.', true);
   for (const [rel, t] of texts) if (!textDirty(rel)) texts.delete(rel);
+  textsEra++; allTextsState = 0;
   if (!backend) return;
   try {
     const fresh = new Map((await backend.list()).map(e => [e.rel, e]));
@@ -2570,7 +2625,8 @@ function setWorkspace(w) {
   if (w === 'tags') { toolBefore = tool; setTool('pan'); } else setTool(toolBefore);
   kindOptions();
   for (const e of state.entries) updateRow(e);
-  if (w === 'tags') renderHl();
+  if (w === 'tags') renderHl(); else pickOnly();
+  paintPicked();
   applyFilter(); showTexts(); updateUi(); requestDraw();
 }
 function kindOptions() {
@@ -2704,7 +2760,7 @@ function wireColorPicker() {
 }
 
 function applyTextLayout() {
-  $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px');
+  $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px'); $('app').style.setProperty('--fw', clamp(S.filesW, 170, 900) + 'px');
   $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
@@ -2742,6 +2798,163 @@ async function copyText(kind) {
   try { await navigator.clipboard.writeText(text); toast(text ? 'Copied.' : 'There is nothing to copy.'); }
   catch (e) { toast('The browser did not allow copying.', true); }
 }
+
+/* ============================================================ list or grid, choosing several images, the text filter */
+/* The image list can be shown as rows or as a grid of thumbnails, in either workspace. In Tags & captions several
+   images can be chosen together (Ctrl-click, Shift-click, Ctrl+A); the one on screen is always among them. */
+const picked = new Set();          // rels chosen together
+let pickAnchor = -1, showAll = false, textsEra = 0, allTextsState = 0, allTextsPromise = null, gridTimer = 0;
+function pickedEntries() { return state.entries.filter(e => picked.has(e.rel)); }
+function manyPicked() { return ws === 'tags' && picked.size > 1; }
+function rowClick(i, ev) {
+  const e = state.entries[i], extend = ws === 'tags' && (ev.ctrlKey || ev.metaKey || ev.shiftKey);
+  if (!extend) { picked.clear(); picked.add(e.rel); pickAnchor = i; showAll = false; }
+  else if (ev.shiftKey && pickAnchor >= 0) {
+    picked.clear();
+    for (let k = Math.min(pickAnchor, i); k <= Math.max(pickAnchor, i); k++) if (!state.entries[k].hide) picked.add(state.entries[k].rel);
+    picked.add(e.rel);
+  } else if (picked.has(e.rel)) {
+    if (picked.size > 1) { picked.delete(e.rel); if (state.cur === i) { paintPicked(); gotoIndex(state.entries.findIndex(x => picked.has(x.rel))); return; } paintPicked(); }
+    return;
+  } else { const c = curEntry(); if (c) picked.add(c.rel); picked.add(e.rel); pickAnchor = i; }
+  paintPicked(); gotoIndex(i);
+}
+function pickAll() {
+  const vis = state.entries.filter(e => !e.hide); if (!vis.length) return;
+  picked.clear(); for (const e of vis) picked.add(e.rel);
+  paintPicked();
+  if (!picked.has((curEntry() || {}).rel)) gotoIndex(state.entries.indexOf(vis[0]));
+}
+function pickOnly() { const c = curEntry(); picked.clear(); if (c) picked.add(c.rel); showAll = false; paintPicked(); }
+function paintPicked() {
+  const many = manyPicked();
+  for (const e of state.entries) if (e.row) { e.row.classList.toggle('sel', many && picked.has(e.rel)); e.row.classList.toggle('cur', e === curEntry()); }
+  const bar = $('selBar'); bar.hidden = !many;
+  if (many) {
+    const list = pickedEntries(), at = list.indexOf(curEntry());
+    $('selCount').textContent = showAll ? `${list.length} selected` : `${at + 1} of ${list.length} selected`;
+    $('selName').textContent = showAll ? 'click one to open it on its own' : (curEntry() || {}).rel || '';
+    $('bSelPrev').disabled = showAll || at <= 0; $('bSelNext').disabled = showAll || at >= list.length - 1;
+    $('bShowOne').classList.toggle('on', !showAll); $('bShowAll').classList.toggle('on', showAll);
+  } else showAll = false;
+  const grid = $('selGrid'), want = many && showAll;
+  if (want) renderSelGrid(); else { grid.hidden = true; grid.textContent = ''; grid._key = ''; }
+  filterCount();
+}
+/* The chosen images side by side in the middle. The tiles are as large as lets them all fit; past that, it scrolls. */
+function renderSelGrid() {
+  const grid = $('selGrid'), list = pickedEntries(), key = list.map(e => e.rel).join('\n');
+  grid.hidden = false;
+  const W = grid.clientWidth - 24, H = grid.clientHeight - 24, n = list.length;
+  let cols = 1;
+  for (; cols < n; cols++) { const w = (W - (cols - 1) * 10) / cols; if (Math.ceil(n / cols) * (w + 10) - 10 <= H || w < 170) break; }
+  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  if (grid._key !== key) {
+    grid._key = key; grid.textContent = '';
+    const era = ++thumbEra, px = Math.min(1024, Math.round(Math.max(170, W / cols) * Math.min(2, dpr || 1)));
+    const jobs = [];
+    for (const e of list) {
+      const tile = document.createElement('div'); tile.className = 'tile'; tile._entry = e;
+      const c = document.createElement('canvas'); c.width = c.height = px;
+      const nm = document.createElement('span'); nm.textContent = e.rel;
+      tile.append(c, nm); tile.onclick = () => { showAll = false; paintPicked(); gotoIndex(state.entries.indexOf(e)); };
+      grid.append(tile); jobs.push([e, c]);
+    }
+    (async () => { for (const [e, c] of jobs) { if (era !== thumbEra) return; await drawThumb(e, c, true); } })();
+  }
+  for (const t of grid.children) t.classList.toggle('cur', t._entry === curEntry());
+}
+let thumbEra = 0;
+async function drawThumb(e, c, contain) {
+  try {
+    const px = c.width, bmp = await bitmap(await backend.readImage(e), { resizeWidth: Math.max(80, px), resizeQuality: px > 80 ? 'medium' : 'low' });
+    const s = contain ? Math.min(px / bmp.width, px / bmp.height) : Math.max(px / bmp.width, px / bmp.height);
+    const g = c.getContext('2d'); g.clearRect(0, 0, px, px);
+    g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s); bmp.close();
+  } catch (err) {}
+}
+function thumbPx() { return S.listMode === 'grid' ? Math.min(512, Math.round(S.gridSize * Math.min(2, window.devicePixelRatio || 1))) : 40; }
+function applyListMode(rebuild) {
+  const grid = S.listMode === 'grid';
+  $('list').classList.toggle('grid', grid); $('list').style.setProperty('--ts', clamp(S.gridSize, 56, 320) + 'px');
+  $('bList').classList.toggle('on', !grid); $('bGrid').classList.toggle('on', grid); $('gridSize').style.visibility = grid ? 'visible' : 'hidden';
+  if (rebuild && state.entries.length) { buildList(); const c = curEntry(); if (c && c.row) c.row.scrollIntoView({ block: 'nearest' }); }
+}
+
+/* The filter of Tags & captions: words and tags separated by commas. A term with a minus in front must be absent;
+   a term in double quotes may hold a comma. It looks in the tags and in the caption, unsaved edits included. */
+function parseQuery(q) {
+  const terms = []; let cur = '', quoted = false;
+  for (const ch of String(q)) { if (ch === '"') quoted = !quoted; else if ((ch === ',' || ch === '\n') && !quoted) { terms.push(cur); cur = ''; } else cur += ch; }
+  terms.push(cur);
+  const inc = [], exc = [];
+  for (let t of terms) { t = t.trim(); const neg = t.length > 1 && t[0] === '-'; if (neg) t = t.slice(1); t = normText(t); if (t) (neg ? exc : inc).push(t); }
+  return { inc, exc };
+}
+function normText(s) { return String(s).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim(); }
+const wordRes = new Map();
+function wordRe(term) {
+  let re = wordRes.get(term);
+  if (!re) { re = new RegExp('(?<![\\p{L}\\p{N}])' + term.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u'); if (wordRes.size > 500) wordRes.clear(); wordRes.set(term, re); }
+  return re;
+}
+function textMatch(e, q) {
+  const t = texts.get(e.rel);
+  const tagList = t && t.tags.loaded ? t.tags.text.toLowerCase().replace(/_/g, ' ').split(/[,\n]/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+  const tagText = tagList.join(', '), cap = t && t.caption.loaded ? normText(t.caption.text) : '';
+  const hit = S.filtMatch === 'part' ? (term) => tagText.includes(term) || cap.includes(term)
+    : S.filtMatch === 'word' ? (term) => wordRe(term).test(tagText) || wordRe(term).test(cap)
+    : (term) => tagList.includes(term) || wordRe(term).test(cap);
+  if (q.exc.some(hit)) return false;
+  if (!q.inc.length) return true;
+  return S.filtMode === 'any' ? q.inc.some(hit) : q.inc.every(hit);
+}
+/* Read every text file once, so the filter can look through them. */
+function loadAllTexts() {
+  if (allTextsState) return allTextsPromise;
+  allTextsState = 1;
+  const era = textsEra;
+  allTextsPromise = (async () => {
+    try {
+      if (backend.kind === 'http') {
+        const j = await (await api('/api/texts?sub=' + (S.subfolders ? 1 : 0) + '&exts=' + encodeURIComponent(textExts().join(',')))).json();
+        if (era !== textsEra) return;
+        for (const e of state.entries) {
+          const got = j.texts[e.rel] || {}, t = textState(e);
+          for (const kind in TEXT_KINDS) { const T = t[kind], ext = extOf(kind); if (T.loaded) continue; if (ext in got) { T.text = T.saved = got[ext]; T.exists = true; T.loaded = true; } else if (!(e.has && e.has[kind])) T.loaded = true; }
+        }
+      } else {
+        let n = 0;
+        for (const e of state.entries) {
+          if (era !== textsEra) return;
+          if (e.has && (e.has.tags || e.has.caption)) { try { await loadTexts(e); } catch (err) {} if (++n % 25 === 0) $('tfCount').textContent = `Reading text files… ${n}`; }
+          else { const t = textState(e); for (const kind in TEXT_KINDS) t[kind].loaded = true; }
+        }
+      }
+      if (era === textsEra) allTextsState = 2;
+    } catch (err) { console.error(err); if (era === textsEra) { allTextsState = 0; toast('Could not read the text files for the filter: ' + (err.message || err), true); } }
+  })();
+  return allTextsPromise;
+}
+function filterCount() {
+  const el = $('tfCount'); if (!el) return;
+  if (allTextsState === 1) { if (!/^Reading/.test(el.textContent)) el.textContent = 'Reading text files…'; return; }
+  const vis = state.entries.filter(e => !e.hide).length;
+  el.textContent = state.entries.length ? `${vis} of ${state.entries.length}` + (manyPicked() ? ` · ${picked.size} sel.` : '') : '';
+}
+function wireList() {
+  $('bList').onclick = () => setSetting('listMode', 'list'); $('bGrid').onclick = () => setSetting('listMode', 'grid');
+  $('bFiltAll').onclick = () => setSetting('filtMode', 'all'); $('bFiltAny').onclick = () => setSetting('filtMode', 'any');
+  $('tFilter').oninput = applyFilter;
+  $('bSelPrev').onclick = () => stepImage(-1); $('bSelNext').onclick = () => stepImage(1);
+  $('bShowOne').onclick = () => { showAll = false; paintPicked(); }; $('bShowAll').onclick = () => { showAll = true; paintPicked(); };
+  dragSize($('fgripW'), 'filesW', 'x', 1, 170, 900);
+  new ResizeObserver(() => { if (!$('selGrid').hidden) renderSelGrid(); }).observe($('selGrid'));
+  /* A click on the image takes the caret out of whatever box it was in, so that keys act on the images again. */
+  $('stage').addEventListener('pointerdown', () => { const el = document.activeElement; if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) el.blur(); }, true);
+  applyListMode(false); showFiltMode();
+}
+function showFiltMode() { $('bFiltAll').classList.toggle('on', S.filtMode !== 'any'); $('bFiltAny').classList.toggle('on', S.filtMode === 'any'); }
 
 /* ============================================================ keys */
 /* [id, what it does, its original key]. Changed keys are kept in S.keys. */
@@ -2848,6 +3061,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === ' ' && !typing(e) && !e.ctrlKey && !e.metaKey) { spaceDown = true; e.preventDefault(); return; }
   const combo = comboOf(e);
+  if (ws === 'tags' && !typing(e) && combo === 'ctrl+a') { e.preventDefault(); pickAll(); return; }
+  if (ws === 'tags' && !typing(e) && combo === 'escape' && picked.size > 1) { e.preventDefault(); pickOnly(); return; }
   if (ws === 'tags' && typing(e) && (combo === 'pageup' || combo === 'pagedown')) { e.preventDefault(); stepImage(combo === 'pageup' ? -1 : 1); return; }
   const id = actionFor(combo);
   if (!id) return;
@@ -2863,6 +3078,11 @@ window.addEventListener('blur', () => wheelClose());
 window.addEventListener('beforeunload', (e) => { if (anyDirty() && S.warnUnsaved && !exiting) { e.preventDefault(); e.returnValue = ''; } });
 
 function stepImage(dir) {
+  if (manyPicked()) {                                        // several chosen: step through those
+    const list = pickedEntries(), e = list[list.indexOf(curEntry()) + dir];
+    if (e) gotoIndex(state.entries.indexOf(e));
+    return;
+  }
   let i = state.cur + dir;
   while (i >= 0 && i < state.entries.length && state.entries[i].row.style.display === 'none') i += dir;
   if (i >= 0 && i < state.entries.length) gotoIndex(i);
@@ -3197,6 +3417,13 @@ const TIPS = {
   warnUnsaved: 'When there are unsaved masks: Exit offers to save them, and the browser asks before closing the tab.',
   stopServer: 'When the last Mask Studio tab closes, the local server and its window close too.',
   fText: 'Show only images whose name contains this text.',
+  bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
+  gridSize: 'The size of the thumbnails in the grid.',
+  tFilter: 'Show only images whose tags or caption hold these words. Separate terms with commas. Put a minus in front of a term that must be absent, and double quotes around a term that contains a comma. Unsaved edits count.',
+  bFiltAll: 'An image must match every term.', bFiltAny: 'An image may match any one of the terms.',
+  filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
+  bSelPrev: 'The previous of the selected images [Left arrow, or the Previous image key].', bSelNext: 'The next of the selected images [Right arrow, or the Next image key].',
+  bShowOne: 'Show one of the selected images at a time.', bShowAll: 'Show all the selected images side by side. Click one to open it on its own.',
   fKind: 'Show all images, or only those with a mask, without one, or with unsaved changes.',
 };
 const TOOL_TIPS = {
@@ -3227,7 +3454,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); wireTexts(); refreshKeyHints();
+bindControls(); wireTexts(); wireList(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -3291,7 +3518,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

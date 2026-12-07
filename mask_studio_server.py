@@ -133,6 +133,26 @@ def read_text(rel, ext):
         return {"exists": True, "text": raw.decode("cp1252", "replace"), "name": name, "guessed": True}
 
 
+def read_all_texts(recursive, exts):
+    """The text files of every picture in the folder, for the page's filter: {rel: {ending: text}}. A file that is
+    too large or cannot be read is left out; the page reads it by itself when its picture is shown."""
+    out = {}
+    for e in list_folder(recursive, exts):
+        if not e["texts"]:
+            continue
+        got = {}
+        for ext in e["texts"]:
+            try:
+                r = read_text(e["rel"], ext)
+            except (ValueError, OSError):
+                continue
+            if r["exists"] and not r.get("guessed"):
+                got[ext] = r["text"]
+        if got:
+            out[e["rel"]] = got
+    return out
+
+
 def write_text(rel, ext, body, backup):
     """Save `body` (UTF-8) as the text that goes with a picture. Nothing in it removes the file instead; with `backup`
     the file as it was is first kept as .bak, unless a .bak is there already. Returns what happened."""
@@ -1025,6 +1045,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts)})
                 if url.path == "/api/text":
                     return self._json(read_text(q.get("rel", ""), q.get("ext", "")))
+                if url.path == "/api/texts":
+                    texts = [text_ext(t) for t in q.get("exts", "").split(",") if t][:8]
+                    return self._json({"texts": read_all_texts(q.get("sub") == "1", texts)})
                 if url.path == "/api/file":
                     full = inside(q.get("rel", ""))
                     ext = os.path.splitext(full)[1].lower()
