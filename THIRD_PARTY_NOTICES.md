@@ -39,6 +39,26 @@ for reading it:
 - Published research that used it must acknowledge it.
 - Meta may end the licence for a breach, and may amend its terms.
 
+## The tagger: its model and what runs it (not distributed with Mask Studio)
+
+Auto-tagging runs a model with a Python package. Neither is in this repository or in any release. A user's
+computer downloads them only when the user presses **Set up inside Mask Studio** in the tagger's panel, which
+names them and their licences first; or Mask Studio uses copies another program already has.
+
+- **`wd-eva02-large-tagger-v3`** (`model.onnx`, `selected_tags.csv`), by SmilingWolf, from
+  https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3 . Its model card declares the **Apache License
+  2.0** and says it was trained on Danbooru images. Other models of the same family can be used by naming their
+  folder; each comes under whatever licence its publisher gives it.
+- **onnxruntime** (or **onnxruntime-gpu**), by Microsoft, from PyPI: **MIT License**. With it pip installs its
+  own dependencies, such as numpy, each under its own licence, and Pillow is installed beside it.
+- **NVIDIA's CUDA and cuDNN libraries**, only on a computer with an NVIDIA card, where the graphics-card build
+  is installed as `onnxruntime-gpu[cuda,cudnn]`. pip fetches them from PyPI under **NVIDIA's own proprietary
+  licence terms**, which are not open-source licences. The PyTorch build that the SAM set-up installs on such a
+  computer brings NVIDIA libraries of the same kind.
+
+`mask_studio_tag_worker.py`, which loads the model, is Mask Studio's own code under the MIT License. What the
+model expects of a picture was taken from the model card and checked against the model's behaviour.
+
 ## Lucide icons
 
 The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). Lucide is

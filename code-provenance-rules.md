@@ -161,6 +161,11 @@ Adding a model to the table is the user's decision, never Claude's.
 |---|---|---|---|
 | SAM 3.1 (`sam3.1_multiplex_fp16.safetensors`) | Meta, SAM License | Comfy-Org on Hugging Face | 2026-12-01 |
 
+Also approved by the user, for the tagger's own set-up (2026-12-07), under the same three conditions: downloading
+`wd-eva02-large-tagger-v3` (SmilingWolf, Apache-2.0) from Hugging Face and installing `onnxruntime` (Microsoft,
+MIT) from PyPI; and, on a computer with an NVIDIA card, installing `onnxruntime-gpu[cuda,cudnn]`, with which pip
+fetches NVIDIA's CUDA and cuDNN libraries under NVIDIA's proprietary licence.
+
 ## 8. When uncertain
 
 Stop and ask the user before proceeding if:

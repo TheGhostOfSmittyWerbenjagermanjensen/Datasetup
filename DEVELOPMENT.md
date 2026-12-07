@@ -21,19 +21,17 @@ Done on the branch:
 - Alt-drag of tags, the one-per-line view, redundant-tag underlines with per-image and listed exceptions.
 - Crop (exact numbers, linked across a selection, originals folder, restore, all-or-nothing), own colour picker,
   top bar icons that drop key hints and then words, `askText` dialog.
+- Auto-tagging (the owner's "phase 2"), see [The tagger](#the-tagger) below.
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. **Auto-tagging** (their "phase 2"): WD taggers as ONNX in a worker process like SAM's, first
-   `SmilingWolf/wd-eva02-large-tagger-v3`; separate general and character thresholds; ignored tags; append or
-   overwrite; selection only; a diff view (model suggests / file has) to accept or reject. Channel order must be
-   per model. Each model needs a licence check under `code-provenance-rules.md`, and adding one is the owner's call.
-2. **LLM captioning** ("phase 3"): the owner's own system prompt with a marked place for the image's tags (tags
+1. **LLM captioning** ("phase 3"): the owner's own system prompt with a marked place for the image's tags (tags
    as the anchor). Runtimes: an existing `llama-cpp-python` chosen by folder, with the GGUF model and its mmproj
    chosen separately (theirs are on different drives); safetensors through `transformers`; LM Studio and similar
    servers are a priority. Own set-up was to be worked out then; JamePeng's `llama-cpp-python` builds were named
    as useful.
-3. Later, not ruled out: inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
+2. Later, not ruled out: taggers outside the WD family (each needs its own picture preparation and a licence
+   check, and adding one is the owner's call), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
    configurable mask file naming, moving all `.bak` files to one folder (their "option C").
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
@@ -44,8 +42,10 @@ folder and file name in settings, so a rename (a crop included) loses them. The 
 `name-crop.caption` left behind after Restore; it could not be reproduced (a stray `.caption.bak` was found and
 fixed instead), so ask again if it recurs.
 
-One check in `sel.js` ("a point lying on a resize handle...") failed once in one full run and never again; no
-cause was found.
+One check in `sel.js` ("a point lying on a resize handle...") fails once in a long while (seen twice) and passes
+when run again. The second time the dragged point ended at 65,137 instead of 60,140, as if the last step of the
+simulated drag had not arrived before the button was released, so it looks like the test's timing and not the
+editor; no cause has been confirmed.
 
 ## Files
 
@@ -54,6 +54,7 @@ cause was found.
 | `mask-studio.html` | The whole editor: markup, CSS and about 1,900 lines of plain JavaScript, no dependencies |
 | `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
 | `mask_studio_sam_worker.py` | The process that holds the SAM model; started by the server |
+| `mask_studio_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
 | `sam_engine/` | The SAM 3.1 code (GPL-3.0, third party) and its tokenizer |
 | `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
 | `README.md` | User documentation. Keep it in step with every feature change |
@@ -167,6 +168,8 @@ Standard library only: the server needs nothing installed. Endpoints:
   All need the `X-MS-Token` header and get no CORS headers, so only the served page can use them. Paths are
   confined to the open folder.
 - `/api/sam`, `/api/sam/use`, `/api/sam/setup`, `/api/sam/cancel`: SAM set-up, same token rule.
+- `/api/tagger`, `/api/tagger/use`, `/api/tagger/setup`, `/api/tagger/cancel`, `/api/tagger/remove`, and
+  `/api/tag` (a picture in, `{"tags": [[name, probability, kind], ...]}` out): the tagger, same token rule.
 - `/health`, `/text`, `/point`: SAM, CORS-enabled for a page opened from disk. `/point` takes several points.
 - `/ping`, `/bye`, `/forget`: page presence. The server stops itself a few seconds after the last page leaves
   (`--keep-running` disables this). A reload must not stop it.
@@ -196,19 +199,39 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   shapes, and the own set-up only goes through the motions. `MASK_STUDIO_DATA` moves `local_sam.json`, `sam_env`
   and `models` out of the repository folder.
 
+## The tagger
+
+- **Shape:** a copy of SAM's arrangement with its own state, so that nothing of SAM's had to change:
+  `tag_effective()` decides the Python and the model, `tag_start` / `tag_call` run `mask_studio_tag_worker.py`,
+  `_tag_setup` makes `tag_env` and downloads into `models/wd-eva02-large-tagger-v3`. The choice is in
+  `local_tagger.json`. `_run_step` and `_download_model` take the job they report to, and are shared.
+- **The worker** returns every tag at or above a floor (0.05) with its probability and kind (`g`, `c`, `r`), and
+  always all four ratings. The page keeps those per image in `sugg` and applies thresholds, options and the
+  Leave out list itself (`suggFor`), which is why moving a slider needs no new run.
+- **Picture preparation** is the WD family's: laid on white, padded to a square, bicubic resize to the model's
+  input size, blue-green-red, 0 to 255, no normalising. A model whose input is not `[n, size, size, 3]` is
+  refused with a message. Checked with the real `wd-eva02-large-tagger-v3` on a processor: plain red and plain
+  blue pictures come back as `red_theme` and `blue_theme`.
+- **Graphics card:** the worker prefers CUDA, then DirectML, then Core ML, then the processor, and calls
+  `onnxruntime.preload_dlls()` first so the NVIDIA libraries pip installed are found. If the model cannot be
+  loaded on the card it falls back to the processor and says so in its log.
+- **Applying** goes through `applyBulk`, so it shares the bulk actions' undo and unsaved handling.
+- **Tests:** `auto.js` runs the server with `--test-sam`: the worker answers `--mock` with fixed tags and the own
+  set-up only goes through the motions.
+
 ## Testing
 
 ```bash
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fourteen suites, 551 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fifteen suites, 618 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all fourteen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all fifteen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
@@ -232,7 +255,7 @@ Changes to tests, workflows or documentation alone do not need a new version.
 
 `.github/workflows/release.yml` does the rest. After a merge to `main` that touches `README.md`, it reads the
 version from the badge and, when no release of that version exists, makes the tag `v<version>` and a GitHub
-release carrying `Mask-Studio-v<version>.zip` (the page, the server, the SAM worker and engine, the launcher, the
+release carrying `Mask-Studio-v<version>.zip` (the page, the server, the SAM worker and engine, the tagger worker, the launcher, the
 README, the licence and the third-party notices) and its SHA-256. No tag is pushed by hand. It can also be run from the Actions tab.
 
 ## What has not been verified
@@ -253,6 +276,10 @@ Report these honestly whenever they are relevant:
   `python.exe` when none is found has not been seen by anyone. `start-mask-studio.sh` has been run on Linux only,
   not on a Mac.
 - The system folder dialog (`/api/pick`) cannot be shown in the cloud session; the owner uses it on Windows.
+- The tagger has been run by the developer on a processor only (Linux, onnxruntime 1.32, the real
+  `wd-eva02-large-tagger-v3`, about two seconds an image). Never run by anyone: the tagger's own set-up outside
+  the tests' pretend mode, the graphics-card build (`onnxruntime-gpu[cuda,cudnn]`, CUDA, DirectML, Core ML),
+  and anything of it on Windows or a Mac.
 - Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends
@@ -268,8 +295,8 @@ Report these honestly whenever they are relevant:
 
 `code-provenance-rules.md` sets what may be added to this repository and how it is recorded. Read it before
 adding code, assets or dependencies from anywhere else. It lists the approved exceptions: `sam_engine/` (GPL-3.0,
-run as a separate program), the Lucide icons inlined in the page, and the SAM 3.1 model, which is never stored
-here. New source files start with an `SPDX-License-Identifier: MIT` line. Before a release, scan with ScanCode
+run as a separate program), the Lucide icons inlined in the page, and the models and packages a user's computer downloads on request (the
+SAM 3.1 model, the tagger's model, onnxruntime and NVIDIA's libraries), which are never stored here. New source files start with an `SPDX-License-Identifier: MIT` line. Before a release, scan with ScanCode
 Toolkit (installed outside the repository; `scancode-results.json` is git-ignored) and report what it flags.
 
 ## Conventions

@@ -211,7 +211,7 @@ In Tags & captions, several images can be chosen together:
   keys step through the selected images only.
 - **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
 
-### The three faces of the right panel
+### The four faces of the right panel
 
 The switch at the top of the right panel chooses what it shows:
 
@@ -219,8 +219,9 @@ The switch at the top of the right panel chooses what it shows:
 - **Selected:** what the selected images share and where they differ. The panel turns to this by itself when
   you select more than one image.
 - **Bulk:** add, remove and replace across many images.
+- **Auto-tag:** let a tagging model suggest tags (see [Auto-tagging](#auto-tagging)).
 
-Everything in Selected and Bulk changes the text in memory, exactly as typing would: the images become unsaved,
+Everything in Selected, Bulk and Auto-tag changes the text in memory, exactly as typing would: the images become unsaved,
 nothing is written until you save, and each action is one step for Undo.
 
 ### Selected
@@ -435,6 +436,61 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - If total memory passes the limit in Settings, the oldest history of images not on screen is dropped first.
   Unsaved masks themselves are never dropped.
 
+### Auto-tagging
+
+A tagging model looks at each picture and says how sure it is of every tag it knows. Mask Studio runs the WD
+tagger models that SmilingWolf publishes in ONNX form, such as `wd-eva02-large-tagger-v3`. They were trained on
+Danbooru images, so they speak Danbooru's tags and are best at drawn and anime-style pictures.
+
+The model runs in a helper process of the server, as SAM does, so auto-tagging needs Mask Studio to be started
+through its server.
+
+**Setting it up** (Settings → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
+and each can be yours or Mask Studio's own:
+
+- **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
+  its `venv`, `.venv` or `python_embeded`). Nothing is installed or changed there.
+- **A model.** Give the folder that holds `model.onnx` and `selected_tags.csv`, or the `.onnx` file itself when
+  its list of tags sits beside it under the same name ending `.csv`.
+- **Set up inside Mask Studio** provides whichever of the two you have not named. It makes a Python environment
+  in `tag_env` beside the server and downloads `wd-eva02-large-tagger-v3` (1.26 GB) into `models`. With an NVIDIA
+  card it installs the graphics-card build of onnxruntime, which brings NVIDIA's CUDA and cuDNN libraries with it
+  (about 1 GB more). Without one the model runs on the processor, a few seconds an image. **Remove Mask Studio's
+  own set-up** deletes both again.
+- The licences: the model is SmilingWolf's, under the Apache License 2.0. onnxruntime is Microsoft's, under the
+  MIT License. NVIDIA's libraries come under NVIDIA's own licence terms. None of them is part of Mask Studio; the
+  panel names them before anything is fetched.
+
+**Running it.** On the **Auto-tag** face:
+
+- **Images** chooses what the tagger looks at, and what the Apply buttons change: this image, the selected
+  images, the images the list is showing, or all.
+- **Run the tagger** looks at the chosen images that have no results yet. Once they all have, it offers to run
+  again. A bar shows progress, and **Stop** ends the run after the image in hand. The first image takes longer
+  because the model is loaded. Running writes nothing: results are kept in memory until the folder is closed.
+- **General** and **Character** are how sure the tagger must be before a tag is suggested. Characters have their
+  own, higher threshold because a wrong name does more harm than a missing one. Moving either re-sorts the
+  results at once; the tagger does not run again.
+- **Include** character names, and the image's rating (written as `rating:general` and so on).
+- **Write** tags with spaces instead of underscores (faces such as `^_^` keep theirs), and brackets as `\(` and
+  `\)` for trainers that need that.
+- **Leave out** lists tags that are never suggested.
+
+**Comparing.** For the image on screen, the face shows two sets of chips:
+
+- **Suggested for this image:** tags the tagger is sure enough of that the tag file does not have, characters
+  first, then the rest from most to least sure, each with its percentage.
+- **In the file, not suggested:** tags of the file the tagger does not give at these thresholds, with its
+  percentage where it has one. These are either things only you know (a trigger word, a name) or possible
+  mistakes.
+
+A click chooses a chip and Ctrl-click chooses several. Buttons then add the chosen tags to this image, put them
+in Leave out, remove them from this image, or filter the list by them.
+
+**Applying.** **Add new tags** adds, at the end, the suggestions each image does not have yet. **Replace tags**
+leaves each image with exactly the tagger's tags. Both apply to the chosen images that have results, ask first
+when that is more than one, change nothing on disk until you save, and are one step for Undo.
+
 ## Files it writes
 
 - `name-masklabel.png` beside `name.jpg` (or whatever the image is).
@@ -444,8 +500,8 @@ so they survive a browser that clears its storage. Opened directly from disk, th
   workspace, each with a `.bak` of the file as it was before this tool first changed it.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
-keeps your settings (`local_settings.json`), your SAM choice (`local_sam.json`) and, only if you ask for its own
-SAM set-up, the folders `sam_env` and `models`.
+keeps your settings (`local_settings.json`), your SAM and tagger choices (`local_sam.json`, `local_tagger.json`)
+and, only if you ask for its own set-up of either, the folders `sam_env`, `tag_env` and `models`.
 
 ## Opening a folder through the server
 

@@ -20,9 +20,14 @@ It does two separate jobs, and you can use either without the other:
    - any other SAM installation, through a small adapter file you write (see README, "Other SAM installations"):
        python mask_studio_server.py --sam-module my_adapter.py --model "C:\\models\\sam3.pt"
 
+3. Auto-tagging for the page's "Auto-tag" panel. A WD tagger model (ONNX) runs in a second helper process
+   (mask_studio_tag_worker.py) under a Python that has onnxruntime: one the user names, or an environment the
+   page can set up (folder `tag_env`), with a model the user names or one it downloads (folder `models`).
+
 It listens on this computer only (127.0.0.1). It reads pictures and writes only `name-masklabel.png` files (and a
 one-time `.bak` of a mask it is about to replace) inside the folder you give it. Setting up SAM writes only to
-`sam_env`, `models` and `local_sam.json` beside this file.
+`sam_env`, `models` and `local_sam.json` beside this file; setting up the tagger, only to `tag_env`, `models` and
+`local_tagger.json`.
 """
 import argparse
 import atexit
@@ -58,6 +63,13 @@ SAM_FILE = os.path.join(DATA, "local_sam.json")       # which existing installat
 ENV_DIR = os.path.join(DATA, "sam_env")               # the Python environment Mask Studio sets up for itself
 MODELS_DIR = os.path.join(DATA, "models")             # where it downloads the model
 WORKER = os.path.join(HERE, "mask_studio_sam_worker.py")
+TAG_FILE = os.path.join(DATA, "local_tagger.json")  # which Python and which tagging model the user chose
+TAG_ENV = os.path.join(DATA, "tag_env")               # the Python environment Mask Studio sets up for the tagger
+TAG_WORKER = os.path.join(HERE, "mask_studio_tag_worker.py")
+TAG_MODEL = "wd-eva02-large-tagger-v3"                # the tagger Mask Studio can download: SmilingWolf's, Apache-2.0
+TAG_URL = "https://huggingface.co/SmilingWolf/" + TAG_MODEL + "/resolve/main/"
+TAG_GB = 1.26
+TAG_NEEDS = ("onnxruntime", "numpy", "PIL")
 NEEDS = ("torch", "torchvision", "transformers", "safetensors", "numpy", "scipy", "PIL")   # what the SAM engine imports
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
          ".bmp": "image/bmp", ".avif": "image/avif", ".gif": "image/gif"}
@@ -352,7 +364,7 @@ start, title, kind = sys.argv[1], sys.argv[2], sys.argv[3]
 root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); root.update()
 if kind == 'file':
     path = filedialog.askopenfilename(parent=root, initialdir=(start or None), title=title,
-                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt'), ('All files', '*.*')])
+                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt *.onnx'), ('All files', '*.*')])
 else:
     path = filedialog.askdirectory(parent=root, initialdir=(start or None), title=title, mustexist=True)
 root.destroy()
@@ -361,14 +373,16 @@ sys.stdout.buffer.write((path or '').encode('utf-8'))
 _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "$top = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; "
             "if ($args[2] -eq 'file') { $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = $args[1]; "
-            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt|All files|*.*'; "
+            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt;*.onnx|All files|*.*'; "
             "if ($args[0]) { $d.InitialDirectory = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.FileName) } } "
             "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
             "if ($args[0]) { $d.SelectedPath = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) } }")
 PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder of a program that runs SAM 3.1",
-               "model": "Choose the SAM 3.1 model file"}
+               "model": "Choose the SAM 3.1 model file",
+               "tagger": "Choose the folder of a program whose Python has onnxruntime",
+               "tagmodel": "Choose the tagger's model file (model.onnx)"}
 
 
 def pick_path(start="", what="dataset"):
@@ -379,7 +393,7 @@ def pick_path(start="", what="dataset"):
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
-    kind = "file" if what == "model" else "folder"
+    kind = "file" if what in ("model", "tagmodel") else "folder"
     start = start if start and os.path.isdir(start) else ""
     tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
@@ -700,6 +714,7 @@ def worker_keepalive():
     while True:
         time.sleep(10)
         worker_info()
+        tag_info()
 
 
 def worker_start(e):
@@ -804,8 +819,9 @@ def torch_index():
     return ["--index-url", "https://download.pytorch.org/whl/cpu"], "the processor-only build (no NVIDIA card was found; SAM will be slow)"
 
 
-def _run_step(cmd):
+def _run_step(cmd, _job=None):
     """Run one installer command, showing its latest line as the detail. Raises SamError when it fails."""
+    _job = _job or globals()["_job"]              # the tagger's set-up passes its own
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _job["proc"] = proc
@@ -827,11 +843,13 @@ def _run_step(cmd):
                        " (the server's window has the installer's full output)")
 
 
-def _download_model():
-    os.makedirs(MODELS_DIR, exist_ok=True)
-    out, part = os.path.join(MODELS_DIR, MODEL_NAME), os.path.join(MODELS_DIR, MODEL_NAME + ".part")
+def _download_model(url=MODEL_URL, out="", _job=None):
+    _job = _job or globals()["_job"]
+    out = out or os.path.join(MODELS_DIR, MODEL_NAME)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    part = out + ".part"
     have = os.path.getsize(part) if os.path.isfile(part) else 0
-    req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "MaskStudio"})
+    req = urllib.request.Request(url, headers={"User-Agent": "MaskStudio"})
     if have:
         req.add_header("Range", f"bytes={have}-")          # carry on from an earlier, interrupted download
     try:
@@ -1028,6 +1046,439 @@ def setup_cancel():
         proc.terminate()
 
 
+# --------------------------------------------------------------------------------------------- the tagger
+# Auto-tagging works like SAM: the model runs in a helper process (mask_studio_tag_worker.py), under a Python that
+# has onnxruntime. Each of the two things it needs can come from the user or from Mask Studio's own set-up:
+#   a Python with onnxruntime:  the chosen folder's, else Mask Studio's own environment (tag_env)
+#   the model:                  the folder or .onnx file named in the settings, else models/<TAG_MODEL>
+class TagError(SamError):
+    """The tagger cannot be used right now; the text says why, in words for the user."""
+
+
+_tag_lock = threading.Lock()
+_tag = {"proc": None, "port": 0, "token": "", "key": None}
+_tag_log = collections.deque(maxlen=30)
+_tag_probes = {}
+_tag_job = {"running": False, "step": "", "detail": "", "percent": None, "error": "", "done": False, "cancel": False,
+            "proc": None}
+_tag_size = {"at": 0.0, "gb": 0.0}
+
+
+def load_tag_config():
+    try:
+        with open(TAG_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {"folder": str(data.get("folder") or ""), "model": str(data.get("model") or "")}
+    except (OSError, ValueError):
+        pass
+    return {"folder": "", "model": ""}
+
+
+def save_tag_config(cfg):
+    tmp = TAG_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"folder": cfg.get("folder", ""), "model": cfg.get("model", "")}, f, indent=1)
+    os.replace(tmp, TAG_FILE)
+
+
+def tag_env_python():
+    for rel in ("Scripts/python.exe", "bin/python"):
+        full = os.path.join(TAG_ENV, *rel.split("/"))
+        if os.path.isfile(full) and os.path.isfile(os.path.join(TAG_ENV, "ready.txt")):
+            return full
+    return ""
+
+
+def tag_model_files(path):
+    """The model file and its list of tags, for a folder or an .onnx file the user named. -> (onnx, csv, problem)."""
+    if not path:
+        return "", "", ""
+    if os.path.isdir(path):
+        onnx = os.path.join(path, "model.onnx")
+        if not os.path.isfile(onnx):
+            found = sorted(n for n in os.listdir(path) if n.lower().endswith(".onnx"))
+            if len(found) != 1:
+                return "", "", (f"No model file was found in {path}." if not found else
+                                f"There are several .onnx files in {path}. Give the one to use.")
+            onnx = os.path.join(path, found[0])
+    elif os.path.isfile(path) and path.lower().endswith(".onnx"):
+        onnx = path
+    else:
+        return "", "", f"{path} is not a folder or an .onnx file."
+    for name in ("selected_tags.csv", os.path.splitext(os.path.basename(onnx))[0] + ".csv"):
+        csv_file = os.path.join(os.path.dirname(onnx), name)
+        if os.path.isfile(csv_file):
+            return onnx, csv_file, ""
+    return onnx, "", ("The model's list of tags was not found beside it. It is a file named selected_tags.csv "
+                      "(or named like the model, ending .csv) that is published with the model.")
+
+
+def tag_model_name(onnx):
+    stem = os.path.splitext(os.path.basename(onnx))[0]
+    return os.path.basename(os.path.dirname(onnx)) if stem.lower() == "model" else stem
+
+
+_TAG_PROBE = r"""
+import json, sys
+out = {"missing": [], "python": sys.version.split()[0]}
+for name in %r:
+    try:
+        __import__(name)
+    except Exception as e:
+        out["missing"].append(name)
+if "onnxruntime" not in out["missing"]:
+    import onnxruntime
+    have = onnxruntime.get_available_providers()
+    out["runtime"] = onnxruntime.__version__
+    out["device"] = ("cuda" if "CUDAExecutionProvider" in have else "directml" if "DmlExecutionProvider" in have
+                     else "coreml" if "CoreMLExecutionProvider" in have else "cpu")
+print("PROBE " + json.dumps(out))
+""" % (TAG_NEEDS,)
+
+
+def tag_probe(python, fresh=False):
+    """Start `python` once and ask what it has. -> {"missing": [...], "runtime", "device", "error"}."""
+    if _state["args"].test_sam:
+        return {"missing": [], "runtime": "test", "device": "mock", "python": "test"}
+    if not fresh and python in _tag_probes:
+        return _tag_probes[python]
+    out = {"missing": list(TAG_NEEDS), "error": ""}
+    try:
+        r = subprocess.run([python, "-c", _TAG_PROBE], capture_output=True, timeout=120,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within two minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _tag_probes[python] = out
+    return out
+
+
+def tag_effective():
+    """What the tagger would run with right now."""
+    args = _state["args"]
+    if args.mock:
+        return {"kind": "mock", "python": sys.executable, "onnx": "", "csv": "", "ready": True, "source": "stand-in model"}
+    cfg = load_tag_config()
+    folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
+    folder_python = find_python(folder) if folder else ""
+    own_python = tag_env_python()
+    bad = _tag_probes.get(folder_python, {})
+    if folder_python and own_python and (bad.get("missing") or bad.get("error")):
+        folder_python = ""                    # that program's Python cannot run the tagger: fall back to our own
+    named = tag_model_files(cfg["model"]) if cfg["model"] else ("", "", "")
+    own = tag_model_files(os.path.join(MODELS_DIR, TAG_MODEL)) if os.path.isdir(os.path.join(MODELS_DIR, TAG_MODEL)) else ("", "", "")
+    own_ok = bool(own[0] and own[1])
+    onnx, csv_file = (named[0], named[1]) if cfg["model"] else (own[0], own[1]) if own_ok else ("", "")
+    python = folder_python or own_python
+    return {"kind": "engine", "python": python, "onnx": onnx, "csv": csv_file, "ready": bool(python and onnx and csv_file),
+            "source": ("the installation in " + folder) if folder_python else "Mask Studio's own set-up" if own_python else "",
+            "folder": folder, "folder_python": folder_python, "own_python": own_python, "own_model": own[0] if own_ok else "",
+            "model_problem": named[2], "config": cfg}
+
+
+def tag_own_files():
+    out = [TAG_ENV] if os.path.isdir(TAG_ENV) else []
+    if os.path.isdir(os.path.join(MODELS_DIR, TAG_MODEL)):
+        out.append(os.path.join(MODELS_DIR, TAG_MODEL))
+    return out
+
+
+def tag_own_gb(fresh=False):
+    """How much disk the own set-up takes, as last counted in the background; 0 means "not counted yet"."""
+    def count():
+        total = 0
+        for path in tag_own_files():
+            for root, _dirs, files in os.walk(path):
+                for n in files:
+                    try:
+                        total += os.lstat(os.path.join(root, n)).st_size
+                    except OSError:
+                        pass
+        _tag_size.update(gb=round(total / 1e9, 2), counting=False)
+    if (fresh or time.time() - _tag_size["at"] > 120) and not _tag_size.get("counting"):
+        _tag_size.update(at=time.time(), counting=True)
+        threading.Thread(target=count, daemon=True).start()
+    return _tag_size["gb"]
+
+
+def tag_status(probe=False):
+    """Everything the page's "Set up the tagger" panel shows."""
+    e = tag_effective()
+    job = {k: _tag_job[k] for k in ("running", "step", "detail", "percent", "error", "done")}
+    if e["kind"] != "engine":
+        return {"fixed": e["source"], "ready": True, "problems": [], "job": job, "log": list(_tag_log)[-12:],
+                "model_name": "stand-in model", "device": "mock"}
+    cfg, problems, notes = e["config"], [], []
+    if cfg["folder"] and not e["folder"]:
+        problems.append(f"The folder {cfg['folder']} does not exist.")
+    elif e["folder"] and not e["folder_python"]:
+        (notes if e["own_python"] else problems).append(
+            "No Python was found in that folder. Give the program's top folder: the one that holds its Python "
+            "environment (a folder named venv, .venv or python_embeded).")
+    if e["model_problem"]:
+        problems.append(e["model_problem"])
+    elif e["python"] and not e["onnx"]:
+        problems.append("No tagging model has been chosen. Give its folder or .onnx file below, or let Mask Studio "
+                        "download one.")
+    info = {}
+    if e["python"] and (probe or e["python"] in _tag_probes):
+        info = tag_probe(e["python"])
+        if info.get("error"):
+            problems.append(f"That Python could not be started: {info['error']}")
+        elif info.get("missing"):
+            names = ", ".join("Pillow" if m == "PIL" else m for m in info["missing"])
+            problems.append(f"That Python is missing what the tagger needs: {names}. Choose a program that has them, "
+                            "or let Mask Studio set up its own.")
+    if not e["python"] and not e["folder"]:
+        notes.append("The tagger is not set up yet.")
+    live = tag_info()
+    return {"ready": e["ready"] and not problems, "folder": cfg["folder"], "model_setting": cfg["model"],
+            "python": e["python"], "model": e["onnx"], "model_name": tag_model_name(e["onnx"]) if e["onnx"] else "",
+            "uses_own_python": bool(e["python"]) and e["python"] == e["own_python"],
+            "uses_own_model": bool(e["onnx"]) and e["onnx"] == e["own_model"],
+            "own_python": bool(e["own_python"]), "own_model": bool(e["own_model"]),
+            "runtime": info.get("runtime", ""), "device": live.get("device") if live.get("loaded") else info.get("device", ""),
+            "loaded": bool(live.get("loaded")), "problems": problems, "notes": notes, "job": job,
+            "default_model": TAG_MODEL, "model_gb": TAG_GB, "log": list(_tag_log)[-12:],
+            "own_exists": bool(tag_own_files()), "own_gb": tag_own_gb(fresh=probe) if tag_own_files() else 0}
+
+
+def tag_use(folder, model):
+    """Remember a program's folder (for its Python) and / or a model, and say what was found."""
+    folder, model = clean_path(folder), clean_path(model)
+    if folder and os.path.isfile(folder):                 # a file was given where a folder was meant
+        if folder.lower().endswith(".onnx") and not model:
+            folder, model = "", folder
+        else:
+            folder = os.path.dirname(folder)
+    save_tag_config({"folder": folder, "model": model})
+    tag_stop()
+    e = tag_effective()
+    if e["kind"] == "engine" and e["python"]:
+        tag_probe(e["python"], fresh=True)
+    return tag_status(probe=True)
+
+
+# ----- the tagger's helper process
+def tag_stop():
+    with _tag_lock:
+        proc, _tag["proc"], _tag["key"] = _tag["proc"], None, None
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+
+def _tag_output(proc):
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line:
+            _tag_log.append(line[:400])
+            print("  [tagger] " + line, flush=True)
+
+
+def tag_start(e):
+    """Start the helper for what tag_effective() says, unless that one is running already."""
+    key = (e["kind"], e["python"], e["onnx"], e["csv"])
+    with _tag_lock:
+        proc = _tag["proc"]
+        if proc and proc.poll() is None and _tag["key"] == key:
+            return
+    tag_stop()
+    cmd = [e["python"], TAG_WORKER]
+    cmd += ["--mock"] if e["kind"] == "mock" or _state["args"].test_sam else ["--model", e["onnx"], "--labels", e["csv"]]
+    token = secrets.token_urlsafe(24)
+    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    try:
+        _tag_log.clear()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as err:
+        raise TagError(f"The tagger's Python could not be started ({err}). Open Settings > Set up the tagger.")
+    threading.Thread(target=_tag_output, args=(proc,), daemon=True).start()
+    got = {}
+
+    def first_line():
+        got["line"] = proc.stdout.readline().decode("utf-8", "replace").strip()
+    t = threading.Thread(target=first_line, daemon=True)
+    t.start()
+    t.join(120)
+    line = got.get("line", "")
+    if not line.startswith("READY "):
+        proc.kill()
+        time.sleep(0.3)
+        why = line[:200] or (_tag_log[-1] if _tag_log else "")
+        raise TagError("The tagger's helper did not start" + (f": {why}" if why else "") +
+                       ". Open Settings > Set up the tagger to see what it said.")
+    threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, b"")], daemon=True).start()
+    with _tag_lock:
+        _tag.update(proc=proc, port=int(line.split()[1]), token=token, key=key)
+
+
+def tag_call(path, body):
+    """Send one picture to the tagger's helper. -> (status, content type, body)."""
+    e = tag_effective()
+    if not e["ready"]:
+        raise TagError("The tagger is not set up yet. Open Settings > Set up the tagger.")
+    for attempt in (0, 1):
+        tag_start(e)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=1800)
+            conn.request("POST", path, body=body, headers={"X-Worker-Token": _tag["token"],
+                                                           "Content-Type": "application/octet-stream"})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            return r.status, r.getheader("Content-Type", "text/plain"), out
+        except (OSError, http.client.HTTPException) as err:
+            tag_stop()
+            if attempt:
+                raise TagError(f"The tagger's helper stopped answering ({err}). Look at the server's window for the reason.")
+
+
+def tag_info():
+    """{"loaded", "device", "stage", "seconds", "busy"} from the helper when it is running, else {}."""
+    with _tag_lock:
+        proc, port, token = _tag["proc"], _tag["port"], _tag["token"]
+    if not proc or proc.poll() is not None:
+        return {}
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/info", headers={"X-Worker-Token": token})
+        out = json.loads(conn.getresponse().read())
+        conn.close()
+        return out
+    except Exception:
+        return {}
+
+
+# ----- Mask Studio's own set-up for the tagger: an environment in tag_env, the model in models/<TAG_MODEL>
+def _tag_setup(model):
+    """Make the own set-up whole, then switch the tagger to it. With a model the user named, none is downloaded."""
+    job = _tag_job
+    try:
+        own_dir = os.path.join(MODELS_DIR, TAG_MODEL)
+        named = tag_model_files(model) if model else ("", "", "")
+        keep_model = model if named[0] and named[1] else ""
+        need_env = not tag_env_python()
+        need_model = not keep_model and not all(os.path.isfile(os.path.join(own_dir, n)) for n in ("model.onnx", "selected_tags.csv"))
+        if _state["args"].test_sam:                         # the automated checks: go through the motions only
+            for step in ("Making a Python environment", "Installing onnxruntime", "Downloading the model"):
+                job.update(step=step, detail="", percent=None)
+                for i in range(5):
+                    if job["cancel"]:
+                        raise TagError("Cancelled.")
+                    job["percent"] = i * 20
+                    time.sleep(0.12)
+            os.makedirs(os.path.join(TAG_ENV, "bin"), exist_ok=True)
+            link = os.path.join(TAG_ENV, "bin", "python")
+            if not os.path.exists(link):
+                os.symlink(sys.executable, link)
+            open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+            if need_model:
+                os.makedirs(own_dir, exist_ok=True)
+                for n in ("model.onnx", "selected_tags.csv"):
+                    open(os.path.join(own_dir, n), "wb").close()
+        else:
+            free = shutil.disk_usage(DATA).free / 2**30
+            want = (4 if need_env else 0) + (2 if need_model else 0)
+            if free < want:
+                raise TagError(f"There is not enough free disk space: about {want} GB is needed and {free:.1f} GB is free.")
+            if need_env:
+                job.update(step="Making a Python environment", detail="", percent=None)
+                if os.path.isdir(TAG_ENV):
+                    shutil.rmtree(TAG_ENV, ignore_errors=True)     # left over from a set-up that did not finish
+                try:
+                    _run_step([sys.executable, "-m", "venv", TAG_ENV], job)
+                except SamError as err:
+                    raise TagError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                                   "from python.org and start Mask Studio with it, or use an existing installation.")
+                py = next(p for p in (os.path.join(TAG_ENV, "Scripts", "python.exe"), os.path.join(TAG_ENV, "bin", "python"))
+                          if os.path.isfile(p))
+                pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
+                job.update(step="Updating the installer", detail="")
+                try:
+                    _run_step(pip + ["--upgrade", "pip"], job)
+                except SamError:
+                    if job["cancel"]:
+                        raise
+                gpu = sys.platform != "darwin" and has_nvidia()
+                job.update(step="Installing onnxruntime: " + ("the NVIDIA (CUDA) build, with NVIDIA's libraries" if gpu
+                                else "the processor build"), detail="")
+                _run_step(pip + ["onnxruntime-gpu[cuda,cudnn]" if gpu else "onnxruntime", "numpy", "pillow"], job)
+                info = tag_probe(py, fresh=True)
+                if info.get("missing") or info.get("error"):
+                    raise TagError("The environment was made but does not work: " +
+                                   (info.get("error") or "missing " + ", ".join(info["missing"])))
+                open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+            if need_model:
+                job.update(step="Downloading the model's list of tags", detail="", percent=None)
+                _download_model(TAG_URL + "selected_tags.csv", os.path.join(own_dir, "selected_tags.csv"), job)
+                job.update(step="Downloading the model", detail="", percent=0)
+                _download_model(TAG_URL + "model.onnx", os.path.join(own_dir, "model.onnx"), job)
+        save_tag_config({"folder": "", "model": keep_model})        # from now on: our own
+        tag_stop()
+        job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        job.update(running=False, proc=None)
+
+
+def tag_setup_start(model=""):
+    with _tag_lock:
+        if not _tag_job["running"]:
+            _tag_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_tag_setup, args=(clean_path(model),), daemon=True).start()
+    return tag_status()
+
+
+def tag_cancel():
+    _tag_job["cancel"] = True
+    proc = _tag_job["proc"]
+    if proc and proc.poll() is None:
+        proc.terminate()
+
+
+def tag_remove():
+    """Delete the tagger's own set-up, finished or not. A Python or model named in the settings is not touched."""
+    if _tag_job["running"]:
+        raise ValueError("The set-up is still running. Cancel it first.")
+    tag_stop()
+    time.sleep(0.5)
+    failed = []
+    for path in tag_own_files():
+        try:
+            shutil.rmtree(path)
+        except OSError as err:
+            failed.append(f"{path} ({err.strerror or err})")
+    try:
+        os.rmdir(MODELS_DIR)                       # only when nothing else is in it
+    except OSError:
+        pass
+    _tag_probes.clear()
+    _tag_job.update(step="", detail="", percent=None, error="", done=False)
+    _tag_size.update(gb=0.0, at=0.0)
+    if failed:
+        raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
+                         "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
+    return tag_status(probe=True)
+
+
 # --------------------------------------------------------------------------------------------- web
 class Handler(BaseHTTPRequestHandler):
     server_version = "MaskStudio/1.1"
@@ -1099,7 +1550,7 @@ class Handler(BaseHTTPRequestHandler):
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
                 info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
-                                   "samSetup": True, "settings": read_settings()})
+                                   "samSetup": True, "tagger": tag_effective()["ready"], "settings": read_settings()})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
@@ -1108,6 +1559,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._text(403, "Open the page from this server's own address.")
                 if url.path == "/api/sam":
                     return self._json(sam_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/tagger":
+                    return self._json(tag_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/list":
                     texts = [text_ext(t) for t in q.get("texts", "").split(",") if t][:8]
                     return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts, q.get("skip", ""))})
@@ -1165,6 +1618,25 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     setup_cancel()
                     return self._json(sam_status())
+                if url.path == "/api/tagger/use":
+                    self._body()
+                    return self._json(tag_use(q.get("folder", ""), q.get("model", "")))
+                if url.path == "/api/tagger/setup":
+                    self._body()
+                    return self._json(tag_setup_start(q.get("model", "")))
+                if url.path == "/api/tagger/remove":
+                    self._body()
+                    return self._json(tag_remove())
+                if url.path == "/api/tagger/cancel":
+                    self._body()
+                    tag_cancel()
+                    return self._json(tag_status())
+                if url.path == "/api/tag":                   # a picture in, the tagger's tags for it out
+                    body = self._body()
+                    if not body:
+                        return self._text(400, "Send the picture as the request body.")
+                    code, ctype, out = tag_call("/tag?floor=" + str(float(q.get("floor", 0.05) or 0.05)), body)
+                    return self._send(code, out, ctype)
                 if url.path == "/api/open":
                     return self._json({"folder": set_folder(q.get("path", ""))})
                 if url.path == "/api/settings":
@@ -1229,6 +1701,7 @@ def main():
         cfg = {"folder": os.path.abspath(first), "model": os.path.abspath(args.model) if args.model else ""}
         save_sam_config(cfg)                  # a folder given on the command line is the starting choice
     atexit.register(worker_stop)
+    atexit.register(tag_stop)
     threading.Thread(target=worker_keepalive, daemon=True).start()
     if args.folder:
         try:
@@ -1265,6 +1738,7 @@ def main():
         print("\nStopped.")
     httpd.server_close()
     worker_stop()
+    tag_stop()
 
 
 if __name__ == "__main__":

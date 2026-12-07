@@ -34,6 +34,10 @@ sam_env/
 models/
 tests/samdata/
 
+# The tagger: the chosen Python and model, and Mask Studio's own environment for it (its model goes in models/)
+local_tagger.json
+tag_env/
+
 # Licence scan output (ScanCode Toolkit); the tool itself is installed outside the repository
 .scancode-venv/
 scancode-results.json
