@@ -263,6 +263,10 @@ body:not(.tags) .tk{display:none !important}
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
+.rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
+.rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
+#ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
+#ctx button{justify-content:flex-start;text-align:left;white-space:normal}
 #tagBar{position:absolute;width:2px;background:#fff;box-shadow:0 0 0 1px #0008;pointer-events:none;z-index:1}
 body.alt #tagBox textarea:not([readonly]){cursor:grab}
 #tagBox.moving textarea{cursor:grabbing}
@@ -511,7 +515,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <div class="brow"><span>Remove</span><input type="text" id="bulkRemove" spellcheck="false" aria-label="What to remove"><button id="bBulkRemove">Remove</button></div>
       <div class="brow"><span>Replace</span><input type="text" id="bulkFrom" spellcheck="false" aria-label="Replace this"><span class="note">with</span><input type="text" id="bulkTo" spellcheck="false" aria-label="With this"><button id="bBulkReplace">Replace</button></div>
       <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
-      <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button></div>
+      <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
@@ -566,6 +570,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
+  <div class="btns"><button id="bRedunReset">Mark again the pairs I said were fine</button></div>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
@@ -623,6 +629,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="cpSw"></div>
   <div class="cpRow"><button id="cpCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="cpPaste" class="ic"><svg viewBox="0 0 24 24"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 012 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg></button><span class="grow" id="cpMsg"></span><button id="cpDone">Done</button></div>
 </div>
+<div id="ctx" hidden></div>
 <div id="toast"></div>
 
 <script>
@@ -643,7 +650,7 @@ const FACTORY = {
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false,
+  lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [],
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
@@ -721,6 +728,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'redunMark' || k === 'redunOk') renderBack('tags');
   if (k === 'allBoxH' || k === 'someH') applyTextLayout();
   if (k === 'listMode') applyListMode(true);
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
@@ -2627,17 +2635,25 @@ function renderBack(kind) { renderBackEl(textBox(kind)); }
 function renderBackEl(ta) {
   if (ta.id === 'tagText' && linesOn() && !linesBusy) renderLines();
   const back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
-  let out = '', at = 0;
+  const cuts = [];                                           // [start, end, colour or '', underline class or '']
   if (re) {
     re.lastIndex = 0; let m;
     while ((m = re.exec(text))) {
       if (!m[0]) { re.lastIndex++; continue; }
       const c = color.get(m[0].toLowerCase().replace(/[ _]+/g, ' '));
-      out += escHtml(text.slice(at, m.index)) + (c ? `<span style="color:${c}">${escHtml(m[0])}</span>` : escHtml(m[0]));
-      at = m.index + m[0].length;
+      if (c) cuts.push([m.index, m.index + m[0].length, c, '']);
     }
   }
-  back.innerHTML = out + escHtml(text.slice(at)) + (text.endsWith('\n') ? ' ' : '');
+  if (ta.id === 'tagText' && S.redunMark) { const spans = tagSpans(text), marks = redundancy(spans.map(t => t.text)); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
+  const edges = [...new Set([0, text.length, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
+  let out = '';
+  for (let i = 0; i < edges.length - 1; i++) {
+    const p = edges[i], q = edges[i + 1], piece = escHtml(text.slice(p, q));
+    let col = '', cls = '';
+    for (const c of cuts) if (c[0] <= p && c[1] >= q) { if (c[2]) col = c[2]; if (c[3]) cls = c[3]; }
+    out += col || cls ? `<span${cls ? ` class="rd ${cls}"` : ''}${col ? ` style="color:${col}"` : ''}>${piece}</span>` : piece;
+  }
+  back.innerHTML = out + (text.endsWith('\n') ? ' ' : '');
   back.scrollTop = ta.scrollTop;
 }
 function renderBacks() { for (const kind in TEXT_KINDS) renderBack(kind); renderBackEl($('allText')); showPanels(); }
@@ -3086,6 +3102,7 @@ const tagFns = {
     const list = tagsOf(text), keys = tags.map(normText), moved = keys.map(k => list.find(t => normText(t) === k)).filter(Boolean); if (!moved.length) return text;
     const out = moved.concat(list.filter(t => !keys.includes(normText(t)))); return out.join('\n') === list.join('\n') ? text : joinTags(out);
   },
+  redundant: () => (text) => { const list = tagsOf(text), marks = redundancy(list), kept = list.filter((t, i) => !(marks[i] && marks[i].kind === 'sure')); return kept.length === list.length ? text : joinTags(kept); },
   dedupe: () => (text) => { const seen = new Set(), list = tagsOf(text), kept = list.filter(t => !seen.has(normText(t)) && seen.add(normText(t))); return kept.length === list.length ? text : joinTags(kept); },
 };
 const capFns = {
@@ -3253,6 +3270,7 @@ async function bulkRun(what) {
     if (what === 'replace') { const from = tagsOf(v('bulkFrom'))[0], to = tagsOf(v('bulkTo')); if (!from) return need('bulkFrom'); if (!to.length) return need('bulkTo'); fn = tagFns.replace(from, to); label = `Replace “${from}”`; }
     if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = 'Move to the front'; }
     if (what === 'dedupe') { fn = tagFns.dedupe(); label = 'Remove duplicate tags'; }
+    if (what === 'redundant') { fn = tagFns.redundant(); label = 'Remove redundant tags'; }
   } else {
     if (what === 'add') { if (!v('bulkAdd')) return need('bulkAdd'); fn = capFns.add(v('bulkAdd'), $('bulkPos').value); label = 'Add to captions'; }
     if (what === 'remove') { if (!v('bulkRemove')) return need('bulkRemove'); fn = capFns.remove(v('bulkRemove')); label = `Remove “${v('bulkRemove')}” from captions`; }
@@ -3285,9 +3303,55 @@ function wirePanels() {
   for (const k of ['selected', 'filtered', 'all']) $('bScope' + k[0].toUpperCase() + k.slice(1)).onclick = () => { bulkScope = k; showPanels(); };
   $('bInTags').onclick = () => { bulkIn = 'tags'; showPanels(); }; $('bInCap').onclick = () => { bulkIn = 'caption'; showPanels(); };
   $('bulkPos').onchange = showPanels;
-  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe']]) $(id).onclick = () => bulkRun(what);
+  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe'], ['bBulkRedundant', 'redundant']]) $(id).onclick = () => bulkRun(what);
   for (const [id, btn] of [['bulkAdd', 'bBulkAdd'], ['bulkAnchor', 'bBulkAdd'], ['bulkRemove', 'bBulkRemove'], ['bulkFrom', 'bBulkReplace'], ['bulkTo', 'bBulkReplace'], ['bulkFront', 'bBulkFront']]) $(id).onkeydown = (e) => { if (e.key === 'Enter') $(btn).click(); };
   dragSize($('tgripAll'), 'allBoxH', 'y', 1, 50, 600); dragSize($('tgripSome'), 'someH', 'y', 1, 60, 900);
+}
+
+/* ============================================================ tags that may be redundant */
+/* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
+   Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
+   "very long hair": both may be right, for two people), or when they give the same thing two values of one scale
+   ("medium hair" and "long hair"). The sure ones can be removed in bulk; the others are only marked. A pair the user
+   has said is fine (S.redunOk) is never marked. */
+const INTENS = new Set(['very', 'extremely', 'absurdly', 'slightly', 'really', 'quite']);
+const SCALES = [
+  ['very short', 'short', 'medium', 'long', 'very long', 'absurdly long'],
+  ['tiny', 'small', 'medium', 'large', 'big', 'huge', 'gigantic', 'flat'],
+  ['thin', 'thick', 'narrow', 'wide'], ['light', 'dark', 'pale'],
+];
+const COLOURS = ['black', 'white', 'grey', 'gray', 'silver', 'blonde', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'aqua', 'purple', 'pink'];
+const COLOUR_OF = new Set(['hair', 'eyes', 'skin', 'sclera', 'lips', 'pupils']);
+function pairKey(a, b) { return [normText(a), normText(b)].sort().join('|'); }
+function redundancy(tags) {
+  const w = tags.map(t => normText(t).split(' ')), out = tags.map(() => null), ok = new Set(S.redunOk || []);
+  const set = (i, kind, other) => { if (!out[i] || (kind === 'sure' && out[i].kind !== 'sure')) out[i] = { kind, other }; };
+  for (let i = 0; i < w.length; i++) for (let j = 0; j < w.length; j++) {
+    if (i === j || ok.has(pairKey(tags[i], tags[j]))) continue;
+    const a = w[i], b = w[j];
+    if (a.length < b.length && a.every((x, k) => x === b[b.length - a.length + k])) {         // a ends b
+      if (b.slice(0, b.length - a.length).every(x => INTENS.has(x))) { set(i, 'maybe', j); set(j, 'maybe', i); } else set(i, 'sure', j);
+    } else if (i < j && a.length > 1 && b.length > 1 && a[a.length - 1] === b[b.length - 1]) {
+      const ma = a.slice(0, -1).join(' '), mb = b.slice(0, -1).join(' '), head = a[a.length - 1];
+      if (ma !== mb && (SCALES.some(g => g.includes(ma) && g.includes(mb)) || (COLOUR_OF.has(head) && COLOURS.includes(ma) && COLOURS.includes(mb)))) { set(i, 'maybe', j); set(j, 'maybe', i); }
+    }
+  }
+  return out;
+}
+/* A right-click on a marked tag: what can be done about it. Shift with the right-click gives the browser's own menu. */
+function redunMenu(e) {
+  const ta = $('tagText'); if (!S.redunMark || e.shiftKey || ta.readOnly) return;
+  const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
+  const mark = hit >= 0 ? redundancy(tags.map(t => t.text))[hit] : null; if (!mark) return;
+  e.preventDefault();
+  const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
+  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'sure' ? `“${me}” is already said by “${other}”.` : `“${me}” and “${other}” may say the same thing.`; menu.append(head);
+  const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+  const drop = (name) => setTagText(joinTags(tags.map(t => t.text).filter(t => t !== name)));
+  item(`Remove “${me}”`, () => drop(me)); item(`Remove “${other}”`, () => drop(other));
+  item('Both are right: stop marking this pair', () => { S.redunOk = (S.redunOk || []).concat(pairKey(me, other)); saveSettings(); renderBack('tags'); showPanels(); });
+  menu.hidden = false;
+  menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 6) + 'px';
 }
 
 /* ============================================================ moving tags: by dragging in the box, or one per line */
@@ -3424,6 +3488,10 @@ function wireMoves() {
   window.addEventListener('keyup', (e) => { if (e.key === 'Alt') { document.body.classList.remove('alt'); if (altUsed) { e.preventDefault(); altUsed = false; } } }, true);   // or the browser's menu would take the Alt
   window.addEventListener('blur', () => document.body.classList.remove('alt'));
   $('bTagLines').onclick = () => setSetting('tagLines', !S.tagLines);
+  ta.addEventListener('contextmenu', redunMenu);
+  document.addEventListener('pointerdown', (e) => { if (!$('ctx').hidden && !e.target.closest('#ctx')) $('ctx').hidden = true; }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.stopPropagation(); } }, true);
+  $('bRedunReset').onclick = () => { const n = (S.redunOk || []).length; setSetting('redunOk', []); toast(n ? `${n} pair${n === 1 ? ' is' : 's are'} marked again.` : 'There were none.'); };
   showLines();
 }
 
@@ -3922,6 +3990,9 @@ const TIPS = {
   bBulkReplace: 'Replace the first with the second wherever it appears. A tag may be replaced by several, which take its place.',
   bBulkFront: 'Move these tags to the front of each image that has them, in this order. Images without them are not changed.',
   bBulkDedupe: 'Keep each tag once in every image, where it first appears.',
+  bBulkRedundant: 'Remove a tag whose words all end a longer tag of the same image, such as “dress” beside “red dress”. Tags that only might be redundant, such as “medium hair” beside “long hair”, are underlined in the Tags box and left for you.',
+  redunMark: 'In the Tags box, a red wavy line marks a tag that a longer tag already says (“dress” beside “red dress”), and an orange one marks two tags that may say the same thing (“medium hair” beside “long hair”). Right-click a marked tag to remove one of the two or to say both are right.',
+  bRedunReset: 'Forget every pair you marked as “both are right”, so that they are underlined again.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
   gridSize: 'The size of the thumbnails in the grid.',
   tFilter: 'Show only images whose tags or caption hold these words. Separate terms with commas. Put a minus in front of a term that must be absent, and double quotes around a term that contains a comma. Unsaved edits count.',
@@ -4024,7 +4095,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, tagFns, capFns, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, tagFns, capFns, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

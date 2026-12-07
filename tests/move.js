@@ -71,6 +71,27 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp && !document.getElementById('tagText').readOnly);
   ok(await page.evaluate(() => !document.getElementById('tagLines').hidden && document.querySelectorAll('#tagLines .tl:not(.add)').length === 20), 'the choice of view is remembered');
   await page.click('#bTagLines'); ok(await page.evaluate(() => !document.getElementById('tagText').hidden && document.getElementById('tagLines').hidden && document.getElementById('tagText').value.startsWith('mychar, solo')), 'and the button goes back to the box of text');
+  // ---------------- tags that may be redundant
+  r = await page.evaluate(() => MaskStudio.redundancy(['dress', 'red dress', 'long hair', 'very long hair', 'medium hair', 'brown hair', 'blue eyes', 'green eyes', 'red', 'hair ornament', 'blue dress']).map(m => m ? m.kind + m.other : '-').join(' '));
+  ok(r === 'sure1 - maybe3 maybe2 maybe2 - maybe7 maybe6 - - -', 'a tag that ends a longer one is redundant; a stronger form, or two values of one scale, only may be; a colour and a length of hair are not', r);
+  const setText = async (t) => { await page.click('#tagText'); await page.keyboard.press('Control+a'); await page.keyboard.type(t); await page.waitForTimeout(80); };
+  const marks = () => page.evaluate(() => [...document.querySelectorAll('#tagBox .tback .rd')].map(x => x.textContent + ':' + x.className.replace('rd ', '')).join());
+  await setText('mychar, dress, red dress, medium hair, long hair, smile');
+  ok(await marks() === 'dress:sure,medium hair:maybe,long hair:maybe', 'they are underlined in the Tags box: red for redundant, orange for possibly', await marks());
+  ok(await page.evaluate(() => document.querySelector('#tagBox .tback').textContent === document.getElementById('tagText').value), 'the underlines leave the text itself exactly as typed');
+  let p = await at('medium hair'); await page.mouse.click(p[0], p[1], { button: 'right' });
+  r = await page.evaluate(() => ({ open: !document.getElementById('ctx').hidden, items: [...document.querySelectorAll('#ctx button')].map(b => b.textContent) }));
+  ok(r.open && r.items.length === 3 && r.items[0] === 'Remove “medium hair”' && r.items[1] === 'Remove “long hair”', 'a right-click on a marked tag offers to remove either of the two, or to say both are right', r);
+  await page.locator('#ctx button').nth(2).click(); ok(await marks() === 'dress:sure' && await val() === 'mychar, dress, red dress, medium hair, long hair, smile', '“both are right” stops marking that pair and changes no text', await marks());
+  p = await at('dress'); await page.mouse.click(p[0], p[1], { button: 'right' }); await page.locator('#ctx button').nth(0).click();
+  ok(await val() === 'mychar, red dress, medium hair, long hair, smile' && await marks() === '', 'removing from the menu takes that tag out', await val());
+  p = await at('smile'); await page.mouse.click(p[0], p[1], { button: 'right' }); ok(await page.evaluate(() => document.getElementById('ctx').hidden), 'a tag that is not marked keeps the browser’s own right-click menu');
+  await page.keyboard.press('Escape');
+  r = await page.evaluate(() => [MaskStudio.tagFns.redundant()('dress, red dress, long hair, very long hair, hair'), MaskStudio.tagFns.redundant()('red dress,  smile')]);
+  ok(r[0] === 'red dress, long hair, very long hair' && r[1] === 'red dress,  smile', 'the Bulk action removes only the certain ones, and leaves a file with none exactly as it is', r);
+  await page.evaluate(() => MaskStudio.setSetting('redunMark', false)); await setText('dress, red dress'); ok(await marks() === '', 'the underlining can be switched off in Settings');
+  await page.evaluate(() => { MaskStudio.setSetting('redunMark', true); MaskStudio.setSetting('redunOk', []); }); await page.keyboard.press('Control+z');
+
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
   ok(r.length === 0, 'every control shown has a description', r);
 

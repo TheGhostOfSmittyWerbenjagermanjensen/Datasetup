@@ -184,7 +184,7 @@ nothing is written until you save, and each action is one step for Undo.
 - **Add** at the end, at the start, or straight after a tag you name (only in images that have that tag).
 - **Remove** and **Replace**. A tag can be replaced by several, which take its place.
 - **To front** moves tags, such as a trigger word, to the front of every image that has them.
-- **Remove duplicate tags.**
+- **Remove duplicate tags**, and **Remove redundant tags** (see below).
 
 An action that would change more than one image first says how many and asks. A tag matches whatever its letter
 case, and with a space and an underscore counting as the same. A tag file is only rewritten when the action
@@ -234,6 +234,21 @@ The menu beside All / Any sets how a term must match:
   to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
 
 Both are one step for Undo.
+
+### Tags that may be redundant
+
+In the Tags box, wavy underlines mark tags worth a second look:
+
+- **Red:** a longer tag of the same image already says it, such as `dress` beside `red dress`.
+- **Orange:** two tags that may say the same thing. Either one is a stronger form of the other (`long hair`
+  beside `very long hair`), or they give one thing two values of the same scale (`medium hair` beside `long
+  hair`, or two hair colours). Both can be right, for instance with two people in the picture.
+
+Right-click a marked tag to remove it, remove the other one, or say **both are right**, after which that pair is
+not marked again on any image. (Shift with the right-click gives the browser's own menu.) Settings can switch
+the underlining off, and can bring back the pairs you dismissed.
+
+**Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider.
 
 ### Saving

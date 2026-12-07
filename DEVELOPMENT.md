@@ -77,6 +77,9 @@ Things that are easy to get wrong:
 - **Where a tag is on screen** comes from `tagRects()`: ranges over the `.tback` copy's text nodes, never from
   the textarea. Alt-drag (`tagDragStart`) and the one-per-line view (`renderLines`) both end in the same text,
   set through `setTagText` / `commitLines` so that it is one undo step.
+- **Redundant tags** are judged by `redundancy(tags)`: `sure` (a tag's words end a longer tag) or `maybe` (the
+  longer tag only adds an intensifier, or the two differ by values of one of `SCALES`, or by colour for the nouns
+  in `COLOUR_OF`). Only `sure` is ever removed automatically. Dismissed pairs are in `S.redunOk`.
 - **Questions that need typing** use `askText`, not the browser's `prompt`.
 - **Chips never change size** on hover or when chosen, and a click on one only chooses it; what is done with it
   is a named button in the bar below. Keep it so.
@@ -146,7 +149,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Thirteen suites, 490 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Thirteen suites, 499 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
