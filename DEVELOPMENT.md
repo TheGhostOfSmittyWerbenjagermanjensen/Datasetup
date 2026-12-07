@@ -7,6 +7,46 @@ How the project is put together, how it is tested, and what has and has not been
 - `main` is the released state. Development happens on `claude/dev` and reaches `main` by pull request.
 - Never commit `__pycache__/`, `local_settings.json`, `local_settings.bat` or anything in `tests/data*`.
 
+## The tags-and-captions branch: where it stands
+
+`claude/tags-and-captions` (off `main` at v1.3.0) carries the second workspace and is not merged. Its README badge
+says 1.4.0; merging it to `main` publishes that release. Mockups agreed with the owner are the Artifact "Tag and
+caption workspace mockups" (third row is the layout that was built).
+
+Done on the branch:
+
+- Workspace switch; Tags and Caption boxes (endings in Settings), save options, per-box undo, highlight groups.
+- Image list as list or grid, multi-select, the bar and side-by-side view of the selected images, the text filter.
+- Right panel: This image / Selected / Bulk; Dataset tags as chips (Ctrl-click for several).
+- Alt-drag of tags, the one-per-line view, redundant-tag underlines with per-image and listed exceptions.
+- Crop (exact numbers, linked across a selection, originals folder, restore, all-or-nothing), own colour picker,
+  top bar icons that drop key hints and then words, `askText` dialog.
+
+Agreed with the owner but not built yet, in the order discussed:
+
+1. **Auto-tagging** (their "phase 2"): WD taggers as ONNX in a worker process like SAM's, first
+   `SmilingWolf/wd-eva02-large-tagger-v3`; separate general and character thresholds; ignored tags; append or
+   overwrite; selection only; a diff view (model suggests / file has) to accept or reject. Channel order must be
+   per model. Each model needs a licence check under `code-provenance-rules.md`, and adding one is the owner's call.
+2. **LLM captioning** ("phase 3"): the owner's own system prompt with a marked place for the image's tags (tags
+   as the anchor). Runtimes: an existing `llama-cpp-python` chosen by folder, with the GGUF model and its mmproj
+   chosen separately (theirs are on different drives); safetensors through `transformers`; LM Studio and similar
+   servers are a priority. Own set-up was to be worked out then; JamePeng's `llama-cpp-python` builds were named
+   as useful.
+3. Later, not ruled out: inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
+   configurable mask file naming, moving all `.bak` files to one folder (their "option C").
+
+Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
+wheel pop-ups are not in the "nothing runs past the edge" test; `Restore original` is one image at a time and is
+not rolled back on failure; the built-in scales for "possibly redundant" tags (`SCALES`, `COLOURS`) are not
+editable; redundancy underlines do not show in the one-per-line view; per-image redundancy choices are keyed by
+folder and file name in settings, so a rename (a crop included) loses them. The owner once saw
+`name-crop.caption` left behind after Restore; it could not be reproduced (a stray `.caption.bak` was found and
+fixed instead), so ask again if it recurs.
+
+One check in `sel.js` ("a point lying on a resize handle...") failed once in one full run and never again; no
+cause was found.
+
 ## Files
 
 | File | What it is |
