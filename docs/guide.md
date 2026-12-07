@@ -156,7 +156,13 @@ size is in the list you are shown first.
 
 **Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
 originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
-mask, and puts the crop away in `originals`. The tags and caption stay as they are at that moment.
+mask, and puts the crop away in `originals`, with any `.bak` files it had. The tags and caption stay as they
+are at that moment, under the original's name.
+
+**File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
+from. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
+identical at every level. The level applies when Mask Studio runs through its server (the launcher). A browser
+that opened the folder by itself has only its own fixed level, about 6.
 
 **Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
 Any other format has to be redrawn by the browser and is saved as a PNG; a colour profile is not kept. Brave,
@@ -209,8 +215,9 @@ nothing is written until you save, and each action is one step for Undo.
 - **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
   to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
 - **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
-  chip only chooses it. Buttons then appear for it: add it to the images that lack it, remove it from those that
-  have it, rename it, or filter the list by it. Each button says how many images it would change.
+  chip only chooses it, and Ctrl-click chooses several. A bar then appears with buttons: add to the images that
+  lack them, remove from those that have them, rename (one tag only), or filter the list by them. Each button
+  says how many images it would change; the cross chooses none.
 
 ### Bulk
 
@@ -286,7 +293,8 @@ change and delete them; it can also switch the underlining off and forget the pe
 with Mask Studio's settings, not in the dataset.
 
 **Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
-- Drag the bars between the sections to resize them, and the panel's left edge to make it wider.
+- Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
+  a bar or an edge to put it back to its usual size.
 
 ### Saving
 

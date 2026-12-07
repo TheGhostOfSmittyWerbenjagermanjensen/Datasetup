@@ -25,7 +25,17 @@ const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSO
   const field = async (id, v) => { await page.fill('#' + id, String(v)); await page.locator('#' + id).blur(); };
   let r;
 
+  // ---------------- the image area: no blank frame while a panel is dragged, and a divider's double-click
+  r = await page.evaluate(() => new Promise(done => { const cv = document.getElementById('view'); new ResizeObserver((_, ob) => { if (!window.__first) { window.__first = 1; return; } ob.disconnect(); const g = cv.getContext('2d'), d = g.getImageData(cv.width / 2, cv.height / 2, 1, 1).data; done([d[0], d[1], d[2]]); }).observe(document.getElementById('stage')); setTimeout(() => MaskStudio.setSetting('filesW', 320), 50); }));
+  ok(r[0] + r[1] + r[2] > 120, 'when the image area changes size the image is redrawn at once, with no blank frame in between', r);
+  await page.dblclick('#fgripW'); ok(await page.evaluate(() => MaskStudio.S.filesW) === 230, 'double-clicking a divider puts the column back to its usual width');
+
   // ---------------- the rectangle: numbers, shapes, dragging, nudging
+  const top = () => page.evaluate(() => { const v = MaskStudio.view, d = MaskStudio.doc; return [Math.round(v.oy), Math.round(v.oy + d.h * v.scale), document.getElementById('cropBar').hidden ? 0 : document.getElementById('cropBar').offsetHeight, document.getElementById('stage').clientHeight]; });
+  const t0 = await top();
+  await page.click('#bCrop'); const t1 = await top();
+  ok(t0[2] === 0 && t1[2] >= 38 && t1[0] >= t1[2] && t1[1] <= t1[3] && t0[0] < t1[2] + 30, 'a fitted image is fitted again under the crop bar when it opens, so the bar does not cover it', [t0, t1]);
+  await page.keyboard.press('Escape'); r = await top(); ok(r[0] === t0[0] && r[1] === t0[1], 'and back when it closes', r);
   await page.click('#bCrop');
   ok(await cr() === '0,0,600,600' && await page.evaluate(() => !document.getElementById('cropBar').hidden && document.getElementById('cropW').value === '600'), 'Crop opens a bar of exact numbers, starting at the whole image', await cr());
   await field('cropX', 100); await field('cropY', 50); await field('cropW', 200); await field('cropH', 300);
@@ -58,14 +68,24 @@ const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSO
   ok(!(await names()).includes('originals'), 'the originals are not listed, even with sub-folders included', await names());
   await page.evaluate(() => MaskStudio.setSetting('subfolders', false)); await page.evaluate(() => MaskStudio.openServerFolder('', true)); await shown('01_jagged-crop.png');
 
+  // ---------------- file size
+  py(`g=np.fromfunction(lambda y,x,c:(x*0.2+y*0.1+c*40)%256,(700,900,3)).astype(np.uint8);Image.fromarray(g).save('${D}grad_a.png');Image.fromarray(g).save('${D}grad_b.png')`);
+  await page.evaluate(() => MaskStudio.openServerFolder('', true)); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  for (const [n, level] of [['grad_a', 1], ['grad_b', 9]]) { await page.evaluate(l => MaskStudio.setSetting('pngLevel', l), level); await page.evaluate(n => MaskStudio.gotoIndex(MaskStudio.state.entries.findIndex(e => e.stem === n)), n); await shown(n + '.png'); await page.click('#bCrop'); await field('cropW', 890); await page.click('#bCropGo'); await dlg(); await shown(n + '-crop.png'); await idle(); }
+  const sz = (n) => fs.statSync(D + n).size, orig = sz('originals/grad_a.png');
+  ok(same('grad_a-crop.png', 'originals/grad_a.png', 0, 0, 890, 700, 'RGB') === '0' && same('grad_b-crop.png', 'originals/grad_b.png', 0, 0, 890, 700, 'RGB') === '0', 'the picture is identical at every compression level');
+  ok(sz('grad_b-crop.png') < sz('grad_a-crop.png') && sz('grad_b-crop.png') < orig * 1.1, 'level 9 gives a smaller file than level 1, and a crop is no larger than the image it was cut from', [orig, sz('grad_a-crop.png'), sz('grad_b-crop.png')]);
+  await page.evaluate(() => MaskStudio.setSetting('pngLevel', 6)); await page.evaluate(() => MaskStudio.gotoIndex(0)); await shown('01_jagged-crop.png');
+
   // ---------------- cropping again, and restoring
   await page.click('#bCrop'); await field('cropW', 100); await field('cropH', 100); await page.locator('#bCropCancel').focus(); await page.keyboard.press('Enter'); await dlg(); await idle(); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.iw === 100 && MaskStudio.doc.bmp);
   ok(size('01_jagged-crop.png') === '(100, 100)' && size('originals/01_jagged-crop.png') === '(200, 300)' && !has('01_jagged-crop-crop.png'), 'cropping a crop keeps its name, and the earlier crop joins the originals');
-  fs.writeFileSync(D + '01_jagged-crop.txt', 'mychar, edited since');
+  fs.writeFileSync(D + '01_jagged-crop.txt', 'mychar, edited since'); fs.writeFileSync(D + '01_jagged-crop.caption.bak', 'older');
   await page.click('#bCrop'); ok(await page.evaluate(() => !document.getElementById('bCropRestore').hidden), 'a crop offers “Restore original”');
   await page.click('#bCropRestore'); await dlg(); await shown('01_jagged.png'); await idle();
   ok(size('01_jagged.png') === '(600, 600)' && has('01_jagged-masklabel.png') && !has('01_jagged-crop.png') && has('originals/01_jagged-crop (2).png'), 'it brings the first original back with its mask, and puts the crop away without deleting it');
   ok(read('01_jagged.txt') === 'mychar, edited since' && read('01_jagged.caption') === 'A caption.', 'the tags and caption stay as they were at that moment', read('01_jagged.txt'));
+  r = fs.readdirSync(D).filter(n => n.includes('-crop')); ok(r.join() === 'grad_a-crop.png,grad_b-crop.png' && has('originals/01_jagged-crop.caption.bak'), 'nothing of the crop is left beside the restored image: its .bak files go to the originals too', r);
 
   // ---------------- several images, different sizes, a JPEG
   await page.click('#bWsTags'); await page.locator('#list .row').nth(1).click(); await shown('02_same_shape.png');

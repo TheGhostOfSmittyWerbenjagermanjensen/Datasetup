@@ -225,7 +225,7 @@ body:not(.tags) .tk{display:none !important}
 #redunList{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-#selGrid{position:absolute;inset:40px 0 0 0;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
+#selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
 #selGrid .tile{position:relative;aspect-ratio:1;background:#0f1115;border-radius:4px;overflow:hidden;cursor:pointer;border:2px solid transparent}
 #selGrid .tile:hover{border-color:var(--accent)}
 #selGrid .tile.cur{border-color:#fff}
@@ -239,9 +239,12 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .chip i{font-style:normal;font-size:11px;color:var(--muted)}
 .chip.on{background:#24406e;border-color:var(--accent);color:#fff !important}
 .chip.on i{color:#c3cad6}
-.chipact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);flex:none}
-.chipact b{font-weight:600} .chipact .note{margin-right:auto}
-.chipact button{padding:2px 8px;font-size:12px}
+.chipact{display:grid;gap:6px;padding:6px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);flex:none}
+.acthead{display:flex;align-items:center;gap:8px;min-width:0}
+.acthead b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .acthead .note{margin-right:auto;white-space:nowrap}
+.acthead button.ic2{padding:1px;background:none;border-color:transparent;color:var(--muted)}
+.actrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.actrow button{padding:3px 6px;font-size:12px;white-space:nowrap;min-width:0}
 .thead input[type=text]{width:110px;padding:2px 6px;flex:none} .thead select{padding:2px 4px;font-size:12px;flex:none}
 .brow{display:flex;align-items:center;gap:6px;min-width:0}
 .brow>span:first-child{width:58px;flex:none;color:#c3cad6}
@@ -569,6 +572,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
   <h3>Cropping</h3>
   <label class="c two"><span>Originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
+  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
   <h3>Colours</h3>
   <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   <h3>Masks and memory</h3>
@@ -668,7 +672,7 @@ const FACTORY = {
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
@@ -1164,7 +1168,7 @@ async function gotoIndex(i) {
   if (token !== navToken) { if (d.bmp) { d.bmp.close(); d.bmp = null; } return; }
   doc = d;
   ovCanvas.width = d.w; ovCanvas.height = d.h;
-  if (!d.view) fitView(); else { reseat(d, d.view.cw, d.view.ch); view = d.view; }
+  if (!d.view) fitView(); else { reseat(d); view = d.view; }
   rebuildOverlay();
   enforceBudget();
   updateUi(); requestDraw();
@@ -1279,24 +1283,29 @@ let pointer = { x: 0, y: 0, inside: false };
 
 function resize() {
   const r = $('stage').getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
-  const ow = cssW, oh = cssH;
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
-  if (doc && doc.view === view) reseat(doc, ow, oh);
+  if (doc && doc.view === view) reseat(doc);
   canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
-  requestDraw();
+  draw();                                                    // at once: a canvas is emptied by a change of size, and waiting a frame shows it blank
 }
-function fitFor(d, w, h) { const s = Math.min(w / d.w, h / d.h) * 0.95; return { scale: s, ox: (w - d.w * s) / 2, oy: (h - d.h * s) / 2, cw: w, ch: h }; }
-/* The space for the image changed size (the window, or a panel). An image that was fitted to the old space is
-   fitted to the new one; one that was zoomed or moved keeps its zoom and its place relative to the middle. */
-function reseat(d, ow, oh) {
-  const v = d.view; if (!v || ow < 2 || oh < 2 || (ow === cssW && oh === cssH)) return;
-  const f = fitFor(d, ow, oh);
-  if (Math.abs(v.scale - f.scale) < 1e-6 && Math.abs(v.ox - f.ox) < 0.5 && Math.abs(v.oy - f.oy) < 0.5) Object.assign(v, fitFor(d, cssW, cssH));
-  else { v.ox += (cssW - ow) / 2; v.oy += (cssH - oh) / 2; v.cw = cssW; v.ch = cssH; }
+let topInset = 0;                  // the height of the bars lying over the top of the image area (selection, crop)
+function fitFor(d, w, h, inset) { const hh = Math.max(40, h - inset), s = Math.min(w / d.w, hh / d.h) * 0.95; return { scale: s, ox: (w - d.w * s) / 2, oy: inset + (hh - d.h * s) / 2, cw: w, ch: h, ci: inset }; }
+/* The space for the image changed (the window, a panel, or a bar opening over it). An image that was fitted to the
+   old space is fitted to the new one; one that was zoomed or moved keeps its zoom and its place relative to the middle. */
+function reseat(d) {
+  const v = d.view; if (!v || !(v.cw > 1) || (v.cw === cssW && v.ch === cssH && v.ci === topInset)) return;
+  const f = fitFor(d, v.cw, v.ch, v.ci || 0);
+  if (Math.abs(v.scale - f.scale) < 1e-6 && Math.abs(v.ox - f.ox) < 0.5 && Math.abs(v.oy - f.oy) < 0.5) Object.assign(v, fitFor(d, cssW, cssH, topInset));
+  else { v.ox += (cssW - v.cw) / 2; v.oy += (cssH - v.ch) / 2; v.cw = cssW; v.ch = cssH; v.ci = topInset; }
+}
+function setInset() {
+  const n = ($('selBar').hidden ? 0 : $('selBar').offsetHeight) + ($('cropBar').hidden ? 0 : $('cropBar').offsetHeight);
+  if (n === topInset) return;
+  topInset = n; if (doc && doc.view === view) { reseat(doc); requestDraw(); }
 }
 function fitView() {
   if (!doc) return;
-  view = doc.view = fitFor(doc, cssW, cssH);
+  view = doc.view = fitFor(doc, cssW, cssH, topInset);
   updateUi(); requestDraw();
 }
 function zoomAt(cx, cy, factor) {
@@ -2163,6 +2172,27 @@ function pngChunk(type, data) {
   dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length), 0));
   return out;
 }
+/* The rows of a PNG, filtered and packed. Each row is tried with the five PNG filters and keeps the one whose
+   bytes are smallest in total, which is what makes a photograph pack well. The packing itself is done by the server
+   at the chosen level (1 to 9) when there is one; a browser alone packs at its own fixed level. */
+async function pngPack(rows, rowBytes, bpp, h) {
+  const out = new Uint8Array((rowBytes + 1) * h), cand = [0, 1, 2, 3, 4].map(() => new Uint8Array(rowBytes));
+  for (let y = 0; y < h; y++) {
+    const cur = rows.subarray(y * rowBytes, (y + 1) * rowBytes), prev = y ? rows.subarray((y - 1) * rowBytes, y * rowBytes) : null, sums = [0, 0, 0, 0, 0];
+    for (let i = 0; i < rowBytes; i++) {
+      const x = cur[i], a = i >= bpp ? cur[i - bpp] : 0, b = prev ? prev[i] : 0, c = prev && i >= bpp ? prev[i - bpp] : 0;
+      const pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c), pae = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      const v = [x, (x - a) & 255, (x - b) & 255, (x - ((a + b) >> 1)) & 255, (x - pae) & 255];
+      for (let f = 0; f < 5; f++) { cand[f][i] = v[f]; sums[f] += v[f] < 128 ? v[f] : 256 - v[f]; }
+    }
+    let best = 0; for (let f = 1; f < 5; f++) if (sums[f] < sums[best]) best = f;
+    out[y * (rowBytes + 1)] = best; out.set(cand[best], y * (rowBytes + 1) + 1);
+  }
+  if (MS && backend && backend.kind === 'http' && out.length < 60 * 1024 * 1024) {
+    try { return new Uint8Array(await (await api('/api/deflate?level=' + clamp(Math.round(S.pngLevel), 1, 9), { method: 'POST', body: new Blob([out]) })).arrayBuffer()); } catch (e) { console.error(e); }
+  }
+  return new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+}
 /* 8-bit greyscale PNG: what Fizgig, OneTrainer and image editors all read as a plain black-and-white mask. */
 async function encodeGrayPng(u8, w, h) {
   if (typeof CompressionStream === 'undefined') {               // an old browser: let its canvas write the PNG
@@ -2899,6 +2929,8 @@ function applyTextLayout() {
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
 function dragSize(el, key, axis, sign, lo, hi) {
+  el.title = 'Drag to resize. Double-click to put it back to its usual size.';
+  el.addEventListener('dblclick', () => { setSetting(key, defaultOf(key)); });
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault(); el.setPointerCapture(e.pointerId);
     const from = axis === 'x' ? e.clientX : e.clientY, was = S[key];
@@ -2973,7 +3005,8 @@ function paintPicked() {
   } else showAll = false;
   const grid = $('selGrid'), want = many && showAll;
   if (want) renderSelGrid(); else { grid.hidden = true; grid.textContent = ''; grid._key = ''; }
-  filterCount(); showPanels();
+  if (crop) cropShow();
+  setInset(); filterCount(); showPanels();
 }
 /* The chosen images side by side in the middle. The tiles are as large as lets them all fit; past that, it scrolls. */
 function renderSelGrid() {
@@ -3096,7 +3129,7 @@ function showFiltMode() { $('bFiltAll').classList.toggle('on', S.filtMode !== 'a
    tag of the dataset. Everything here changes the text held in memory, exactly as typing would: the images become
    unsaved, nothing is written until Save, and each action is one step for Undo. */
 let panelMode = 'image', keepImage = false, bulkScope = 'selected', bulkIn = 'tags', panelTimer = 0;
-const bulkUndo = [], bulkRedo = [], chipPick = { some: null, data: null };
+const bulkUndo = [], bulkRedo = [], chipPick = { some: new Set(), data: new Set() };
 function tagsOf(text) { return String(text).split(/[,\n]/).map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean); }
 function joinTags(list) { return list.join(String(S.txtSep).includes(',') ? S.txtSep : ', '); }
 function phraseRe(term, flags) { return new RegExp('(?<![\\p{L}\\p{N}])' + term.trim().replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/[ _]+/g, '[ _]+') + '(?![\\p{L}\\p{N}])', flags); }
@@ -3175,34 +3208,45 @@ function tagCounts(entries) {
   return m;
 }
 function chipColor(label) { const { re, color } = hlWords(); if (!re) return ''; re.lastIndex = 0; const m = re.exec(label); return m ? color.get(m[0].toLowerCase().replace(/[ _]+/g, ' ')) || '' : ''; }
-/* Chips: a click only chooses one; what happens to it is decided by the buttons below. A chip never changes size. */
+/* Chips: a click only chooses a chip (Ctrl-click chooses several); what happens to them is decided by the buttons
+   below. A chip never changes size. */
 function renderChips(box, list, total, which, find, sort) {
-  const q = normText(find);
+  const q = normText(find), pick = chipPick[which];
   let rows = q ? list.filter(o => o.key.includes(q)) : list.slice();
   rows.sort(sort === 'name' ? (a, b) => a.key.localeCompare(b.key) : (a, b) => b.n - a.n || a.key.localeCompare(b.key));
   const more = Math.max(0, rows.length - 600); rows = rows.slice(0, 600);
   box.textContent = '';
-  if (chipPick[which] && !list.some(o => o.key === chipPick[which])) chipPick[which] = null;
+  for (const k of [...pick]) if (!list.some(o => o.key === k)) pick.delete(k);
   for (const o of rows) {
-    const b = document.createElement('button'); b.className = 'chip' + (o.key === chipPick[which] ? ' on' : ''); b.dataset.key = o.key;
+    const b = document.createElement('button'); b.className = 'chip' + (pick.has(o.key) ? ' on' : ''); b.dataset.key = o.key;
     const c = chipColor(o.label); if (c) b.style.color = c;
     b.append(o.label); const i = document.createElement('i'); i.textContent = which === 'some' ? `${o.n}/${total}` : o.n; b.append(i);
-    b.title = `“${o.label}” is on ${o.n} of ${total} image${total === 1 ? '' : 's'}. Click to choose it, then use a button below.`;
-    b.onclick = () => { chipPick[which] = chipPick[which] === o.key ? null : o.key; showPanels(); };
+    b.title = `“${o.label}” is on ${o.n} of ${total} image${total === 1 ? '' : 's'}. Click to choose it, Ctrl-click to choose several, then use a button below.`;
+    b.onclick = (e) => {
+      if (e.ctrlKey || e.metaKey) { if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key); }
+      else { const only = pick.size === 1 && pick.has(o.key); pick.clear(); if (!only) pick.add(o.key); }
+      showPanels();
+    };
     box.append(b);
   }
   if (more) { const n = document.createElement('span'); n.className = 'note'; n.textContent = `+ ${more} more: search to narrow them down`; box.append(n); }
   else if (!rows.length) { const n = document.createElement('span'); n.className = 'note'; n.textContent = q ? 'No tag matches that search.' : which === 'some' ? 'The selected images have exactly the same tags.' : 'No tags yet.'; box.append(n); }
 }
-function actBar(el, o, total, buttons) {
-  el.textContent = ''; el.hidden = !o; if (!o) return;
-  const b = document.createElement('b'); b.textContent = o.label; const n = document.createElement('span'); n.className = 'note'; n.textContent = `on ${o.n} of ${total}`;
-  el.append(b, n);
-  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const x = document.createElement('button'); x.textContent = label; x.title = tip; if (primary) x.className = 'primary'; x.onclick = fn; el.append(x); }
+/* The bar under the chips: what is chosen on the first line, then one row of buttons of equal width. */
+function actBar(el, chosen, note, buttons) {
+  el.textContent = ''; el.hidden = !chosen.length; if (!chosen.length) return;
+  const head = document.createElement('div'); head.className = 'acthead';
+  const b = document.createElement('b'); b.textContent = chosen.length === 1 ? chosen[0].label : `${chosen.length} tags`; b.title = chosen.map(o => o.label).join(', ');
+  const n = document.createElement('span'); n.className = 'note'; n.textContent = note;
+  const x = document.createElement('button'); x.className = 'ic2'; x.innerHTML = ICON_X; x.title = 'Choose none.'; x.onclick = () => { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); };
+  head.append(b, n, x); el.append(head);
+  const row = document.createElement('div'); row.className = 'actrow';
+  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const btn = document.createElement('button'); btn.textContent = label; btn.title = tip; if (primary) btn.className = 'primary'; btn.onclick = fn; row.append(btn); }
+  el.append(row);
 }
-function filterBy(label) {
-  const f = $('tFilter'), term = label.includes(',') ? `"${label}"` : label;
-  f.value = f.value.trim() ? f.value.replace(/[\s,]+$/, '') + ', ' + term : term; applyFilter(); toast('Added to the filter.');
+function filterBy(labels) {
+  const f = $('tFilter'), terms = [].concat(labels).map(l => l.includes(',') ? `"${l}"` : l).join(', ');
+  f.value = f.value.trim() ? f.value.replace(/[\s,]+$/, '') + ', ' + terms : terms; applyFilter(); toast('Added to the filter.');
 }
 async function renameTag(label, entries, sure) {
   const to = await askText(`Rename the tag “${label}”. Several tags may be given, separated by commas; they take its place.`, label, 'Rename'); if (to === null) return;
@@ -3245,12 +3289,14 @@ function drawSelected(ready) {
   if (document.activeElement !== ta) { ta.value = joinTags(all.map(o => o.label)); ta._keys = all.map(o => o.key); ta._labels = all.map(o => o.label); ta.readOnly = !ready; renderBackEl(ta); }
   $('someInfo').textContent = ready ? String(some.length) : '';
   renderChips($('someChips'), some, N, 'some', $('someFind').value, $('someSort').value);
-  const o = some.find(x => x.key === chipPick.some), has = o ? list.filter(e => tagCounts([e]).has(o.key)) : [];
-  actBar($('someAct'), o, N, o ? [
-    [`Add to the other ${N - o.n}`, 'Add this tag, at the end, to the selected images that do not have it.', () => applyBulk(`Add “${o.label}”`, list, 'tags', tagFns.add([o.label], 'end')), true],
-    [`Remove from ${o.n}`, 'Remove this tag from the selected images that have it.', () => applyBulk(`Remove “${o.label}”`, list, 'tags', tagFns.remove([o.label]))],
-    ['Rename…', 'Give this tag another name on the selected images that have it.', () => renameTag(o.label, has)],
-    ['Filter by', 'Add this tag to the filter of the image list.', () => filterBy(o.label)],
+  const chosen = some.filter(x => chipPick.some.has(x.key)), names = chosen.map(o => o.label), keys = new Set(chosen.map(o => o.key)), one = chosen.length === 1 ? chosen[0] : null;
+  const tagsIn = (e) => new Set(tagCounts([e]).keys()), withAny = list.filter(e => { const t = tagsIn(e); return [...keys].some(k => t.has(k)); }), lacking = list.filter(e => { const t = tagsIn(e); return [...keys].some(k => !t.has(k)); });
+  const what = one ? `“${one.label}”` : `${chosen.length} tags`;
+  actBar($('someAct'), chosen, one ? `on ${one.n} of ${N}` : 'Ctrl-click chooses more', chosen.length ? [
+    [`Add to ${lacking.length}`, `Add ${one ? 'this tag' : 'these tags'}, at the end, to the ${lacking.length} selected image${lacking.length === 1 ? '' : 's'} that ${lacking.length === 1 ? 'does' : 'do'} not have ${one ? 'it' : 'them all'}.`, () => applyBulk(`Add ${what}`, list, 'tags', tagFns.add(names, 'end')), true],
+    [`Remove from ${withAny.length}`, `Remove ${one ? 'this tag' : 'these tags'} from the ${withAny.length} selected image${withAny.length === 1 ? '' : 's'} that ${withAny.length === 1 ? 'has' : 'have'} ${one ? 'it' : 'any of them'}.`, () => applyBulk(`Remove ${what}`, list, 'tags', tagFns.remove(names))],
+    [one ? 'Rename…' : '', 'Give this tag another name on the selected images that have it.', () => renameTag(one.label, withAny)],
+    ['Filter by', `Add ${one ? 'this tag' : 'these tags'} to the filter of the image list.`, () => filterBy(names)],
   ] : []);
 }
 /* The "Tags in all" box was edited: work out what was taken out and what was put in, and do that to every image. */
@@ -3303,12 +3349,13 @@ function drawDataTags(ready) {
   const total = state.entries.length, counts = ready ? tagCounts(state.entries) : new Map(), list = [...counts.values()];
   $('dataInfo').textContent = !lowShown() ? '' : ready ? String(list.length) : 'Reading…'; $('dataInfo').title = `${list.length} different tags across ${total} image${total === 1 ? '' : 's'}`;
   renderChips($('dataChips'), list, total, 'data', $('dataFind').value, $('dataSort').value);
-  const o = list.find(x => x.key === chipPick.data), sel = pickedEntries(), has = o ? state.entries.filter(e => tagCounts([e]).has(o.key)) : [];
-  actBar($('dataAct'), o, total, o ? [
-    [sel.length > 1 ? `Add to selected (${sel.length})` : sel.length ? 'Add to this image' : '', 'Add this tag, at the end, to the selected images that do not have it.', () => applyBulk(`Add “${o.label}”`, sel, 'tags', tagFns.add([o.label], 'end')), true],
-    ['Filter by', 'Add this tag to the filter of the image list.', () => filterBy(o.label)],
-    ['Rename…', 'Give this tag another name on every image that has it.', () => renameTag(o.label, has, true)],
-    ['Remove…', 'Remove this tag from every image that has it.', () => applyBulk(`Remove “${o.label}” everywhere`, has, 'tags', tagFns.remove([o.label]), true)],
+  const chosen = list.filter(x => chipPick.data.has(x.key)), names = chosen.map(o => o.label), keys = new Set(chosen.map(o => o.key)), one = chosen.length === 1 ? chosen[0] : null, sel = pickedEntries();
+  const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? `“${one.label}”` : `${chosen.length} tags`;
+  actBar($('dataAct'), chosen, one ? `on ${one.n} of ${total}` : 'Ctrl-click chooses more', chosen.length ? [
+    [sel.length > 1 ? `Add to selected (${sel.length})` : sel.length ? 'Add to this image' : '', `Add ${one ? 'this tag' : 'these tags'}, at the end, to the selected images that do not have ${one ? 'it' : 'them'}.`, () => applyBulk(`Add ${what}`, sel, 'tags', tagFns.add(names, 'end')), true],
+    [one ? 'Rename…' : '', 'Give this tag another name on every image that has it.', () => renameTag(one.label, has, true)],
+    [`Remove from ${has.length}…`, `Remove ${one ? 'this tag' : 'these tags'} from every image that has ${one ? 'it' : 'any of them'}.`, () => applyBulk(`Remove ${what} everywhere`, has, 'tags', tagFns.remove(names), true)],
+    ['Filter by', `Add ${one ? 'this tag' : 'these tags'} to the filter of the image list.`, () => filterBy(names)],
   ] : []);
 }
 function wirePanels() {
@@ -3541,7 +3588,7 @@ function cropOpen() {
   $('cropBar').hidden = false; document.body.classList.add('cropping'); $('bCrop').classList.add('on');
   cropFit(null); cropShow(); requestDraw();
 }
-function cropClose() { if (!crop) return; crop = null; cropHold = null; $('cropBar').hidden = true; document.body.classList.remove('cropping'); $('bCrop').classList.remove('on'); updateCursor(); requestDraw(); }
+function cropClose() { if (!crop) return; crop = null; cropHold = null; $('cropBar').hidden = true; setInset(); document.body.classList.remove('cropping'); $('bCrop').classList.remove('on'); updateCursor(); requestDraw(); }
 /* Keep the rectangle whole pixels, inside the image, and of the chosen shape. `keep` says which side stays put. */
 function cropFit(keep) {
   if (!crop || !doc) return;
@@ -3564,6 +3611,7 @@ function cropShow() {
   $('cropCustom').hidden = $('cropAspect').value !== 'custom';
   $('bCropRestore').hidden = !(e && /-crop$/i.test(e.stem));
   $('cropBar').style.top = manyPicked() ? '40px' : '0';
+  setInset();
 }
 /* The rectangle on the canvas: the rest of the image dimmed, a frame, and eight handles. */
 function drawCrop() {
@@ -3588,8 +3636,9 @@ function cropHit(p) {
 }
 const CROP_CURSOR = ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize'];
 function cropDown(e) {
-  if (!crop || !doc || e.button !== 0 || spaceDown) return;
+  if (!crop || !doc || e.button === 1 || spaceDown) return;      // the middle button and Space still pan
   e.stopImmediatePropagation(); e.preventDefault();
+  if (e.button !== 0) return;
   const p = cropPoint(e), what = cropHit(p);
   cropHold = { what, p, from: Object.assign({}, crop) };
   if (what === 'new') { crop = { x: clamp(p.x, 0, doc.iw), y: clamp(p.y, 0, doc.ih), w: 1, h: 1 }; cropHold.from = Object.assign({}, crop); cropHold.what = 'h4'; }
@@ -3636,17 +3685,17 @@ async function cropPng(buf, x, y, w, h) {
   const all = new Uint8Array(total); let o = 0; for (const d of idat) { all.set(d, o); o += d.length; }
   const raw = await inflate(all), bpp = ch * depth / 8, rowBytes = W * bpp;
   if (raw.length < (rowBytes + 1) * H) return null;
-  const out = new Uint8Array((w * bpp + 1) * h); let prev = new Uint8Array(rowBytes);
+  const out = new Uint8Array(w * bpp * h); let prev = new Uint8Array(rowBytes);
   for (let yy = 0; yy < y + h; yy++) {                       // every row down to the last one wanted has to be un-filtered
     const f = raw[yy * (rowBytes + 1)], cur = raw.subarray(yy * (rowBytes + 1) + 1, (yy + 1) * (rowBytes + 1));
     if (f === 1) { for (let i = bpp; i < rowBytes; i++) cur[i] = (cur[i] + cur[i - bpp]) & 255; }
     else if (f === 2) { for (let i = 0; i < rowBytes; i++) cur[i] = (cur[i] + prev[i]) & 255; }
     else if (f === 3) { for (let i = 0; i < rowBytes; i++) cur[i] = (cur[i] + (((i >= bpp ? cur[i - bpp] : 0) + prev[i]) >> 1)) & 255; }
     else if (f === 4) { for (let i = 0; i < rowBytes; i++) { const a = i >= bpp ? cur[i - bpp] : 0, bb = prev[i], c = i >= bpp ? prev[i - bpp] : 0, pp = a + bb - c, pa = Math.abs(pp - a), pb = Math.abs(pp - bb), pc = Math.abs(pp - c); cur[i] = (cur[i] + (pa <= pb && pa <= pc ? a : pb <= pc ? bb : c)) & 255; } }
-    if (yy >= y) out.set(cur.subarray(x * bpp, (x + w) * bpp), (yy - y) * (w * bpp + 1) + 1);
+    if (yy >= y) out.set(cur.subarray(x * bpp, (x + w) * bpp), (yy - y) * w * bpp);
     prev = cur;
   }
-  const comp = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const comp = await pngPack(out, w * bpp, bpp, h);
   new DataView(ihdr.buffer).setUint32(0, w); new DataView(ihdr.buffer).setUint32(4, h);
   return new Blob([new Uint8Array(sig), pngChunk('IHDR', ihdr), ...keep.map(([t, d]) => pngChunk(t, d)), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
@@ -3657,7 +3706,13 @@ async function cropImage(e, blob, r) {
   if (!canvasExact()) throw new Error(`${e.name} is not a PNG, and this browser adds privacy noise to pictures a page redraws, so it cannot be cropped here without being altered.`);
   const bmp = await bitmap(blob, { colorSpaceConversion: 'default' }), c = new OffscreenCanvas(r.w, r.h), g = c.getContext('2d');
   g.drawImage(bmp, -r.x, -r.y); bmp.close();
-  return c.convertToBlob({ type: 'image/png' });
+  if (typeof CompressionStream === 'undefined') return c.convertToBlob({ type: 'image/png' });
+  const px = g.getImageData(0, 0, r.w, r.h).data, n = r.w * r.h; let clear = false;        // written by our own packer, so that the level in Settings applies
+  for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) { clear = true; break; }
+  const bpp = clear ? 4 : 3, rows = clear ? new Uint8Array(px.buffer, px.byteOffset, px.length) : new Uint8Array(n * 3);
+  if (!clear) for (let i = 0, o = 0; i < px.length; i += 4) { rows[o++] = px[i]; rows[o++] = px[i + 1]; rows[o++] = px[i + 2]; }
+  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer); dv.setUint32(0, r.w); dv.setUint32(4, r.h); ihdr[8] = 8; ihdr[9] = clear ? 6 : 2;
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('sRGB', new Uint8Array([0])), pngChunk('IDAT', await pngPack(rows, r.w * bpp, bpp, r.h)), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
 function dirOf(e) { return e.rel.slice(0, e.rel.length - e.name.length); }
 /* The places in the folder a crop touches, the same for both ways of reaching it: names inside the image's folder. */
@@ -3690,7 +3745,7 @@ function freeName(name, taken) {
 /* The files that belong to an image stem in a list of names: the image, its mask, its text files. */
 function filesOf(stem, names) {
   const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + MASK_SUFFIX + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
-  return names.filter(n => want.has(n.toLowerCase()));
+  return names.filter(n => want.has(n.toLowerCase()) || (/\.bak$/i.test(n) && want.has(n.slice(0, -4).toLowerCase())));       // a .bak goes with its file
 }
 async function cropApply() {
   if (!crop || !doc) return;
@@ -3744,11 +3799,11 @@ async function cropRestore() {
     const here = await cropFs.names(e, ''), taken = new Set(inSub.map(n => n.toLowerCase())), texts = textExts();
     for (const name of filesOf(e.stem, here)) {                // the crop: its text files take the original's name, the rest is put away
       const ext = splitExt(name)[1];
-      if (texts.includes(ext)) await cropFs.move(e, ['', name], ['', base + ext]);
+      if (texts.includes(ext)) { if (here.some(n => n.toLowerCase() === (base + ext).toLowerCase())) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); } else await cropFs.move(e, ['', name], ['', base + ext]); }
       else { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); }
     }
     const now = new Set((await cropFs.names(e, '')).map(n => n.toLowerCase()));
-    for (const name of back) if (!now.has(name.toLowerCase())) await cropFs.move(e, [sub, name], ['', name]);      // the original image and mask, and a text file only where the crop had none
+    for (const name of back) if (!now.has(name.toLowerCase()) && !/\.bak$/i.test(name)) await cropFs.move(e, [sub, name], ['', name]);      // the original image and mask, and a text file only where the crop had none
     cropClose();
     await loadListing(backend);
     const i = state.entries.findIndex(x => x.stem === base && dirOf(x) === dirOf(e)); if (i > 0) await gotoIndex(i);
@@ -4280,6 +4335,7 @@ const TIPS = {
   bCrop: 'Crop this image, or all the selected images with one rectangle. The crop becomes name-crop.png with its mask, tags and caption; the image it came from is moved, unchanged, into a folder of originals.',
   bCropGo: 'Crop to the rectangle [Enter]. You are shown the sizes and asked first.', bCropCancel: 'Leave without cropping [Esc].',
   bCropRestore: 'Bring back the image this crop was made from, with its mask. The crop moves into the originals folder; the tags and caption stay as they are now.',
+  pngLevel: 'How hard a cropped image is packed, from 1 (fastest, largest file) to 9 (slowest, smallest). The picture is identical at every level. The level applies when Mask Studio runs through its server (the launcher); a browser that opened the folder by itself packs at its own fixed level, about 6.',
   cropSub: 'The name of the folder, inside the image’s own folder, that the original of a cropped image is moved to. Mask Studio does not list the images in it. A trainer that reads sub-folders would: move the folder away before training if yours does.',
   redunMark: 'In the Tags box, a red wavy line marks a tag that a longer tag already says (“dress” beside “red dress”), and an orange one marks two tags that may say the same thing (“medium hair” beside “long hair”). Right-click a marked tag to remove one of the two, to say both are right in that image, or never to underline the pair anywhere.',
   bRedunReset: 'Forget every “both are right in this image”, so that those pairs are underlined again there.',

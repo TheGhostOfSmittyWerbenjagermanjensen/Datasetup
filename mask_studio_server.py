@@ -39,6 +39,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -179,6 +180,8 @@ def write_text(rel, ext, body, backup):
 
 def _movable(path):
     """Whether the page may create or move this file: pictures, their masks and text files only."""
+    if path.lower().endswith(".bak"):                 # a backup this tool made goes where its file goes
+        path = path[:-4]
     ext = os.path.splitext(path)[1].lower()
     if ext in IMG_EXT:
         return True
@@ -1156,6 +1159,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1")})
                 if url.path == "/api/text":
                     return self._json(write_text(q.get("rel", ""), q.get("ext", ""), self._body(), q.get("backup") == "1"))
+                if url.path == "/api/deflate":               # the page asks for a PNG's data to be packed at a chosen level
+                    level = max(1, min(9, int(q.get("level", "6") or 6)))
+                    return self._send(200, zlib.compress(self._body(), level), "application/octet-stream")
                 if url.path == "/api/new":
                     return self._json(new_file(q.get("rel", ""), self._body()))
                 if url.path == "/api/move":

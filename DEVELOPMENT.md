@@ -77,6 +77,11 @@ Things that are easy to get wrong:
 - **Where a tag is on screen** comes from `tagRects()`: ranges over the `.tback` copy's text nodes, never from
   the textarea. Alt-drag (`tagDragStart`) and the one-per-line view (`renderLines`) both end in the same text,
   set through `setTagText` / `commitLines` so that it is one undo step.
+- **The image area** can have bars over its top (`#selBar`, `#cropBar`); `setInset` measures them and `fitFor`
+  fits the image under them. `resize` draws at once, in the ResizeObserver's own callback: setting a canvas's
+  size empties it, and leaving the redraw to the next frame shows a blank one.
+- **PNG files written here** (crops) go through `pngPack`: the adaptive filter per row, then deflate, by the
+  server at `S.pngLevel` (`/api/deflate`) when there is one, else by the browser at its fixed level.
 - **Crop** (`cropApply`) never deletes: it moves the source image and its files into `cropSub()` and writes
   `stem-crop.*`. File work goes through `cropFs` (`names`, `write`, `move`), which is the same for both backends
   (server: `/api/ls`, `/api/new`, `/api/move`, none of which replaces a file). PNGs are cut by `cropPng` without
@@ -154,7 +159,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fourteen suites, 531 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fourteen suites, 542 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
