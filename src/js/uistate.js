@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+/* ============================================================ ui state */
+function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
+function updateUi() {
+  const has = !!doc, dirtyCount = dirtyEntries().length;
+  $('bSave').disabled = !has || !entryDirty(doc.entry);
+  $('bSaveAll').disabled = !dirtyCount; $('saveAllN').textContent = dirtyCount ? ` (${dirtyCount})` : ''; fitHeader();
+  $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
+  if (ws === 'tags') { const t = has && texts.get(doc.entry.rel), T = t && t[lastTextKind]; $('bUndo').disabled = !T || !T.undo.length; $('bRedo').disabled = !T || !T.redo.length;
+    if (panelMode !== 'image') { $('bUndo').disabled = !bulkUndo.length; $('bRedo').disabled = !bulkRedo.length; } }
+  $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has; $('bCrop').disabled = !has; if (crop) { if (!has) cropClose(); else { cropFit(null); cropShow(); } }
+  $('sCount').textContent = state.cur >= 0 ? `${state.cur + 1} / ${state.entries.length}` : '–';
+  for (const id of ['bGrow', 'bShrink', 'bSmooth', 'bCopy', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText', 'bHoles', 'bSpecks']) $(id).disabled = !has;
+  $('bDelete').disabled = !has || !doc.entry.hasMask;
+  const sel = has && doc.sel;
+  for (const id of ['bSelInvert', 'bSelNone', 'bSelErase', 'bSelFill']) $(id).disabled = !sel;
+  $('scope').classList.toggle('on', !!sel); $('bScopeClear').hidden = !sel;
+  $('scopeText').textContent = !sel ? 'Actions and SAM use the whole mask' : sel.type === 'objects' ? 'Actions and SAM: the selected mask areas'
+    : sel.inv ? 'Actions and SAM: outside the selection' : 'Actions and SAM: inside the selection';
+  $('bPaste').disabled = !has || !clip; $('bPastePrev').disabled = !has || state.cur <= 0;
+  updateCursor();
+  if (has) {
+    $('sName').textContent = `${doc.entry.rel}${entryDirty(doc.entry) ? '  ·  unsaved' : ''}`;
+    $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
+    $('sHist').innerHTML = `undo <b>${doc.undo.length}</b> redo <b>${doc.redo.length}</b>`;
+    if (ws === 'tags') { $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b>`; $('sHist').textContent = ''; }
+    $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
+  } else {
+    $('sName').textContent = backend ? `${state.entries.length} images` : 'No folder open';
+    for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
+  }
+  $('sMem').innerHTML = docs.size ? `memory <b>${fmtMB(memoryUsed())}</b>` : '';
+  document.title = (dirtyCount ? '● ' : '') + 'Mask Studio';
+}
+
+/* The top bar shows each button's word and key beside its icon while they fit on one row. When they would wrap,
+   the key hints go first ("snug"), then the words as well ("tight"), leaving the icons. Measured from the fullest
+   form each time, so everything returns as soon as there is room. */
+function fitHeader() {
+  const h = document.querySelector('header'); if (!h) return;
+  const wraps = () => { const first = h.firstElementChild, below = first.offsetTop + first.offsetHeight - 2;      // anything starting under the first row has wrapped
+    for (const el of h.children) if (el.offsetParent && el.offsetHeight && el.offsetTop >= below) return true; return false; };
+  h.classList.remove('snug', 'tight');
+  if (wraps()) { h.classList.add('snug'); if (wraps()) h.classList.add('tight'); }
+}
+
+/* ============================================================ show / hide the mask */
+function showEye() { const off = S.viewMode === 'image'; $('eyeOn').hidden = off; $('eyeOff').hidden = !off; }
+

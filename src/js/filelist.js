@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MIT
+/* ============================================================ file list */
+let thumbObserver = null; const thumbQueue = []; let thumbBusy = 0;
+function buildList() {
+  const list = $('list'); list.textContent = '';
+  if (thumbObserver) thumbObserver.disconnect();
+  thumbObserver = new IntersectionObserver((items) => {
+    for (const it of items) if (it.isIntersecting) { thumbObserver.unobserve(it.target); thumbQueue.push(it.target._entry); pumpThumbs(); }
+  }, { root: list, rootMargin: '200px' });
+  state.entries.forEach((e, i) => {
+    const row = document.createElement('div'); row.className = 'row'; row._entry = e;
+    const c = document.createElement('canvas'); c.width = c.height = thumbPx();
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
+    const tags = document.createElement('div'); tags.className = 'tags';
+    row.append(c, nm, tags); e.row = row; e.thumb = c;
+    row.addEventListener('click', (ev) => rowClick(i, ev));
+    list.append(row); thumbObserver.observe(row); updateRow(e);
+  });
+  applyFilter();
+}
+function pumpThumbs() {
+  while (thumbBusy < 2 && thumbQueue.length) {
+    const e = thumbQueue.shift(); thumbBusy++;
+    drawThumb(e, e.thumb, S.listMode === 'grid').then(() => { thumbBusy--; pumpThumbs(); });
+  }
+}
+function isDirty(d) { return !!d && d.stateId !== d.savedId; }
+function anyDirty() { for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }
+function updateRow(e) {
+  if (!e.row) return;
+  const tags = e.row.querySelector('.tags'); tags.textContent = '';
+  const d = docs.get(e.rel);
+  /* One badge per thing an image has. Green: its file is there and saved. Orange with a dot: unsaved changes.
+     The things of the other workspace are shown only while they are unsaved. */
+  const badge = (label, dirty, what) => { const t = document.createElement('span'); t.className = 'tag ' + (dirty ? 'dirty' : 'mask'); t.textContent = (dirty ? '• ' : '') + label; t.title = dirty ? 'Unsaved changes to ' + what + '.' : 'This image has ' + what + '.'; tags.append(t); };
+  const t = texts.get(e.rel), md = isDirty(d), td = !!t && t.tags.text !== t.tags.saved, cd = !!t && t.caption.text !== t.caption.saved;
+  if (md || (ws !== 'tags' && e.hasMask)) badge('mask', md, md ? 'the mask' : 'a mask file');
+  if (td || (ws === 'tags' && e.has && e.has.tags)) badge('tags', td, td ? 'the tags' : 'a tags file');
+  if (cd || (ws === 'tags' && e.has && e.has.caption)) badge('caption', cd, cd ? 'the caption' : 'a caption file');
+  e.row.classList.toggle('cur', state.entries[state.cur] === e);
+  e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
+}
+function applyFilter() {
+  const q = $('fText').value.trim().toLowerCase(), kind = $('fKind').value;
+  const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
+  if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
+  for (const e of state.entries) {
+    let ok = !q || e.rel.toLowerCase().includes(q);
+    if (ok && kind === 'mask') ok = e.hasMask;
+    if (ok && kind === 'nomask') ok = !e.hasMask;
+    if (ok && kind === 'dirty') ok = entryDirty(e);
+    if (ok && kind === 'notags') ok = !(e.has && e.has.tags);
+    if (ok && kind === 'nocap') ok = !(e.has && e.has.caption);
+    if (ok && byText && allTextsState === 2) ok = textMatch(e, tq);
+    e.hide = !ok;
+    if (e.row) e.row.style.display = ok ? '' : 'none';
+  }
+  filterCount(); if (panelMode === 'bulk') showPanels();
+}
+

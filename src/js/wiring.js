@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MIT
+/* ============================================================ wiring */
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
+
+bindControls(); wireTexts(); wireList(); wirePanels(); wireAuto(); wireMoves(); wireCrop(); refreshKeyHints();
+/* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
+document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
+  if (document.activeElement !== el || !e.deltaY) return;
+  e.preventDefault();
+  const step = (parseFloat(el.step) || 1) * (e.shiftKey ? 10 : 1);
+  let v = (parseFloat(el.value) || 0) + (e.deltaY < 0 ? step : -step);
+  if (el.min !== '') v = Math.max(parseFloat(el.min), v);
+  if (el.max !== '') v = Math.min(parseFloat(el.max), v);
+  el.value = v; el.dispatchEvent(new Event('input', { bubbles: true }));
+}, { passive: false }));
+$('bOpen').onclick = openFolder;
+$('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
+$('bUndo').onclick = undo; $('bRedo').onclick = redo;
+$('bPrev').onclick = () => stepImage(-1); $('bNext').onclick = () => stepImage(1); $('bFit').onclick = fitView;
+document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('fText').oninput = applyFilter; $('fKind').onchange = applyFilter;
+$('bGrow').onclick = () => maskOp('Growing…', (m, W, H) => growArr(m, W, H, S.growPx, S.growSoft, false), true, 'Nothing to grow there.');
+$('bShrink').onclick = () => maskOp('Shrinking…', (m, W, H) => growArr(m, W, H, S.growPx, S.growSoft, true), true, 'Nothing to shrink there.');
+$('bSmooth').onclick = () => maskOp('Smoothing…', (m, W, H) => smoothArr(m, W, H, S.smoothPx, S.smoothEdge), true, 'Nothing changed: nothing there to smooth at this setting.');
+$('bHoles').onclick = () => maskOp('Filling holes…', (m, W, H) => holesArr(m, W, H, S.cleanPx), true, 'No holes or gaps up to that size were found there.');
+$('bSpecks').onclick = () => maskOp('Removing specks…', (m, W, H) => specksArr(m, W, H, S.cleanPx), false, 'No dots or thin lines up to that size were found there.');
+$('bSelInvert').onclick = invertSelection; $('bSelNone').onclick = selectNone; $('bScopeClear').onclick = selectNone;
+$('bSelErase').onclick = () => maskOp('Erasing…', (m) => new Uint8Array(m.length), false, 'Nothing to erase there.');
+$('bSelFill').onclick = () => maskOp('Filling…', (m) => new Uint8Array(m.length).fill(S.grey), false);
+$('bCopy').onclick = copyMask; $('bPaste').onclick = pasteMask; $('bPastePrev').onclick = pastePrevious;
+$('bBlur').onclick = () => maskOp('Blurring…', (m, W, H) => gaussBlur(m, W, H, S.blurPx), true);
+$('bThr').onclick = () => maskOp('Applying…', (m) => { const t = S.thrLevel; return m.map(v => v >= t ? 255 : 0); }, false);
+$('bInvert').onclick = () => maskOp('Inverting…', (m) => m.map(v => 255 - v), false);
+$('bDelete').onclick = deleteMask;
+$('bClear').onclick = () => maskOp('Clearing…', (m) => new Uint8Array(m.length), false);
+$('bFillAll').onclick = () => maskOp('Filling…', (m) => new Uint8Array(m.length).fill(S.grey), false);
+$('bSamCheck').onclick = samCheck; $('bSamText').onclick = samText;
+$('bSamSetup').onclick = openSam; $('bSamUse').onclick = samUse; $('bSamOwn').onclick = samOwn; $('bSamCancel').onclick = samCancel; $('bSamRemove').onclick = samRemove;
+$('bSamBrowse').onclick = () => samBrowse('sam', 'samFolder'); $('bSamModelBrowse').onclick = () => samBrowse('model', 'samModel');
+$('samFolder').onkeydown = $('samModel').onkeydown = (e) => { if (e.key === 'Enter') samUse(); };
+$('samFolder').oninput = $('samModel').oninput = () => { samTyped = true; };
+$('bEye').onclick = () => RUN['view.peek'](); $('bExit').onclick = exitApp;
+$('bSettings').onclick = () => togglePop('popSettings'); $('bKeys').onclick = () => togglePop('popKeys');
+$('bResetTool').onclick = () => { resetKeys(TOOL_KEYS[tool]); toast('This tool’s settings are back to your defaults.'); };
+document.querySelectorAll('.card .rst').forEach(b => b.onclick = () => resetKeys(b.closest('.card').dataset.keys.split(' ')));
+$('bSaveDefaults').onclick = () => { USER = JSON.parse(JSON.stringify(S)); saveSettings(); toast('Saved. Reset now returns to these values.'); };
+$('bResetUser').onclick = () => { resetAll(false); toast('All settings are back to your defaults.'); };
+$('bResetFactory').onclick = () => { if (confirm('Forget your saved defaults and put every setting, keys included, back to the original?')) { resetAll(true); toast('All settings are back to the original.'); } };
+$('bResetKeys').onclick = () => { resetKeys(['keys']); renderKeys(); refreshKeyHints(); };
+$('bWheelEdit').onclick = () => { closePops(); $('popWheel').hidden = false; renderWheelEditor(); };
+$('bWheelAdd').onclick = () => { if (S.wheel.length < 4) { setSetting('wheel', S.wheel.concat([['', '', '', '', '', '', '', '']])); renderWheelEditor(); } };
+$('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']); renderWheelEditor(); };
+for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
+new ResizeObserver(resize).observe($('stage'));
+new ResizeObserver(fitHeader).observe(document.querySelector('header')); document.fonts && document.fonts.ready.then(fitHeader);
+resize(); fitHeader(); setTool('brush'); if (S.workspace === 'tags') setWorkspace('tags'); updateUi(); showEye(); lassoHint(); serverPresence();
+if (MS) {
+  $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Mask Studio server on this computer reads and saves the masks.';
+  if (MS.folder) withBusy('Reading folder…', () => openServerFolder(''));
+} else if (!window.showDirectoryPicker) {
+  $('emptyHow').innerHTML = '<b>This browser cannot open a folder by itself.</b><br><br>' +
+    '<b>Firefox:</b> start <code>Start Mask Studio.bat</code> (or <code>python mask_studio_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br>' +
+    '<b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>' +
+    'Chrome and Edge work as they are.';
+}
+
+/* For scripted checks: the same entry points the buttons use. */
+window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+  growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, tagFns, capFns, sugg, suggFor, fmtTag, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

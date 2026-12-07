@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: MIT
+/* ============================================================ crop */
+/* A crop makes a new image, "name-crop.png", with its mask, tags and caption cropped or copied to match, and moves
+   the image it came from, and that image's files, unchanged into a sub-folder (S.cropSub). Nothing is deleted, so
+   "Restore original" can move them back at any time. With several images selected, one rectangle crops them all:
+   it is kept as fractions of the image, so an image of another size is cropped at the same relative place. */
+let crop = null;                   // { x, y, w, h } in pixels of the image on screen, while the crop bar is open
+const CROP_ASPECTS = [['free', 'Free'], ['orig', 'As the image'], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', 'Other…']];
+function cropSub() { const n = String(S.cropSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'originals'; }
+function cropRatio() {
+  const v = $('cropAspect').value;
+  if (v === 'free') return 0; if (v === 'orig') return doc ? doc.iw / doc.ih : 0;
+  if (v === 'custom') { const a = parseFloat($('cropRW').value), b = parseFloat($('cropRH').value); return a > 0 && b > 0 ? a / b : 0; }
+  const [a, b] = v.split(':').map(Number); return a / b;
+}
+function cropTargets() { return manyPicked() ? pickedEntries() : curEntry() ? [curEntry()] : []; }
+function cropOpen() {
+  if (!doc || crop) return;
+  endStroke(); cancelLasso(); closePops();
+  crop = { x: 0, y: 0, w: doc.iw, h: doc.ih };
+  $('cropBar').hidden = false; document.body.classList.add('cropping'); $('bCrop').classList.add('on');
+  cropFit(null); cropShow(); requestDraw();
+}
+function cropClose() { if (!crop) return; crop = null; cropHold = null; $('cropBar').hidden = true; setInset(); document.body.classList.remove('cropping'); $('bCrop').classList.remove('on'); updateCursor(); requestDraw(); }
+/* Keep the rectangle whole pixels, inside the image, and of the chosen shape. `keep` says which side stays put. */
+function cropFit(keep) {
+  if (!crop || !doc) return;
+  const W = doc.iw, H = doc.ih, r = cropRatio();
+  let { x, y, w, h } = crop;
+  w = clamp(Math.round(w), 1, W); h = clamp(Math.round(h), 1, H);
+  if (r) {
+    if (keep === 'h') w = Math.round(h * r); else h = Math.round(w / r);
+    if (w > W) { w = W; h = Math.round(w / r); } if (h > H) { h = H; w = Math.round(h * r); }
+    w = clamp(w, 1, W); h = clamp(h, 1, H);
+  }
+  x = clamp(Math.round(x), 0, W - w); y = clamp(Math.round(y), 0, H - h);
+  crop = { x, y, w, h };
+}
+function cropShow() {
+  if (!crop) return;
+  for (const k of ['x', 'y', 'w', 'h']) { const el = $('crop' + k.toUpperCase()); if (document.activeElement !== el) el.value = crop[k]; }
+  const n = cropTargets().length, e = curEntry();
+  $('cropInfo').textContent = `${crop.w} × ${crop.h}` + (n > 1 ? ` · ${n} images` : '');
+  $('cropCustom').hidden = $('cropAspect').value !== 'custom';
+  $('bCropRestore').hidden = !(e && /-crop$/i.test(e.stem));
+  $('cropBar').style.top = manyPicked() ? '40px' : '0';
+  setInset();
+}
+/* The rectangle on the canvas: the rest of the image dimmed, a frame, and eight handles. */
+function drawCrop() {
+  if (!crop || !doc) return;
+  const k = doc.w / doc.iw * view.scale, x = view.ox + crop.x * k, y = view.oy + crop.y * k, w = crop.w * k, h = crop.h * k;
+  ctx.save();
+  ctx.fillStyle = '#000a'; ctx.beginPath(); ctx.rect(view.ox, view.oy, doc.w * view.scale, doc.h * view.scale); ctx.rect(x, y, w, h); ctx.fill('evenodd');
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath();
+  for (const t of [1 / 3, 2 / 3]) { ctx.moveTo(x + w * t, y); ctx.lineTo(x + w * t, y + h); ctx.moveTo(x, y + h * t); ctx.lineTo(x + w, y + h * t); } ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; for (const [hx, hy] of cropHandles(x, y, w, h)) { ctx.fillRect(hx - 4, hy - 4, 8, 8); ctx.strokeRect(hx - 4, hy - 4, 8, 8); }
+  ctx.restore();
+}
+function cropHandles(x, y, w, h) { return [[x, y], [x + w / 2, y], [x + w, y], [x + w, y + h / 2], [x + w, y + h], [x + w / 2, y + h], [x, y + h], [x, y + h / 2]]; }
+let cropHold = null;
+function cropPoint(e) { const r = canvas.getBoundingClientRect(), k = doc.w / doc.iw * view.scale; return { sx: e.clientX - r.left, sy: e.clientY - r.top, x: (e.clientX - r.left - view.ox) / k, y: (e.clientY - r.top - view.oy) / k }; }
+function cropHit(p) {
+  const k = doc.w / doc.iw * view.scale, x = view.ox + crop.x * k, y = view.oy + crop.y * k, w = crop.w * k, h = crop.h * k;
+  const hs = cropHandles(x, y, w, h), i = hs.findIndex(([hx, hy]) => Math.abs(p.sx - hx) <= 8 && Math.abs(p.sy - hy) <= 8);
+  if (i >= 0) return 'h' + i;
+  return p.sx >= x && p.sx <= x + w && p.sy >= y && p.sy <= y + h ? 'move' : 'new';
+}
+const CROP_CURSOR = ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize'];
+function cropDown(e) {
+  if (!crop || !doc || e.button === 1 || spaceDown) return;      // the middle button and Space still pan
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (e.button !== 0) return;
+  const p = cropPoint(e), what = cropHit(p);
+  cropHold = { what, p, from: Object.assign({}, crop) };
+  if (what === 'new') { crop = { x: clamp(p.x, 0, doc.iw), y: clamp(p.y, 0, doc.ih), w: 1, h: 1 }; cropHold.from = Object.assign({}, crop); cropHold.what = 'h4'; }
+  canvas.setPointerCapture(e.pointerId);
+}
+function cropMove(e) {
+  if (!crop || !doc) return;
+  if (!cropHold) { if (!panning) { const what = cropHit(cropPoint(e)); canvas.style.cursor = what === 'move' ? 'move' : what === 'new' ? 'crosshair' : CROP_CURSOR[+what.slice(1)]; e.stopImmediatePropagation(); } return; }
+  e.stopImmediatePropagation();
+  const p = cropPoint(e), f = cropHold.from, dx = p.x - cropHold.p.x, dy = p.y - cropHold.p.y;
+  if (cropHold.what === 'move') { crop = { x: f.x + dx, y: f.y + dy, w: f.w, h: f.h }; cropFit(null); }
+  else {
+    const i = +cropHold.what.slice(1), left = [0, 6, 7].includes(i), right = [2, 3, 4].includes(i), top = [0, 1, 2].includes(i), bottom = [4, 5, 6].includes(i);
+    let x0 = f.x, y0 = f.y, x1 = f.x + f.w, y1 = f.y + f.h;
+    if (left) x0 = clamp(f.x + dx, 0, x1 - 1); if (right) x1 = clamp(f.x + f.w + dx, x0 + 1, doc.iw);
+    if (top) y0 = clamp(f.y + dy, 0, y1 - 1); if (bottom) y1 = clamp(f.y + f.h + dy, y0 + 1, doc.ih);
+    let w = x1 - x0, h = y1 - y0; const r = cropRatio();
+    if (r) { if (left || right) h = w / r; else w = h * r;
+      if (h > (top ? y1 : doc.ih - y0)) { h = top ? y1 : doc.ih - y0; w = h * r; } if (w > (left ? x1 : doc.iw - x0)) { w = left ? x1 : doc.iw - x0; h = w / r; }
+      if (left) x0 = x1 - w; if (top) y0 = y1 - h; }
+    crop = { x: Math.round(x0), y: Math.round(y0), w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
+  }
+  cropShow(); requestDraw();
+}
+function cropUp(e) { if (!cropHold) return; e.stopImmediatePropagation(); cropHold = null; try { canvas.releasePointerCapture(e.pointerId); } catch (err) {} cropFit(null); cropShow(); requestDraw(); }
+
+/* A PNG cropped by cutting its own rows, with no canvas: exact in every browser, and the colour profile is kept.
+   Returns null for a PNG this cannot read that way (interlaced, or fewer than 8 bits a sample). */
+async function cropPng(buf, x, y, w, h) {
+  const b = new Uint8Array(buf), sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (b.length < 33 || typeof DecompressionStream === 'undefined' || typeof CompressionStream === 'undefined') return null;
+  for (let i = 0; i < 8; i++) if (b[i] !== sig[i]) return null;
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), keep = [], idat = [];
+  let p = 8, W = 0, H = 0, depth = 0, ct = 0, il = 0, total = 0, ihdr = null;
+  while (p + 12 <= b.length) {
+    const len = dv.getUint32(p), type = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]), d = b.subarray(p + 8, p + 8 + len);
+    if (type === 'IHDR') { ihdr = d.slice(); W = dv.getUint32(p + 8); H = dv.getUint32(p + 12); depth = b[p + 16]; ct = b[p + 17]; il = b[p + 20]; }
+    else if (type === 'IDAT') { idat.push(d); total += d.length; } else if (type === 'IEND') break;
+    else if (['PLTE', 'tRNS', 'iCCP', 'sRGB', 'gAMA', 'cHRM', 'cICP', 'pHYs', 'sBIT'].includes(type)) keep.push([type, d.slice()]);
+    p += 12 + len;
+  }
+  const ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ct];
+  if (!ihdr || il !== 0 || !ch || depth < 8 || x < 0 || y < 0 || x + w > W || y + h > H) return null;
+  const all = new Uint8Array(total); let o = 0; for (const d of idat) { all.set(d, o); o += d.length; }
+  const raw = await inflate(all), bpp = ch * depth / 8, rowBytes = W * bpp;
+  if (raw.length < (rowBytes + 1) * H) return null;
+  const out = new Uint8Array(w * bpp * h); let prev = new Uint8Array(rowBytes);
+  for (let yy = 0; yy < y + h; yy++) {                       // every row down to the last one wanted has to be un-filtered
+    const f = raw[yy * (rowBytes + 1)], cur = raw.subarray(yy * (rowBytes + 1) + 1, (yy + 1) * (rowBytes + 1));
+    if (f === 1) { for (let i = bpp; i < rowBytes; i++) cur[i] = (cur[i] + cur[i - bpp]) & 255; }
+    else if (f === 2) { for (let i = 0; i < rowBytes; i++) cur[i] = (cur[i] + prev[i]) & 255; }
+    else if (f === 3) { for (let i = 0; i < rowBytes; i++) cur[i] = (cur[i] + (((i >= bpp ? cur[i - bpp] : 0) + prev[i]) >> 1)) & 255; }
+    else if (f === 4) { for (let i = 0; i < rowBytes; i++) { const a = i >= bpp ? cur[i - bpp] : 0, bb = prev[i], c = i >= bpp ? prev[i - bpp] : 0, pp = a + bb - c, pa = Math.abs(pp - a), pb = Math.abs(pp - bb), pc = Math.abs(pp - c); cur[i] = (cur[i] + (pa <= pb && pa <= pc ? a : pb <= pc ? bb : c)) & 255; } }
+    if (yy >= y) out.set(cur.subarray(x * bpp, (x + w) * bpp), (yy - y) * w * bpp);
+    prev = cur;
+  }
+  const comp = await pngPack(out, w * bpp, bpp, h);
+  new DataView(ihdr.buffer).setUint32(0, w); new DataView(ihdr.buffer).setUint32(4, h);
+  return new Blob([new Uint8Array(sig), pngChunk('IHDR', ihdr), ...keep.map(([t, d]) => pngChunk(t, d)), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
+}
+/* The cropped image as a PNG. A PNG is cut exactly; anything else has to be redrawn by the browser, which is only
+   trusted where the browser hands back the pixels it was given (see canvasExact). */
+async function cropImage(e, blob, r, noisy) {
+  if (/\.png$/i.test(e.name)) { const out = await cropPng(await blob.arrayBuffer(), r.x, r.y, r.w, r.h).catch(() => null); if (out) return out; }
+  if (!canvasExact() && !noisy) throw new Error(`${e.name} is not a PNG, and this browser adds privacy noise to pictures a page redraws, so it cannot be cropped here without being altered.`);
+  const bmp = await bitmap(blob, { colorSpaceConversion: 'default' }), c = new OffscreenCanvas(r.w, r.h), g = c.getContext('2d');
+  g.drawImage(bmp, -r.x, -r.y); bmp.close();
+  if (typeof CompressionStream === 'undefined') return c.convertToBlob({ type: 'image/png' });
+  const px = g.getImageData(0, 0, r.w, r.h).data, n = r.w * r.h; let clear = false;        // written by our own packer, so that the level in Settings applies
+  for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) { clear = true; break; }
+  const bpp = clear ? 4 : 3, rows = clear ? new Uint8Array(px.buffer, px.byteOffset, px.length) : new Uint8Array(n * 3);
+  if (!clear) for (let i = 0, o = 0; i < px.length; i += 4) { rows[o++] = px[i]; rows[o++] = px[i + 1]; rows[o++] = px[i + 2]; }
+  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer); dv.setUint32(0, r.w); dv.setUint32(4, r.h); ihdr[8] = 8; ihdr[9] = clear ? 6 : 2;
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('sRGB', new Uint8Array([0])), pngChunk('IDAT', await pngPack(rows, r.w * bpp, bpp, r.h)), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
+}
+function dirOf(e) { return e.rel.slice(0, e.rel.length - e.name.length); }
+/* The places in the folder a crop touches, the same for both ways of reaching it: names inside the image's folder. */
+const cropFs = {
+  async names(e, sub) {
+    if (backend.kind === 'http') return (await (await api('/api/ls?dir=' + encodeURIComponent(dirOf(e) + (sub || '')))).json()).names;
+    let d = e.dir; if (sub) { try { d = await e.dir.getDirectoryHandle(sub); } catch (err) { return []; } }
+    const out = []; for await (const [name, h] of d.entries()) if (h.kind === 'file') out.push(name); return out;
+  },
+  async write(e, name, blob) {
+    if (backend.kind === 'http') { await api('/api/new?rel=' + encodeURIComponent(dirOf(e) + name), { method: 'POST', body: blob }); return; }
+    let there = true; try { await e.dir.getFileHandle(name); } catch (err) { there = false; }
+    if (there) throw new Error(name + ' is already there.');
+    const w = await (await e.dir.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close();
+  },
+  /* from / to: [sub-folder or '', name] */
+  async move(e, from, to) {
+    if (backend.kind === 'http') { const path = ([s, n]) => dirOf(e) + (s ? s + '/' : '') + n; await api('/api/move?from=' + encodeURIComponent(path(from)) + '&to=' + encodeURIComponent(path(to)), { method: 'POST' }); return; }
+    const dir = async ([s], make) => s ? e.dir.getDirectoryHandle(s, { create: make }) : e.dir, a = await dir(from, false), b = await dir(to, true);
+    let there = true; try { await b.getFileHandle(to[1]); } catch (err) { there = false; }
+    if (there) throw new Error(to[1] + ' is already there.');
+    const src = await a.getFileHandle(from[1]), w = await (await b.getFileHandle(to[1], { create: true })).createWritable();
+    await w.write(await src.getFile()); await w.close(); await a.removeEntry(from[1]);
+  },
+  /* Take back a file write() made, when the work it was part of could not be finished. */
+  async discard(e, name) {
+    if (backend.kind === 'http') { await api('/api/discard?rel=' + encodeURIComponent(dirOf(e) + name), { method: 'POST' }); return; }
+    await e.dir.removeEntry(name);
+  },
+};
+function freeName(name, taken) {
+  if (!taken.has(name.toLowerCase())) return name;
+  const [stem, ext] = splitExt(name); for (let i = 2; ; i++) { const n = `${stem} (${i})${ext}`; if (!taken.has(n.toLowerCase())) return n; }
+}
+/* The files that belong to an image stem in a list of names: the image, its mask, its text files. */
+function filesOf(stem, names) {
+  const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + MASK_SUFFIX + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
+  return names.filter(n => want.has(n.toLowerCase()) || (/\.bak$/i.test(n) && want.has(n.slice(0, -4).toLowerCase())));       // a .bak goes with its file
+}
+/* Cropping is all or nothing. First every image is checked and anything in the way is listed, before a file is
+   touched. Then every crop, mask and text is made in memory. Only then are files moved and written, and if one of
+   those steps fails, the steps already taken are taken back in reverse. */
+async function cropApply() {
+  if (!crop || !doc) return;
+  const ref = { iw: doc.iw, ih: doc.ih }, frac = { x: crop.x / ref.iw, y: crop.y / ref.ih, w: crop.w / ref.iw, h: crop.h / ref.ih }, cur = curEntry(), sub = cropSub();
+  if (crop.w === ref.iw && crop.h === ref.ih) { toast('The rectangle is the whole image: there is nothing to crop.'); return; }
+  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved before cropping.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  await withBusy('Checking the images…', async () => {
+    // ---- 1. check
+    let jobs = []; const bad = [], dirNames = new Map(), claimed = new Map();
+    const namesIn = async (e) => { const k = dirOf(e); if (!dirNames.has(k)) dirNames.set(k, await cropFs.names(e, '')); return dirNames.get(k); };
+    for (const e of cropTargets()) {
+      const j = { e, newStem: /-crop$/i.test(e.stem) ? e.stem : e.stem + '-crop', also: [] };
+      try { j.blob = await backend.readImage(e); const bmp = await bitmap(j.blob); j.iw = bmp.width; j.ih = bmp.height; bmp.close(); }
+      catch (err) { bad.push({ j, why: 'it could not be read as a picture', force: false }); continue; }
+      const same = j.iw === ref.iw && j.ih === ref.ih, r = same ? { x: crop.x, y: crop.y, w: crop.w, h: crop.h } : { x: Math.round(frac.x * j.iw), y: Math.round(frac.y * j.ih), w: Math.max(1, Math.round(frac.w * j.iw)), h: Math.max(1, Math.round(frac.h * j.ih)) };
+      r.x = clamp(r.x, 0, j.iw - 1); r.y = clamp(r.y, 0, j.ih - 1); r.w = Math.min(r.w, j.iw - r.x); r.h = Math.min(r.h, j.ih - r.y); j.r = r;
+      const key = (dirOf(e) + j.newStem).toLowerCase(), here = await namesIn(e);
+      if (claimed.has(key)) { bad.push({ j, why: `its crop would have the same name as that of ${claimed.get(key)}`, force: false }); continue; }
+      claimed.set(key, e.name);
+      if (r.w === j.iw && r.h === j.ih) { bad.push({ j, why: 'the rectangle covers all of it, so there is nothing to crop', force: false }); continue; }
+      const inWay = j.newStem === e.stem ? [] : filesOf(j.newStem, here);
+      if (inWay.length) { j.also = inWay; bad.push({ j, why: `${j.newStem}.png is already there from an earlier crop`, force: true, how: 'the earlier crop is moved into the originals folder as well' }); continue; }
+      if (!/\.png$/i.test(e.name) && !canvasExact()) { j.noisy = true; bad.push({ j, why: 'it is not a PNG, and this browser adds privacy noise to pictures it redraws', force: true, how: 'it is cropped with that slight noise in its pixels' }); continue; }
+      jobs.push(j);
+    }
+    $('busy').style.display = 'none';
+    if (bad.length) {
+      const list = bad.slice(0, 8).map(b => `${b.j.e.name}: ${b.why}.`).join('\n') + (bad.length > 8 ? `\n… and ${bad.length - 8} more` : ''), canForce = bad.every(b => b.force), hows = [...new Set(bad.filter(b => b.force).map(b => b.how))];
+      const buttons = []; if (jobs.length) buttons.push(['rest', `Crop the other ${jobs.length}`, true]);
+      if (canForce) buttons.push(['force', bad.length + jobs.length === 1 ? 'Crop it anyway' : `Crop all ${bad.length + jobs.length} anyway`, !jobs.length]);
+      buttons.push(['cancel', 'Cancel']);
+      const a = await ask(`${bad.length === 1 ? 'One image' : bad.length + ' images'} cannot be cropped as things are. Nothing has been changed.\n\n${list}` + (canForce ? `\n\n“Anyway” means: ${hows.join('; ')}.` : '') + '\n\nCancel to change the rectangle or the selection.', buttons);
+      if (a === 'force') jobs = jobs.concat(bad.map(b => b.j)); else if (a !== 'rest') return;
+    }
+    if (!jobs.length) return;
+    const lines = jobs.slice(0, 12).map(j => `${j.e.name}: ${j.iw} × ${j.ih} → ${j.r.w} × ${j.r.h}`).join('\n') + (jobs.length > 12 ? `\n… and ${jobs.length - 12} more` : '');
+    const a = await ask(`Crop ${jobs.length === 1 ? 'this image' : 'these ' + jobs.length + ' images'}?\n\n${lines}\n\nEach becomes “name-crop.png”, with its mask, tags and caption. The image it came from and its files are moved, unchanged, into the folder “${sub}”, from where “Restore original” brings them back.`, [['yes', 'Crop', true], ['no', 'Cancel']]);
+    if (a !== 'yes') return;
+    // ---- 2. make everything, touching nothing
+    $('busy').style.display = 'block';
+    let n = 0;
+    for (const j of jobs) {
+      $('busy').textContent = `Cropping ${++n} of ${jobs.length}…`; await nextFrame();
+      const e = j.e; j.out = [[j.newStem + '.png', await cropImage(e, j.blob, j.r, j.noisy)]]; j.blob = null;
+      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([j.newStem + MASK_SUFFIX + '.png', await encodeGrayPng(cut, j.r.w, j.r.h)]); }
+      for (const kind in TEXT_KINDS) { const t = await backend.readText(e, extOf(kind)); if (t.exists) j.out.push([j.newStem + extOf(kind), new Blob([t.text])]); }
+    }
+    // ---- 3. move and write, keeping note of each step so that it can be taken back
+    $('busy').textContent = 'Writing…';
+    const done = []; let shown = null;
+    try {
+      for (const j of jobs) {
+        const e = j.e, here = await cropFs.names(e, ''), taken = new Set((await cropFs.names(e, sub)).map(x => x.toLowerCase()));
+        for (const name of [...new Set(filesOf(e.stem, here).concat(j.also.filter(x => here.includes(x))))]) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); done.push(['move', e, name, to]); }
+        for (const [name, blob] of j.out) { await cropFs.write(e, name, blob); done.push(['write', e, name]); }
+        if (e === cur) shown = dirOf(e) + j.newStem + '.png';
+      }
+    } catch (err) {
+      let undone = true;
+      for (const step of done.reverse()) { try { if (step[0] === 'write') await cropFs.discard(step[1], step[2]); else await cropFs.move(step[1], [sub, step[3]], ['', step[2]]); } catch (e2) { undone = false; console.error(e2); } }
+      cropClose(); await loadListing(backend);
+      await ask(`The crop could not be finished: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was, and no image was cropped.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
+      return;
+    }
+    cropClose();
+    await loadListing(backend);
+    const i = state.entries.findIndex(e => e.rel === shown); if (i > 0) await gotoIndex(i);
+    toast(`Cropped ${jobs.length} image${jobs.length === 1 ? '' : 's'}. The original${jobs.length === 1 ? ' is' : 's are'} in “${sub}”.`);
+  });
+}
+/* Put back the image a crop came from. Its own mask returns with it; the tags and caption stay as they are now,
+   since they may have been worked on since. The crop itself goes to the originals folder: nothing is deleted. */
+async function cropRestore() {
+  const e = curEntry(); if (!e || !/-crop$/i.test(e.stem)) return;
+  const sub = cropSub(), base = e.stem.replace(/-crop$/i, ''), inSub = await cropFs.names(e, sub), back = filesOf(base, inSub);
+  if (!back.some(n => IMG_EXT.includes(splitExt(n)[1]) && splitExt(n)[0].toLowerCase() === base.toLowerCase())) { toast(`The original of ${e.name} is not in “${sub}”.`, true); return; }
+  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (await ask(`Bring back the original of ${e.name}? The cropped image and its mask move into “${sub}”; the tags and caption stay as they are now.`, [['yes', 'Restore original', true], ['no', 'Cancel']]) !== 'yes') return;
+  await withBusy('Restoring…', async () => {
+    const here = await cropFs.names(e, ''), taken = new Set(inSub.map(n => n.toLowerCase())), texts = textExts();
+    for (const name of filesOf(e.stem, here)) {                // the crop: its text files take the original's name, the rest is put away
+      const ext = splitExt(name)[1];
+      if (texts.includes(ext)) { if (here.some(n => n.toLowerCase() === (base + ext).toLowerCase())) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); } else await cropFs.move(e, ['', name], ['', base + ext]); }
+      else { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); }
+    }
+    const now = new Set((await cropFs.names(e, '')).map(n => n.toLowerCase()));
+    for (const name of back) if (!now.has(name.toLowerCase()) && !/\.bak$/i.test(name)) await cropFs.move(e, [sub, name], ['', name]);      // the original image and mask, and a text file only where the crop had none
+    cropClose();
+    await loadListing(backend);
+    const i = state.entries.findIndex(x => x.stem === base && dirOf(x) === dirOf(e)); if (i > 0) await gotoIndex(i);
+    toast('The original is back.');
+  });
+}
+function wireCrop() {
+  const sel = $('cropAspect'); for (const [v, label] of CROP_ASPECTS) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
+  $('bCrop').onclick = () => crop ? cropClose() : cropOpen();
+  $('bCropGo').onclick = cropApply; $('bCropCancel').onclick = cropClose; $('bCropRestore').onclick = cropRestore;
+  /* A typed number is kept as typed where it can be: a new X or Y shortens the rectangle sooner than move it back. */
+  for (const k of ['X', 'Y', 'W', 'H']) $('crop' + k).oninput = () => {
+    if (!crop || !doc) return; const v = parseInt($('crop' + k).value, 10); if (!(v >= 0)) return;
+    if (k === 'X') { crop.x = clamp(v, 0, doc.iw - 1); crop.w = Math.min(crop.w, doc.iw - crop.x); }
+    if (k === 'Y') { crop.y = clamp(v, 0, doc.ih - 1); crop.h = Math.min(crop.h, doc.ih - crop.y); }
+    if (k === 'W') crop.w = clamp(v, 1, doc.iw - crop.x);
+    if (k === 'H') crop.h = clamp(v, 1, doc.ih - crop.y);
+    cropFit(k === 'H' ? 'h' : 'w'); cropShow(); requestDraw();
+  };
+  for (const k of ['X', 'Y', 'W', 'H']) { $('crop' + k).onblur = cropShow; $('crop' + k).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('crop' + k).blur(); } }; }
+  sel.onchange = () => { cropFit('w'); cropShow(); requestDraw(); };
+  $('cropRW').oninput = $('cropRH').oninput = () => { cropFit('w'); cropShow(); requestDraw(); };
+  canvas.addEventListener('pointerdown', cropDown, true); canvas.addEventListener('pointermove', cropMove, true);
+  canvas.addEventListener('pointerup', cropUp, true); canvas.addEventListener('pointercancel', cropUp, true);
+}
+

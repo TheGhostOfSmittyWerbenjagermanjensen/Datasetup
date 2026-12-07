@@ -22,7 +22,9 @@ jobs:
         with:
           node-version: "22"
       - name: Python
-        run: python -m py_compile mask_studio_server.py mask_studio_sam_worker.py mask_studio_tag_worker.py sam_engine/*.py tests/*.py
+        run: python -m py_compile build.py mask_studio_server.py mask_studio_sam_worker.py mask_studio_tag_worker.py sam_engine/*.py tests/*.py
+      - name: The page is what its parts build
+        run: python build.py --check
       - name: Server runs on Python 3.8 syntax
         run: python -c "import ast; [ast.parse(open(f).read(), feature_version=(3,8)) for f in ('mask_studio_server.py', 'mask_studio_sam_worker.py', 'mask_studio_tag_worker.py')]"
       - name: JavaScript

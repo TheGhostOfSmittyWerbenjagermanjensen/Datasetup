@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Builds mask-studio.html, the one file that is Mask Studio's page, from its parts in src/.
+
+    python build.py            write mask-studio.html
+    python build.py --check    change nothing; exit with 1 if mask-studio.html is not what the parts would give
+
+The page is kept as one file so that it opens straight from disk and can be passed on by itself. Its source is
+kept in parts so that it can be read: src/page.html holds the markup, src/style.css the styles, and src/js/ one
+file for each part of the program. The build only joins them, in the order below: nothing is changed or
+shortened, except that the licence line each part starts with is left out (the page has one at its top). All the script files end up in one <script>, so they share their names exactly as before.
+
+Edit the parts, never mask-studio.html itself, then run this and commit both. Needs only Python 3.8 or newer.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "src")
+OUT = os.path.join(HERE, "mask-studio.html")
+# The script files, in the order they are joined. The order matters where one part uses, as it loads, something
+# another part makes: add a new file after what it needs, and before wiring.js, which starts everything.
+PARTS = [
+    "settings", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
+    "selection", "cleanup", "lasso", "morphology", "copymask", "save", "sam", "pointer", "texts", "colourpicker",
+    "list", "bulk", "autotag", "redundant", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
+    "wiring",
+]
+MARKS = {"/* @build style.css */\n": "css", "/* @build js */\n": "js"}
+
+
+def read(*path):
+    with open(os.path.join(SRC, *path), encoding="utf-8", newline="") as f:
+        text = f.read()
+    if "\r" in text:
+        sys.exit(f"{os.path.join('src', *path)} has Windows line endings; save it with Unix ones.")
+    if text and not text.endswith("\n"):
+        sys.exit(f"{os.path.join('src', *path)} does not end with a line break.")
+    first, _, rest = text.partition("\n")
+    if "SPDX-License-Identifier" in first and not path[-1].endswith(".html"):
+        text = rest                               # each part names its licence; the page says it once, at its top
+    return text
+
+
+def build():
+    on_disk = sorted(n[:-3] for n in os.listdir(os.path.join(SRC, "js")) if n.endswith(".js"))
+    if on_disk != sorted(PARTS):
+        extra, missing = set(on_disk) - set(PARTS), set(PARTS) - set(on_disk)
+        sys.exit("src/js and the list in build.py do not agree."
+                 + (f" Not in the list: {', '.join(sorted(extra))}." if extra else "")
+                 + (f" Listed but missing: {', '.join(sorted(missing))}." if missing else ""))
+    filling = {"css": read("style.css"), "js": "".join(read("js", name + ".js") for name in PARTS)}
+    out, seen = [], set()
+    for line in read("page.html").splitlines(keepends=True):
+        kind = MARKS.get(line)
+        if kind:
+            seen.add(kind)
+            out.append(filling[kind])
+        else:
+            out.append(line)
+    if seen != {"css", "js"}:
+        sys.exit("src/page.html must have both marker lines: " + " and ".join(m.strip() for m in MARKS))
+    return "".join(out)
+
+
+def main():
+    page = build()
+    try:
+        with open(OUT, encoding="utf-8", newline="") as f:
+            old = f.read()
+    except OSError:
+        old = None
+    if "--check" in sys.argv[1:]:
+        if page != old:
+            sys.exit("mask-studio.html is not what src/ builds. Run  python build.py  and commit the result. "
+                     "(If mask-studio.html was edited by hand, move that change into src/ first.)")
+        print("mask-studio.html matches src/.")
+        return
+    if page == old:
+        print("mask-studio.html is already up to date.")
+        return
+    with open(OUT, "w", encoding="utf-8", newline="") as f:
+        f.write(page)
+    print(f"Wrote mask-studio.html ({len(page.splitlines())} lines from {len(PARTS) + 2} parts).")
+
+
+if __name__ == "__main__":
+    main()

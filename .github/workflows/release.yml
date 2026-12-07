@@ -42,7 +42,7 @@ jobs:
 
       - name: Check the server script
         if: steps.v.outputs.needed == 'yes'
-        run: python3 -m py_compile mask_studio_server.py mask_studio_sam_worker.py mask_studio_tag_worker.py sam_engine/*.py && rm -rf __pycache__ sam_engine/__pycache__
+        run: python3 build.py --check && python3 -m py_compile mask_studio_server.py mask_studio_sam_worker.py mask_studio_tag_worker.py sam_engine/*.py && rm -rf __pycache__ sam_engine/__pycache__
 
       - name: Build the zip
         if: steps.v.outputs.needed == 'yes'

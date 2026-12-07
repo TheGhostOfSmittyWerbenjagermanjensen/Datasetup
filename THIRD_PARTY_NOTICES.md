@@ -75,7 +75,7 @@ checked against the real model; no code of any of those projects is included.
 
 ## Lucide icons
 
-The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). Lucide is
+The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is
 under the ISC License; some of its icons, including eight used here (chevron-down, chevron-left, chevron-right, maximize, move, plus, power, x),
 derive from the Feather project and are under the MIT License. Lucide's licence file, in full:
 

@@ -50,7 +50,8 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 
 | File | What it is |
 |---|---|
-| `mask-studio.html` | The whole editor: markup, CSS and about 1,900 lines of plain JavaScript, no dependencies |
+| `mask-studio.html` | The whole editor in one file, no dependencies. **Built** from `src/` by `build.py`: do not edit it by hand |
+| `src/`, `build.py` | The page's source in parts, and the script that joins them (see [How the page is organised](#how-the-page-is-organised)) |
 | `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
 | `mask_studio_sam_worker.py` | The process that holds the SAM model; started by the server |
 | `mask_studio_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
@@ -64,10 +65,42 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 
 ## How the page is organised
 
-One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
-storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
-shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
-saving; SAM; tools and pointer; tags and captions; colour picker; list, grid, selection and filter; selected, bulk and dataset tags; redundant tags; moving tags; crop; keys; ui state; show/hide; closing; descriptions; wiring.
+`mask-studio.html` is one file so that it opens straight from disk and can be passed on by itself, but it is
+**built**: its source is the parts in `src/`, and `build.py` joins them.
+
+```bash
+python build.py            # write mask-studio.html from src/
+python build.py --check    # exit with 1 if mask-studio.html is not what src/ gives
+```
+
+- **Change the parts, never `mask-studio.html`.** Then build, and commit the parts and the built file together.
+  The built file stays in the repository so that a clone or a download works without building. The checks on
+  GitHub run `build.py --check`, and `tests/run_all.sh` builds before it tests.
+- `src/page.html` is the markup, with the licence notices at its top and two marker lines where the rest goes.
+  `src/style.css` is the styles. `src/js/` has one file per part of the program.
+- The build only joins: no bundler, no minifying, nothing to install. Each part starts with an SPDX licence
+  line, which is left out of the page. Everything ends up in one `<script>`, so all parts share their names as
+  one file would; there are no imports.
+- The order of the script files is the list `PARTS` in `build.py`. It matters where a part uses, as it loads,
+  something another part makes. A new file goes after what it needs and before `wiring.js`, which starts
+  everything. A file in `src/js` that is not in the list stops the build.
+
+| Part (`src/js/`) | What is in it |
+|---|---|
+| `settings` | `FACTORY`, the stored settings, binding of the controls |
+| `messages` | toast and the busy message |
+| `folder`, `filelist` | the two storage backends, scanning a folder, the image list |
+| `documents`, `history`, `view` | PNG decoding and mask loading, undo and redo, drawing the canvas |
+| `brush`, `fill`, `lasso`, `shapes`, `selection` | the paint tools; boxes and outlines; where actions apply |
+| `cleanup`, `morphology`, `copymask` | fill holes and specks; distance transform, grow, shrink, smooth, blur; copy and paste |
+| `save` | PNG writing and saving |
+| `sam` | SAM calls and its set-up panel |
+| `pointer` | choosing tools, pointer events on the canvas |
+| `texts`, `colourpicker` | the tag and caption boxes, highlight groups; the colour picker |
+| `list`, `bulk`, `autotag`, `redundant`, `movetags` | list or grid, selection and filter; Selected, Bulk and Dataset tags; auto-tagging; redundant tags; moving tags |
+| `crop` | cropping |
+| `keys`, `wheel` | keyboard, the action wheel |
+| `uistate`, `closing`, `tips`, `wiring` | enabling of buttons, leaving, tooltips, and the start-up that connects everything |
 
 Things that are easy to get wrong:
 
@@ -316,6 +349,7 @@ Toolkit (installed outside the repository; `scancode-results.json` is git-ignore
 
 ## Conventions
 
+- Edit the page in `src/`, run `python build.py`, and commit the built `mask-studio.html` with the parts.
 - Keep the documentation in step with every feature change. The README is the short version: what it is, how to
   start, and one short entry per feature. Options, edge cases and explanations go in `docs/guide.md` or
   `docs/sam.md`. Keep bullets to a line or two; split a long one into a subsection.
