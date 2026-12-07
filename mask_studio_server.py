@@ -30,6 +30,7 @@ import collections
 import http.client
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -91,8 +92,74 @@ def inside(rel):
     return full
 
 
-def list_folder(recursive):
-    """Every picture in the folder with the name of its mask file, if it has one - the same pairing the page does."""
+TEXT_EXT_NO = {".bak", ".part", ".py", ".bat", ".cmd", ".sh", ".exe", ".html", ".js"}
+TEXT_MAX = 2 * 1024 * 1024
+
+
+def text_ext(ext):
+    """A file ending the page may read and write text under (".txt", ".caption", ...), or ValueError."""
+    ext = str(ext or "").strip().lower()
+    if not re.fullmatch(r"\.[a-z0-9_-]{1,16}", ext) or ext in IMG_EXT or ext in TEXT_EXT_NO:
+        raise ValueError(f"Text files cannot end in {ext or 'nothing'}.")
+    return ext
+
+
+def text_path(rel, ext):
+    """(folder, file name) of the text file that goes with the picture `rel`: the name already there, whatever its
+    letter case, or the one a new file would get."""
+    image = inside(rel)
+    stem, iext = os.path.splitext(os.path.basename(image))
+    if iext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+        raise ValueError("That is not a picture in the open folder.")
+    ext, folder = text_ext(ext), os.path.dirname(image)
+    want = (stem + ext).lower()
+    name = next((n for n in os.listdir(folder) if n.lower() == want and os.path.isfile(os.path.join(folder, n))), None)
+    return folder, name or stem + ext, name is not None
+
+
+def read_text(rel, ext):
+    """The text that goes with a picture. A file that is not UTF-8 is read as Windows-1252, and says so."""
+    folder, name, exists = text_path(rel, ext)
+    if not exists:
+        return {"exists": False, "text": "", "name": name}
+    path = os.path.join(folder, name)
+    if os.path.getsize(path) > TEXT_MAX:
+        raise ValueError(f"{name} is too large to be a tag or caption file.")
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        return {"exists": True, "text": raw.decode("utf-8-sig"), "name": name}
+    except UnicodeDecodeError:
+        return {"exists": True, "text": raw.decode("cp1252", "replace"), "name": name, "guessed": True}
+
+
+def write_text(rel, ext, body, backup):
+    """Save `body` (UTF-8) as the text that goes with a picture. Nothing in it removes the file instead; with `backup`
+    the file as it was is first kept as .bak, unless a .bak is there already. Returns what happened."""
+    folder, name, exists = text_path(rel, ext)
+    if len(body) > TEXT_MAX:
+        raise ValueError("That is too much text for a tag or caption file.")
+    body.decode("utf-8")                              # UnicodeDecodeError is a ValueError: not text, not written
+    path = os.path.join(folder, name)
+    kept = False
+    if exists and backup and not os.path.exists(path + ".bak"):
+        with open(path, "rb") as src, open(path + ".bak", "wb") as dst:
+            dst.write(src.read())
+        kept = True
+    if not body:
+        if exists:
+            os.remove(path)
+        return {"name": name, "exists": False, "kept": kept}
+    tmp = path + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    os.replace(tmp, path)
+    return {"name": name, "exists": True, "kept": kept}
+
+
+def list_folder(recursive, texts=()):
+    """Every picture in the folder with the name of its mask file, if it has one - the same pairing the page does -
+    and which of the text files asked about (by ending) it has."""
     root, out = _state["folder"], []
     if not root:
         return out
@@ -109,7 +176,8 @@ def list_folder(recursive):
                 continue
             mask = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
                          if (stem + MASK_SUFFIX + e).lower() in files), None)
-            out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask})
+            out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask,
+                        "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
             for n in names:
                 if not n.startswith(".") and os.path.isdir(os.path.join(folder, n)):
@@ -953,7 +1021,10 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/sam":
                     return self._json(sam_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/list":
-                    return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1")})
+                    texts = [text_ext(t) for t in q.get("texts", "").split(",") if t][:8]
+                    return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts)})
+                if url.path == "/api/text":
+                    return self._json(read_text(q.get("rel", ""), q.get("ext", "")))
                 if url.path == "/api/file":
                     full = inside(q.get("rel", ""))
                     ext = os.path.splitext(full)[1].lower()
@@ -1009,6 +1080,8 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/unmask":
                     self._body()
                     return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1")})
+                if url.path == "/api/text":
+                    return self._json(write_text(q.get("rel", ""), q.get("ext", ""), self._body(), q.get("backup") == "1"))
                 if url.path == "/api/mask":
                     return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1")})
                 return self._text(404, "Not found")

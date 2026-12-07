@@ -4,6 +4,7 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
 - [Tools](#tools)
 - [Selections](#selections)
+- [Tags and captions](#tags-and-captions)
 - [The action wheel](#the-action-wheel)
 - [Keys](#keys)
 - [Settings and defaults](#settings-and-defaults)
@@ -127,6 +128,54 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - **Erase inside** and **Fill inside** clear or fill it.
 - Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
 
+## Tags and captions
+
+The switch at the left of the top bar changes between **Masks** and **Tags & captions**. Both work on the same
+folder and the same list of images. This workspace is still being built; what is described here is what works now.
+
+Each image can have two text files beside it, named after the image:
+
+- **Tags** in `name.txt`: a list separated by commas.
+- **Caption** in `name.caption`: a description in sentences.
+
+Both endings can be changed under Settings. The list shows which images have which file, and its filter can show
+only the images with no tags file or no caption file.
+
+### Editing
+
+- Each file has its own plain text box. Type, paste and select as in any text box.
+- Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
+  and its undo history while you look at others.
+- Page Up and Page Down move to the previous and next image without leaving the box.
+- **Copy** copies the whole box.
+- Drag the bars between the sections to resize them, and the panel's left edge to make it wider.
+
+### Saving
+
+Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
+image on screen; Save all saves every image with unsaved changes, masks included.
+
+When a tag file is saved it is tidied, and the box then shows exactly what was written:
+
+- one separator (`, `) between tags, with a line break counting as a comma;
+- no spaces at the ends of a tag, and no empty tags;
+- a tag that appears twice is kept only where it first appears.
+
+A caption loses only the space at its ends. Each of these can be changed under Settings, and **Save tags and
+captions exactly as typed** turns all of it off. A box saved empty removes its file.
+
+### Highlight groups
+
+A group is a named list of words with a colour. Its words are coloured wherever they appear, in the tags and in
+the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
+there in a third.
+
+- **+ Group** adds one. There is no limit on their number, and each has its own colour.
+- A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
+  also colours `Long_Hair`, but `hat` does not colour `hats`.
+- The tick box switches a group off without losing its words.
+- Groups are kept with your settings.
+
 ## The action wheel
 
 Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
@@ -215,6 +264,8 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - `name-masklabel.png` beside `name.jpg` (or whatever the image is).
 - `name-masklabel.png.bak`: a copy of the mask as it was before this tool first overwrote it. Turn this
   off under Settings. Trainers ignore `.bak` files.
+- `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
+  workspace, each with a `.bak` of the file as it was before this tool first changed it.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
 keeps your settings (`local_settings.json`), your SAM choice (`local_sam.json`) and, only if you ask for its own

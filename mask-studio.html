@@ -172,11 +172,54 @@ footer b{color:var(--text);font-weight:500}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
   padding:8px 16px;border-radius:6px;display:none;max-width:70vw;z-index:7}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
+
+/* the two workspaces share the page: masks, or tags and captions */
+header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
+#panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
+#wsSwitch{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#wsSwitch button{border:0;border-radius:0;color:#c3cad6}
+#wsSwitch button.on{background:var(--accent2);color:#fff;font-weight:600}
+#tpanel{display:none}
+body.tags #app{grid-template-columns:230px minmax(0,1fr) var(--tw,480px)}
+body.tags button.tool,body.tags #opts,body.tags #panel,body.tags #bEye,body.tags #viewPick,body.tags #toolSep{display:none}
+body.tags #tpanel{display:flex;flex-direction:column;min-height:0;position:relative;background:var(--panel);border-left:1px solid var(--line)}
+body.tags .row{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;row-gap:2px}
+body.tags .row canvas{grid-row:1/3}
+body.tags .row .tags{grid-column:2}
+body.tags .row .tags:empty{display:none}
+#tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
+.tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
+.tsec.rest{flex:1}
+.thead{display:flex;align-items:center;gap:8px;min-width:0}
+.thead b{font-weight:600;flex:none}
+.thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.thead button{padding:2px 8px;font-size:12px;flex:none}
+.tbox{position:relative;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.tbox:focus-within{border-color:var(--accent)}
+.tbox textarea,.tback{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:7px 9px;border:0;border-radius:6px;
+  font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;
+  word-break:normal;scrollbar-gutter:stable;tab-size:4;text-align:left}
+.tbox textarea{resize:none;background:transparent;color:transparent;caret-color:var(--text);outline:0;overflow-y:auto}
+.tbox textarea::selection{background:#2f6fd0aa;color:transparent}
+.tbox textarea[readonly]{cursor:default}
+.tback{pointer-events:none;overflow:hidden;color:var(--text)}
+.hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
+  display:flex;align-items:center;justify-content:center}
+.hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
+#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start}
+.hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto;gap:6px;align-items:start}
+.hl input[type=checkbox]{margin-top:6px}
+.hl input[type=color]{width:30px;height:26px;padding:0 2px;background:var(--panel2);border:1px solid var(--line);border-radius:5px}
+.hl input[type=text]{width:100%;min-width:0}
+.hl textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
+  resize:vertical;min-height:27px;height:27px;max-height:160px;width:100%}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
+  <span id="wsSwitch"><button id="bWsMasks" class="on">Masks</button><button id="bWsTags">Tags &amp; captions</button></span>
+  <span class="sep"></span>
   <button id="bOpen" class="primary">Open folder…</button>
   <button id="bSave" disabled>Save</button>
   <button id="bSaveAll" disabled>Save all</button>
@@ -191,13 +234,13 @@ footer b{color:var(--text);font-weight:500}
   <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg>Select<kbd data-key="tool.select"></kbd></button>
   <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg>SAM click<kbd data-key="tool.sam"></kbd></button>
   <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg>Pan<kbd data-key="tool.pan"></kbd></button>
-  <span class="sep"></span>
+  <span class="sep" id="toolSep"></span>
   <button id="bPrev" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
   <span id="sCount">–</span>
   <button id="bNext" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
   <button id="bFit" disabled>Fit<kbd data-key="view.fit"></kbd></button>
   <span class="grow"></span>
-  <label class="c"><span>View</span><select data-k="viewMode">
+  <label class="c" id="viewPick"><span>View</span><select data-k="viewMode">
     <option value="overlay">Colour over image</option><option value="dim">Dim outside mask</option>
     <option value="mask">Mask only</option><option value="image">Image only</option></select></label>
   <button id="bEye" class="ic"><span id="eyeOn"><svg viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/> <circle cx="12" cy="12" r="3"/></svg></span><span id="eyeOff" hidden><svg viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/> <path d="m2 2 20 20"/></svg></span></button>
@@ -322,6 +365,25 @@ footer b{color:var(--text);font-weight:500}
   </section>
 </aside>
 
+<aside id="tpanel">
+  <div id="tgripW"></div>
+  <section class="tsec">
+    <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagCopy">Copy</button></div>
+    <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea></div>
+  </section>
+  <div class="hgrip" id="tgripTags"></div>
+  <section class="tsec">
+    <div class="thead"><b>Caption</b><span id="capInfo" class="note"></span><button id="bCapCopy">Copy</button></div>
+    <div class="tbox" id="capBox"><div class="tback"></div><textarea id="capText" readonly aria-label="Caption"></textarea></div>
+  </section>
+  <div class="hgrip" id="tgripCap"></div>
+  <section class="tsec rest">
+    <div class="thead"><b>Highlight groups</b><span class="note"></span><button id="bHlAdd">+ Group</button></div>
+    <div id="hlNone" class="note">Add a group, give it a colour, and list words or tags in it. They are coloured wherever they appear in the tags and the caption, which makes a review quicker.</div>
+    <div id="hlList"></div>
+  </section>
+</aside>
+
 <footer>
   <span class="grow" id="sName">No folder open</span>
   <span id="sDims"></span><span id="sPos"></span><span id="sHist"></span><span id="sMem"></span><span id="sZoom"></span>
@@ -346,10 +408,17 @@ footer b{color:var(--text);font-weight:500}
     <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
   <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
   <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
-  <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a .bak copy before first overwriting a mask</span></label>
+  <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a .bak copy before first overwriting a mask or text file</span></label>
   <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders when opening</span></label>
+  <h3>Tags and captions</h3>
+  <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
+  <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
+  <label class="c chk"><input type="checkbox" data-k="txtTidy"><span>On save, tidy the spacing between tags</span></label>
+  <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
+  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
+  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <h3>Closing</h3>
-  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved masks before closing</span></label>
+  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
   <h3>SAM 3.1</h3>
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
@@ -416,6 +485,8 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
+  workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
+  tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   keys: {},                                 // key changes: action id -> key
 };
 const DEFAULTS = FACTORY;
@@ -486,6 +557,11 @@ function onSetting(k) {
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
   if (FILL_LIVE.includes(k)) refill();
+  if (k === 'tagExt' || k === 'capExt') textExtChanged();
+  if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
+  if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW') applyTextLayout();
+  if (k === 'workspace') setWorkspace(S.workspace);
+  if (k.startsWith('txt')) { const e = curEntry(); if (e) updateRow(e); }
   requestDraw();
 }
 
@@ -528,7 +604,9 @@ async function scanDir(dir, prefix, recursive, out) {
       const f = files.get((stem + MASK_SUFFIX + me).toLowerCase());
       if (f) { mh = f.h; mn = f.name; break; }
     }
-    out.push({ dir, name, rel: prefix + name, stem, imgHandle: h, maskHandle: mh, maskName: mn, hasMask: !!mh, backedUp: false, row: null });
+    const has = {}, textNames = {};
+    for (const kind in TEXT_KINDS) { const f = files.get((stem + extOf(kind)).toLowerCase()); has[kind] = !!f; if (f) textNames[extOf(kind)] = f.name; }
+    out.push({ dir, name, rel: prefix + name, stem, imgHandle: h, maskHandle: mh, maskName: mn, hasMask: !!mh, backedUp: false, row: null, has, textNames });
   }
   for (const [name, h] of subs) await scanDir(h, prefix + name + '/', recursive, out);
 }
@@ -574,6 +652,29 @@ const fsBackend = {
     e.maskHandle = null;
     return kept;
   },
+  async readText(e, ext) {
+    let h;
+    try { h = await e.dir.getFileHandle((e.textNames && e.textNames[ext]) || e.stem + ext); } catch (err) { return { exists: false, text: '' }; }
+    const f = await h.getFile();
+    if (f.size > 2 * 1024 * 1024) throw new Error(f.name + ' is too large to be a tag or caption file.');
+    let text = await f.text(); if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    return { exists: true, text, guessed: text.includes('\uFFFD') };
+  },
+  async writeText(e, ext, text, backup) {
+    const name = (e.textNames && e.textNames[ext]) || e.stem + ext;
+    let fh = null, kept = false;
+    try { fh = await e.dir.getFileHandle(name); } catch (err) {}
+    if (fh && backup) {
+      let exists = true;
+      try { await e.dir.getFileHandle(name + '.bak'); } catch (err) { exists = false; }
+      if (!exists) { const bw = await (await e.dir.getFileHandle(name + '.bak', { create: true })).createWritable(); await bw.write(await fh.getFile()); await bw.close(); kept = true; }
+    }
+    if (!text) { if (fh) await e.dir.removeEntry(name); return { exists: false, kept }; }
+    if (!fh) fh = await e.dir.getFileHandle(name, { create: true });
+    const ws2 = await fh.createWritable(); await ws2.write(new Blob([text])); await ws2.close();
+    (e.textNames || (e.textNames = {}))[ext] = fh.name;
+    return { exists: true, kept };
+  },
 };
 async function api(path, opts) {
   const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token }, opts && opts.headers) }));
@@ -583,9 +684,10 @@ async function api(path, opts) {
 const httpBackend = {
   kind: 'http',
   async list() {
-    const j = await (await api('/api/list?sub=' + (S.subfolders ? 1 : 0))).json();
+    const j = await (await api('/api/list?sub=' + (S.subfolders ? 1 : 0) + '&texts=' + encodeURIComponent(textExts().join(',')))).json();
     MS.folder = j.folder;
-    return j.entries.map(e => ({ name: e.name, rel: e.rel, stem: e.stem, maskName: e.mask, hasMask: !!e.mask, backedUp: false, row: null }));
+    return j.entries.map(e => ({ name: e.name, rel: e.rel, stem: e.stem, maskName: e.mask, hasMask: !!e.mask, backedUp: false, row: null,
+      has: { tags: (e.texts || []).includes(extOf('tags')), caption: (e.texts || []).includes(extOf('caption')) } }));
   },
   async readImage(e) { return (await api('/api/file?rel=' + encodeURIComponent(e.rel))).blob(); },
   async readMask(e) {
@@ -602,6 +704,11 @@ const httpBackend = {
     const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
     return !!j.kept;
   },
+  async readText(e, ext) { return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext))).json(); },
+  async writeText(e, ext, text, backup) {
+    return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&backup=' + (backup ? 1 : 0),
+      { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: new Blob([text]) })).json();
+  },
 };
 let backend = null;
 
@@ -612,14 +719,14 @@ async function loadListing(be) {
   try { out = await be.list(); } catch (e) { backend = prevBackend; throw e; }
   out.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }));
   closeDoc();
-  docs.clear(); histBytes = 0;
+  docs.clear(); histBytes = 0; texts.clear();
   state.entries = out; state.cur = -1;
   buildList();
   $('empty').style.display = out.length ? 'none' : 'flex';
   if (!out.length) { toast('No images found in that folder.', true); updateUi(); requestDraw(); return; }
   await gotoIndex(0);
 }
-function okToLeave() { return !anyDirty() || confirm('There are unsaved masks. Open another folder and discard them?'); }
+function okToLeave() { return !anyDirty() || confirm('There are unsaved changes. Open another folder and discard them?'); }
 async function setDirectory(dir, sure) {
   if (!sure && !okToLeave()) return;
   state.dir = dir;
@@ -685,13 +792,15 @@ function pumpThumbs() {
   }
 }
 function isDirty(d) { return !!d && d.stateId !== d.savedId; }
-function anyDirty() { for (const d of docs.values()) if (isDirty(d)) return true; return false; }
+function anyDirty() { for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }
 function updateRow(e) {
   if (!e.row) return;
   const tags = e.row.querySelector('.tags'); tags.textContent = '';
   const d = docs.get(e.rel);
-  if (e.hasMask) { const t = document.createElement('span'); t.className = 'tag mask'; t.textContent = 'mask'; tags.append(t); }
-  if (isDirty(d)) { const t = document.createElement('span'); t.className = 'tag dirty'; t.textContent = 'unsaved'; tags.append(t); }
+  const badge = (label) => { const t = document.createElement('span'); t.className = 'tag mask'; t.textContent = label; tags.append(t); };
+  if (ws === 'tags') { if (e.has && e.has.tags) badge('tags'); if (e.has && e.has.caption) badge('caption'); }
+  else if (e.hasMask) badge('mask');
+  if (isDirty(d) || textDirty(e.rel)) { const t = document.createElement('span'); t.className = 'tag dirty'; t.textContent = 'unsaved'; tags.append(t); }
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
 }
 function applyFilter() {
@@ -700,7 +809,9 @@ function applyFilter() {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && kind === 'mask') ok = e.hasMask;
     if (ok && kind === 'nomask') ok = !e.hasMask;
-    if (ok && kind === 'dirty') ok = isDirty(docs.get(e.rel));
+    if (ok && kind === 'dirty') ok = entryDirty(e);
+    if (ok && kind === 'notags') ok = !(e.has && e.has.tags);
+    if (ok && kind === 'nocap') ok = !(e.has && e.has.caption);
     e.row.style.display = ok ? '' : 'none';
   }
 }
@@ -862,6 +973,7 @@ async function gotoIndex(i) {
   rebuildOverlay();
   enforceBudget();
   updateUi(); requestDraw();
+  showTexts();
 }
 
 /* ============================================================ history */
@@ -945,8 +1057,8 @@ function step(d, from, to, isUndo) {
   rebuildOverlay(e.x, e.y, e.x + e.w - 1, e.y + e.h - 1);
   updateRow(d.entry); updateUi(); requestDraw();
 }
-function undo() { if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
-function redo() { if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
+function undo() { if (ws === 'tags') return textUndo(lastTextKind, false); if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
+function redo() { if (ws === 'tags') return textUndo(lastTextKind, true); if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
 
 function memoryUsed() { let t = histBytes; for (const d of docs.values()) t += d.mask.length + (d.manual ? d.manual.length : 0); return t; }
 function enforceBudget() {
@@ -1018,9 +1130,10 @@ function draw() {
   const { scale, ox, oy } = view, dw = doc.w * scale, dh = doc.h * scale;
   ctx.fillStyle = '#2a2d35'; ctx.fillRect(ox, oy, dw, dh);
   ctx.imageSmoothingEnabled = scale < 3;
-  if (S.viewMode !== 'mask' && doc.bmp) ctx.drawImage(doc.bmp, ox, oy, dw, dh);
-  if (S.viewMode !== 'image') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
+  if ((S.viewMode !== 'mask' || ws === 'tags') && doc.bmp) ctx.drawImage(doc.bmp, ox, oy, dw, dh);
+  if (S.viewMode !== 'image' && ws !== 'tags') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
   ctx.strokeStyle = '#4a5060'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, dw + 1, dh + 1);
+  if (ws === 'tags') return;                                   // the image alone: no mask, selection or brush
   if (doc.sel && doc.sel.type === 'region') {
     const shapes = doc.sel.shapes;
     if (shapes.length === 1) {                                 // shade the part actions will not touch
@@ -1900,7 +2013,12 @@ async function deleteMask() {
 async function saveCurrent() {
   if (!doc) return;
   endStroke();
+  const e = doc.entry, td = textDirty(e.rel), md = isDirty(doc);
   await withBusy('Saving…', async () => {
+    if (td || ws === 'tags') {
+      const names = td ? await saveTexts(e) : [];
+      if (!md) { toast(names.length ? 'Saved ' + names.join(' and ') : 'Nothing to save.'); updateUi(); return; }
+    }
     const cover = await saveDoc(doc);
     if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a .bak copy is kept).' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
     else toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
@@ -1911,11 +2029,14 @@ async function saveAll() {
   await withBusy('Saving all…', async () => {
     let n = 0, gone = 0, none = 0;
     for (const d of docs.values()) if (isDirty(d)) { const c = await saveDoc(d); if (c === -2) gone++; else if (c === -1) none++; else n++; }
+    let tn = 0;
+    for (const e of state.entries) if (textDirty(e.rel)) tn += (await saveTexts(e)).length;
     const parts = [];
+    if (tn) parts.push(`Saved ${tn} text file${tn === 1 ? '' : 's'}.`);
     if (n) parts.push(`Saved ${n} mask${n === 1 ? '' : 's'}.`);
     if (gone) parts.push(`${gone} empty mask${gone === 1 ? ' had its file' : 's had their files'} removed.`);
     if (none) parts.push(`${none} empty mask${none === 1 ? ' was' : 's were'} not written.`);
-    toast(parts.join(' ') || 'Nothing to save.');
+    toast(parts.join(' ') || 'Nothing to save.'); updateUi();
   });
 }
 
@@ -2245,6 +2366,248 @@ canvas.addEventListener('wheel', (e) => {
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
 }, { passive: false });
 
+/* ============================================================ tags and captions */
+/* The second workspace. Each image can have two text files beside it: its tags (".txt") and its caption
+   (".caption"); both endings are settings. A file is read when its image is first shown, kept in memory with its
+   own undo history like a mask, and written only by Save. Text that becomes empty removes the file. */
+const TEXT_KINDS = { tags: 'tagExt', caption: 'capExt' };
+const TEXT_EXT_NO = ['.bak', '.part', '.py', '.bat', '.cmd', '.sh', '.exe', '.html', '.js'];
+const HL_COLORS = ['#c4a7ff', '#ffb454', '#6cb6ff', '#7ee787', '#ff8ac4', '#56d4dd', '#f2e05a', '#ff7b72', '#b8e986', '#ffa8a8', '#8fd3ff', '#e0b0ff', '#ffd28a', '#9be7c4', '#f7a1d1', '#c9d1d9'];
+const texts = new Map();           // rel -> { tags, caption }, each { text, saved, exists, loaded, undo, redo, at, caret, backedUp }
+let ws = 'masks', toolBefore = 'brush', textToken = 0, lastTextKind = 'tags', hlCache = null;
+function extOf(kind) {
+  let x = String(S[TEXT_KINDS[kind]] || '').trim().toLowerCase();
+  if (x && !x.startsWith('.')) x = '.' + x;
+  return /^\.[a-z0-9_-]{1,16}$/.test(x) && !IMG_EXT.includes(x) && !TEXT_EXT_NO.includes(x) ? x : FACTORY[TEXT_KINDS[kind]];
+}
+function textExts() { return [extOf('tags'), extOf('caption')]; }
+function textState(e) {
+  let t = texts.get(e.rel);
+  if (!t) { t = {}; for (const k in TEXT_KINDS) t[k] = { text: '', saved: '', exists: false, loaded: false, undo: [], redo: [], at: 0, caret: 0, backedUp: false }; texts.set(e.rel, t); }
+  return t;
+}
+function textDirty(rel) { const t = texts.get(rel); return !!t && (t.tags.text !== t.tags.saved || t.caption.text !== t.caption.saved); }
+function entryDirty(e) { return isDirty(docs.get(e.rel)) || textDirty(e.rel); }
+function dirtyEntries() { return state.entries.filter(entryDirty); }
+function curEntry() { return state.cur >= 0 ? state.entries[state.cur] : null; }
+function textBox(kind) { return $(kind === 'tags' ? 'tagText' : 'capText'); }
+
+async function loadTexts(e) {
+  const t = textState(e);
+  for (const kind in TEXT_KINDS) {
+    const T = t[kind]; if (T.loaded) continue;
+    const r = await backend.readText(e, extOf(kind));
+    T.text = T.saved = r.text; T.exists = r.exists; T.loaded = true;
+    if (r.guessed) toast(e.stem + extOf(kind) + ' is not UTF-8 text, so some characters may be shown wrongly. Saving it will write UTF-8.', true);
+  }
+  return t;
+}
+async function showTexts() {
+  if (ws !== 'tags') return;
+  const e = curEntry(), token = ++textToken;
+  for (const kind in TEXT_KINDS) textBox(kind).readOnly = true;     // not disabled: the caret stays in the box from one image to the next
+  if (e) { try { await loadTexts(e); } catch (err) { console.error(err); if (token === textToken) toast('Could not read the text files of ' + e.rel + ': ' + (err.message || err), true); } }
+  if (token !== textToken) return;
+  const t = e && texts.get(e.rel);
+  for (const kind in TEXT_KINDS) {
+    const ta = textBox(kind), T = t && t[kind], ok = !!(T && T.loaded);
+    ta.value = ok ? T.text : ''; ta.readOnly = !ok; ta.scrollTop = 0;
+    renderBack(kind); textInfo(kind);
+  }
+  updateUi();
+}
+function textInfo(kind) {
+  const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind], el = $(kind === 'tags' ? 'tagInfo' : 'capInfo');
+  if (!T || !T.loaded) { el.textContent = ''; return; }
+  const n = kind === 'tags' ? T.text.split(/[,\n]/).filter(p => p.trim()).length : (T.text.trim() ? T.text.trim().split(/\s+/).length : 0);
+  const unit = kind === 'tags' ? 'tag' : 'word';
+  el.textContent = `${e.stem}${extOf(kind)} · ${n} ${unit}${n === 1 ? '' : 's'}${T.exists ? '' : T.text ? ' · new file' : ' · no file yet'}${T.text !== T.saved ? ' · unsaved' : ''}`;
+}
+
+/* Highlight groups: named lists of words, each with its own colour. A word is found whole, in any letter case, with
+   a space and an underscore counting as the same thing. The longest word wins where two could start together. */
+function hlWords() {
+  if (hlCache) return hlCache;
+  const color = new Map(), words = [];
+  for (const g of S.hlGroups) {
+    if (g.on === false) continue;
+    for (const raw of String(g.words || '').split(/[,\n]/)) {
+      const w = raw.trim().toLowerCase().replace(/[ _]+/g, ' ');
+      if (w && !color.has(w)) { color.set(w, g.color); words.push(w); }
+    }
+  }
+  words.sort((a, b) => b.length - a.length);
+  const esc = (w) => w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replace(/ /g, '[ _]+');
+  let re = null;
+  if (words.length) { try { re = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + words.map(esc).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu'); } catch (e) { re = null; } }
+  return (hlCache = { re, color });
+}
+function escHtml(s) { return s.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'); }
+/* The coloured copy of the text that sits under a text box: the box itself is see-through apart from its caret. */
+function renderBack(kind) {
+  const ta = textBox(kind), back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
+  let out = '', at = 0;
+  if (re) {
+    re.lastIndex = 0; let m;
+    while ((m = re.exec(text))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      const c = color.get(m[0].toLowerCase().replace(/[ _]+/g, ' '));
+      out += escHtml(text.slice(at, m.index)) + (c ? `<span style="color:${c}">${escHtml(m[0])}</span>` : escHtml(m[0]));
+      at = m.index + m[0].length;
+    }
+  }
+  back.innerHTML = out + escHtml(text.slice(at)) + (text.endsWith('\n') ? ' ' : '');
+  back.scrollTop = ta.scrollTop;
+}
+function renderBacks() { for (const kind in TEXT_KINDS) renderBack(kind); }
+
+function onTextInput(kind) {
+  const e = curEntry(); if (!e) return;
+  const T = textState(e)[kind], ta = textBox(kind), now = performance.now();
+  if (ta.value === T.text) return;
+  if (!T.undo.length || now - T.at > 800) { T.undo.push({ text: T.text, c: T.caret }); if (T.undo.length > 300) T.undo.shift(); }
+  T.redo.length = 0; T.at = now; T.text = ta.value;
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi();
+}
+function textUndo(kind, redo) {
+  const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind]; if (!T) return;
+  const from = redo ? T.redo : T.undo, to = redo ? T.undo : T.redo; if (!from.length) return;
+  const ta = textBox(kind), s = from.pop();
+  to.push({ text: T.text, c: ta.selectionStart });
+  T.text = ta.value = s.text; T.at = 0;
+  ta.focus(); ta.setSelectionRange(s.c, s.c);
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi();
+}
+
+/* What Save writes for a tag file: by default one separator between tags, nothing at the ends, no tag twice. */
+function tidyTags(text) {
+  if (S.txtExact) return text;
+  let parts = text.split(S.txtTidy ? /[,\n]/ : ',');
+  if (S.txtTidy) parts = parts.map(p => p.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  if (S.txtDedupe) { const seen = new Set(); parts = parts.filter(p => { const k = p.trim(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  return parts.join(S.txtTidy ? (String(S.txtSep).includes(',') ? S.txtSep : ', ') : ',');
+}
+async function saveTexts(e) {
+  const t = texts.get(e.rel), names = []; if (!t) return names;
+  for (const kind in TEXT_KINDS) {
+    const T = t[kind]; if (!T.loaded || T.text === T.saved) continue;
+    const out = kind === 'tags' ? tidyTags(T.text) : (S.txtExact ? T.text : T.text.trim());
+    const r = await backend.writeText(e, extOf(kind), out, !!S.backup && !T.backedUp);
+    T.backedUp = true;
+    if (out !== T.text) { T.undo.push({ text: T.text, c: T.caret }); T.redo.length = 0; T.at = 0; }
+    T.text = T.saved = out; T.exists = r.exists; e.has[kind] = r.exists;
+    names.push(e.stem + extOf(kind) + (r.exists ? '' : ' (removed: it is empty)'));
+  }
+  if (e === curEntry() && ws === 'tags') {
+    for (const kind in TEXT_KINDS) { const ta = textBox(kind), T = t[kind]; if (ta.value !== T.text) { const c = Math.min(ta.selectionStart, T.text.length); ta.value = T.text; ta.setSelectionRange(c, c); } renderBack(kind); textInfo(kind); }
+  }
+  updateRow(e);
+  return names;
+}
+/* A text file ending was changed in Settings: files already read under the old ending are forgotten, unless they
+   have unsaved changes, and the folder is asked again which images have the new files. */
+async function textExtChanged() {
+  if (extOf('tags') === extOf('caption')) toast('Tag files and caption files need different endings.', true);
+  for (const [rel, t] of texts) if (!textDirty(rel)) texts.delete(rel);
+  if (!backend) return;
+  try {
+    const fresh = new Map((await backend.list()).map(e => [e.rel, e]));
+    for (const e of state.entries) { const f = fresh.get(e.rel); if (f) { e.has = f.has; e.textNames = f.textNames; } updateRow(e); }
+  } catch (err) { console.error(err); }
+  applyFilter(); showTexts();
+}
+
+function setWorkspace(w) {
+  if (w !== 'tags') w = 'masks';
+  if (w === ws) return;
+  endStroke(); cancelLasso(); closePops();
+  ws = w; S.workspace = w; saveSettings();
+  document.body.classList.toggle('tags', w === 'tags');
+  $('bWsMasks').classList.toggle('on', w === 'masks'); $('bWsTags').classList.toggle('on', w === 'tags');
+  if (w === 'tags') { toolBefore = tool; setTool('pan'); } else setTool(toolBefore);
+  kindOptions();
+  for (const e of state.entries) updateRow(e);
+  if (w === 'tags') renderHl();
+  applyFilter(); showTexts(); updateUi(); requestDraw();
+}
+function kindOptions() {
+  const sel = $('fKind'), opts = ws === 'tags'
+    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved']]
+    : [['all', 'All'], ['mask', 'With mask'], ['nomask', 'No mask'], ['dirty', 'Unsaved']];
+  sel.textContent = '';
+  for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
+}
+
+function renderHl() {
+  const list = $('hlList'); list.textContent = '';
+  const changed = () => { hlCache = null; saveSettings(); renderBacks(); };
+  S.hlGroups.forEach((g, i) => {
+    const row = document.createElement('div'); row.className = 'hl';
+    const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = 'Colour this group’s words in the text boxes.';
+    const col = document.createElement('input'); col.type = 'color'; col.value = g.color; col.title = 'This group’s colour.';
+    const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = 'Group name'; name.title = 'A name for this group, for your own reference.';
+    const words = document.createElement('textarea'); words.value = g.words || ''; words.spellcheck = false; words.placeholder = 'words or tags, separated by commas'; words.rows = 1;
+    words.title = 'The words to colour. Whole words are matched in any letter case, in both the tags and the caption; a space and an underscore count as the same.';
+    const del = document.createElement('button'); del.className = 'rst'; del.textContent = '✕'; del.title = 'Remove this group.';
+    on.onchange = () => { g.on = on.checked; changed(); };
+    col.oninput = () => { g.color = col.value; changed(); };
+    name.oninput = () => { g.name = name.value; saveSettings(); };
+    words.oninput = () => { g.words = words.value; changed(); };
+    del.onclick = async () => {
+      if (String(g.words || '').trim() && await ask(`Remove the highlight group “${g.name || 'unnamed'}” and its words?`, [['yes', 'Remove it', true], ['no', 'Cancel']]) !== 'yes') return;
+      S.hlGroups.splice(i, 1); changed(); renderHl();
+    };
+    row.append(on, col, name, words, del); list.append(row);
+    const fit = () => { if (!words.scrollHeight) return; words.style.height = 'auto'; words.style.height = Math.min(160, words.scrollHeight + 2) + 'px'; };
+    words.addEventListener('input', fit); fit();
+  });
+  $('hlNone').hidden = S.hlGroups.length > 0;
+}
+function addHlGroup() {
+  S.hlGroups.push({ name: '', color: HL_COLORS[S.hlGroups.length % HL_COLORS.length], words: '', on: true });
+  hlCache = null; saveSettings(); renderHl();
+  const rows = $('hlList').querySelectorAll('.hl'); rows[rows.length - 1].querySelector('input[type=text]').focus();
+}
+function applyTextLayout() {
+  $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px');
+  $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
+}
+/* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
+function dragSize(el, key, axis, sign, lo, hi) {
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const from = axis === 'x' ? e.clientX : e.clientY, was = S[key];
+    const move = (m) => { S[key] = clamp(Math.round(was + sign * ((axis === 'x' ? m.clientX : m.clientY) - from)), lo, hi); applyTextLayout(); };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); saveSettings(); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+function wireTexts() {
+  for (const kind in TEXT_KINDS) {
+    const ta = textBox(kind);
+    ta.addEventListener('beforeinput', () => { const e = curEntry(); if (e) textState(e)[kind].caret = ta.selectionStart; });
+    ta.addEventListener('input', () => onTextInput(kind));
+    ta.addEventListener('scroll', () => { ta.previousElementSibling.scrollTop = ta.scrollTop; });
+    ta.addEventListener('focus', () => { lastTextKind = kind; updateUi(); });
+    ta.addEventListener('keydown', (e) => {
+      const c = comboOf(e);
+      if (c === 'ctrl+z') { e.preventDefault(); textUndo(kind, false); }
+      else if (c === 'ctrl+y' || c === 'ctrl+shift+z') { e.preventDefault(); textUndo(kind, true); }
+    });
+  }
+  $('bTagCopy').onclick = () => copyText('tags'); $('bCapCopy').onclick = () => copyText('caption');
+  $('bHlAdd').onclick = addHlGroup;
+  $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
+  dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
+  dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
+  applyTextLayout(); renderHl(); kindOptions();
+}
+async function copyText(kind) {
+  const text = textBox(kind).value;
+  try { await navigator.clipboard.writeText(text); toast(text ? 'Copied.' : 'There is nothing to copy.'); }
+  catch (e) { toast('The browser did not allow copying.', true); }
+}
+
 /* ============================================================ keys */
 /* [id, what it does, its original key]. Changed keys are kept in S.keys. */
 const ACTIONS = [
@@ -2335,6 +2698,7 @@ function rebind(e) {
 }
 function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' && t.type !== 'color' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'); }
 const WHILE_TYPING = ['save', 'saveall', 'sam.detect'];
+const TAGS_KEYS = ['img.prev', 'img.next', 'view.fit', 'save', 'saveall', 'undo', 'redo'];
 window.addEventListener('keydown', (e) => {
   if (rebinding) { rebind(e); return; }
   if (wheelRebind) { wheelRebindKey(e); return; }
@@ -2347,9 +2711,12 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Backspace') { e.preventDefault(); lasso.pts.pop(); if (!lasso.pts.length) lasso = null; requestDraw(); return; }
   }
   if (e.key === ' ' && !typing(e) && !e.ctrlKey && !e.metaKey) { spaceDown = true; e.preventDefault(); return; }
-  const id = actionFor(comboOf(e));
+  const combo = comboOf(e);
+  if (ws === 'tags' && typing(e) && (combo === 'pageup' || combo === 'pagedown')) { e.preventDefault(); stepImage(combo === 'pageup' ? -1 : 1); return; }
+  const id = actionFor(combo);
   if (!id) return;
   if (typing(e) && !WHILE_TYPING.includes(id)) return;
+  if (ws === 'tags' && !TAGS_KEYS.includes(id)) return;       // mask tools and actions have no meaning there
   if (id === 'wheel') { e.preventDefault(); if (!e.repeat) wheelOpen(e.key.toLowerCase()); return; }
   if (id === 'copy' && window.getSelection().toString()) return;          // let selected text be copied as usual
   e.preventDefault();
@@ -2506,10 +2873,11 @@ function renderWheelEditor() {
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 function updateUi() {
-  const has = !!doc, dirtyCount = [...docs.values()].filter(isDirty).length;
-  $('bSave').disabled = !has || !isDirty(doc);
+  const has = !!doc, dirtyCount = dirtyEntries().length;
+  $('bSave').disabled = !has || !entryDirty(doc.entry);
   $('bSaveAll').disabled = !dirtyCount; $('bSaveAll').textContent = dirtyCount ? `Save all (${dirtyCount})` : 'Save all';
   $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
+  if (ws === 'tags') { const t = has && texts.get(doc.entry.rel), T = t && t[lastTextKind]; $('bUndo').disabled = !T || !T.undo.length; $('bRedo').disabled = !T || !T.redo.length; }
   $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has;
   $('sCount').textContent = state.cur >= 0 ? `${state.cur + 1} / ${state.entries.length}` : '–';
   for (const id of ['bGrow', 'bShrink', 'bSmooth', 'bCopy', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText', 'bHoles', 'bSpecks']) $(id).disabled = !has;
@@ -2522,9 +2890,10 @@ function updateUi() {
   $('bPaste').disabled = !has || !clip; $('bPastePrev').disabled = !has || state.cur <= 0;
   updateCursor();
   if (has) {
-    $('sName').textContent = `${doc.entry.rel}${isDirty(doc) ? '  ·  unsaved' : ''}`;
+    $('sName').textContent = `${doc.entry.rel}${entryDirty(doc.entry) ? '  ·  unsaved' : ''}`;
     $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
     $('sHist').innerHTML = `undo <b>${doc.undo.length}</b> redo <b>${doc.redo.length}</b>`;
+    if (ws === 'tags') { $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b>`; $('sHist').textContent = ''; }
     $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
   } else {
     $('sName').textContent = backend ? `${state.entries.length} images` : 'No folder open';
@@ -2564,11 +2933,11 @@ function ask(text, buttons) {
 }
 async function exitApp() {
   endStroke(); cancelLasso();
-  const n = [...docs.values()].filter(isDirty).length;
+  const n = dirtyEntries().length;
   if (n && S.warnUnsaved) {
-    const a = await ask(`${n} mask${n === 1 ? ' has' : 's have'} unsaved changes.`, [['save', 'Save all and exit', true], ['discard', 'Exit without saving'], ['cancel', 'Cancel']]);
+    const a = await ask(`${n} image${n === 1 ? ' has' : 's have'} unsaved changes.`, [['save', 'Save all and exit', true], ['discard', 'Exit without saving'], ['cancel', 'Cancel']]);
     if (a === 'cancel') return;
-    if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some masks could not be saved, so Mask Studio is still open.', true); return; } }
+    if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Mask Studio is still open.', true); return; } }
   }
   exiting = true;
   const b = serverBase(), stops = b !== null && S.stopServer;
@@ -2615,6 +2984,16 @@ const TIPS = {
   backup: 'Before the first overwrite of an existing mask, keep a copy named name-masklabel.png.bak.',
   subfolders: 'Also list images in folders inside the one you open.',
   bOpen: 'Choose the dataset folder to edit.',
+  bWsMasks: 'Work on the masks of the images in this folder.',
+  bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
+  bTagCopy: 'Copy this image’s tags.', bCapCopy: 'Copy this image’s caption.',
+  bHlAdd: 'Add a group of words to colour in the tags and the caption.',
+  tagExt: 'The ending of the file that holds an image’s tags, such as .txt. The file has the image’s name with this ending.',
+  capExt: 'The ending of the file that holds an image’s caption, such as .caption.',
+  txtTidy: 'When a tag file is saved: one separator between tags, no spaces at the ends of a tag, and no empty tags. A line break counts as a comma.',
+  txtSep: 'What is written between two tags when the spacing is tidied. It must contain a comma.',
+  txtDedupe: 'When a tag file is saved, a tag that appears more than once is kept only where it first appears.',
+  txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
   bSave: 'Write this image’s mask to name-masklabel.png.',
   bSaveAll: 'Write every mask that has unsaved changes.',
   bUndo: 'Undo the last change to this image’s mask.',
@@ -2709,7 +3088,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); refreshKeyHints();
+bindControls(); wireTexts(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -2759,7 +3138,7 @@ $('bWheelAdd').onclick = () => { if (S.wheel.length < 4) { setSetting('wheel', S
 $('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']); renderWheelEditor(); };
 for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
 new ResizeObserver(resize).observe($('stage'));
-resize(); setTool('brush'); updateUi(); showEye(); lassoHint(); serverPresence();
+resize(); setTool('brush'); if (S.workspace === 'tags') setWorkspace('tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
   $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Mask Studio server on this computer reads and saves the masks.';
   if (MS.folder) withBusy('Reading folder…', () => openServerFolder(''));
@@ -2773,6 +3152,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
+  setWorkspace, texts, tidyTags, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

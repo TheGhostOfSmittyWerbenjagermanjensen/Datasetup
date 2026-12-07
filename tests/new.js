@@ -106,7 +106,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   [sx, sy] = await scr(60, 60); await page.mouse.move(sx, sy); await page.mouse.down(); [sx, sy] = await scr(120, 80); await page.mouse.move(sx, sy, { steps: 4 }); await page.mouse.up();
   await page.click('#bExit');
   r = await page.evaluate(() => ({ open: !document.getElementById('dlg').hidden, text: document.getElementById('dlgText').textContent, buttons: [...document.querySelectorAll('#dlgBtns button')].map(b => b.textContent) }));
-  ok(r.open && /1 mask has unsaved/.test(r.text) && r.buttons.join('|') === 'Save all and exit|Exit without saving|Cancel', 'Exit with unsaved work asks: save all, exit without saving, or cancel', r);
+  ok(r.open && /1 image has unsaved/.test(r.text) && r.buttons.join('|') === 'Save all and exit|Exit without saving|Cancel', 'Exit with unsaved work asks: save all, exit without saving, or cancel', r);
   await page.click('#dlgBtns button[data-value="cancel"]');
   ok(await page.evaluate(() => document.getElementById('dlg').hidden && document.getElementById('closed').hidden) && alive(), 'Cancel keeps everything open and the server running');
   // a reload must not stop the server

@@ -27,7 +27,7 @@ How the project is put together, how it is tested, and what has and has not been
 One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
 storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
 shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
-saving; SAM; tools and pointer; keys; ui state; show/hide; closing; descriptions; wiring.
+saving; SAM; tools and pointer; tags and captions; keys; ui state; show/hide; closing; descriptions; wiring.
 
 Things that are easy to get wrong:
 
@@ -54,6 +54,16 @@ Things that are easy to get wrong:
   and the click adds mask: the fill climbs any faded edge beside it (never downhill, never onto pixels at or above
   the fill level), then takes in fainter leftovers lying wholly within `cleanPx` of it. Feather is then applied
   outward only (the larger of the fill and its blur), so it cannot thin the fill where it meets the mask.
+- **Two workspaces.** `ws` is `'masks'` or `'tags'` (`setWorkspace`); `body.tags` hides the mask tools, options
+  bar and panel and shows `#tpanel`. In the tags workspace the canvas draws the image alone, the tool is forced to
+  pan (the previous one is restored on leaving), and only the keys in `TAGS_KEYS` act.
+- **Text files** live in `texts` (rel -> `{tags, caption}`), each `{text, saved, exists, loaded, undo, redo}`,
+  read on first view (`loadTexts`) and written only by `saveTexts`. Dirty is `text !== saved`; use `entryDirty(e)`
+  where either a mask or a text may be unsaved. Both backends have `readText`/`writeText` (server: `/api/text`),
+  and the folder listing says which files exist (`e.has`). Empty text removes the file.
+- **A text box is two layers:** a see-through `<textarea>` over a `.tback` div holding the same text with the
+  highlight words wrapped in coloured spans (`renderBack`). The two must share font, padding, wrapping and
+  scrollbar gutter exactly, or the colours drift off the words; `tests/tags.js` checks this.
 - **SAM** is sent the rectangle around the selection (`samArea`) as a JPEG; the answer is clipped to the
   selection, tidied (`tidyFound`: connected area, gap bridging, walls, fill holes) and merged (`combine`).
   Shift-click re-asks with all points so far and replaces the previous answer (`doc.samQ`).
@@ -113,13 +123,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 304 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Ten suites, 361 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all nine; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all ten; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
