@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: MIT
+// Cropping: exact numbers, shapes, several images with one rectangle, originals kept in a folder, restoring.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const { execFileSync } = require('child_process');
+let fails = 0;
+const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
+const D = 'data2/', has = (n) => fs.existsSync(D + n), read = (n) => has(n) ? fs.readFileSync(D + n, 'utf8') : null;
+// Pillow's word on a file: its size, and whether it equals a region of another file exactly.
+const py = (code) => execFileSync('python3', ['-I', '-c', 'from PIL import Image\nimport numpy as np\n' + code], { encoding: 'utf8' }).trim();
+const size = (n) => py(`print(Image.open(${JSON.stringify(D + n)}).size)`);
+const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSON.stringify(D + crop)}).convert('${mode}'));b=np.asarray(Image.open(${JSON.stringify(D + orig)}).convert('${mode}'))[${y}:${y + h},${x}:${x + w}];print(a.shape==b.shape and int(np.abs(a.astype(int)-b.astype(int)).max()))`);
+(async () => {
+  fs.writeFileSync(D + '01_jagged.txt', 'mychar, red dress'); fs.writeFileSync(D + '01_jagged.caption', 'A caption.');
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1600, height: 950 } })).newPage();
+  page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
+  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
+  const names = () => page.evaluate(() => MaskStudio.state.entries.map(e => e.rel).join());
+  const cr = () => page.evaluate(() => MaskStudio.crop && [MaskStudio.crop.x, MaskStudio.crop.y, MaskStudio.crop.w, MaskStudio.crop.h].join());
+  const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view, d = MaskStudio.doc, k = d.w / d.iw * v.scale; return [r.left + v.ox + x * k, r.top + v.oy + y * k]; }, [x, y]);
+  const dlg = async (press = true) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); const t = await page.evaluate(() => document.getElementById('dlgText').textContent); if (press) { await page.click('#dlgBtns .primary'); await page.waitForFunction(() => document.getElementById('dlg').hidden); } return t; };
+  const shown = (n) => page.waitForFunction(n => MaskStudio.doc && MaskStudio.doc.entry.rel === n && MaskStudio.doc.bmp, n);
+  const field = async (id, v) => { await page.fill('#' + id, String(v)); await page.locator('#' + id).blur(); };
+  let r;
+
+  // ---------------- the rectangle: numbers, shapes, dragging, nudging
+  await page.click('#bCrop');
+  ok(await cr() === '0,0,600,600' && await page.evaluate(() => !document.getElementById('cropBar').hidden && document.getElementById('cropW').value === '600'), 'Crop opens a bar of exact numbers, starting at the whole image', await cr());
+  await field('cropX', 100); await field('cropY', 50); await field('cropW', 200); await field('cropH', 300);
+  ok(await cr() === '100,50,200,300', 'typing X, Y, W and H sets the rectangle to the pixel', await cr());
+  await field('cropW', 9999); ok(await cr() === '100,50,500,300', 'a size too large is brought back inside the image', await cr());
+  await page.selectOption('#cropAspect', '1:1'); ok(await cr() === '100,50,500,500', 'choosing a shape applies it', await cr());
+  await field('cropH', 200); ok(await cr() === '100,50,200,200', 'and it is kept when a number is typed', await cr());
+  await page.selectOption('#cropAspect', 'custom'); await page.fill('#cropRW', '3'); await page.fill('#cropRH', '2'); await field('cropW', 300);
+  ok(await cr() === '100,50,300,200', 'any other shape can be given as two numbers', await cr());
+  await page.selectOption('#cropAspect', 'free');
+  let a = await scr(400, 250), b = await scr(450, 330); await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(b[0], b[1], { steps: 5 }); await page.mouse.up();
+  r = (await cr()).split(',').map(Number); ok(r[0] === 100 && r[1] === 50 && Math.abs(r[2] - 350) <= 1 && Math.abs(r[3] - 280) <= 1, 'dragging a corner resizes it', r);
+  a = await scr(200, 150); b = await scr(230, 190); await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(b[0], b[1], { steps: 5 }); await page.mouse.up();
+  const moved = (await cr()).split(',').map(Number); ok(Math.abs(moved[0] - 130) <= 1 && Math.abs(moved[1] - 90) <= 1 && moved[2] === r[2] && moved[3] === r[3], 'dragging inside moves it', moved);
+  await field('cropX', 100); await field('cropY', 50); await field('cropW', 200); await field('cropH', 300);
+  await page.locator('#stage').click({ position: { x: 5, y: 300 } }); await field('cropX', 100); await field('cropY', 50); await field('cropW', 200); await field('cropH', 300); await page.locator('#bCropCancel').focus();
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowDown'); ok(await cr() === '101,60,200,300', 'the arrow keys nudge it by 1 pixel, or by 10 with Shift', await cr());
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Shift+ArrowUp');
+
+  // ---------------- cropping one image
+  await page.click('#bCropGo'); r = await dlg(false);
+  ok(/01_jagged\.png: 600 × 600 → 200 × 300/.test(r) && /originals/.test(r), 'before anything is done, the sizes and the folder for the original are shown', r.slice(0, 80));
+  await page.click('#dlgBtns .primary'); await shown('01_jagged-crop.png'); await idle();
+  ok(size('01_jagged-crop.png') === '(200, 300)' && same('01_jagged-crop.png', 'originals/01_jagged.png', 100, 50, 200, 300, 'RGB') === '0', 'the crop is name-crop.png, with exactly the pixels of that rectangle');
+  ok(size('01_jagged-crop-masklabel.png') === '(200, 300)' && same('01_jagged-crop-masklabel.png', 'originals/01_jagged-masklabel.png', 100, 50, 200, 300, 'L') === '0', 'its mask is cropped with it, exactly');
+  ok(read('01_jagged-crop.txt') === 'mychar, red dress' && read('01_jagged-crop.caption') === 'A caption.', 'its tags and caption come with it');
+  ok(!has('01_jagged.png') && !has('01_jagged-masklabel.png') && !has('01_jagged.txt') && has('originals/01_jagged.png') && has('originals/01_jagged-masklabel.png') && read('originals/01_jagged.txt') === 'mychar, red dress' && has('originals/01_jagged.caption'), 'the original and all its files are moved, unchanged, into “originals”');
+  ok((await names()) === '01_jagged-crop.png,02_same_shape.png,03_bigger.jpg,04_wide.jpg' && await page.evaluate(() => MaskStudio.crop === null && MaskStudio.doc.iw === 200 && MaskStudio.doc.entry.hasMask), 'the list now shows the crop, which is on screen with its mask', await names());
+  await page.evaluate(() => MaskStudio.setSetting('subfolders', true)); await page.evaluate(() => MaskStudio.openServerFolder('', true)); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  ok(!(await names()).includes('originals'), 'the originals are not listed, even with sub-folders included', await names());
+  await page.evaluate(() => MaskStudio.setSetting('subfolders', false)); await page.evaluate(() => MaskStudio.openServerFolder('', true)); await shown('01_jagged-crop.png');
+
+  // ---------------- cropping again, and restoring
+  await page.click('#bCrop'); await field('cropW', 100); await field('cropH', 100); await page.locator('#bCropCancel').focus(); await page.keyboard.press('Enter'); await dlg(); await idle(); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.iw === 100 && MaskStudio.doc.bmp);
+  ok(size('01_jagged-crop.png') === '(100, 100)' && size('originals/01_jagged-crop.png') === '(200, 300)' && !has('01_jagged-crop-crop.png'), 'cropping a crop keeps its name, and the earlier crop joins the originals');
+  fs.writeFileSync(D + '01_jagged-crop.txt', 'mychar, edited since');
+  await page.click('#bCrop'); ok(await page.evaluate(() => !document.getElementById('bCropRestore').hidden), 'a crop offers “Restore original”');
+  await page.click('#bCropRestore'); await dlg(); await shown('01_jagged.png'); await idle();
+  ok(size('01_jagged.png') === '(600, 600)' && has('01_jagged-masklabel.png') && !has('01_jagged-crop.png') && has('originals/01_jagged-crop (2).png'), 'it brings the first original back with its mask, and puts the crop away without deleting it');
+  ok(read('01_jagged.txt') === 'mychar, edited since' && read('01_jagged.caption') === 'A caption.', 'the tags and caption stay as they were at that moment', read('01_jagged.txt'));
+
+  // ---------------- several images, different sizes, a JPEG
+  await page.click('#bWsTags'); await page.locator('#list .row').nth(1).click(); await shown('02_same_shape.png');
+  await page.keyboard.down('Control'); await page.locator('#list .row').nth(2).click(); await page.keyboard.up('Control'); await shown('03_bigger.jpg');
+  await page.locator('#list .row').nth(1).click({ modifiers: ['Control'] }).catch(() => {}); await page.keyboard.down('Control'); await page.locator('#list .row').nth(1).click(); await page.keyboard.up('Control'); await shown('02_same_shape.png');
+  ok(await page.evaluate(() => MaskStudio.picked.size) === 2, 'two images of different sizes are selected');
+  await page.click('#bCrop'); await field('cropX', 150); await field('cropY', 0); await field('cropW', 300); await field('cropH', 300);
+  ok(/300 × 300 · 2 images/.test(await page.evaluate(() => document.getElementById('cropInfo').textContent)), 'the bar says how many images the rectangle will crop');
+  await page.click('#bCropGo'); r = await dlg(false);
+  ok(/02_same_shape\.png: 600 × 600 → 300 × 300/.test(r) && /03_bigger\.jpg: 900 × 900 → 450 × 450/.test(r), 'an image of another size is cropped at the same relative place, and its size is shown first', r.slice(20, 120));
+  await page.click('#dlgBtns .primary'); await shown('02_same_shape-crop.png'); await idle();
+  ok(size('02_same_shape-crop.png') === '(300, 300)' && same('02_same_shape-crop.png', 'originals/02_same_shape.png', 150, 0, 300, 300, 'RGB') === '0' && size('03_bigger-crop.png') === '(450, 450)' && +same('03_bigger-crop.png', 'originals/03_bigger.jpg', 225, 0, 450, 450, 'RGB') <= 2 && has('originals/03_bigger.jpg'), 'both are cropped; the JPEG becomes a PNG of the same picture');
+
+  // ---------------- a browser that adds privacy noise
+  await page.evaluate(() => MaskStudio.pretendNoise(true)); await page.keyboard.press('Escape');
+  await page.locator('#list .row').nth(3).click(); await shown('04_wide.jpg'); await page.click('#bCrop'); await field('cropW', 400); await page.click('#bCropGo'); await dlg(); await idle(); await page.waitForTimeout(200);
+  ok(has('04_wide.jpg') && !has('04_wide-crop.png') && !has('originals/04_wide.jpg') && /privacy noise/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'where the browser adds privacy noise, a JPEG is refused and left untouched, with the reason');
+  await page.keyboard.press('Escape'); await page.locator('#list .row').nth(0).click(); await shown('01_jagged.png'); await page.click('#bCrop'); await field('cropX', 7); await field('cropY', 9); await field('cropW', 311); await field('cropH', 123); await page.click('#bCropGo'); await dlg(); await shown('01_jagged-crop.png'); await idle();
+  ok(same('01_jagged-crop.png', 'originals/01_jagged.png', 7, 9, 311, 123, 'RGB') === '0', 'a PNG is still cropped there, exactly, because its rows are cut without redrawing');
+  await page.evaluate(() => MaskStudio.pretendNoise(false));
+  r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
+  await page.click('#bCrop'); const r2 = await page.evaluate(() => [...document.querySelectorAll('#cropBar button')].filter(b => b.offsetParent && !b.title).map(b => b.id));
+  ok(r.length === 0 && r2.length === 0, 'every control shown has a description', [r, r2]);
+
+  // ---------------- a folder opened by the browser itself
+  r = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory(); try { await root.removeEntry('cds', { recursive: true }); } catch (e) {}
+    const ds = await root.getDirectoryHandle('cds', { create: true });
+    const put = async (name, blob) => { const w = await (await ds.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close(); };
+    const c = new OffscreenCanvas(64, 48), g = c.getContext('2d'); g.fillStyle = '#123'; g.fillRect(0, 0, 64, 48); g.fillStyle = '#fa0'; g.fillRect(10, 10, 20, 20);
+    await put('p1.png', await c.convertToBlob()); await put('p1.txt', new Blob(['a, b'])); window.__cds = ds; MaskStudio.cropClose(); await MaskStudio.setDirectory(ds, true); return true;
+  });
+  await shown('p1.png'); await page.click('#bCrop'); await field('cropX', 10); await field('cropY', 10); await field('cropW', 20); await field('cropH', 20); await page.click('#bCropGo'); await dlg(); await shown('p1-crop.png'); await idle();
+  r = await page.evaluate(async () => { const ls = async (d) => { const o = []; for await (const [n, h] of d.entries()) o.push(n + (h.kind === 'directory' ? '/' : '')); return o.sort().join(); }; return [await ls(window.__cds), await ls(await window.__cds.getDirectoryHandle('originals')), MaskStudio.doc.iw, MaskStudio.doc.ih]; });
+  ok(r[0] === 'originals/,p1-crop.png,p1-crop.txt' && r[1] === 'p1.png,p1.txt' && r[2] === 20 && r[3] === 20, 'cropping works the same way there', r);
+
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

@@ -4,6 +4,7 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
 - [Tools](#tools)
 - [Selections](#selections)
+- [Cropping](#cropping)
 - [Tags and captions](#tags-and-captions)
 - [The action wheel](#the-action-wheel)
 - [Keys](#keys)
@@ -128,6 +129,40 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - **Erase inside** and **Fill inside** clear or fill it.
 - Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
 
+## Cropping
+
+**Crop** in the top bar, in either workspace, opens a bar of numbers over the image and a rectangle on it.
+
+- **X, Y, W, H** are in pixels of the image and can be typed exactly. A typed number is kept: a new X or Y
+  shortens the rectangle sooner than move it.
+- **Shape:** free, as the image, a list of common ratios, or any two numbers of your own. The rectangle then
+  keeps that shape while you drag or type.
+- Drag a handle to resize, drag inside to move, drag outside to draw a new one. The arrow keys move it by one
+  pixel, or ten with Shift. Enter crops; Esc leaves.
+
+**What a crop writes.** You are first shown each image's size before and after. Then, for each image:
+
+- the crop is saved as `name-crop.png`, with `name-crop-masklabel.png` cut to match and the tags and caption
+  copied to `name-crop.txt` and `name-crop.caption`;
+- the image it came from, with its mask, tags and caption, is moved unchanged into a folder named `originals`
+  inside the image's own folder (the name is a setting).
+
+Nothing is deleted. Mask Studio does not list what is in `originals`. A trainer that reads sub-folders would
+train on them: move that folder away first if yours does.
+
+**Several images at once.** In Tags & captions, select several images and crop: the one rectangle crops them
+all. For an image of another size, the rectangle is placed at the same relative position, and its own resulting
+size is in the list you are shown first.
+
+**Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
+originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
+mask, and puts the crop away in `originals`. The tags and caption stay as they are at that moment.
+
+**Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
+Any other format has to be redrawn by the browser and is saved as a PNG; a colour profile is not kept. Brave,
+and Firefox with its strictest privacy setting, add slight noise to pictures a page redraws: there, Mask Studio
+refuses to crop anything but a PNG and says why, and leaves the files untouched.
+
 ## Tags and captions
 
 The switch at the left of the top bar changes between **Masks** and **Tags & captions**. Both work on the same
@@ -244,9 +279,11 @@ In the Tags box, wavy underlines mark tags worth a second look:
   beside `very long hair`), or they give one thing two values of the same scale (`medium hair` beside `long
   hair`, or two hair colours). Both can be right, for instance with two people in the picture.
 
-Right-click a marked tag to remove it, remove the other one, or say **both are right**, after which that pair is
-not marked again on any image. (Shift with the right-click gives the browser's own menu.) Settings can switch
-the underlining off, and can bring back the pairs you dismissed.
+Right-click a marked tag to remove it, remove the other one, say **both are right in this image**, or choose
+**never underline this pair** for every image. (Shift with the right-click gives the browser's own menu.)
+Settings lists the pairs never to underline, one to a line as `first tag | second tag`, where you can add,
+change and delete them; it can also switch the underlining off and forget the per-image choices. Those are kept
+with Mask Studio's settings, not in the dataset.
 
 **Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider.

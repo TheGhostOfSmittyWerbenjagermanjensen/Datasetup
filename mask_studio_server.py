@@ -177,7 +177,56 @@ def write_text(rel, ext, body, backup):
     return {"name": name, "exists": True, "kept": kept}
 
 
-def list_folder(recursive, texts=()):
+def _movable(path):
+    """Whether the page may create or move this file: pictures, their masks and text files only."""
+    ext = os.path.splitext(path)[1].lower()
+    if ext in IMG_EXT:
+        return True
+    try:
+        text_ext(ext)
+        return True
+    except ValueError:
+        return False
+
+
+def list_names(rel):
+    """The names of the files in a sub-folder of the open folder (none if it is not there)."""
+    full = inside(rel) if str(rel).strip("/") else _state["folder"]          # "" is the open folder itself
+    if not full:
+        raise ValueError("No folder is open.")
+    return sorted(n for n in os.listdir(full) if os.path.isfile(os.path.join(full, n))) if os.path.isdir(full) else []
+
+
+def new_file(rel, body):
+    """Write a new picture or text file. A file already there is never replaced."""
+    full = inside(rel)
+    if not _movable(full):
+        raise ValueError("Only pictures and text files can be written.")
+    if os.path.exists(full):
+        raise ValueError(f"{os.path.basename(full)} is already there.")
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    tmp = full + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    os.replace(tmp, full)
+    return {"name": os.path.basename(full)}
+
+
+def move_file(src, dst):
+    """Move a picture or text file to another place inside the open folder. Nothing already there is replaced."""
+    a, b = inside(src), inside(dst)
+    if not os.path.isfile(a):
+        raise ValueError(f"{os.path.basename(a)} is not there.")
+    if not _movable(a) or not _movable(b):
+        raise ValueError("Only pictures and text files can be moved.")
+    if os.path.exists(b):
+        raise ValueError(f"{os.path.basename(b)} is already there.")
+    os.makedirs(os.path.dirname(b), exist_ok=True)
+    os.replace(a, b)
+    return {"name": os.path.basename(b)}
+
+
+def list_folder(recursive, texts=(), skip=""):
     """Every picture in the folder with the name of its mask file, if it has one - the same pairing the page does -
     and which of the text files asked about (by ending) it has."""
     root, out = _state["folder"], []
@@ -200,7 +249,7 @@ def list_folder(recursive, texts=()):
                         "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
             for n in names:
-                if not n.startswith(".") and os.path.isdir(os.path.join(folder, n)):
+                if not n.startswith(".") and n.lower() != skip.lower() and os.path.isdir(os.path.join(folder, n)):
                     scan(os.path.join(folder, n), prefix + n + "/")
     scan(root, "")
     return out
@@ -1042,7 +1091,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(sam_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/list":
                     texts = [text_ext(t) for t in q.get("texts", "").split(",") if t][:8]
-                    return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts)})
+                    return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts, q.get("skip", ""))})
+                if url.path == "/api/ls":
+                    return self._json({"names": list_names(q.get("dir", ""))})
                 if url.path == "/api/text":
                     return self._json(read_text(q.get("rel", ""), q.get("ext", "")))
                 if url.path == "/api/texts":
@@ -1105,6 +1156,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1")})
                 if url.path == "/api/text":
                     return self._json(write_text(q.get("rel", ""), q.get("ext", ""), self._body(), q.get("backup") == "1"))
+                if url.path == "/api/new":
+                    return self._json(new_file(q.get("rel", ""), self._body()))
+                if url.path == "/api/move":
+                    self._body()
+                    return self._json(move_file(q.get("from", ""), q.get("to", "")))
                 if url.path == "/api/mask":
                     return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1")})
                 return self._text(404, "Not found")

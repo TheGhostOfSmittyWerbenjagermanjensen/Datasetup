@@ -27,7 +27,7 @@ How the project is put together, how it is tested, and what has and has not been
 One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
 storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
 shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
-saving; SAM; tools and pointer; tags and captions; colour picker; list, grid, selection and filter; selected, bulk and dataset tags; moving tags; keys; ui state; show/hide; closing; descriptions; wiring.
+saving; SAM; tools and pointer; tags and captions; colour picker; list, grid, selection and filter; selected, bulk and dataset tags; redundant tags; moving tags; crop; keys; ui state; show/hide; closing; descriptions; wiring.
 
 Things that are easy to get wrong:
 
@@ -77,6 +77,11 @@ Things that are easy to get wrong:
 - **Where a tag is on screen** comes from `tagRects()`: ranges over the `.tback` copy's text nodes, never from
   the textarea. Alt-drag (`tagDragStart`) and the one-per-line view (`renderLines`) both end in the same text,
   set through `setTagText` / `commitLines` so that it is one undo step.
+- **Crop** (`cropApply`) never deletes: it moves the source image and its files into `cropSub()` and writes
+  `stem-crop.*`. File work goes through `cropFs` (`names`, `write`, `move`), which is the same for both backends
+  (server: `/api/ls`, `/api/new`, `/api/move`, none of which replaces a file). PNGs are cut by `cropPng` without
+  a canvas; other formats use a canvas only where `canvasExact()` holds. The rectangle is in image pixels and is
+  applied to other sizes as fractions. Both backends skip the originals folder when listing sub-folders.
 - **Redundant tags** are judged by `redundancy(tags)`: `sure` (a tag's words end a longer tag) or `maybe` (the
   longer tag only adds an intensifier, or the two differ by values of one of `SCALES`, or by colour for the nouns
   in `COLOUR_OF`). Only `sure` is ever removed automatically. Dismissed pairs are in `S.redunOk`.
@@ -149,13 +154,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Thirteen suites, 499 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fourteen suites, 531 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all thirteen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all fourteen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
