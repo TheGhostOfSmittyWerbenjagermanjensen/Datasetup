@@ -2,9 +2,9 @@
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
   fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'fillSolid', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
-  select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
+  inpaint: ['inpSize', 'inpGrow'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
 /* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
-function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser') ? 'none' : 'crosshair'; }
+function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || tool === 'inpaint') ? 'none' : 'crosshair'; }
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t;
@@ -13,6 +13,7 @@ function setTool(t) {
   document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
   $('bResetTool').style.visibility = TOOL_KEYS[t].length ? 'visible' : 'hidden';
   updateCursor();
+  if (typeof inpShow === 'function') inpShow();
   requestDraw();
 }
 function toMask(e) { const r = canvas.getBoundingClientRect(); return { cx: e.clientX - r.left, cy: e.clientY - r.top, x: (e.clientX - r.left - view.ox) / view.scale, y: (e.clientY - r.top - view.oy) / view.scale }; }
@@ -25,7 +26,8 @@ canvas.addEventListener('pointerdown', async (e) => {
   if (e.button === 1 || spaceDown || tool === 'pan') { panning = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy }; canvas.style.cursor = 'grabbing'; e.preventDefault(); return; }
   if (e.button !== 0 && e.button !== 2) return;
   const right = e.button === 2 || (tool === 'sam' && e.button === 0 && e.shiftKey && (e.ctrlKey || e.altKey));   // Firefox always opens its menu on Shift+right-click
-  if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
+  if (tool === 'inpaint') inpDown(p, right, e);
+  else if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
   else if (tool === 'sam' && !right && grabSelection(doc, p, true)) { /* adjusting the selection by a handle */ }
   else if (tool === 'select') selectDown(p, right, e);
   else if (tool === 'lasso') lassoDown(p, right, e);
@@ -41,6 +43,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (edit) { moveEdit(p); return; }
   if (selDrag) { selDrag.x1 = p.x; selDrag.y1 = p.y; }
   if (lasso && lasso.dragging) { const q = lasso.pts[lasso.pts.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * view.scale >= 1.5) lasso.pts.push({ x: p.x, y: p.y }); }
+  if (inpStroke) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) inpMove(toMask(ev)); }
   if (stroke) {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) { const q = toMask(ev); strokeTo(q.x, q.y); }
@@ -54,6 +57,7 @@ canvas.addEventListener('pointermove', (e) => {
 function pointerEnd() {
   if (panning) { panning = null; setTool(tool); }
   if (stroke) endStroke();
+  if (inpStroke) inpUp();
   if (edit) { const e = edit; edit = null; e.done(); }
   if (selDrag && doc) { const b = selDrag; selDrag = null; if (Math.abs(b.x1 - b.x0) >= 4 && Math.abs(b.y1 - b.y0) >= 4) addShape(doc, { kind: 'rect', x0: Math.min(b.x0, b.x1), y0: Math.min(b.y0, b.y1), x1: Math.max(b.x0, b.x1), y1: Math.max(b.y0, b.y1) }, b.add); requestDraw(); }
   selDrag = null;

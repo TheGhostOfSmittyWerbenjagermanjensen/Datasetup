@@ -25,7 +25,7 @@ function pumpThumbs() {
   }
 }
 function isDirty(d) { return !!d && d.stateId !== d.savedId; }
-function anyDirty() { for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }
+function anyDirty() { if (inpPending) return true; for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }
 function updateRow(e) {
   if (!e.row) return;
   const tags = e.row.querySelector('.tags'); tags.textContent = '';

@@ -62,6 +62,7 @@ function rebuildOverlay(x0, y0, x1, y1) {
 function requestDraw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(draw); } }
 function draw() {
   drawQueued = false;
+  inpTick();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, cssW, cssH);
   if (!doc) return;
@@ -72,7 +73,8 @@ function draw() {
   if (S.viewMode !== 'image' && ws !== 'tags') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
   ctx.strokeStyle = '#4a5060'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, dw + 1, dh + 1);
   if (crop) drawCrop();
-  if (ws === 'tags') return;                                   // the image alone: no mask, selection or brush
+  if (ws === 'tags') return;
+  inpDraw(ox, oy, dw, dh);                                   // the image alone: no mask, selection or brush
   if (doc.sel && doc.sel.type === 'region') {
     const shapes = doc.sel.shapes;
     if (shapes.length === 1) {                                 // shade the part actions will not touch
@@ -88,6 +90,11 @@ function draw() {
   if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
     const x = ox + q.x * scale, y = oy + q.y * scale;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;
+  }
+  if (pointer.inside && tool === 'inpaint' && !panning) {
+    const r = S.inpSize / 2 * scale; ctx.lineWidth = 1;
+    ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 1, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = '#3fe88a'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, 6.2832); ctx.stroke();
   }
   if (pointer.inside && (tool === 'brush' || tool === 'eraser') && !panning) {
     const r = S.size / 2 * scale, hard = r * (1 - S.soft / 100);

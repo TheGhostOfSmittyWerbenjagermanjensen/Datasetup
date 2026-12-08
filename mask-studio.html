@@ -43,7 +43,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{display:grid;height:100vh;grid-template-columns:var(--fw,230px) minmax(0,1fr) 262px;
   grid-template-rows:auto auto minmax(0,1fr) auto}
-header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 8px;
+header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 6px;
   background:var(--panel);border-bottom:1px solid var(--line)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .grow{flex:1}
@@ -180,7 +180,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:4px} header button{padding:4px 6px} header .sep{margin:0 2px} header kbd{padding:0 3px}
+header{gap:3px} header button{padding:4px 5px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
@@ -220,6 +220,7 @@ body:not(.tags) .tk{display:none !important}
 #selBar{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#1a1d23f2;
   border-bottom:1px solid var(--line);z-index:1}
 #selBar[hidden],#selGrid[hidden]{display:none}
+#inpBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1} #inpBar .grow{flex:1}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
@@ -359,6 +360,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <button class="tool" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/> <path d="M7 22a5 5 0 0 1-2-3.994"/> <circle cx="5" cy="16" r="2"/></svg><span class="lbl">Lasso</span><kbd data-key="tool.lasso"></kbd></button>
   <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg><span class="lbl">Select</span><kbd data-key="tool.select"></kbd></button>
   <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg><span class="lbl">SAM click</span><kbd data-key="tool.sam"></kbd></button>
+  <button class="tool" data-tool="inpaint"><svg viewBox="0 0 24 24"><path d="M10 10.01h.01"/> <path d="M10 14.01h.01"/> <path d="M14 10.01h.01"/> <path d="M14 14.01h.01"/> <path d="M18 6v12"/> <path d="M6 6v12"/> <rect x="2" y="6" width="20" height="12" rx="2"/></svg><span class="lbl">Inpaint</span><kbd data-key="tool.inpaint"></kbd></button>
   <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg><span class="lbl">Pan</span><kbd data-key="tool.pan"></kbd></button>
   <span class="sep" id="toolSep"></span>
   <button id="bPrev" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -432,6 +434,14 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <option value="off">Nothing</option><option value="manual">Mask I painted</option><option value="all">Any existing mask</option></select></label>
     <label class="c chk"><input type="checkbox" data-k="samHoles"><span>Fill holes</span></label>
   </div>
+  <div class="og" data-for="inpaint">
+    <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
+    <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
+    <button id="bInpErase" class="primary">Erase</button><button id="bInpClear">Clear strokes</button>
+    <span id="erNote" class="note"></span>
+    <span id="erState" class="note"><span class="dot"></span>Checking…</span>
+    <button id="bErSetup" style="display:none">Set up…</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+  </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
   <button id="bResetTool" class="rst">↺ Reset</button>
 </div>
@@ -472,6 +482,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
     <span class="seg"><button id="bShowOne" class="on">One</button><button id="bShowAll">All selected</button></span>
   </div>
   <div id="selGrid" hidden></div>
+  <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold to see it before</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
   <div id="cropBar" hidden>
     <label>X<input type="text" id="cropX" inputmode="numeric" aria-label="Left edge, in pixels"></label><label>Y<input type="text" id="cropY" inputmode="numeric" aria-label="Top edge, in pixels"></label>
     <label>W<input type="text" id="cropW" inputmode="numeric" aria-label="Width, in pixels"></label><label>H<input type="text" id="cropH" inputmode="numeric" aria-label="Height, in pixels"></label>
@@ -863,7 +874,8 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true,
+  maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1047,6 +1059,15 @@ const fsBackend = {
     e.maskHandle = null;
     return kept;
   },
+  /* Put a new PNG in the image's place; the image as it was is kept first, when backups are on. -> its new name. */
+  async replaceImage(e, blob, backup) {
+    const to = e.stem + '.png';
+    if (to !== e.name) { let there = true; try { await e.dir.getFileHandle(to); } catch (err) { there = false; } if (there) throw new Error(to + ' is already there, beside ' + e.name + '.'); }
+    if (backup) await keepCopy(e, e.name, e.imgHandle);
+    const fh = await e.dir.getFileHandle(to, { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close();
+    if (to !== e.name) await e.dir.removeEntry(e.name);
+    e.imgHandle = fh; return to;
+  },
   async readText(e, ext) {
     let h;
     try { h = await e.dir.getFileHandle((e.textNames && e.textNames[ext]) || e.stem + ext); } catch (err) { return { exists: false, text: '' }; }
@@ -1095,6 +1116,9 @@ const httpBackend = {
     const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
     return !!j.kept;
   },
+  async replaceImage(e, blob, backup) {
+    return (await (await api('/api/replace?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0), { method: 'POST', body: blob })).json()).name;
+  },
   async readText(e, ext) { return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext))).json(); },
   async writeText(e, ext, text, backup) {
     return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0),
@@ -1104,6 +1128,7 @@ const httpBackend = {
 let backend = null;
 
 async function loadListing(be) {
+  if (inpPending) inpDiscard(true);
   const prevBackend = backend;
   backend = be;
   let out;
@@ -1176,7 +1201,7 @@ function pumpThumbs() {
   }
 }
 function isDirty(d) { return !!d && d.stateId !== d.savedId; }
-function anyDirty() { for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }
+function anyDirty() { if (inpPending) return true; for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }
 function updateRow(e) {
   if (!e.row) return;
   const tags = e.row.querySelector('.tags'); tags.textContent = '';
@@ -1348,6 +1373,7 @@ function closeDoc() {
 let navToken = 0;
 async function gotoIndex(i) {
   if (i < 0 || i >= state.entries.length || i === state.cur) return;
+  if (inpPending) { toast('Keep or discard the erased picture first.', true); return; }
   const token = ++navToken;
   const prev = state.entries[state.cur];
   const entry = state.entries[i];
@@ -1534,6 +1560,7 @@ function rebuildOverlay(x0, y0, x1, y1) {
 function requestDraw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(draw); } }
 function draw() {
   drawQueued = false;
+  inpTick();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, cssW, cssH);
   if (!doc) return;
@@ -1544,7 +1571,8 @@ function draw() {
   if (S.viewMode !== 'image' && ws !== 'tags') ctx.drawImage(ovCanvas, ox, oy, dw, dh);
   ctx.strokeStyle = '#4a5060'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, dw + 1, dh + 1);
   if (crop) drawCrop();
-  if (ws === 'tags') return;                                   // the image alone: no mask, selection or brush
+  if (ws === 'tags') return;
+  inpDraw(ox, oy, dw, dh);                                   // the image alone: no mask, selection or brush
   if (doc.sel && doc.sel.type === 'region') {
     const shapes = doc.sel.shapes;
     if (shapes.length === 1) {                                 // shade the part actions will not touch
@@ -1560,6 +1588,11 @@ function draw() {
   if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
     const x = ox + q.x * scale, y = oy + q.y * scale;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;
+  }
+  if (pointer.inside && tool === 'inpaint' && !panning) {
+    const r = S.inpSize / 2 * scale; ctx.lineWidth = 1;
+    ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 1, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = '#3fe88a'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, 6.2832); ctx.stroke();
   }
   if (pointer.inside && (tool === 'brush' || tool === 'eraser') && !panning) {
     const r = S.size / 2 * scale, hard = r * (1 - S.soft / 100);
@@ -2490,6 +2523,138 @@ async function bakGather() {
   });
   toast(moved || left ? `${moved} backup${moved === 1 ? '' : 's'} moved into “${sub}”.` + (left ? ` ${left} stayed: the folder already has a copy of ${left === 1 ? 'that file' : 'those files'}.` : '') : 'This folder has no .bak files.');
 }
+/* ============================================================ erasing from the image (inpainting) */
+/* Something in the picture itself, such as a watermark or a signature, is marked and filled in by a model
+   (LaMa, run by the server's helper). What is marked is either painted with the Inpaint brush, on a layer of its
+   own that has nothing to do with the training mask, or, when nothing is painted, the selection. The filled
+   picture is first only shown: it can be compared, erased further, and then kept or discarded. Keeping it writes
+   name.png in the image's place; the image as it was is kept with the other backups. */
+const inpCanvas = document.createElement('canvas');
+let inpStroke = null, inpPending = null, erInfo = null, erPoll = 0, erWas = false, inpDirtyDraw = true;
+function inpAny(d) { return !!(d && d.inp && d.inpN > 0); }
+function inpLayer(d) { if (!d.inp || d.inp.length !== d.w * d.h) { d.inp = new Uint8Array(d.w * d.h); d.inpN = 0; } return d.inp; }
+/* Paint one round dab of the Inpaint brush into the layer (or take it out again). */
+function inpDab(d, cx, cy, on) {
+  const a = inpLayer(d), W = d.w, H = d.h, r = Math.max(0.5, S.inpSize / 2), r2 = r * r, v = on ? 255 : 0;
+  const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y++) { const dy = y + 0.5 - cy, o = y * W; for (let x = x0; x <= x1; x++) { const dx = x + 0.5 - cx; if (dx * dx + dy * dy <= r2 && a[o + x] !== v) { d.inpN += on ? 1 : -1; a[o + x] = v; } } }
+  inpDirtyDraw = true;
+}
+function inpLine(d, x0, y0, x1, y1, on) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, S.inpSize / 4))); for (let i = 1; i <= n; i++) inpDab(d, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, on); }
+function inpDown(p, right, e) { const d = doc; if (e.shiftKey && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right }; requestDraw(); inpShow(); }
+function inpMove(p) { if (!inpStroke || !doc) return; inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
+function inpUp() { if (inpStroke && doc) doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpStroke = null; inpShow(); }
+function inpClear() { if (doc && doc.inp) { doc.inp.fill(0); doc.inpN = 0; inpDirtyDraw = true; requestDraw(); inpShow(); } }
+/* The layer as a picture to lay over the image: green where something is marked. */
+function inpDraw(ox, oy, dw, dh) {
+  const d = doc; if (!inpAny(d)) return;
+  if (inpDirtyDraw || inpCanvas._d !== d) {
+    inpCanvas.width = d.w; inpCanvas.height = d.h; inpCanvas._d = d; inpDirtyDraw = false;
+    const g = inpCanvas.getContext('2d'), im = g.createImageData(d.w, d.h), px = im.data, a = d.inp;
+    for (let i = 0, j = 0; i < a.length; i++, j += 4) if (a[i]) { px[j] = 40; px[j + 1] = 230; px[j + 2] = 120; px[j + 3] = 150; }
+    g.putImageData(im, 0, 0);
+  }
+  ctx.drawImage(inpCanvas, ox, oy, dw, dh);
+}
+/* What is to be erased, as mask-sized values (255 = erase), or null: the painted layer, else the selection. */
+function inpArea(d) {
+  if (inpAny(d)) return d.inp;
+  if (!d.sel) return null;
+  const c = selectionCov(d), out = new Uint8Array(c.length); let n = 0; for (let i = 0; i < c.length; i++) if (c[i] >= 128) { out[i] = 255; n++; }
+  return n ? out : null;
+}
+async function erApi(path, method) { return (await api(path, { method: method || 'GET' })).json(); }
+async function erRefresh() { if (!MS) { inpShow(); return; } try { erShow(await erApi('/api/eraser')); } catch (e) {} }
+function erShow(j) {
+  erInfo = j; const job = j.job || {};
+  clearTimeout(erPoll);
+  if (job.running) erPoll = setTimeout(erRefresh, 700);
+  else if (erWas) { if (job.done) toast(j.ready ? 'Erasing is ready.' : 'The set-up finished.'); else if (job.error) toast('The set-up stopped: ' + job.error, true); }
+  erWas = !!job.running; inpShow();
+}
+/* Called with every redraw: bring the card and bars up to date when what they depend on has changed. */
+let inpKey = '';
+function inpTick() { const d = doc, k = [d ? d.entry.rel : '', inpAny(d), !!(d && d.sel), !!inpPending, ws].join('|'); if (k !== inpKey) { inpKey = k; inpShow(); } }
+/* The state line and buttons of the Erase card and of the Inpaint tool's bar. */
+function inpShow() {
+  const j = erInfo, job = (j && j.job) || {}, st = $('erState'); if (!st) return;
+  st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : ''}"></span>`;
+  st.append(!MS ? 'Erasing runs through Mask Studio’s server.' : !j ? 'Checking…' : job.running ? (job.step || 'Working') + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
+    : j.ready ? 'Ready (LaMa).' : !j.python && !j.model ? 'Not set up yet.' : !j.model ? 'The model is not downloaded yet.' : 'No Python with onnxruntime yet.');
+  $('bErSetup').style.display = MS && j && !j.ready && !job.running && !j.fixed ? '' : 'none'; $('bErCancel').style.display = job.running ? '' : 'none';
+  $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
+  const d = doc, area = d && (inpAny(d) || d.sel);
+  $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? 'Erase more' : 'Erase';
+  $('bInpClear').disabled = !inpAny(d);
+  $('erNote').textContent = !d ? '' : inpAny(d) ? 'The green strokes will be erased.' : d.sel ? 'The selection will be erased.' : 'Paint over what should go, or make a selection.';
+  $('inpBar').hidden = !inpPending || ws === 'tags' || (doc && inpPending.rel !== doc.entry.rel);
+}
+async function erSetup() {
+  if (!MS) return; const j = erInfo || {};
+  const what = [j.python ? '' : 'make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms)', j.model ? '' : `download the LaMa model (${j.mb || 208} MB)`].filter(Boolean).join(' and ');
+  if (await ask('Mask Studio will ' + what + ', into its own folder.' + (j.model ? '' : ' LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.') + ' This needs an internet connection.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function inpErase() {
+  const d = doc; if (!d) return;
+  if (!MS) { toast('Erasing runs through Mask Studio’s server. Start Mask Studio with its launcher.', true); return; }
+  if (!erInfo) await erRefresh();
+  if (!erInfo || !erInfo.ready) { if (erInfo && erInfo.job && erInfo.job.running) toast('The set-up is still running.'); else erSetup(); return; }
+  const area = inpArea(d); if (!area) { toast('Mark what to erase first: paint over it with the Inpaint brush, or make a selection.', true); return; }
+  const e = d.entry;
+  await withBusy('Erasing… the first time takes longer while the model loads', async () => {
+    const img = inpPending && inpPending.rel === e.rel ? inpPending.blob : await backend.readImage(e), mask = await encodeGrayPng(area, d.w, d.h);
+    const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(4 + ib.length + mb.length);
+    new DataView(body.buffer).setUint32(0, ib.length); body.set(ib, 4); body.set(mb, 4 + ib.length);
+    const r = await fetch('/api/erase?grow=' + (S.inpGrow | 0) + '&level=' + (S.pngLevel | 0), { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
+    if (!r.ok) throw new Error((await r.text()).slice(0, 300) || 'The server answered ' + r.status);
+    const blob = await r.blob(), bmp = await bitmap(blob);
+    if (doc !== d) { bmp.close(); return; }
+    if (inpPending && inpPending.rel === e.rel) { if (d.bmp && d.bmp !== inpPending.orig) d.bmp.close(); inpPending.blob = blob; inpPending.n++; }
+    else inpPending = { rel: e.rel, blob, orig: d.bmp, n: 1 };
+    d.bmp = bmp; d.rgba = null; d.samBlob = null;
+    if (d.inp) { d.inp.fill(0); d.inpN = 0; inpDirtyDraw = true; }
+  });
+  inpShow(); requestDraw();
+}
+/* Throw the filled picture away and show the image as it is on disk. */
+function inpDiscard(quiet) {
+  const p = inpPending; if (!p) return; inpPending = null;
+  if (doc && doc.entry.rel === p.rel) { if (doc.bmp && doc.bmp !== p.orig) doc.bmp.close(); doc.bmp = p.orig; doc.rgba = null; doc.samBlob = null; } else if (p.orig) { try { p.orig.close(); } catch (e) {} }
+  inpShow(); requestDraw(); if (!quiet) toast('Discarded: the image is as it was.');
+}
+function inpPeek(on) { const p = inpPending; if (!p || !doc || doc.entry.rel !== p.rel) return; if (on && !p.shown) { p.shown = doc.bmp; doc.bmp = p.orig; } else if (!on && p.shown) { doc.bmp = p.shown; p.shown = null; } requestDraw(); }
+/* Write the filled picture as name.png in the image's place. */
+async function inpKeep() {
+  const p = inpPending, d = doc; if (!p || !d || d.entry.rel !== p.rel) return; inpPeek(false);
+  const e = d.entry, to = e.stem + '.png', other = to !== e.name;
+  const where = S.backup ? `The image as it is now is kept ${bakWords(e.name)}` + (other ? '' : ', unless a copy is there already') + '.' : 'Backups are switched off, so the image as it is now will be gone.';
+  if (await ask(`Write the erased picture as ${to}` + (other ? `, in place of ${e.name}` : '') + `? ${where}`, [['yes', 'Write it', true], ['no', 'Not yet']]) !== 'yes') return;
+  await withBusy('Writing…', async () => {
+    const name = await backend.replaceImage(e, p.blob, !!S.backup);
+    if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
+    inpPending = null;
+    if (name !== e.name) inpRename(e, name);
+    updateRow(e); if (e.thumb) { thumbQueue.push(e); pumpThumbs(); }
+  });
+  inpShow(); updateUi(); requestDraw(); toast(`Written as ${e.name}.`);
+}
+/* An image changed its ending: everything remembered under its old name moves to the new one. */
+function inpRename(e, name) {
+  const was = e.rel, wasKey = hereKey(e); e.rel = was.slice(0, was.length - e.name.length) + name; e.name = name;
+  for (const m of [docs, texts, sugg, capNew]) if (m.has(was)) { m.set(e.rel, m.get(was)); m.delete(was); }
+  if (picked.has(was)) { picked.delete(was); picked.add(e.rel); }
+  for (const k of ['atSkipHere', 'redunHere']) if (S[k] && S[k][wasKey]) { const all = Object.assign({}, S[k]); all[hereKey(e)] = all[wasKey]; delete all[wasKey]; setSetting(k, all); }
+  if (e.row) { const nm = e.row.querySelector('.nm'); if (nm) { nm.textContent = e.rel; nm.title = e.rel; } }
+}
+function wireInpaint() {
+  $('bInpErase').onclick = inpErase; $('bInpClear').onclick = inpClear;
+  $('bErSetup').onclick = erSetup; $('bErCancel').onclick = async () => { try { erShow(await erApi('/api/eraser/cancel', 'POST')); } catch (e) {} };
+  $('bErRemove').onclick = async () => { if (await ask('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.', [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
+  $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
+  const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
+  erRefresh();
+}
 /* ============================================================ SAM */
 function samBase() { return (MS && S.samUrl === FACTORY.samUrl ? location.origin : String(S.samUrl || '')).replace(/\/+$/, ''); }
 async function samCheck() {
@@ -2747,9 +2912,9 @@ async function samClick(x, y, remove, more) {
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
   fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'fillSolid', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
-  select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
+  inpaint: ['inpSize', 'inpGrow'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
 /* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
-function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser') ? 'none' : 'crosshair'; }
+function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || tool === 'inpaint') ? 'none' : 'crosshair'; }
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t;
@@ -2758,6 +2923,7 @@ function setTool(t) {
   document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
   $('bResetTool').style.visibility = TOOL_KEYS[t].length ? 'visible' : 'hidden';
   updateCursor();
+  if (typeof inpShow === 'function') inpShow();
   requestDraw();
 }
 function toMask(e) { const r = canvas.getBoundingClientRect(); return { cx: e.clientX - r.left, cy: e.clientY - r.top, x: (e.clientX - r.left - view.ox) / view.scale, y: (e.clientY - r.top - view.oy) / view.scale }; }
@@ -2770,7 +2936,8 @@ canvas.addEventListener('pointerdown', async (e) => {
   if (e.button === 1 || spaceDown || tool === 'pan') { panning = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy }; canvas.style.cursor = 'grabbing'; e.preventDefault(); return; }
   if (e.button !== 0 && e.button !== 2) return;
   const right = e.button === 2 || (tool === 'sam' && e.button === 0 && e.shiftKey && (e.ctrlKey || e.altKey));   // Firefox always opens its menu on Shift+right-click
-  if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
+  if (tool === 'inpaint') inpDown(p, right, e);
+  else if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
   else if (tool === 'sam' && !right && grabSelection(doc, p, true)) { /* adjusting the selection by a handle */ }
   else if (tool === 'select') selectDown(p, right, e);
   else if (tool === 'lasso') lassoDown(p, right, e);
@@ -2786,6 +2953,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (edit) { moveEdit(p); return; }
   if (selDrag) { selDrag.x1 = p.x; selDrag.y1 = p.y; }
   if (lasso && lasso.dragging) { const q = lasso.pts[lasso.pts.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) * view.scale >= 1.5) lasso.pts.push({ x: p.x, y: p.y }); }
+  if (inpStroke) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) inpMove(toMask(ev)); }
   if (stroke) {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) { const q = toMask(ev); strokeTo(q.x, q.y); }
@@ -2799,6 +2967,7 @@ canvas.addEventListener('pointermove', (e) => {
 function pointerEnd() {
   if (panning) { panning = null; setTool(tool); }
   if (stroke) endStroke();
+  if (inpStroke) inpUp();
   if (edit) { const e = edit; edit = null; e.done(); }
   if (selDrag && doc) { const b = selDrag; selDrag = null; if (Math.abs(b.x1 - b.x0) >= 4 && Math.abs(b.y1 - b.y0) >= 4) addShape(doc, { kind: 'rect', x0: Math.min(b.x0, b.x1), y0: Math.min(b.y0, b.y1), x1: Math.max(b.x0, b.x1), y1: Math.max(b.y0, b.y1) }, b.add); requestDraw(); }
   selDrag = null;
@@ -4737,7 +4906,7 @@ function wireCrop() {
 /* [id, what it does, its original key]. Changed keys are kept in S.keys. */
 const ACTIONS = [
   ['tool.brush', 'Brush', 'b'], ['tool.eraser', 'Eraser', 'e'], ['tool.swap', 'Switch between brush and eraser', 'x'],
-  ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.pan', 'Pan', 't'],
+  ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.pan', 'Pan', 't'], ['tool.inpaint', 'Inpaint brush', 'i'], ['inp.erase', 'Erase what is marked from the image', 'shift+i'],
   ['size.down', 'Smaller brush', '1'], ['size.up', 'Larger brush', '2'], ['soft.down', 'Harder brush', '3'], ['soft.up', 'Softer brush', '4'],
   ['img.prev', 'Previous image', 'a'], ['img.next', 'Next image', 'd'],
   ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'c'], ['view.fit', 'Fit to window', 'f'],
@@ -4755,7 +4924,7 @@ const ALT_KEYS = { 'img.prev': ['pageup', 'arrowleft'], 'img.next': ['pagedown',
 let peekMode = 'overlay', rebinding = null;
 const RUN = {
   'tool.brush': () => setTool('brush'), 'tool.eraser': () => setTool('eraser'), 'tool.swap': () => setTool(tool === 'brush' ? 'eraser' : 'brush'),
-  'tool.fill': () => setTool('fill'), 'tool.select': () => setTool('select'), 'tool.lasso': () => setTool('lasso'), 'tool.sam': () => setTool('sam'), 'tool.pan': () => setTool('pan'),
+  'tool.fill': () => setTool('fill'), 'tool.select': () => setTool('select'), 'tool.lasso': () => setTool('lasso'), 'tool.sam': () => setTool('sam'), 'tool.pan': () => setTool('pan'), 'tool.inpaint': () => setTool('inpaint'), 'inp.erase': () => inpErase(),
   'size.down': () => setSetting('size', clamp(Math.round(S.size / 1.15 - 1), 1, 2000)), 'size.up': () => setSetting('size', clamp(Math.round(S.size * 1.15 + 1), 1, 2000)),
   'soft.down': () => setSetting('soft', clamp(S.soft - 10, 0, 100)), 'soft.up': () => setSetting('soft', clamp(S.soft + 10, 0, 100)),
   'img.prev': () => stepImage(-1), 'img.next': () => stepImage(1),
@@ -5148,6 +5317,11 @@ const TIPS = {
   bTcGet: 'Fetch the chosen list from DraconicDragon’s archive on GitHub. You are asked first, and told what it is.',
   tcKey: 'The key that puts the highlighted suggestion in place of what you typed. The up and down arrows choose another suggestion, and Esc puts the list away. With Enter chosen, Enter takes a suggestion whenever the list is showing.',
   tcSpaces: 'Tags from a list are stored with underscores. Ticked, long_hair is written “long hair”; faces such as ^_^ keep their underscores. Tags from your own dataset are always written as your dataset has them.',
+  inpSize: 'Width of the Inpaint brush, in mask pixels.', inpGrow: 'How far the erased area reaches beyond what you marked, in image pixels, to take in the soft rim of a watermark or of text.',
+  bInpErase: 'Fill in what the green strokes cover (or, with none, the selection). The result is only shown until you keep it.',
+  bInpClear: 'Take away every green stroke on this image.',
+  bErSetup: 'Fetch what erasing needs: the LaMa model, and a Python environment with onnxruntime if there is none yet. You are asked first.', bErCancel: 'Stop the set-up.', bErRemove: 'Delete the downloaded LaMa model to free disk space. You are asked first.',
+  bInpKeep: 'Write the erased picture as name.png in the image’s place. The image as it was is kept with the backups.', bInpDiscard: 'Throw the erased picture away. Nothing was written.', bInpPeek: 'While held, shows the image as it is on disk.',
   backup: 'Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it was. A copy that exists is never replaced, so it stays the original.',
   bakWhere: 'A folder keeps the image folder tidy: each copy sits in it under the file’s own name. Beside each file, the copy is named name.bak, which trainers ignore. Choose that if your trainer reads sub-folders and you do not want to move the backups folder away before training.',
   bakDir: 'The name of the folder, inside the image’s own folder, that the copies go to. Mask Studio does not list the images in it. It cannot be the folder of crop originals.',
@@ -5323,6 +5497,7 @@ const TIPS = {
 const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
   eraser: 'Paint black. Right-click paints.',
+  inpaint: 'Paint over something to erase from the image itself, such as a watermark. Right-click takes paint away. This is not the mask.',
   fill: 'Fill an area with the grey level. Right-click fills with black.',
   sam: 'Click an object and SAM applies it to the mask as Result says (adds it, unless you change that); right-click does the opposite. Shift-click adds a point to the same object when part of it was missed; Ctrl+Shift-click (or Shift+right-click, except in Firefox) marks a spot to leave out. Make a selection first to limit how far it reaches.',
   pan: 'Drag to move the image.',
@@ -5349,7 +5524,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -5414,7 +5589,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

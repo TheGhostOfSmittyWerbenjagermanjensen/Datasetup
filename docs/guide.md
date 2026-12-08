@@ -69,6 +69,34 @@ How Fill holes chooses the fill:
 Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
 mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
 
+### Erasing from the image (inpainting)
+
+Everything above changes the mask. This changes the picture itself: something you mark, such as a watermark, a
+signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
+filling. It needs Mask Studio to be started through its server.
+
+- **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
+  on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
+  paint away; Shift-click draws a straight line from the last point; **Clear strokes** empties the layer.
+  Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
+  works too.
+- **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
+  longer while the model loads. **Grow** is how far the erased area reaches beyond what you marked, to take in the
+  soft rim of a watermark.
+- **Nothing is written yet.** A bar over the image offers **Hold to see it before**, **Discard** and **Keep**.
+  While it is there you can mark and erase more on top. Another image cannot be opened until you keep or
+  discard.
+- **Keep** writes the picture as `name.png` in the image's place, whatever format it had, after asking. The image
+  as it was is kept with the [backups](#backups); with backups off it is replaced. The mask, tags and caption
+  stay with the image. Only the marked places and a few pixels around them differ from the original.
+- **What to expect.** LaMa is good at plain or regular surroundings: sky, walls, fabric, flat colour. It cannot
+  invent detail, so something large over a face or a complicated pattern comes out as a smear. Each group of marks
+  is worked on at 512 by 512 pixels, so a very large marked area is filled in less sharply than a small one.
+- **Setting it up.** The first time, **Set up…** on the Inpaint bar downloads the model (208 MB; LaMa is under the
+  Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
+  server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
+  environment for it is made as well. The small cross beside the state deletes the model again.
+
 ### Whole mask
 
 Blur, black-and-white threshold, invert, clear, and fill.
@@ -420,6 +448,7 @@ bar lists them all and lets you change any of them.
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
 | G / W / V / S / T | Fill, lasso, select, SAM click, pan |
+| I / Shift+I | Inpaint brush / erase what is marked from the image |
 | 1 / 2, or Ctrl+wheel | Smaller / larger brush |
 | Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
@@ -637,6 +666,7 @@ so and the first run asks first: each image, its tags and your instructions are 
 - `name-masklabel.png` beside `name.jpg` (or whatever the image is).
 - `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
   workspace.
+- `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
 - A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
   cropped from (see [Cropping](#cropping)).
 - Backups, described next.

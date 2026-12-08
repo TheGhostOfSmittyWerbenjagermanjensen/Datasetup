@@ -50,11 +50,11 @@ import urllib.error
 import urllib.request
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 MODEL_NAME = "sam3.1_multiplex_fp16.safetensors"
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAX_BODY = 64 * 1024 * 1024
+MAX_BODY = 96 * 1024 * 1024
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".avif", ".gif")
 MASK_EXT = (".png", ".webp", ".jpg", ".jpeg", ".bmp")
 MASK_SUFFIX = "-masklabel"
@@ -93,6 +93,11 @@ TAG_MODELS = {
     "camie-tagger-v2": ("Camais03/camie-tagger-v2", ("camie-tagger-v2.onnx", "camie-tagger-v2-metadata.json"), 0.80, "GPL-3.0", "Camie Tagger v2. 70,527 Danbooru tags, with artists, copyrights and years as well."),
 }
 LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # then <model>.csv, <model>-metadata.json
+# The model that erases things from a picture: LaMa, in the ONNX form published by Carve (Apache-2.0), approved by
+# the owner. It runs in the tagger's helper, with the same onnxruntime.
+LAMA_FILE = os.path.join(MODELS_DIR, "lama", "lama_fp32.onnx")
+LAMA_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+LAMA_MB = 208
 LISTS_DIR = os.path.join(DATA, "tag_lists")            # tag lists downloaded for autocomplete
 # The lists offered, from DraconicDragon's archive of Danbooru and e621 tag lists (released into the public domain
 # with the Unlicense), asked for by the owner. id -> file in that archive, size in MB.
@@ -1444,6 +1449,36 @@ def tag_info():
 
 
 # ----- Mask Studio's own set-up for the tagger: an environment in tag_env, the model in models/<TAG_MODEL>
+def _tag_make_env(job):
+    """Make tag_env: a Python environment with onnxruntime, the graphics-card build where there is an NVIDIA card."""
+    job.update(step="Making a Python environment", detail="", percent=None)
+    if os.path.isdir(TAG_ENV):
+        shutil.rmtree(TAG_ENV, ignore_errors=True)     # left over from a set-up that did not finish
+    try:
+        _run_step([sys.executable, "-m", "venv", TAG_ENV], job)
+    except SamError as err:
+        raise TagError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                       "from python.org and start Mask Studio with it, or use an existing installation.")
+    py = next(p for p in (os.path.join(TAG_ENV, "Scripts", "python.exe"), os.path.join(TAG_ENV, "bin", "python"))
+              if os.path.isfile(p))
+    pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
+    job.update(step="Updating the installer", detail="")
+    try:
+        _run_step(pip + ["--upgrade", "pip"], job)
+    except SamError:
+        if job["cancel"]:
+            raise
+    gpu = sys.platform != "darwin" and has_nvidia()
+    job.update(step="Installing onnxruntime: " + ("the NVIDIA (CUDA) build, with NVIDIA's libraries" if gpu
+                    else "the processor build"), detail="")
+    _run_step(pip + ["onnxruntime-gpu[cuda,cudnn]" if gpu else "onnxruntime", "numpy", "pillow"], job)
+    info = tag_probe(py, fresh=True)
+    if info.get("missing") or info.get("error"):
+        raise TagError("The environment was made but does not work: " +
+                       (info.get("error") or "missing " + ", ".join(info["missing"])))
+    open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+
+
 def _tag_setup(model, get):
     """Make the own set-up whole, then switch the tagger to it. `get` is the offered model to download and use;
     without one, a model the user named is kept and none is downloaded."""
@@ -1485,32 +1520,7 @@ def _tag_setup(model, get):
             if free < want:
                 raise TagError(f"There is not enough free disk space: about {want} GB is needed and {free:.1f} GB is free.")
             if need_env:
-                job.update(step="Making a Python environment", detail="", percent=None)
-                if os.path.isdir(TAG_ENV):
-                    shutil.rmtree(TAG_ENV, ignore_errors=True)     # left over from a set-up that did not finish
-                try:
-                    _run_step([sys.executable, "-m", "venv", TAG_ENV], job)
-                except SamError as err:
-                    raise TagError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
-                                   "from python.org and start Mask Studio with it, or use an existing installation.")
-                py = next(p for p in (os.path.join(TAG_ENV, "Scripts", "python.exe"), os.path.join(TAG_ENV, "bin", "python"))
-                          if os.path.isfile(p))
-                pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
-                job.update(step="Updating the installer", detail="")
-                try:
-                    _run_step(pip + ["--upgrade", "pip"], job)
-                except SamError:
-                    if job["cancel"]:
-                        raise
-                gpu = sys.platform != "darwin" and has_nvidia()
-                job.update(step="Installing onnxruntime: " + ("the NVIDIA (CUDA) build, with NVIDIA's libraries" if gpu
-                                else "the processor build"), detail="")
-                _run_step(pip + ["onnxruntime-gpu[cuda,cudnn]" if gpu else "onnxruntime", "numpy", "pillow"], job)
-                info = tag_probe(py, fresh=True)
-                if info.get("missing") or info.get("error"):
-                    raise TagError("The environment was made but does not work: " +
-                                   (info.get("error") or "missing " + ", ".join(info["missing"])))
-                open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+                _tag_make_env(job)
             if need_model:
                 url = "https://huggingface.co/" + TAG_MODELS[get][0] + "/resolve/main/"
                 for n in sorted(files, key=lambda n: n.endswith(".onnx")):      # the small files first
@@ -1575,6 +1585,117 @@ def tag_remove(only=""):
         raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
                          "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
     return tag_status(probe=True)
+
+
+# --------------------------------------------------------------------------------------------- erasing
+# Filling in a marked part of a picture (a watermark, a signature) with the LaMa model. It needs a Python with
+# onnxruntime, which is the tagger's (a named program's, or tag_env), and the model file, which is downloaded.
+def eraser_status():
+    e = tag_effective()
+    fixed = e["kind"] != "engine"
+    python = e.get("python", "")
+    model = fixed or os.path.isfile(LAMA_FILE)
+    job = {k: _tag_job[k] for k in ("running", "step", "detail", "percent", "error", "done")}
+    return {"ready": bool(python and model), "python": bool(python), "model": bool(model), "mb": LAMA_MB, "job": job,
+            "fixed": fixed, "own_python": bool(e.get("own_python")) and python == e.get("own_python")}
+
+
+def _eraser_setup():
+    """Fetch what erasing still lacks: the model, and, when no Python with onnxruntime is known, an environment."""
+    job = _tag_job
+    try:
+        e = tag_effective()
+        if _state["args"].test_sam:
+            for step in (["Making a Python environment"] if not e.get("python") else []) + ["Downloading the erasing model"]:
+                job.update(step=step, detail="", percent=None)
+                for i in range(4):
+                    if job["cancel"]:
+                        raise TagError("Cancelled.")
+                    job["percent"] = i * 25
+                    time.sleep(0.12)
+            if not e.get("python"):
+                os.makedirs(os.path.join(TAG_ENV, "bin"), exist_ok=True)
+                os.symlink(sys.executable, os.path.join(TAG_ENV, "bin", "python"))
+                open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+            os.makedirs(os.path.dirname(LAMA_FILE), exist_ok=True)
+            open(LAMA_FILE, "wb").close()
+        else:
+            if not e.get("python"):
+                _tag_make_env(job)
+            if not os.path.isfile(LAMA_FILE):
+                job.update(step="Downloading the erasing model", detail="", percent=0)
+                _download_model(LAMA_URL, LAMA_FILE, job)
+        tag_stop()
+        job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        job.update(running=False, proc=None)
+
+
+def eraser_setup_start():
+    with _tag_lock:
+        if not _tag_job["running"]:
+            _tag_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_eraser_setup, daemon=True).start()
+    return eraser_status()
+
+
+def eraser_remove():
+    if _tag_job["running"]:
+        raise ValueError("A set-up is still running. Cancel it first.")
+    tag_stop()
+    shutil.rmtree(os.path.dirname(LAMA_FILE), ignore_errors=True)
+    return eraser_status()
+
+
+def erase_call(body, grow, level):
+    """Send a picture and its mask to the helper. -> (status, content type, body)."""
+    e = tag_effective()
+    if not eraser_status()["ready"]:
+        raise TagError("Erasing is not set up yet. Press Set up in the Erase panel.")
+    path = "/erase?" + urlencode({"model": LAMA_FILE, "grow": max(0, min(64, grow)), "level": max(1, min(9, level))})
+    for attempt in (0, 1):
+        tag_start(e)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=1800)
+            conn.request("POST", path, body=body, headers={"X-Worker-Token": _tag["token"], "Content-Type": "application/octet-stream"})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            return r.status, r.getheader("Content-Type", "text/plain"), out
+        except (OSError, http.client.HTTPException) as err:
+            tag_stop()
+            if attempt:
+                raise TagError(f"The helper stopped answering ({err}). Look at the server's window for the reason.")
+
+
+def replace_image(rel, body, backup, sub=""):
+    """Put a new PNG in the place of the picture `rel`. The picture as it was is first kept (see keep_copy), unless
+    a copy is there already; without `backup` it is simply replaced. -> the new file's name."""
+    image = inside(rel)
+    stem, ext = os.path.splitext(os.path.basename(image))
+    if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+        raise ValueError("That is not a picture in the open folder.")
+    if not body.startswith(PNG_SIG):
+        raise ValueError("The new picture must be a PNG.")
+    folder, name = os.path.dirname(image), stem + ".png"
+    out = os.path.join(folder, name)
+    if out != image and os.path.exists(out):
+        raise ValueError(f"{name} is already there, beside {os.path.basename(image)}.")
+    tmp = out + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    if backup:
+        keep_copy(image, sub, move=False)
+    if out != image:
+        os.remove(image)
+    os.replace(tmp, out)
+    return name
 
 
 # --------------------------------------------------------------------------------------------- tag lists
@@ -2490,6 +2611,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tag_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/captioner":
                     return self._json(cap_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/eraser":
+                    return self._json(eraser_status())
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
                 if url.path == "/api/taglist":
@@ -2570,6 +2693,21 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     tag_cancel()
                     return self._json(tag_status())
+                if url.path == "/api/eraser/setup":
+                    self._body()
+                    return self._json(eraser_setup_start())
+                if url.path == "/api/eraser/cancel":
+                    self._body()
+                    tag_cancel()
+                    return self._json(eraser_status())
+                if url.path == "/api/eraser/remove":
+                    self._body()
+                    return self._json(eraser_remove())
+                if url.path == "/api/erase":                 # a picture and a mask in, the picture with those places filled out
+                    code, ctype, out = erase_call(self._body(), int(q.get("grow", 6) or 0), int(q.get("level", 6) or 6))
+                    return self._send(code, out, ctype)
+                if url.path == "/api/replace":
+                    return self._json({"name": replace_image(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
                 if url.path == "/api/taglist/get":
                     self._body()
                     return self._json(taglist_get(q.get("id", "")))

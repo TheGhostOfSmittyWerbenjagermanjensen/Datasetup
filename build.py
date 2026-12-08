@@ -23,7 +23,7 @@ OUT = os.path.join(HERE, "mask-studio.html")
 # another part makes: add a new file after what it needs, and before wiring.js, which starts everything.
 PARTS = [
     "settings", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
-    "selection", "cleanup", "lasso", "morphology", "copymask", "save", "sam", "pointer", "texts", "colourpicker",
+    "selection", "cleanup", "lasso", "morphology", "copymask", "save", "inpaint", "sam", "pointer", "texts", "colourpicker",
     "list", "bulk", "autotag", "caption", "complete", "redundant", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
     "wiring",
 ]

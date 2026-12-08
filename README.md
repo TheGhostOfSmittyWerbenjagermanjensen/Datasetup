@@ -36,6 +36,8 @@ trainers read. White is trained, black is not, and grey levels count for part.
 - **Actions on the mask:** grow, shrink, smooth edges, fill holes, remove specks, blur, threshold, invert, and
   copying a mask from one image to another.
 - **Selections:** limit those actions, and SAM, to a box, an outline, or mask areas you click.
+- **Erase from the image (optional):** paint over a watermark or signature and have it filled in by the LaMa
+  model. See [the guide](docs/guide.md#erasing-from-the-image-inpainting).
 - **Tags and captions (in progress):** a second workspace for each image's tag file and caption file, with
   words coloured by groups you define, edits across many images, optional auto-tagging with a tagger model,
   and captions written by a vision-language model you run yourself (LM Studio and the like, or a GGUF file). See [the guide](docs/guide.md#tags-and-captions).

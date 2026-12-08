@@ -26,7 +26,7 @@ Done on the branch:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count,
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); generative inpainting through the owner's ComfyUI ("plan B": explained to the owner, not decided); duplicate finding, a token count,
    configurable mask file naming.
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
@@ -94,6 +94,7 @@ python build.py --check    # exit with 1 if mask-studio.html is not what src/ gi
 | `brush`, `fill`, `lasso`, `shapes`, `selection` | the paint tools; boxes and outlines; where actions apply |
 | `cleanup`, `morphology`, `copymask` | fill holes and specks; distance transform, grow, shrink, smooth, blur; copy and paste |
 | `save` | PNG writing and saving |
+| `inpaint` | the Inpaint brush and erasing from the image |
 | `sam` | SAM calls and its set-up panel |
 | `pointer` | choosing tools, pointer events on the canvas |
 | `texts`, `colourpicker` | the tag and caption boxes, highlight groups; the colour picker |
@@ -132,6 +133,17 @@ Things that are easy to get wrong:
 - **Two workspaces.** `ws` is `'masks'` or `'tags'` (`setWorkspace`); `body.tags` hides the mask tools, options
   bar and panel and shows `#tpanel`. In the tags workspace the canvas draws the image alone, the tool is forced to
   pan (the previous one is restored on leaving), and only the keys in `TAGS_KEYS` act.
+- **Erasing from the image** (`src/js/inpaint.js`, `erase` in `mask_studio_tag_worker.py`). The Inpaint brush
+  paints `doc.inp`, a layer beside the mask with no undo; `inpArea` gives that layer or, when it is empty, the
+  selection. The page sends the image file's own bytes and the area as a PNG (never canvas pixels: privacy noise
+  would end up in the written image) to `/api/erase`; the helper does all pixel work with Pillow and numpy.
+  `hole_groups` splits the marks into groups, and each is cut out with its surroundings, brought to 512 x 512
+  for LaMa, and blended back with a soft seam; nothing farther than a few pixels from a mark changes. The result
+  is held as `inpPending` (its PNG bytes, and the original bitmap for comparing) until Keep, which calls
+  `backend.replaceImage`. When the ending changes (a JPEG becomes a PNG) `inpRename` moves everything keyed by
+  the image's `rel` to the new one, so that other images' unsaved work is not disturbed by a reload. Navigation
+  is blocked while a result is pending. The model's set-up shares the tagger's job state and environment
+  (`_tag_make_env`).
 - **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
   being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers
   suggestions (the dataset's tags from `tagCounts`, then each wanted list by prefix, then by alias, then by
@@ -329,13 +341,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Eighteen suites, 771 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nineteen suites, 802 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all eighteen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all nineteen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
@@ -392,6 +404,9 @@ Report these honestly whenever they are relevant:
   worker loaded with them present). Never run by anyone: LM Studio, KoboldCpp, Ollama or an online service; a
   graphics card; Windows or a Mac (the Windows wheel was only opened to read which NVIDIA libraries it needs);
   thinking on or off with a model that thinks; the chat handlers for particular model families.
+- Erasing has been run by the developer with the real LaMa model on a processor (about 3 seconds for one marked
+  place, 10 for three on a 1280 x 1490 picture), through the helper directly. The download through the set-up
+  button has not been run for real, nor a graphics card.
 - The safetensors way has been run by the developer with one small real model (SmolVLM-256M) on a processor
   (PyTorch 2.15, transformers 5.27). Never run: a graphics card, bfloat16 or float16, a large model, Windows, or
   an older transformers (the `torch_dtype` spelling for versions before 4.56 is untested).

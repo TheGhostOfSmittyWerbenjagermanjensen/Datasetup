@@ -55,6 +55,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <button class="tool" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/> <path d="M7 22a5 5 0 0 1-2-3.994"/> <circle cx="5" cy="16" r="2"/></svg><span class="lbl">Lasso</span><kbd data-key="tool.lasso"></kbd></button>
   <button class="tool" data-tool="select"><svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/> <path d="M5 3a2 2 0 0 0-2 2"/> <path d="M19 3a2 2 0 0 1 2 2"/> <path d="M5 21a2 2 0 0 1-2-2"/> <path d="M9 3h1"/> <path d="M9 21h2"/> <path d="M14 3h1"/> <path d="M3 9v1"/> <path d="M21 9v2"/> <path d="M3 14v1"/></svg><span class="lbl">Select</span><kbd data-key="tool.select"></kbd></button>
   <button class="tool" data-tool="sam"><svg viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></svg><span class="lbl">SAM click</span><kbd data-key="tool.sam"></kbd></button>
+  <button class="tool" data-tool="inpaint"><svg viewBox="0 0 24 24"><path d="M10 10.01h.01"/> <path d="M10 14.01h.01"/> <path d="M14 10.01h.01"/> <path d="M14 14.01h.01"/> <path d="M18 6v12"/> <path d="M6 6v12"/> <rect x="2" y="6" width="20" height="12" rx="2"/></svg><span class="lbl">Inpaint</span><kbd data-key="tool.inpaint"></kbd></button>
   <button class="tool" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20"/> <path d="m15 19-3 3-3-3"/> <path d="m19 9 3 3-3 3"/> <path d="M2 12h20"/> <path d="m5 9-3 3 3 3"/> <path d="m9 5 3-3 3 3"/></svg><span class="lbl">Pan</span><kbd data-key="tool.pan"></kbd></button>
   <span class="sep" id="toolSep"></span>
   <button id="bPrev" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -128,6 +129,14 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <option value="off">Nothing</option><option value="manual">Mask I painted</option><option value="all">Any existing mask</option></select></label>
     <label class="c chk"><input type="checkbox" data-k="samHoles"><span>Fill holes</span></label>
   </div>
+  <div class="og" data-for="inpaint">
+    <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
+    <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
+    <button id="bInpErase" class="primary">Erase</button><button id="bInpClear">Clear strokes</button>
+    <span id="erNote" class="note"></span>
+    <span id="erState" class="note"><span class="dot"></span>Checking…</span>
+    <button id="bErSetup" style="display:none">Set up…</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+  </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
   <button id="bResetTool" class="rst">↺ Reset</button>
 </div>
@@ -168,6 +177,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <span class="seg"><button id="bShowOne" class="on">One</button><button id="bShowAll">All selected</button></span>
   </div>
   <div id="selGrid" hidden></div>
+  <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold to see it before</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
   <div id="cropBar" hidden>
     <label>X<input type="text" id="cropX" inputmode="numeric" aria-label="Left edge, in pixels"></label><label>Y<input type="text" id="cropY" inputmode="numeric" aria-label="Top edge, in pixels"></label>
     <label>W<input type="text" id="cropW" inputmode="numeric" aria-label="Width, in pixels"></label><label>H<input type="text" id="cropH" inputmode="numeric" aria-label="Height, in pixels"></label>

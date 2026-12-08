@@ -185,6 +185,9 @@ Asked for by the user (2026-12-08): tag lists for autocomplete, downloaded on re
 `DraconicDragon/dbr-e621-lists-archive` on GitHub (the Unlicense: public domain), the Danbooru list and the e621
 list. They are never stored in this repository. Mask Studio's reading and searching of them is its own code.
 
+Approved by the user (2026-12-08): the LaMa inpainting model (Apache-2.0), downloaded on request as
+`lama_fp32.onnx` from `Carve/LaMa-ONNX` on Hugging Face. MI-GAN was considered and left out by the user's choice.
+
 ## 8. When uncertain
 
 Stop and ask the user before proceeding if:

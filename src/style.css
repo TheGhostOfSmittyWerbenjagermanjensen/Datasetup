@@ -8,7 +8,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{display:grid;height:100vh;grid-template-columns:var(--fw,230px) minmax(0,1fr) 262px;
   grid-template-rows:auto auto minmax(0,1fr) auto}
-header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 8px;
+header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 6px;
   background:var(--panel);border-bottom:1px solid var(--line)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .grow{flex:1}
@@ -145,7 +145,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:4px} header button{padding:4px 6px} header .sep{margin:0 2px} header kbd{padding:0 3px}
+header{gap:3px} header button{padding:4px 5px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
@@ -185,6 +185,7 @@ body:not(.tags) .tk{display:none !important}
 #selBar{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#1a1d23f2;
   border-bottom:1px solid var(--line);z-index:1}
 #selBar[hidden],#selGrid[hidden]{display:none}
+#inpBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1} #inpBar .grow{flex:1}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}

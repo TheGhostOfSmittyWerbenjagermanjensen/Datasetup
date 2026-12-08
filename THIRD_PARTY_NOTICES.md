@@ -96,6 +96,16 @@ A model kept as safetensors files is run with the **PyTorch** and **transformers
 user's computer already has, or that Mask Studio's SAM set-up installed. Nothing further is installed for it. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
 MIT License; how it calls llama-cpp-python follows that project's README.
 
+## The erasing model (not distributed with Mask Studio)
+
+Erasing something from an image uses **LaMa** ("Resolution-robust Large Mask Inpainting with Fourier
+Convolutions", by Suvorov and others at Samsung AI Center and partners; https://github.com/advimman/lama), which
+is under the **Apache License 2.0**. Mask Studio uses the ONNX form of its big-lama model published by Carve,
+https://huggingface.co/Carve/LaMa-ONNX (`lama_fp32.onnx`), also declared Apache-2.0. The file is not in this
+repository or in any release: a user's computer downloads it when the user asks, after being told what it is. It
+runs with the onnxruntime described under the tagger. How the model is given a picture follows that model card;
+cutting a large picture into pieces around the marked places and putting them back is Mask Studio's own code.
+
 ## Tag lists for autocomplete (not distributed with Mask Studio)
 
 Tag autocomplete can use a list of Danbooru's or e621's tags. The lists are not in this repository or in any

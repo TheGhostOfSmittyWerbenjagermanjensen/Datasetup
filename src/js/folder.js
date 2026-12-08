@@ -69,6 +69,15 @@ const fsBackend = {
     e.maskHandle = null;
     return kept;
   },
+  /* Put a new PNG in the image's place; the image as it was is kept first, when backups are on. -> its new name. */
+  async replaceImage(e, blob, backup) {
+    const to = e.stem + '.png';
+    if (to !== e.name) { let there = true; try { await e.dir.getFileHandle(to); } catch (err) { there = false; } if (there) throw new Error(to + ' is already there, beside ' + e.name + '.'); }
+    if (backup) await keepCopy(e, e.name, e.imgHandle);
+    const fh = await e.dir.getFileHandle(to, { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close();
+    if (to !== e.name) await e.dir.removeEntry(e.name);
+    e.imgHandle = fh; return to;
+  },
   async readText(e, ext) {
     let h;
     try { h = await e.dir.getFileHandle((e.textNames && e.textNames[ext]) || e.stem + ext); } catch (err) { return { exists: false, text: '' }; }
@@ -117,6 +126,9 @@ const httpBackend = {
     const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
     return !!j.kept;
   },
+  async replaceImage(e, blob, backup) {
+    return (await (await api('/api/replace?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0), { method: 'POST', body: blob })).json()).name;
+  },
   async readText(e, ext) { return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext))).json(); },
   async writeText(e, ext, text, backup) {
     return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0),
@@ -126,6 +138,7 @@ const httpBackend = {
 let backend = null;
 
 async function loadListing(be) {
+  if (inpPending) inpDiscard(true);
   const prevBackend = backend;
   backend = be;
   let out;

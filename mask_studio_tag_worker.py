@@ -28,6 +28,10 @@ It prints one line, "READY <port>", and then answers on 127.0.0.1:<port> only, a
 token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
 
     GET  /info                 what is loaded, on what, and what it is doing now
+    POST /erase?model=<lama.onnx>&grow=6&level=6
+                               body: 4 bytes giving the picture's length, the picture, then a mask (white where
+                               something is to be erased) -> the whole picture as a PNG with those places filled
+                               in by the LaMa model. Only the marked places, and a few pixels around them, change.
     POST /tag?floor=0.05       body: the picture -> {"tags": [[name, probability, kind], ...]}, likeliest first.
                                kind is "g" (general), "c" (character), "r" (rating), or the name of another
                                category the model has ("artist", "copyright", "meta", ...). Tags under `floor`
@@ -47,7 +51,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-MAX_BODY = 64 * 1024 * 1024
+MAX_BODY = 96 * 1024 * 1024
 TOKEN = os.environ.get("MASK_STUDIO_WORKER_TOKEN", "")
 DANBOORU = {"0": "g", "1": "artist", "3": "copyright", "4": "c", "5": "meta", "9": "r"}     # selected_tags.csv
 E621 = {"0": "g", "1": "artist", "3": "copyright", "4": "c", "5": "g", "7": "meta", "8": "lore"}    # 5 is species
@@ -225,6 +229,134 @@ class OnnxTagger:
         return [(name, float(p), kind) for (name, kind), p in zip(self.labels, out)]
 
 
+# ----- erasing: the LaMa inpainting model, as the ONNX file published by Carve (Apache-2.0)
+# That file takes a 512 x 512 picture (red-green-blue, 0 to 1) and a mask of the same size (1 where to fill), and
+# gives the filled picture back (0 to 255). A picture is therefore worked on in pieces: for each group of marked
+# places a square around it is cut out, with enough of its surroundings for the model to see what belongs there,
+# brought to 512 x 512, filled, brought back to its size, and only the marked part is put back into the picture.
+_erasers = {}
+
+
+def open_session(model):
+    """An onnxruntime session for `model`, on the graphics card when that works. -> (session, where it runs)."""
+    import onnxruntime as ort
+    have = ort.get_available_providers()
+    want = [p for p in ("CUDAExecutionProvider", "DmlExecutionProvider", "CoreMLExecutionProvider") if p in have]
+    if "CUDAExecutionProvider" in want and hasattr(ort, "preload_dlls"):
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                ort.preload_dlls()
+        except Exception as e:
+            say(f"NVIDIA's libraries could not be loaded ahead of time: {e}")
+    for providers in ([*want, "CPUExecutionProvider"], ["CPUExecutionProvider"]):
+        try:
+            session = ort.InferenceSession(model, providers=providers)
+            break
+        except Exception as e:
+            if providers == ["CPUExecutionProvider"]:
+                raise
+            say(f"The model could not be loaded on the graphics card ({e}); using the processor.")
+    used = session.get_providers()[0]
+    return session, {"CUDAExecutionProvider": "cuda", "DmlExecutionProvider": "directml",
+                     "CoreMLExecutionProvider": "coreml", "CPUExecutionProvider": "cpu"}.get(used, used)
+
+
+def hole_groups(hole, cell=64):
+    """The marked places as separate groups: boxes (x0, y0, x1, y1) around marks that lie near one another."""
+    import numpy as np
+    h, w = hole.shape
+    gh, gw = -(-h // cell), -(-w // cell)
+    grid = np.zeros((gh, gw), bool)
+    for gy in range(gh):
+        row = hole[gy * cell:(gy + 1) * cell]
+        for gx in range(gw):
+            grid[gy, gx] = row[:, gx * cell:(gx + 1) * cell].any()
+    seen, boxes = np.zeros_like(grid), []
+    for sy, sx in zip(*np.nonzero(grid)):
+        if seen[sy, sx]:
+            continue
+        seen[sy, sx] = True
+        todo, cells = [(sy, sx)], []
+        while todo:
+            y, x = todo.pop()
+            cells.append((y, x))
+            for ny in range(max(0, y - 1), min(gh, y + 2)):
+                for nx in range(max(0, x - 1), min(gw, x + 2)):
+                    if grid[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        todo.append((ny, nx))
+        y0, y1 = min(c[0] for c in cells) * cell, min(h, (max(c[0] for c in cells) + 1) * cell)
+        x0, x1 = min(c[1] for c in cells) * cell, min(w, (max(c[1] for c in cells) + 1) * cell)
+        ys, xs = np.nonzero(hole[y0:y1, x0:x1])
+        boxes.append((x0 + int(xs.min()), y0 + int(ys.min()), x0 + int(xs.max()) + 1, y0 + int(ys.max()) + 1))
+    return boxes
+
+
+def erase(image_bytes, mask_bytes, model, grow, level):
+    """-> the picture as PNG bytes, with the marked places filled in."""
+    import numpy as np
+    from PIL import Image, ImageFilter, ImageOps
+    with Image.open(io.BytesIO(image_bytes)) as im:
+        im = ImageOps.exif_transpose(im)
+        icc = im.info.get("icc_profile")
+        alpha = im.getchannel("A") if im.mode in ("RGBA", "LA", "PA") else None
+        rgb = np.array(im.convert("RGB"))
+    H, W = rgb.shape[:2]
+    with Image.open(io.BytesIO(mask_bytes)) as m:
+        m = m.convert("L")
+        if m.size != (W, H):
+            m = m.resize((W, H), Image.BILINEAR)
+        marked = m.point(lambda v: 255 if v >= 128 else 0)
+    if grow > 0:                                  # take in the soft rim of what is being erased
+        marked = marked.filter(ImageFilter.GaussianBlur(grow / 2.0)).point(lambda v: 255 if v >= 8 else 0)
+    hole = np.asarray(marked) > 0
+    if not hole.any():
+        raise ValueError("Nothing is marked to erase.")
+    soft = np.asarray(marked.filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255.0     # a soft seam
+    soft = np.maximum(soft, hole.astype(np.float32))
+    mock = _state["args"].mock
+    if not mock and model not in _erasers:
+        stage(f"loading the erasing model from {model}")
+        _erasers[model] = open_session(model)
+        stage(f"ready to erase ({_erasers[model][1]})")
+    out = rgb.astype(np.float32)
+    for x0, y0, x1, y1 in hole_groups(hole):
+        side = max(x1 - x0, y1 - y0)
+        side = max(256, int(side + 2 * max(96, side * 0.6)))            # the marks, and their surroundings
+        bw, bh = min(side, W), min(side, H)
+        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+        bx, by = max(0, min(W - bw, cx - bw // 2)), max(0, min(H - bh, cy - bh // 2))
+        piece = np.clip(out[by:by + bh, bx:bx + bw], 0, 255).astype(np.uint8)
+        part = hole[by:by + bh, bx:bx + bw]
+        if mock:                                  # the stand-in: one flat colour, that of everything not marked
+            filled = np.empty_like(piece)
+            filled[:] = piece[~part].mean(axis=0) if (~part).any() else 128
+        else:
+            session = _erasers[model][0]
+            small = np.asarray(Image.fromarray(piece).resize((512, 512), Image.BICUBIC), np.float32) / 255.0
+            mask = np.asarray(Image.fromarray(part.astype(np.uint8) * 255).resize((512, 512), Image.NEAREST)) > 0
+            got = session.run(None, {"image": small.transpose(2, 0, 1)[None], "mask": mask.astype(np.float32)[None, None]})[0][0]
+            got = np.clip(got if got.max() > 2 else got * 255.0, 0, 255).transpose(1, 2, 0).astype(np.uint8)
+            filled = np.asarray(Image.fromarray(got).resize((bw, bh), Image.BICUBIC))
+        w = soft[by:by + bh, bx:bx + bw, None] * (hole_near(hole, bx, by, bw, bh, x0, y0, x1, y1))[..., None]
+        out[by:by + bh, bx:bx + bw] = out[by:by + bh, bx:bx + bw] * (1 - w) + filled.astype(np.float32) * w
+    result = Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8))
+    if alpha is not None:
+        result.putalpha(alpha)
+    buf = io.BytesIO()
+    result.save(buf, "PNG", compress_level=max(1, min(9, level)), **({"icc_profile": icc} if icc else {}))
+    return buf.getvalue()
+
+
+def hole_near(hole, bx, by, bw, bh, x0, y0, x1, y1, rim=8):
+    """1 inside this group's own box (a little widened), 0 elsewhere in the piece: another group's marks that
+    happen to fall inside this piece are left for their own turn."""
+    import numpy as np
+    keep = np.zeros((bh, bw), np.float32)
+    keep[max(0, y0 - rim - by):max(0, y1 + rim - by), max(0, x0 - rim - bx):max(0, x1 + rim - bx)] = 1.0
+    return keep
+
+
 def tagger():
     """The loaded model: read from disk the first time it is needed, then kept."""
     if _state["tagger"] is None:
@@ -273,11 +405,22 @@ class Handler(BaseHTTPRequestHandler):
         _state["heard"] = time.monotonic()
         _state["busy"] += 1
         try:
-            if url.path != "/tag":
+            if url.path not in ("/tag", "/erase"):
                 return self._text(404, "Not found")
             n = int(self.headers.get("Content-Length", "0") or 0)
             if n <= 0 or n > MAX_BODY:
                 return self._text(400, "Send the picture as the request body (64 MB at most).")
+            if url.path == "/erase":
+                body = self.rfile.read(n)
+                size = int.from_bytes(body[:4], "big")
+                if size <= 0 or 4 + size >= len(body):
+                    return self._text(400, "Send the picture's length, the picture and the mask.")
+                try:
+                    with _lock:
+                        out = erase(body[4:4 + size], body[4 + size:], q.get("model", ""), int(q.get("grow", 6)), int(q.get("level", 6)))
+                except (OSError, SyntaxError) as e:
+                    return self._text(415, f"That picture could not be read ({type(e).__name__}).")
+                return self._send(200, out, "image/png")
             try:
                 image = read_picture(self.rfile.read(n))
             except Exception as e:

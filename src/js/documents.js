@@ -138,6 +138,7 @@ function closeDoc() {
 let navToken = 0;
 async function gotoIndex(i) {
   if (i < 0 || i >= state.entries.length || i === state.cur) return;
+  if (inpPending) { toast('Keep or discard the erased picture first.', true); return; }
   const token = ++navToken;
   const prev = state.entries[state.cur];
   const entry = state.entries[i];
