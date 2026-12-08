@@ -1769,7 +1769,7 @@ def cap_status(probe=False):
            "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
            "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
            "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
-           "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
+           "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "own_version": cap_own_version(), "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
            "models": [], "handlers": [], "log": list(_cap_log)[-12:]}
     if e["kind"] == "mock":
         out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model")
@@ -1986,9 +1986,12 @@ def nvidia_cuda():
         return None
 
 
-def llama_wheel(cuda="unasked"):
-    """Which of JamePeng's wheels suits this computer. -> {"url", "what", "nvidia": [pip packages]}; raises CapError
-    when there is none."""
+_llama_seen = {"at": 0.0, "list": [], "error": ""}
+
+
+def llama_system(cuda="unasked"):
+    """Which kind of ready-made llama-cpp-python suits this computer. -> {"py", "kind", "system", "tag", "cuda"};
+    raises CapError when there is none."""
     py = f"cp{sys.version_info[0]}{sys.version_info[1]}"
     if not (3, 10) <= sys.version_info[:2] <= (3, 14):
         raise CapError(f"The ready-made llama-cpp-python is for Python 3.10 to 3.14, and Mask Studio is running on "
@@ -1999,27 +2002,109 @@ def llama_wheel(cuda="unasked"):
     if sys.platform == "darwin":
         if machine != "arm64":
             raise CapError("The ready-made llama-cpp-python for Macs is for Apple silicon only.")
-        return {"url": f"{LLAMA_URL}v{LLAMA_VERSION}-Metal-macos-{LLAMA_DATE}/llama_cpp_python-{LLAMA_VERSION}-{py}-{py}-macosx_11_0_arm64.whl",
-                "what": "the Metal build", "nvidia": []}
+        return {"py": py, "kind": "Metal", "system": "macos", "tag": "macosx_11_0_arm64", "cuda": None}
     if machine not in ("x86_64", "amd64") or not (sys.platform == "win32" or sys.platform.startswith("linux")):
         raise CapError("There is no ready-made llama-cpp-python for this kind of computer. Use a program that already has it.")
     cuda = nvidia_cuda() if cuda == "unasked" else cuda
     if cuda and cuda < (12, 4):
         raise CapError(f"The NVIDIA driver here supports CUDA {cuda[0]}.{cuda[1]} at most, and the ready-made "
                        "llama-cpp-python needs 12.4. Update the graphics driver and try again.")
-    kind = "cu124" if cuda and cuda < (12, 8) else "cu128"
     system, tag = ("win", "win_amd64") if sys.platform == "win32" else ("linux", "linux_x86_64")
+    return {"py": py, "kind": "cu124" if cuda and cuda < (12, 8) else "cu128", "system": system, "tag": tag, "cuda": cuda}
+
+
+def llama_releases(fresh=False):
+    """JamePeng's releases, read from GitHub and remembered for ten minutes: [{"version", "kind", "system",
+    "assets": {file name: address}}]. Raises CapError when GitHub cannot be asked."""
+    if not fresh and _llama_seen["list"] and time.time() - _llama_seen["at"] < 600:
+        return _llama_seen["list"]
+    try:
+        test = os.environ.get("MASK_STUDIO_TEST_RELEASES")      # for the automated checks: a file in GitHub's form
+        if test:
+            with open(test, encoding="utf-8") as f:
+                data = json.load(f)
+        else:
+            req = urllib.request.Request("https://api.github.com/repos/JamePeng/llama-cpp-python/releases?per_page=100",
+                                         headers={"Accept": "application/vnd.github+json", "User-Agent": "MaskStudio"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+    except (OSError, ValueError) as err:
+        raise CapError(f"The list of versions could not be read from GitHub ({getattr(err, 'reason', err)}). "
+                       f"The version tested with Mask Studio ({LLAMA_VERSION}) can still be installed.")
+    out = []
+    for rel in data if isinstance(data, list) else []:
+        m = re.match(r"^v(\d+\.\d+\.\d+)-(cu\d+|Metal)-(linux|win|macos)-\d{8}$", str(rel.get("tag_name", "")))
+        if m and not rel.get("draft"):
+            out.append({"version": m.group(1), "kind": m.group(2), "system": m.group(3),
+                        "assets": {str(a.get("name")): str(a.get("browser_download_url")) for a in rel.get("assets") or []}})
+    _llama_seen.update(at=time.time(), list=out)
+    return out
+
+
+def _vkey(version):
+    return tuple(int(x) for x in version.split("."))
+
+
+def llama_versions(fresh=False):
+    """The versions that have a ready-made build for this computer and this Python, newest first."""
+    me = llama_system()
+    found = set()
+    for rel in llama_releases(fresh):
+        if rel["kind"] == me["kind"] and rel["system"] == me["system"] and \
+                any(f"-{me['py']}-{me['py']}-{me['tag']}.whl" in name for name in rel["assets"]):
+            found.add(rel["version"])
+    return sorted(found, key=_vkey, reverse=True)
+
+
+def llama_wheel(cuda="unasked", version=""):
+    """Which of JamePeng's wheels to install. `version` is "" for the one tested with Mask Studio, "latest", or a
+    number such as "0.4.11". The build always matches this Python, this system and what the graphics driver
+    supports. -> {"url", "version", "what", "nvidia": [pip packages]}; raises CapError when there is none."""
+    me = llama_system(cuda)
+    py, kind, system, tag = me["py"], me["kind"], me["system"], me["tag"]
+    if version in ("", LLAMA_VERSION):
+        version = LLAMA_VERSION
+        plus = "" if kind == "Metal" else "+" + kind
+        url = f"{LLAMA_URL}v{version}-{kind}-{system}-{LLAMA_DATE}/llama_cpp_python-{version}{plus}-{py}-{py}-{tag}.whl"
+    else:
+        if version != "latest" and not re.match(r"^\d+\.\d+\.\d+$", version):
+            raise CapError("That is not a version number.")
+        mine = [r for r in llama_releases() if r["kind"] == kind and r["system"] == system
+                and (version == "latest" or r["version"] == version)]
+        url = ""
+        for rel in sorted(mine, key=lambda r: _vkey(r["version"]), reverse=True):
+            url = next((u for name, u in rel["assets"].items() if f"-{py}-{py}-{tag}.whl" in name), "")
+            if url:
+                version = rel["version"]
+                break
+        if not url.startswith("https://github.com/JamePeng/llama-cpp-python/releases/download/"):
+            raise CapError(f"There is no ready-made build of {'any version' if version == 'latest' else 'version ' + version} "
+                           f"for Python {sys.version_info[0]}.{sys.version_info[1]} on this kind of computer.")
+    if kind == "Metal":
+        return {"url": url, "version": version, "what": "the Metal build", "nvidia": []}
     series = "12.8.*" if kind == "cu128" else "12.4.*"
     libs = [f"nvidia-cuda-runtime-cu12=={series}", f"nvidia-cublas-cu12=={series}"] + (["nvidia-nccl-cu12"] if system == "linux" else [])
-    return {"url": f"{LLAMA_URL}v{LLAMA_VERSION}-{kind}-{system}-{LLAMA_DATE}/llama_cpp_python-{LLAMA_VERSION}+{kind}-{py}-{py}-{tag}.whl",
-            "what": f"the CUDA {series[:4]} build" + ("" if cuda else " (no NVIDIA card was found: it will run on the processor)"),
-            "nvidia": libs if cuda else []}
+    return {"url": url, "version": version,
+            "what": f"the CUDA {series[:4]} build" + ("" if me["cuda"] else " (no NVIDIA card was found: it will run on the processor)"),
+            "nvidia": libs if me["cuda"] else []}
 
 
-def _cap_setup():
+def cap_own_version():
+    """The version of llama-cpp-python in Mask Studio's own environment, as noted when it was installed."""
+    try:
+        with open(os.path.join(CAP_ENV, "ready.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def _cap_setup(version=""):
+    """Make Mask Studio's own environment for GGUF models, or change the version of llama-cpp-python in it."""
     job = _cap_job
     try:
+        ready = os.path.join(CAP_ENV, "ready.txt")
         if _state["args"].test_sam:                         # the automated checks: go through the motions only
+            wheel = llama_wheel(None, version) if version else {"version": LLAMA_VERSION}
             for step in ("Making a Python environment", "Installing llama-cpp-python"):
                 job.update(step=step, detail="", percent=None)
                 for i in range(4):
@@ -2031,42 +2116,54 @@ def _cap_setup():
             link = os.path.join(CAP_ENV, "bin", "python")
             if not os.path.exists(link):
                 os.symlink(sys.executable, link)
-            open(os.path.join(CAP_ENV, "ready.txt"), "w").close()
-        elif not cap_env_python():
-            wheel = llama_wheel()
-            free = shutil.disk_usage(DATA).free / 2**30
-            if free < 4:
-                raise CapError(f"There is not enough free disk space: about 4 GB is needed and {free:.1f} GB is free.")
-            job.update(step="Making a Python environment", detail="", percent=None)
-            if os.path.isdir(CAP_ENV):
-                shutil.rmtree(CAP_ENV, ignore_errors=True)
-            try:
-                _run_step([sys.executable, "-m", "venv", CAP_ENV], job)
-            except SamError as err:
-                raise CapError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
-                               "from python.org and start Mask Studio with it, or use a program that has llama-cpp-python.")
-            py = next(p for p in (os.path.join(CAP_ENV, "Scripts", "python.exe"), os.path.join(CAP_ENV, "bin", "python"))
-                      if os.path.isfile(p))
-            pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
-            job.update(step="Updating the installer", detail="")
-            try:
-                _run_step(pip + ["--upgrade", "pip"], job)
-            except SamError:
-                if job["cancel"]:
-                    raise
-            job.update(step="Installing llama-cpp-python: " + wheel["what"], detail="")
-            _run_step(pip + [wheel["url"]], job)
-            if wheel["nvidia"]:
-                job.update(step="Installing NVIDIA's CUDA libraries", detail="")
-                _run_step(pip + wheel["nvidia"], job)
-            info = cap_probe(py, fresh=True)
-            if info.get("error"):
-                raise CapError("The environment was made but does not work: " + info["error"])
-            open(os.path.join(CAP_ENV, "ready.txt"), "w").close()
+            with open(ready, "w", encoding="utf-8") as f:
+                f.write(wheel["version"])
+        else:
+            wheel = llama_wheel("unasked", version)
+            py = cap_env_python()
+            if py and cap_own_version() == wheel["version"]:
+                pass                                       # already there
+            else:
+                cap_stop()
+                if not py:
+                    free = shutil.disk_usage(DATA).free / 2**30
+                    if free < 4:
+                        raise CapError(f"There is not enough free disk space: about 4 GB is needed and {free:.1f} GB is free.")
+                    job.update(step="Making a Python environment", detail="", percent=None)
+                    if os.path.isdir(CAP_ENV):
+                        shutil.rmtree(CAP_ENV, ignore_errors=True)
+                    try:
+                        _run_step([sys.executable, "-m", "venv", CAP_ENV], job)
+                    except SamError as err:
+                        raise CapError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                                       "from python.org and start Mask Studio with it, or use a program that has llama-cpp-python.")
+                    py = next(p for p in (os.path.join(CAP_ENV, "Scripts", "python.exe"), os.path.join(CAP_ENV, "bin", "python"))
+                              if os.path.isfile(p))
+                pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
+                if not os.path.isfile(ready):
+                    job.update(step="Updating the installer", detail="")
+                    try:
+                        _run_step(pip + ["--upgrade", "pip"], job)
+                    except SamError:
+                        if job["cancel"]:
+                            raise
+                else:
+                    os.remove(ready)                       # not whole again until the new version works
+                job.update(step=f"Installing llama-cpp-python {wheel['version']}: " + wheel["what"], detail="")
+                _run_step(pip + [wheel["url"]], job)
+                if wheel["nvidia"]:
+                    job.update(step="Installing NVIDIA's CUDA libraries", detail="")
+                    _run_step(pip + wheel["nvidia"], job)
+                info = cap_probe(py, fresh=True)
+                if info.get("error"):
+                    raise CapError("The environment was made but does not work: " + info["error"])
+                with open(ready, "w", encoding="utf-8") as f:
+                    f.write(wheel["version"])
         cfg = load_cap_config()
         cfg.update(mode="llama", folder="")                         # from now on: our own
         save_cap_config(cfg)
         cap_stop()
+        _cap_probes.clear()
         job.update(step="", detail="", percent=None, done=True)
     except SamError as err:
         job.update(error=str(err), percent=None)
@@ -2078,12 +2175,20 @@ def _cap_setup():
         job.update(running=False, proc=None)
 
 
-def cap_setup_start():
+def cap_setup_start(version=""):
     with _cap_lock:
         if not _cap_job["running"]:
             _cap_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
-            threading.Thread(target=_cap_setup, daemon=True).start()
+            threading.Thread(target=_cap_setup, args=(version,), daemon=True).start()
     return cap_status()
+
+
+def cap_versions():
+    """For the page: the versions on offer for this computer, read from GitHub now."""
+    try:
+        return {"versions": llama_versions(fresh=True), "tested": LLAMA_VERSION}
+    except CapError as err:
+        return {"versions": [], "tested": LLAMA_VERSION, "error": str(err)}
 
 
 def cap_cancel():
@@ -2349,7 +2454,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(cap_use(self._body()))
                 if url.path == "/api/captioner/setup":
                     self._body()
-                    return self._json(cap_setup_start())
+                    return self._json(cap_setup_start(q.get("version", "")))
+                if url.path == "/api/captioner/versions":
+                    self._body()
+                    return self._json(cap_versions())
                 if url.path == "/api/captioner/cancel":
                     self._body()
                     cap_cancel()

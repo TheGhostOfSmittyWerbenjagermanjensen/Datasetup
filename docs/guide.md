@@ -547,6 +547,14 @@ are three ways:
   releases on GitHub, about 220 MB). With an NVIDIA card it also installs NVIDIA's CUDA runtime libraries (about
   700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Mask Studio to
   be running on Python 3.10 to 3.14, and downloads no model. **Remove Mask Studio's own set-up** deletes it.
+- **Which version, and what fits together.** The version installed is the one Mask Studio was tested with, not
+  whatever is newest. **Look for newer** asks GitHub which versions have a build for your computer, and the list
+  beside it then lets you install one of those instead, or go back; a newer version may be needed for a newer
+  model but has not been tried with Mask Studio. Whatever the version, the build is chosen to fit: it is the one
+  made for the Python that Mask Studio is running on and for your system, in the CUDA 12.8 variant when your
+  graphics driver supports that and the 12.4 variant when it is older, with NVIDIA's runtime libraries of the
+  same series installed beside it. A driver older than CUDA 12.4, or a Python outside 3.10 to 3.14, is refused
+  with the reason. No CUDA toolkit needs to be installed on the computer.
 - **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
   before a training run; the next caption loads the model again.
 
@@ -568,8 +576,8 @@ so and the first run asks first: each image, its tags and your instructions are 
   short message sent with each image.
 - In either, `{tags}` becomes the image's tags as they are now in Mask Studio (saved or not), `{caption}` its
   present caption, and `{name}` its file name.
-- If `{tags}` appears in neither, the model is given no tags. Tick **Give the model the tags even when {tags}
-  is not used** to have them added at the end of the instructions all the same.
+- The model is given the tags only where `{tags}` is written. Leave it out and the caption is written from the
+  picture alone.
 - **Usual ones** brings back the instructions Mask Studio starts with.
 
 **The other settings.**

@@ -292,8 +292,11 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   driver reports through `nvidia-smi`: the 12.8 build from 12.8 up, the 12.4 build below, Metal on Apple
   silicon). His CUDA wheels need `cudart`, `cublas` and, on Linux, `nccl`; these come from NVIDIA's pip packages,
   and `find_nvidia` in the worker makes them findable before `llama_cpp` is imported. Without a card the same
-  wheel runs on the processor. To move to a newer release, change the two constants and check that the
-  addresses still exist.
+  wheel runs on the processor. To move the tested version to a newer release, change the two constants and
+  check that the addresses still exist. The user can also pick another version: `llama_releases` reads the
+  release list from GitHub's API (`MASK_STUDIO_TEST_RELEASES` stands in for it in tests; the live call has never
+  been run, because the API is blocked from the developer's session), `llama_versions` keeps those with a wheel
+  for this system and Python, and `ready.txt` in `cap_env` records the version installed.
 - **Addresses:** `cap_base` forgives a missing `http://` and a trailing `/v1`. `cap_is_remote` decides whether
   the page warns; local addresses are called without the system's proxy.
 - **The page** (`src/js/caption.js`): `acPrompts` fills `{tags}`, `{caption}`, `{name}`; `stripThink` removes a
@@ -308,7 +311,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 709 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 713 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 

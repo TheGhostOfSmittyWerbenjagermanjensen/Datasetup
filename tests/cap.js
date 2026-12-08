@@ -69,9 +69,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.fill('#acUser', 'Caption {name}; it now says {caption}.'); await page.evaluate(() => document.getElementById('acUser').dispatchEvent(new Event('change'))); await settle();
   await run(); r = await capOf('01_');
   ok(r === STAND + 'Be brief. | User: Caption 01_jagged; it now says (none). | pictures: 1', 'instructions without {tags} give the model no tags; {name} and {caption} are filled in', r);
-  await page.keyboard.press('Control+z'); await settle(); await set('acTagsEnd', true); await run(); r = await capOf('01_');
-  ok(r.startsWith(STAND + 'Be brief.\n\nTags for this image: mychar, red dress | User:'), 'unless the box to give them anyway is ticked', r.slice(0, 90));
-  await page.keyboard.press('Control+z'); await settle(); await set('acTagsEnd', false);
+  await page.keyboard.press('Control+z'); await settle();
 
   // ---------------- the advanced settings
   await page.fill('#acSystem', 'echo settings'); await page.evaluate(() => document.getElementById('acSystem').dispatchEvent(new Event('change'))); await settle();
@@ -159,9 +157,22 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.click('#bCnOwn'); r = await yes();
   ok(/JamePeng/.test(r) && /MIT License/.test(r) && /NVIDIA’s own licence/.test(r) && /No model is downloaded/.test(r), 'which says what would be installed and under which licences', r.slice(0, 120));
   await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500); p = await panel();
-  ok(p.ok && fs.existsSync(path.join(DATA, 'cap_env', 'ready.txt')) && cfg().folder === '' && cfg().gguf === gguf && await text('bCnOwn') === 'Mask Studio’s own set-up is in use', 'after it the model’s files are run with Mask Studio’s own Python', p.state);
+  ok(p.ok && fs.existsSync(path.join(DATA, 'cap_env', 'ready.txt')) && cfg().folder === '' && cfg().gguf === gguf && /^Mask Studio’s own set-up is in use \(/.test(await text('bCnOwn')), 'after it the model’s files are run with Mask Studio’s own Python', p.state);
   await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND), 'and captions are written'); await page.keyboard.press('Control+z'); await settle();
-  await page.click('#bAcSetup'); await page.waitForTimeout(400); await page.click('#bCnRemove'); r = await yes(); await idle(); await page.waitForTimeout(300); p = await panel();
+  await page.click('#bAcSetup'); await page.waitForTimeout(400);
+  const T = await page.evaluate(async () => (await (await fetch('/api/captioner', { headers: { 'X-MS-Token': MS_SERVER.token } })).json()).llama_version);
+  ok(fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === T && await page.evaluate(() => document.getElementById('cnVersion').options.length === 1 && /tested with Mask Studio/.test(document.getElementById('cnVersion').textContent)), 'the version installed is the one tested with Mask Studio, unless another is chosen', T);
+  const sysTag = process.platform === 'darwin' ? ['Metal', 'macos', 'macosx_11_0_arm64', ''] : ['cu128', 'linux', 'linux_x86_64', '+cu128'], pyTag = cp.execSync('python3 -c "import sys; print(\'cp%d%d\' % sys.version_info[:2])"').toString().trim();
+  const rel = (v, has) => ({ tag_name: `v${v}-${sysTag[0]}-${sysTag[1]}-20270101`, assets: has ? [{ name: `llama_cpp_python-${v}${sysTag[3]}-${pyTag}-${pyTag}-${sysTag[2]}.whl`, browser_download_url: `https://github.com/JamePeng/llama-cpp-python/releases/download/v${v}-${sysTag[0]}-${sysTag[1]}-20270101/llama_cpp_python-${v}${sysTag[3]}-${pyTag}-${pyTag}-${sysTag[2]}.whl` }] : [] });
+  fs.writeFileSync('releases.json', JSON.stringify([rel(T, true), rel('9.1.0', true), rel('9.2.0', true), rel('9.9.0', false), { tag_name: 'v9.5.0-cu999-other-20270101', assets: [] }]));
+  await page.click('#bCnVersions'); await idle(); await settle();
+  r = await page.evaluate(() => [...document.getElementById('cnVersion').options].map(o => o.textContent));
+  ok(r.length === 3 && /tested/.test(r[0]) && r[1] === '9.2.0 (the newest)' && r[2] === '9.1.0' && /newest is 9\.2\.0/.test(await text('toast')), 'Look for newer lists the versions that have a build for this computer and this Python, and no others', r);
+  await page.selectOption('#cnVersion', '9.2.0'); await settle(); ok(await text('bCnOwn') === `Change from ${T} to 9.2.0`, 'choosing one offers to change to it', await text('bCnOwn'));
+  await page.click('#bCnOwn'); r = await yes(); await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500);
+  ok(/has not been tried with Mask Studio/.test(r) && fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === '9.2.0' && /in use \(9\.2\.0\)/.test(await text('bCnOwn')), 'which says it is untried, and installs it', await text('bCnOwn'));
+  await page.selectOption('#cnVersion', ''); await settle(); ok(await text('bCnOwn') === `Change from 9.2.0 to ${T}`, 'and the tested version can be gone back to', await text('bCnOwn'));
+  await page.click('#bCnRemove'); r = await yes(); await idle(); await page.waitForTimeout(300); p = await panel();
   ok(/model files are not touched/.test(r) && !p.ok && !fs.existsSync(path.join(DATA, 'cap_env')) && fs.existsSync(gguf), 'removing the own set-up deletes its folder and nothing else', p.problems);
   p = await use({ cnFolder: prog }); ok(p.ok, 'a program’s folder works as before');
 

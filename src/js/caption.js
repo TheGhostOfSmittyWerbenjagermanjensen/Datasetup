@@ -6,18 +6,17 @@
    goes straight into the image's caption text, or is held here for review; either way it is only text in memory
    until Save, and taking it into the caption is a step for Undo. */
 const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
+let cnVersions = null;
 let capEra = -1, acRun = null, cnInfo = null, cnTyped = false, cnPoll = 0, cnWas = false;
 function acTargets() { const c = curEntry(); return S.acScope === 'all' ? state.entries.slice() : S.acScope === 'filtered' ? state.entries.filter(e => !e.hide) : S.acScope === 'selected' ? pickedEntries() : c ? [c] : []; }
 /* What the model wrote, without its thinking: a <think> block, or everything up to a stray </think>. */
 function stripThink(text) { return String(text).replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi, '').replace(/^[\s\S]*<\/think(ing)?>/i, '').trim(); }
-/* The instructions for one image: {tags}, {caption} and {name} are filled in. Without {tags} in the system
-   prompt, the tags are added at its end when that is ticked. */
+/* The instructions for one image: {tags}, {caption} and {name} are filled in. The model is given the tags only
+   where {tags} is written. */
 function acPrompts(e) {
   const t = texts.get(e.rel), tags = t && t.tags.loaded ? joinTags(tagsOf(t.tags.text)) : '', cap = t && t.caption.loaded ? t.caption.text.trim() : '';
   const fill = (s) => String(s).replace(/\{tags\}/gi, tags || '(none)').replace(/\{caption\}/gi, cap || '(none)').replace(/\{name\}/gi, e.stem || e.name);
-  let system = fill(S.acSystem); const user = fill(S.acUser);
-  if (S.acTagsEnd && tags && !/\{tags\}/i.test(S.acSystem + S.acUser)) system = (system.trim() ? system.trim() + '\n\n' : '') + 'Tags for this image: ' + tags;
-  return { system, user: user.trim() || 'Write a caption for this image.' };
+  return { system: fill(S.acSystem), user: fill(S.acUser).trim() || 'Write a caption for this image.' };
 }
 async function acPicture(e) {
   const blob = await backend.readImage(e), side = S.acSide | 0;
@@ -163,7 +162,9 @@ function cnShow(j) {
   else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Mask Studio’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
   jb.style.color = job.error && !job.running ? 'var(--warn)' : '';
   $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
-  $('bCnOwn').textContent = j.own_ready ? (j.uses_own ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : 'Set up inside Mask Studio'; $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own);
+  const vs = $('cnVersion'), had = vs.value, list = [''].concat((cnVersions || []).filter(v => v !== j.llama_version));
+  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? v + (v === (cnVersions || [])[0] ? ' (the newest)' : '') : `${j.llama_version} (tested with Mask Studio)`, v)); vs.value = list.includes(had) ? had : ''; }
+  cnOwnShow();
   $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
   $('bCnUnload').hidden = !(j.mode !== 'server' && j.loaded);
   clearTimeout(cnPoll);
@@ -183,13 +184,25 @@ async function cnUse(extra) {
   await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast('The captioner is ready.');
 }
+/* What the own set-up's button would do, given the version chosen beside it. */
+function cnOwnShow() {
+  const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
+  $('bCnOwn').textContent = !j.own_ready ? 'Set up inside Mask Studio' : other ? `Change from ${j.own_version} to ${want}` : j.uses_own ? `Mask Studio’s own set-up is in use (${j.own_version || want})` : 'Use Mask Studio’s own set-up';
+  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
+}
+async function cnLook() {
+  await withBusy('Asking GitHub…', async () => { const r = await samApi('/api/captioner/versions', 'POST'); if (r.error) { toast(r.error, true); return; } cnVersions = r.versions || []; if (cnInfo) cnShow(cnInfo);
+    toast(cnVersions.length ? (cnVersions[0] === r.tested ? 'The tested version is the newest.' : `${cnVersions.length} versions have a build for this computer; the newest is ${cnVersions[0]}.`) : 'No version has a ready-made build for this computer and this Python.', !cnVersions.length); });
+}
 async function cnOwn() {
   if (!MS) return;
-  const j = cnInfo || {};
-  if (j.own_ready) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
-  if (await ask('Mask Studio will make a Python environment in its own folder and install llama-cpp-python ' + (j.llama_version || '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
+  if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
+  if (other) {
+    if (await ask(`Replace llama-cpp-python ${j.own_version} in Mask Studio’s own set-up with ${want}?` + (version ? ' That version has not been tried with Mask Studio; you can change back afterwards.' : ''), [['yes', 'Change it', true], ['no', 'Cancel']]) !== 'yes') return;
+  } else if (await ask('Mask Studio will make a Python environment in its own folder and install llama-cpp-python ' + want + (version ? ' (not the version tested with Mask Studio)' : '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
-  try { cnShow(await samApi('/api/captioner/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+  try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
@@ -200,6 +213,7 @@ async function cnRemove() {
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast('All of them are left to the model again.'); };
+  $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast('The model was unloaded. It loads again with the next caption.'); } catch (e) { toast(e.message, true); } };
   for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };

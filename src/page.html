@@ -291,7 +291,6 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Give the model the tags even when <code>{tags}</code> is not used</label></div>
       <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
       <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
@@ -484,6 +483,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     </div>
   </details>
   <div class="note" style="margin-top:6px">No program with llama-cpp-python? Mask Studio can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
+  <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Look for newer</button></div>
   <div class="btns"><button id="bCnOwn">Set up inside Mask Studio</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="cnJob" class="note" hidden></div>
   </div>
