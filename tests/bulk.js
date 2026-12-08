@@ -157,7 +157,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.keyboard.press('Escape'); await settle(); await page.keyboard.down('Control'); await row(1).click(); await page.keyboard.up('Control'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => MaskStudio.panelMode) === 'selected', 'a new selection of several turns the panel to “Selected” again');
   await page.keyboard.press('Control+Shift+s'); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none'); await settle();
-  ok(read('01_jagged.txt') === 'character, long hair' && read('03_bigger.txt') === 'character, Blue Dress, thing, object, long hair' && read('04_wide.txt') === null && read('01_jagged.txt.bak') === 'mychar, red dress, long hair, hat', 'Save all writes the changed files, with the originals kept as .bak', [read('01_jagged.txt'), read('03_bigger.txt')]);
+  ok(read('01_jagged.txt') === 'character, long hair' && read('03_bigger.txt') === 'character, Blue Dress, thing, object, long hair' && read('04_wide.txt') === null && read('backups/01_jagged.txt') === 'mychar, red dress, long hair, hat', 'Save all writes the changed files, with the originals kept in the backups folder', [read('01_jagged.txt'), read('03_bigger.txt')]);
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
   ok(r.length === 0, 'every control shown has a description', r);
 

@@ -27,7 +27,7 @@ Done on the branch:
 Agreed with the owner but not built yet, in the order discussed:
 
 1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
-   configurable mask file naming, moving all `.bak` files to one folder (their "option C").
+   configurable mask file naming.
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
 wheel pop-ups are not in the "nothing runs past the edge" test; `Restore original` is one image at a time and is
@@ -131,6 +131,11 @@ Things that are easy to get wrong:
 - **Two workspaces.** `ws` is `'masks'` or `'tags'` (`setWorkspace`); `body.tags` hides the mask tools, options
   bar and panel and shows `#tpanel`. In the tags workspace the canvas draws the image alone, the tool is forced to
   pan (the previous one is restored on leaving), and only the keys in `TAGS_KEYS` act.
+- **Backups.** `bakSub()` is the name of the folder that copies go to, or '' for the older `name.bak` beside the
+  file (`S.bakWhere`, `S.bakDir`). It is never the crop originals folder, where the same names would meet. The fs
+  backend copies with `keepCopy`; the server with `keep_copy`, given the folder as `bakdir`. Both skip a copy that
+  exists. Listing skips the folder (`skipDirs`). Cropping still carries `.bak` files that lie beside an image;
+  copies in the folder stay where they are, under the original's name.
 - **Text files** live in `texts` (rel -> `{tags, caption}`), each `{text, saved, exists, loaded, undo, redo}`,
   read on first view (`loadTexts`) and written only by `saveTexts`. Dirty is `text !== saved`; use `entryDirty(e)`
   where either a mask or a text may be unsaved. Both backends have `readText`/`writeText` (server: `/api/text`),
@@ -314,13 +319,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 713 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Seventeen suites, 730 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all sixteen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all seventeen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

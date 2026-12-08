@@ -668,7 +668,10 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
     <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
   <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
   <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
-  <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a .bak copy before first overwriting a mask or text file</span></label>
+  <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
+  <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
+  <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
+  <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
   <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders when opening</span></label>
   <h3>Tags and captions</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
@@ -846,7 +849,7 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, subfolders: false, warnUnsaved: true, stopServer: true,
+  maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
@@ -927,6 +930,7 @@ function onSetting(k) {
   if (k === 'stopServer') serverPresence();
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
+  if (k === 'bakWhere' || k === 'bakDir' || k === 'cropSub') bakShow();
   if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
@@ -968,11 +972,27 @@ let useCounter = 0;
 
 function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name, ''] : [name.slice(0, i), name.slice(i).toLowerCase()]; }
 
+/* Where the copy of a file is kept before Mask Studio first changes it: the name of a folder beside the file, in
+   which the copy keeps the file's own name; or '' to keep it beside the file as name.bak. */
+function bakSub() {
+  if (S.bakWhere !== 'folder') return '';
+  const n = String(S.bakDir || '').trim(), ok = /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'backups';
+  return ok.toLowerCase() === cropSub().toLowerCase() ? ok + '-backups' : ok;       // never the folder of crop originals: the same names would meet there
+}
+function bakWords(name) { const sub = bakSub(); return sub ? `in the folder “${sub}”` : `as ${name || 'name'}.bak`; }
+function skipDirs() { return [cropSub().toLowerCase()].concat(bakSub() ? [bakSub().toLowerCase()] : []); }
+/* Keep `handle`'s file as it is now, once (fs backend). -> whether a copy was made. */
+async function keepCopy(e, name, handle) {
+  const sub = bakSub(), dir = sub ? await e.dir.getDirectoryHandle(sub, { create: true }) : e.dir, to = sub ? name : name + '.bak';
+  try { await dir.getFileHandle(to); return false; } catch (err) {}
+  const w = await (await dir.getFileHandle(to, { create: true })).createWritable(); await w.write(await handle.getFile()); await w.close();
+  return true;
+}
 async function scanDir(dir, prefix, recursive, out) {
   const files = new Map(), subs = [];
   for await (const [name, h] of dir.entries()) {
     if (h.kind === 'file') files.set(name.toLowerCase(), { name, h });
-    else if (recursive && !name.startsWith('.') && name.toLowerCase() !== cropSub().toLowerCase()) subs.push([name, h]);
+    else if (recursive && !name.startsWith('.') && !skipDirs().includes(name.toLowerCase())) subs.push([name, h]);
   }
   for (const { name, h } of files.values()) {
     const [stem, ext] = splitExt(name);
@@ -997,17 +1017,7 @@ const fsBackend = {
   async readImage(e) { return e.imgHandle.getFile(); },
   async readMask(e) { return e.maskHandle ? e.maskHandle.getFile() : null; },
   async writeMask(e, blob, backup) {
-    if (backup && e.maskHandle && !e.backedUp) {
-      const bakName = e.maskName + '.bak';
-      let exists = true;
-      try { await e.dir.getFileHandle(bakName); } catch (err) { exists = false; }
-      if (!exists) {
-        const orig = await e.maskHandle.getFile();
-        const bw = await (await e.dir.getFileHandle(bakName, { create: true })).createWritable();
-        await bw.write(orig); await bw.close();
-      }
-      e.backedUp = true;
-    }
+    if (backup && e.maskHandle && !e.backedUp) { await keepCopy(e, e.maskName, e.maskHandle); e.backedUp = true; }
     let fh = e.maskHandle;
     if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(e.stem + MASK_SUFFIX + '.png', { create: true });
     const ws = await fh.createWritable();
@@ -1016,16 +1026,7 @@ const fsBackend = {
   },
   async deleteMask(e, backup) {
     let kept = false;
-    if (backup) {
-      const bakName = e.maskName + '.bak';
-      let exists = true;
-      try { await e.dir.getFileHandle(bakName); } catch (err) { exists = false; }
-      if (!exists) {
-        const orig = await e.maskHandle.getFile();
-        const bw = await (await e.dir.getFileHandle(bakName, { create: true })).createWritable();
-        await bw.write(orig); await bw.close(); kept = true;
-      }
-    }
+    if (backup) kept = await keepCopy(e, e.maskName, e.maskHandle);
     await e.dir.removeEntry(e.maskName);
     e.maskHandle = null;
     return kept;
@@ -1042,11 +1043,7 @@ const fsBackend = {
     const name = (e.textNames && e.textNames[ext]) || e.stem + ext;
     let fh = null, kept = false;
     try { fh = await e.dir.getFileHandle(name); } catch (err) {}
-    if (fh && backup) {
-      let exists = true;
-      try { await e.dir.getFileHandle(name + '.bak'); } catch (err) { exists = false; }
-      if (!exists) { const bw = await (await e.dir.getFileHandle(name + '.bak', { create: true })).createWritable(); await bw.write(await fh.getFile()); await bw.close(); kept = true; }
-    }
+    if (fh && backup) kept = await keepCopy(e, name, fh);
     if (!text) { if (fh) await e.dir.removeEntry(name); return { exists: false, kept }; }
     if (!fh) fh = await e.dir.getFileHandle(name, { create: true });
     const ws2 = await fh.createWritable(); await ws2.write(new Blob([text])); await ws2.close();
@@ -1062,7 +1059,7 @@ async function api(path, opts) {
 const httpBackend = {
   kind: 'http',
   async list() {
-    const j = await (await api('/api/list?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(cropSub()) + '&texts=' + encodeURIComponent(textExts().join(',')))).json();
+    const j = await (await api('/api/list?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')) + '&texts=' + encodeURIComponent(textExts().join(',')))).json();
     MS.folder = j.folder;
     return j.entries.map(e => ({ name: e.name, rel: e.rel, stem: e.stem, maskName: e.mask, hasMask: !!e.mask, backedUp: false, row: null,
       has: { tags: (e.texts || []).includes(extOf('tags')), caption: (e.texts || []).includes(extOf('caption')) } }));
@@ -1074,17 +1071,17 @@ const httpBackend = {
     return (await api('/api/file?rel=' + encodeURIComponent(dir + e.maskName))).blob();
   },
   async writeMask(e, blob, backup) {
-    const j = await (await api('/api/mask?rel=' + encodeURIComponent(e.rel) + '&backup=' + (backup && !e.backedUp ? 1 : 0),
+    const j = await (await api('/api/mask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup && !e.backedUp ? 1 : 0),
       { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob })).json();
     e.maskName = j.mask; e.backedUp = true;
   },
   async deleteMask(e, backup) {
-    const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
+    const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
     return !!j.kept;
   },
   async readText(e, ext) { return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext))).json(); },
   async writeText(e, ext, text, backup) {
-    return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&backup=' + (backup ? 1 : 0),
+    return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0),
       { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: new Blob([text]) })).json();
   },
 };
@@ -2390,7 +2387,7 @@ async function encodeGrayPng(u8, w, h) {
   return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
 /* Returns how much of the mask is white (0..1), or -1 when the mask is wholly black: then no file is written, and a
-   file that is there is removed (kept as .bak when backups are on), so the image simply has no mask. */
+   file that is there is removed (a copy is kept when backups are on), so the image simply has no mask. */
 async function saveDoc(d) {
   const e = d.entry, savingId = d.stateId;
   if (!d.mask.some(v => v)) {
@@ -2414,7 +2411,7 @@ async function deleteMask() {
   const d = doc, e = d.entry;
   const keep = !!S.backup;
   const yes = await ask('Delete ' + e.maskName + ' from the folder? The image will have no mask.' +
-    (keep ? ' A copy is kept as ' + e.maskName + '.bak unless one is there already.' : ' This cannot be undone once you leave this image.'),
+    (keep ? ' A copy is kept ' + bakWords(e.maskName) + ' unless one is there already.' : ' This cannot be undone once you leave this image.'),
     [['yes', 'Delete the file', true], ['no', 'Cancel']]);
   if (yes !== 'yes' || doc !== d) return;
   try {
@@ -2436,7 +2433,7 @@ async function saveCurrent() {
       if (!md) { toast(names.length ? 'Saved ' + names.join(' and ') : 'Nothing to save.'); updateUi(); return; }
     }
     const cover = await saveDoc(doc);
-    if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a .bak copy is kept).' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
+    if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a copy is kept ' + bakWords(e.maskName) + ').' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
     else toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
   });
 }
@@ -2456,6 +2453,27 @@ async function saveAll() {
   });
 }
 
+/* Backups made before there was a folder for them lie beside their files as name.bak. Move them into the folder,
+   each under its file's own name; one whose place there is taken stays where it is. */
+function bakShow() { const row = document.querySelector('[data-k="bakDir"]'); if (!row) return; const on = S.bakWhere === 'folder'; row.closest('label').style.display = on ? '' : 'none'; $('bBakGather').style.display = on ? '' : 'none'; if (on && bakSub() !== String(S.bakDir).trim()) row.title = `“${bakSub()}” is used instead: that name cannot be used for backups.`; else row.title = TIPS.bakDir; }
+async function bakGather() {
+  const sub = bakSub(); if (!sub || !backend) { toast(backend ? 'Backups are kept beside their files, so there is nowhere to move them.' : 'Open a folder first.', true); return; }
+  const dirs = new Map(); for (const e of state.entries) if (!dirs.has(dirOf(e))) dirs.set(dirOf(e), e);
+  let moved = 0, left = 0;
+  await withBusy('Moving backups…', async () => {
+    for (const e of dirs.values()) {
+      const there = new Set((await cropFs.names(e, sub)).map(n => n.toLowerCase()));
+      for (const name of await cropFs.names(e, '')) {
+        if (!/\.bak$/i.test(name)) continue;
+        const to = name.slice(0, -4), ext = splitExt(to)[1];
+        if (!(IMG_EXT.includes(ext) || MASK_EXT.includes(ext) || textExts().includes(ext))) continue;       // only backups Mask Studio could have made
+        if (there.has(to.toLowerCase())) { left++; continue; }
+        await cropFs.move(e, ['', name], [sub, to]); there.add(to.toLowerCase()); moved++;
+      }
+    }
+  });
+  toast(moved || left ? `${moved} backup${moved === 1 ? '' : 's'} moved into “${sub}”.` + (left ? ` ${left} stayed: the folder already has a copy of ${left === 1 ? 'that file' : 'those files'}.` : '') : 'This folder has no .bak files.');
+}
 /* ============================================================ SAM */
 function samBase() { return (MS && S.samUrl === FACTORY.samUrl ? location.origin : String(S.samUrl || '')).replace(/\/+$/, ''); }
 async function samCheck() {
@@ -3265,7 +3283,7 @@ function loadAllTexts() {
   allTextsPromise = (async () => {
     try {
       if (backend.kind === 'http') {
-        const j = await (await api('/api/texts?sub=' + (S.subfolders ? 1 : 0) + '&exts=' + encodeURIComponent(textExts().join(',')))).json();
+        const j = await (await api('/api/texts?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')) + '&exts=' + encodeURIComponent(textExts().join(',')))).json();
         if (era !== textsEra) return;
         for (const e of state.entries) {
           const got = j.texts[e.rel] || {}, t = textState(e);
@@ -4955,7 +4973,10 @@ const TIPS = {
   maxSide: 'Largest size masks are edited and saved at. A smaller mask is stretched to its image when training.',
   maxSteps: 'How many undo steps each image keeps.',
   memMB: 'Memory shared by all open masks and their undo history. Oldest history of other images is dropped first.',
-  backup: 'Before the first overwrite of an existing mask, keep a copy named name-masklabel.png.bak.',
+  backup: 'Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it was. A copy that exists is never replaced, so it stays the original.',
+  bakWhere: 'A folder keeps the image folder tidy: each copy sits in it under the file’s own name. Beside each file, the copy is named name.bak, which trainers ignore. Choose that if your trainer reads sub-folders and you do not want to move the backups folder away before training.',
+  bakDir: 'The name of the folder, inside the image’s own folder, that the copies go to. Mask Studio does not list the images in it. It cannot be the folder of crop originals.',
+  bBakGather: 'For a folder that still has name.bak files from before: move each into the backups folder under its file’s own name. One that already has a copy there is left where it is.',
   subfolders: 'Also list images in folders inside the one you open.',
   bOpen: 'Choose the dataset folder to edit.',
   bWsMasks: 'Work on the masks of the images in this folder.',
@@ -5152,7 +5173,8 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); wireTexts(); wireList(); wirePanels(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
+bindControls(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+wirePanels(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -5217,7 +5239,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

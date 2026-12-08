@@ -84,7 +84,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     await press('bClear'); await page.keyboard.press('Control+s'); await w(500);
     let st = await state();
     ok(has1 && !st.has && !st.dirty, 'clearing a saved mask and saving removes its file', [has1, st]);
-    { const rel = await page.evaluate(i => MaskStudio.state.entries[i].rel, i); const f = require('path').join(__dirname, 'data', rel.replace(/\.[^.]+$/, '') + '-masklabel.png'); ok(!fs.existsSync(f) && fs.existsSync(f + '.bak'), 'on disk that file is gone, with a .bak copy kept', rel); }
+    { const rel = await page.evaluate(i => MaskStudio.state.entries[i].rel, i); const f = require('path').join(__dirname, 'data', rel.replace(/\.[^.]+$/, '') + '-masklabel.png'); ok(!fs.existsSync(f) && fs.existsSync(require('path').join(require('path').dirname(f), 'backups', require('path').basename(f))) && !fs.existsSync(f + '.bak'), 'on disk that file is gone, with a copy kept in the backups folder', rel); }
     await press('bFillAll'); await press('bClear');
     const dirty0 = (await state()).dirty;
     await page.keyboard.press('Control+s'); await w(500);
@@ -103,7 +103,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const after = await page.evaluate(i => { const e = MaskStudio.state.entries[i], d = MaskStudio.doc; return { has: e.hasMask, sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId, off: document.getElementById('bDelete').disabled }; }, info.i);
     ok(!off0 && kept, 'Delete file asks first, and Cancel keeps the mask', [off0, kept]);
     ok(!after.has && after.sum === 0 && !after.dirty && after.off, 'Delete file: the image has no mask, nothing is unsaved, the button goes grey', after);
-    { const f = require('path').join(__dirname, 'data', info.name); ok(!fs.existsSync(f) && fs.existsSync(f + '.bak'), 'on disk the mask file is gone and a .bak copy was kept', info.name);
+    { const f = require('path').join(__dirname, 'data', info.name); ok(!fs.existsSync(f) && fs.existsSync(require('path').join(require('path').dirname(f), 'backups', require('path').basename(f))), 'on disk the mask file is gone and a copy was kept in the backups folder', info.name);
       const st = await page.evaluate(async () => (await fetch('/api/unmask?rel=' + encodeURIComponent('../x.png'), { method: 'POST' })).status); ok(st === 403, 'deleting without the page token is refused', st); }
     await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
     const un = await page.evaluate(() => { const d = MaskStudio.doc; return { sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId }; });

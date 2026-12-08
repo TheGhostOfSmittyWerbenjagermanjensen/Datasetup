@@ -50,7 +50,7 @@ async function encodeGrayPng(u8, w, h) {
   return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
 /* Returns how much of the mask is white (0..1), or -1 when the mask is wholly black: then no file is written, and a
-   file that is there is removed (kept as .bak when backups are on), so the image simply has no mask. */
+   file that is there is removed (a copy is kept when backups are on), so the image simply has no mask. */
 async function saveDoc(d) {
   const e = d.entry, savingId = d.stateId;
   if (!d.mask.some(v => v)) {
@@ -74,7 +74,7 @@ async function deleteMask() {
   const d = doc, e = d.entry;
   const keep = !!S.backup;
   const yes = await ask('Delete ' + e.maskName + ' from the folder? The image will have no mask.' +
-    (keep ? ' A copy is kept as ' + e.maskName + '.bak unless one is there already.' : ' This cannot be undone once you leave this image.'),
+    (keep ? ' A copy is kept ' + bakWords(e.maskName) + ' unless one is there already.' : ' This cannot be undone once you leave this image.'),
     [['yes', 'Delete the file', true], ['no', 'Cancel']]);
   if (yes !== 'yes' || doc !== d) return;
   try {
@@ -96,7 +96,7 @@ async function saveCurrent() {
       if (!md) { toast(names.length ? 'Saved ' + names.join(' and ') : 'Nothing to save.'); updateUi(); return; }
     }
     const cover = await saveDoc(doc);
-    if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a .bak copy is kept).' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
+    if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a copy is kept ' + bakWords(e.maskName) + ').' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
     else toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
   });
 }
@@ -116,3 +116,24 @@ async function saveAll() {
   });
 }
 
+/* Backups made before there was a folder for them lie beside their files as name.bak. Move them into the folder,
+   each under its file's own name; one whose place there is taken stays where it is. */
+function bakShow() { const row = document.querySelector('[data-k="bakDir"]'); if (!row) return; const on = S.bakWhere === 'folder'; row.closest('label').style.display = on ? '' : 'none'; $('bBakGather').style.display = on ? '' : 'none'; if (on && bakSub() !== String(S.bakDir).trim()) row.title = `“${bakSub()}” is used instead: that name cannot be used for backups.`; else row.title = TIPS.bakDir; }
+async function bakGather() {
+  const sub = bakSub(); if (!sub || !backend) { toast(backend ? 'Backups are kept beside their files, so there is nowhere to move them.' : 'Open a folder first.', true); return; }
+  const dirs = new Map(); for (const e of state.entries) if (!dirs.has(dirOf(e))) dirs.set(dirOf(e), e);
+  let moved = 0, left = 0;
+  await withBusy('Moving backups…', async () => {
+    for (const e of dirs.values()) {
+      const there = new Set((await cropFs.names(e, sub)).map(n => n.toLowerCase()));
+      for (const name of await cropFs.names(e, '')) {
+        if (!/\.bak$/i.test(name)) continue;
+        const to = name.slice(0, -4), ext = splitExt(to)[1];
+        if (!(IMG_EXT.includes(ext) || MASK_EXT.includes(ext) || textExts().includes(ext))) continue;       // only backups Mask Studio could have made
+        if (there.has(to.toLowerCase())) { left++; continue; }
+        await cropFs.move(e, ['', name], [sub, to]); there.add(to.toLowerCase()); moved++;
+      }
+    }
+  });
+  toast(moved || left ? `${moved} backup${moved === 1 ? '' : 's'} moved into “${sub}”.` + (left ? ` ${left} stayed: the folder already has a copy of ${left === 1 ? 'that file' : 'those files'}.` : '') : 'This folder has no .bak files.');
+}

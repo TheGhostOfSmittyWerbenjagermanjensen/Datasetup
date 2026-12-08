@@ -192,6 +192,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && MaskStudio.doc.stateId === MaskStudio.doc.savedId);
   const saved = await page.evaluate(async () => {
     const ds = window.__ds, names = []; for await (const [n] of ds.entries()) names.push(n);
+    try { for await (const [n] of (await ds.getDirectoryHandle('backups')).entries()) names.push('backups/' + n); } catch (e) {}
     const f = await (await ds.getFileHandle('img1-masklabel.png')).getFile();
     const bytes = new Uint8Array(await f.arrayBuffer());
     const bmp = await createImageBitmap(f, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -201,7 +202,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     return { names: names.sort(), w: bmp.width, h: bmp.height, diff, bytes: Array.from(bytes), mask: Array.from(d.mask) };
   });
   ok(saved.w === 400 && saved.h === 300 && saved.diff === 0, 'saved PNG decodes to exactly the edited mask', [saved.w, saved.h, saved.diff]);
-  ok(saved.names.includes('img1-masklabel.png.bak') && !saved.names.includes('img2-masklabel.png'), 'original mask kept as .bak; unsaved image 2 has no file yet', saved.names);
+  ok(saved.names.includes('backups/img1-masklabel.png') && !saved.names.some(n => /\.bak$/.test(n)) && !saved.names.includes('img2-masklabel.png'), 'the original mask is kept in the backups folder; unsaved image 2 has no file yet', saved.names);
   fs.writeFileSync('saved.png', Buffer.from(saved.bytes)); fs.writeFileSync('mask.json', JSON.stringify(saved.mask));
   s = await st(); ok(!s.dirty && s.undo > 0, 'after saving: not unsaved, history still available', s);
   await page.click('#bSaveAll');

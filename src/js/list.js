@@ -118,7 +118,7 @@ function loadAllTexts() {
   allTextsPromise = (async () => {
     try {
       if (backend.kind === 'http') {
-        const j = await (await api('/api/texts?sub=' + (S.subfolders ? 1 : 0) + '&exts=' + encodeURIComponent(textExts().join(',')))).json();
+        const j = await (await api('/api/texts?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')) + '&exts=' + encodeURIComponent(textExts().join(',')))).json();
         if (era !== textsEra) return;
         for (const e of state.entries) {
           const got = j.texts[e.rel] || {}, t = textState(e);

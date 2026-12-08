@@ -10,11 +10,27 @@ let useCounter = 0;
 
 function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name, ''] : [name.slice(0, i), name.slice(i).toLowerCase()]; }
 
+/* Where the copy of a file is kept before Mask Studio first changes it: the name of a folder beside the file, in
+   which the copy keeps the file's own name; or '' to keep it beside the file as name.bak. */
+function bakSub() {
+  if (S.bakWhere !== 'folder') return '';
+  const n = String(S.bakDir || '').trim(), ok = /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'backups';
+  return ok.toLowerCase() === cropSub().toLowerCase() ? ok + '-backups' : ok;       // never the folder of crop originals: the same names would meet there
+}
+function bakWords(name) { const sub = bakSub(); return sub ? `in the folder “${sub}”` : `as ${name || 'name'}.bak`; }
+function skipDirs() { return [cropSub().toLowerCase()].concat(bakSub() ? [bakSub().toLowerCase()] : []); }
+/* Keep `handle`'s file as it is now, once (fs backend). -> whether a copy was made. */
+async function keepCopy(e, name, handle) {
+  const sub = bakSub(), dir = sub ? await e.dir.getDirectoryHandle(sub, { create: true }) : e.dir, to = sub ? name : name + '.bak';
+  try { await dir.getFileHandle(to); return false; } catch (err) {}
+  const w = await (await dir.getFileHandle(to, { create: true })).createWritable(); await w.write(await handle.getFile()); await w.close();
+  return true;
+}
 async function scanDir(dir, prefix, recursive, out) {
   const files = new Map(), subs = [];
   for await (const [name, h] of dir.entries()) {
     if (h.kind === 'file') files.set(name.toLowerCase(), { name, h });
-    else if (recursive && !name.startsWith('.') && name.toLowerCase() !== cropSub().toLowerCase()) subs.push([name, h]);
+    else if (recursive && !name.startsWith('.') && !skipDirs().includes(name.toLowerCase())) subs.push([name, h]);
   }
   for (const { name, h } of files.values()) {
     const [stem, ext] = splitExt(name);
@@ -39,17 +55,7 @@ const fsBackend = {
   async readImage(e) { return e.imgHandle.getFile(); },
   async readMask(e) { return e.maskHandle ? e.maskHandle.getFile() : null; },
   async writeMask(e, blob, backup) {
-    if (backup && e.maskHandle && !e.backedUp) {
-      const bakName = e.maskName + '.bak';
-      let exists = true;
-      try { await e.dir.getFileHandle(bakName); } catch (err) { exists = false; }
-      if (!exists) {
-        const orig = await e.maskHandle.getFile();
-        const bw = await (await e.dir.getFileHandle(bakName, { create: true })).createWritable();
-        await bw.write(orig); await bw.close();
-      }
-      e.backedUp = true;
-    }
+    if (backup && e.maskHandle && !e.backedUp) { await keepCopy(e, e.maskName, e.maskHandle); e.backedUp = true; }
     let fh = e.maskHandle;
     if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(e.stem + MASK_SUFFIX + '.png', { create: true });
     const ws = await fh.createWritable();
@@ -58,16 +64,7 @@ const fsBackend = {
   },
   async deleteMask(e, backup) {
     let kept = false;
-    if (backup) {
-      const bakName = e.maskName + '.bak';
-      let exists = true;
-      try { await e.dir.getFileHandle(bakName); } catch (err) { exists = false; }
-      if (!exists) {
-        const orig = await e.maskHandle.getFile();
-        const bw = await (await e.dir.getFileHandle(bakName, { create: true })).createWritable();
-        await bw.write(orig); await bw.close(); kept = true;
-      }
-    }
+    if (backup) kept = await keepCopy(e, e.maskName, e.maskHandle);
     await e.dir.removeEntry(e.maskName);
     e.maskHandle = null;
     return kept;
@@ -84,11 +81,7 @@ const fsBackend = {
     const name = (e.textNames && e.textNames[ext]) || e.stem + ext;
     let fh = null, kept = false;
     try { fh = await e.dir.getFileHandle(name); } catch (err) {}
-    if (fh && backup) {
-      let exists = true;
-      try { await e.dir.getFileHandle(name + '.bak'); } catch (err) { exists = false; }
-      if (!exists) { const bw = await (await e.dir.getFileHandle(name + '.bak', { create: true })).createWritable(); await bw.write(await fh.getFile()); await bw.close(); kept = true; }
-    }
+    if (fh && backup) kept = await keepCopy(e, name, fh);
     if (!text) { if (fh) await e.dir.removeEntry(name); return { exists: false, kept }; }
     if (!fh) fh = await e.dir.getFileHandle(name, { create: true });
     const ws2 = await fh.createWritable(); await ws2.write(new Blob([text])); await ws2.close();
@@ -104,7 +97,7 @@ async function api(path, opts) {
 const httpBackend = {
   kind: 'http',
   async list() {
-    const j = await (await api('/api/list?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(cropSub()) + '&texts=' + encodeURIComponent(textExts().join(',')))).json();
+    const j = await (await api('/api/list?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')) + '&texts=' + encodeURIComponent(textExts().join(',')))).json();
     MS.folder = j.folder;
     return j.entries.map(e => ({ name: e.name, rel: e.rel, stem: e.stem, maskName: e.mask, hasMask: !!e.mask, backedUp: false, row: null,
       has: { tags: (e.texts || []).includes(extOf('tags')), caption: (e.texts || []).includes(extOf('caption')) } }));
@@ -116,17 +109,17 @@ const httpBackend = {
     return (await api('/api/file?rel=' + encodeURIComponent(dir + e.maskName))).blob();
   },
   async writeMask(e, blob, backup) {
-    const j = await (await api('/api/mask?rel=' + encodeURIComponent(e.rel) + '&backup=' + (backup && !e.backedUp ? 1 : 0),
+    const j = await (await api('/api/mask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup && !e.backedUp ? 1 : 0),
       { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob })).json();
     e.maskName = j.mask; e.backedUp = true;
   },
   async deleteMask(e, backup) {
-    const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
+    const j = await (await api('/api/unmask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0), { method: 'POST' })).json();
     return !!j.kept;
   },
   async readText(e, ext) { return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext))).json(); },
   async writeText(e, ext, text, backup) {
-    return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&backup=' + (backup ? 1 : 0),
+    return (await api('/api/text?rel=' + encodeURIComponent(e.rel) + '&ext=' + encodeURIComponent(ext) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup ? 1 : 0),
       { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: new Blob([text]) })).json();
   },
 };

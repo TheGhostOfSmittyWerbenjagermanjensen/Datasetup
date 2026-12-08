@@ -59,14 +59,14 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.keyboard.press('Control+y');
   await page.click('#capText'); await page.keyboard.type('  A person smiles.\n\n'); await save();
   ok(read('02_same_shape.caption') === 'A person smiles.' && await badges('02_same_shape.png') === 'tags,caption', 'a caption is saved with the space at its ends removed', read('02_same_shape.caption'));
-  ok(!fs.existsSync(D + '02_same_shape.txt.bak'), 'a file that was not there before gets no .bak');
+  ok(!fs.existsSync(D + '02_same_shape.txt.bak') && !fs.existsSync(D + 'backups/02_same_shape.txt'), 'a file that was not there before gets no backup');
 
   // ---------------- an existing file: backup, exact option, emptying
   await go('01_jagged.png'); await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type('hat');
   await save();
-  ok(read('01_jagged.txt') === '1girl, solo, red_dress, hat' && read('01_jagged.txt.bak') === RAW, 'saving over an existing file tidies it and keeps the original as .bak', read('01_jagged.txt'));
+  ok(read('01_jagged.txt') === '1girl, solo, red_dress, hat' && read('backups/01_jagged.txt') === RAW && read('01_jagged.txt.bak') === null, 'saving over an existing file tidies it and keeps the original as .bak', read('01_jagged.txt'));
   await set({ txtExact: true }); await page.keyboard.type(' ,  x,,\n'); await save();
-  ok(read('01_jagged.txt') === '1girl, solo, red_dress, hat ,  x,,\n' && read('01_jagged.txt.bak') === RAW, '“exactly as typed” writes the box untouched, and the .bak stays the first original', read('01_jagged.txt'));
+  ok(read('01_jagged.txt') === '1girl, solo, red_dress, hat ,  x,,\n' && read('backups/01_jagged.txt') === RAW, '“exactly as typed” writes the box untouched, and the .bak stays the first original', read('01_jagged.txt'));
   await set({ txtExact: false, txtSep: ',', txtDedupe: false }); await page.keyboard.type('solo'); await save();
   ok(read('01_jagged.txt') === '1girl,solo,red_dress,hat,x,solo', 'the separator and the duplicate option are followed', read('01_jagged.txt'));
   await set({ txtSep: ', ', txtDedupe: true });
@@ -202,8 +202,8 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.click('#bWsTags'); await ready();
   ok(await val('tagText') === 'a ,b,a' && await badges('p1.png') === 'tags', 'with a folder opened by the browser itself, text files are read the same way', await val('tagText'));
   await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type(',c'); await save();
-  const fsRead = (n) => page.evaluate(async n => { try { return await (await (await window.__tds.getFileHandle(n)).getFile()).text(); } catch (e) { return null; } }, n);
-  ok(await fsRead('p1.txt') === 'a, b, c' && await fsRead('p1.txt.bak') === 'a ,b,a', 'and saved the same way, with the .bak', [await fsRead('p1.txt'), await fsRead('p1.txt.bak')]);
+  const fsRead = (n) => page.evaluate(async n => { try { const parts = n.split('/'); let d = window.__tds; for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p); return await (await (await d.getFileHandle(parts[parts.length - 1])).getFile()).text(); } catch (e) { return null; } }, n);
+  ok(await fsRead('p1.txt') === 'a, b, c' && await fsRead('backups/p1.txt') === 'a ,b,a' && await fsRead('p1.txt.bak') === null, 'and saved the same way, with the copy in the backups folder', [await fsRead('p1.txt'), await fsRead('backups/p1.txt')]);
   await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await save();
   ok(await fsRead('p1.txt') === null && await fsRead('p2.txt') === null, 'an emptied file is removed, and none is made for the other image');
 

@@ -176,11 +176,11 @@ def read_text(rel, ext):
         return {"exists": True, "text": raw.decode("cp1252", "replace"), "name": name, "guessed": True}
 
 
-def read_all_texts(recursive, exts):
+def read_all_texts(recursive, exts, skip=""):
     """The text files of every picture in the folder, for the page's filter: {rel: {ending: text}}. A file that is
     too large or cannot be read is left out; the page reads it by itself when its picture is shown."""
     out = {}
-    for e in list_folder(recursive, exts):
+    for e in list_folder(recursive, exts, skip):
         if not e["texts"]:
             continue
         got = {}
@@ -196,19 +196,38 @@ def read_all_texts(recursive, exts):
     return out
 
 
-def write_text(rel, ext, body, backup):
+def keep_copy(path, sub="", move=False):
+    """Keep the file at `path` as it is now, once: in the folder `sub` beside it under its own name, or, with no
+    folder named, beside it as <name>.bak. A copy that is already there is never replaced: it is the file as it was
+    before this tool first changed it. With `move` the file itself becomes the copy. -> whether a copy was made."""
+    sub = str(sub or "").strip()
+    if sub and not re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', sub):
+        raise ValueError("That is not a usable name for the folder of backups.")
+    if sub:
+        os.makedirs(os.path.join(os.path.dirname(path), sub), exist_ok=True)
+        dst = os.path.join(os.path.dirname(path), sub, os.path.basename(path))
+    else:
+        dst = path + ".bak"
+    if os.path.exists(dst):
+        return False
+    if move:
+        os.replace(path, dst)
+    else:
+        with open(path, "rb") as src, open(dst + ".part", "wb") as out:
+            out.write(src.read())
+        os.replace(dst + ".part", dst)
+    return True
+
+
+def write_text(rel, ext, body, backup, sub=""):
     """Save `body` (UTF-8) as the text that goes with a picture. Nothing in it removes the file instead; with `backup`
-    the file as it was is first kept as .bak, unless a .bak is there already. Returns what happened."""
+    the file as it was is first kept (see keep_copy). Returns what happened."""
     folder, name, exists = text_path(rel, ext)
     if len(body) > TEXT_MAX:
         raise ValueError("That is too much text for a tag or caption file.")
     body.decode("utf-8")                              # UnicodeDecodeError is a ValueError: not text, not written
     path = os.path.join(folder, name)
-    kept = False
-    if exists and backup and not os.path.exists(path + ".bak"):
-        with open(path, "rb") as src, open(path + ".bak", "wb") as dst:
-            dst.write(src.read())
-        kept = True
+    kept = bool(exists and backup and keep_copy(path, sub))
     if not body:
         if exists:
             os.remove(path)
@@ -293,6 +312,7 @@ def list_folder(recursive, texts=(), skip=""):
     root, out = _state["folder"], []
     if not root:
         return out
+    skipped = {n.strip().lower() for n in skip.split("|") if n.strip()}      # folders of originals and of backups
 
     def scan(folder, prefix):
         try:
@@ -310,13 +330,13 @@ def list_folder(recursive, texts=(), skip=""):
                         "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
             for n in names:
-                if not n.startswith(".") and n.lower() != skip.lower() and os.path.isdir(os.path.join(folder, n)):
+                if not n.startswith(".") and n.lower() not in skipped and os.path.isdir(os.path.join(folder, n)):
                     scan(os.path.join(folder, n), prefix + n + "/")
     scan(root, "")
     return out
 
 
-def write_mask(rel, body, backup):
+def write_mask(rel, body, backup, sub=""):
     """Save `body` (a PNG) as the mask of the picture `rel`. Returns the mask's file name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
@@ -331,9 +351,8 @@ def write_mask(rel, body, backup):
         files = {n.lower(): n for n in os.listdir(folder)}
         old = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
                     if (stem + MASK_SUFFIX + e).lower() in files), None)
-        if old and not os.path.exists(os.path.join(folder, old + ".bak")):
-            with open(os.path.join(folder, old), "rb") as src, open(os.path.join(folder, old + ".bak"), "wb") as dst:
-                dst.write(src.read())
+        if old:
+            keep_copy(os.path.join(folder, old), sub)
     tmp = out + ".part"
     with open(tmp, "wb") as f:
         f.write(body)
@@ -341,9 +360,9 @@ def write_mask(rel, body, backup):
     return name
 
 
-def delete_mask(rel, backup):
-    """Remove the mask file of the picture `rel`. With `backup`, it is kept as .bak unless a .bak is there already.
-    Returns whether a copy was kept."""
+def delete_mask(rel, backup, sub=""):
+    """Remove the mask file of the picture `rel`. With `backup`, it is kept (see keep_copy) unless a copy is there
+    already. Returns whether a copy was kept."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
     if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
@@ -355,8 +374,7 @@ def delete_mask(rel, backup):
     if not old:
         raise ValueError("That picture has no mask file.")
     path = os.path.join(folder, old)
-    if backup and not os.path.exists(path + ".bak"):
-        os.replace(path, path + ".bak")
+    if backup and keep_copy(path, sub, move=True):
         return True
     os.remove(path)
     return False
@@ -2409,7 +2427,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(read_text(q.get("rel", ""), q.get("ext", "")))
                 if url.path == "/api/texts":
                     texts = [text_ext(t) for t in q.get("exts", "").split(",") if t][:8]
-                    return self._json({"texts": read_all_texts(q.get("sub") == "1", texts)})
+                    return self._json({"texts": read_all_texts(q.get("sub") == "1", texts, q.get("skip", ""))})
                 if url.path == "/api/file":
                     full = inside(q.get("rel", ""))
                     ext = os.path.splitext(full)[1].lower()
@@ -2507,9 +2525,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True})
                 if url.path == "/api/unmask":
                     self._body()
-                    return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1")})
+                    return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1", q.get("bakdir", ""))})
                 if url.path == "/api/text":
-                    return self._json(write_text(q.get("rel", ""), q.get("ext", ""), self._body(), q.get("backup") == "1"))
+                    return self._json(write_text(q.get("rel", ""), q.get("ext", ""), self._body(), q.get("backup") == "1", q.get("bakdir", "")))
                 if url.path == "/api/deflate":               # the page asks for a PNG's data to be packed at a chosen level
                     level = max(1, min(9, int(q.get("level", "6") or 6)))
                     return self._send(200, zlib.compress(self._body(), level), "application/octet-stream")
@@ -2522,7 +2540,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     return self._json(move_file(q.get("from", ""), q.get("to", "")))
                 if url.path == "/api/mask":
-                    return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1")})
+                    return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
                 return self._text(404, "Not found")
             if not sam_call:
                 return self._text(404, "Not found")

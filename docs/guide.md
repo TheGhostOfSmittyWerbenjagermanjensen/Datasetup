@@ -74,12 +74,12 @@ mask there or is combined with it. **From prev** pastes the previous image's mas
 Blur, black-and-white threshold, invert, clear, and fill.
 
 **Delete file** removes the image's mask file from the folder, so the image has no mask at all. It asks first,
-and keeps a `.bak` copy when that setting is on and no `.bak` exists yet.
+and keeps a copy when backups are on and none exists yet (see [Backups](#backups)).
 
 ### Empty masks are not saved
 
-Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (kept as `.bak`
-when that setting is on), so a cleared image is simply an image without a mask.
+Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (a copy is kept
+when backups are on), so a cleared image is simply an image without a mask.
 
 ## Selections
 
@@ -611,15 +611,37 @@ so and the first run asks first: each image, its tags and your instructions are 
 ## Files it writes
 
 - `name-masklabel.png` beside `name.jpg` (or whatever the image is).
-- `name-masklabel.png.bak`: a copy of the mask as it was before this tool first overwrote it. Turn this
-  off under Settings. Trainers ignore `.bak` files.
 - `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
-  workspace, each with a `.bak` of the file as it was before this tool first changed it.
+  workspace.
+- A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
+  cropped from (see [Cropping](#cropping)).
+- Backups, described next.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`)
 and, only if you ask for its own set-up of one of them, the folders `sam_env`, `tag_env`, `cap_env` and `models`.
+
+### Backups
+
+Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it
+was. This happens once per file: a copy that exists is never replaced, so it stays the original however often you
+save afterwards. A file that Mask Studio created itself gets no copy. Deleting a mask file moves it to the same
+place. All of this is under Settings:
+
+- **In a folder, under their own names** (the usual way): the copies go to a folder named `backups` inside the
+  image's own folder, each under its file's name, so `backups/name.txt` is `name.txt` as it first was. The image
+  folder itself then holds only images, masks and text files. The folder's name can be changed. Mask Studio does
+  not list the images in it.
+- **Beside each file, as name.bak:** how earlier versions did it. Trainers ignore `.bak` files, so this suits a
+  trainer that reads sub-folders, if you would rather not move the backups folder away before training.
+- **Move this folder's .bak files into the backups folder** tidies a folder that still has `.bak` files from
+  before. Each goes into the folder under its file's own name; one whose place there is already taken stays
+  where it is, and files of other kinds are not touched.
+- The tick box turns backups off altogether.
+
+To get a file back, copy it out of the backups folder over the present one (with Mask Studio closed, or the folder
+opened again afterwards).
 
 ## Opening a folder through the server
 
