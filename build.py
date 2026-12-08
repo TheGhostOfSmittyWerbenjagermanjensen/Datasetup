@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, "mask-studio.html")
 PARTS = [
     "settings", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
     "selection", "cleanup", "lasso", "morphology", "copymask", "save", "sam", "pointer", "texts", "colourpicker",
-    "list", "bulk", "autotag", "caption", "redundant", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
+    "list", "bulk", "autotag", "caption", "complete", "redundant", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
     "wiring",
 ]
 MARKS = {"/* @build style.css */\n": "css", "/* @build js */\n": "js"}

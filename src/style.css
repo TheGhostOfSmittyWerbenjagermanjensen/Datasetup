@@ -223,6 +223,12 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
 #pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details{display:grid;gap:6px}
+#tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
+.tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
+.tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:11.5px}
+.tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
+.tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
 .agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
 #cnJob progress{width:100%;height:10px}

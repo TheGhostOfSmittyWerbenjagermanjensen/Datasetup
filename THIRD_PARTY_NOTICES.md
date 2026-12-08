@@ -96,6 +96,15 @@ A model kept as safetensors files is run with the **PyTorch** and **transformers
 user's computer already has, or that Mask Studio's SAM set-up installed. Nothing further is installed for it. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
 MIT License; how it calls llama-cpp-python follows that project's README.
 
+## Tag lists for autocomplete (not distributed with Mask Studio)
+
+Tag autocomplete can use a list of Danbooru's or e621's tags. The lists are not in this repository or in any
+release. A user's computer downloads one only when the user asks for it in Settings, which says first what it is.
+They come from DraconicDragon's archive, https://github.com/DraconicDragon/dbr-e621-lists-archive
+(`tag-lists/danbooru/danbooru_2026-10-01_pt20-ia-dd.csv` and `tag-lists/e621/e621_2026-10-01_pt20-ia-ed.csv`),
+which is released into the public domain under **the Unlicense**. The tags, their counts and their aliases were
+gathered by that project from Danbooru and e621.
+
 ## Lucide icons
 
 The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is

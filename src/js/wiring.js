@@ -5,7 +5,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wirePanels(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
+wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -70,5 +70,5 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

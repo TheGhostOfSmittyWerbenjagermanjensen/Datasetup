@@ -93,6 +93,12 @@ TAG_MODELS = {
     "camie-tagger-v2": ("Camais03/camie-tagger-v2", ("camie-tagger-v2.onnx", "camie-tagger-v2-metadata.json"), 0.80, "GPL-3.0", "Camie Tagger v2. 70,527 Danbooru tags, with artists, copyrights and years as well."),
 }
 LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # then <model>.csv, <model>-metadata.json
+LISTS_DIR = os.path.join(DATA, "tag_lists")            # tag lists downloaded for autocomplete
+# The lists offered, from DraconicDragon's archive of Danbooru and e621 tag lists (released into the public domain
+# with the Unlicense), asked for by the owner. id -> file in that archive, size in MB.
+LISTS_URL = "https://raw.githubusercontent.com/DraconicDragon/dbr-e621-lists-archive/main/tag-lists/"
+TAG_LISTS = {"danbooru": ("danbooru/danbooru_2026-10-01_pt20-ia-dd.csv", 5.6),
+             "e621": ("e621/e621_2026-10-01_pt20-ia-ed.csv", 3.8)}
 CAP_FILE = os.path.join(DATA, "local_caption.json")  # how captions are written: a server's address, or a model's files
 CAP_WORKER = os.path.join(HERE, "mask_studio_caption_worker.py")
 CAP_ENV = os.path.join(DATA, "cap_env")               # the Python environment Mask Studio sets up for GGUF models
@@ -431,6 +437,7 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder
                "model": "Choose the SAM 3.1 model file",
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
                "tagmodel": "Choose the tagger's model file (model.onnx)",
+               "taglist": "Choose your tag list (a .csv or .txt file)",
                "llama": "Choose the folder of a program whose Python has llama-cpp-python",
                "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
                "hfmodel": "Choose the model's folder (the one with config.json)",
@@ -445,7 +452,7 @@ def pick_path(start="", what="dataset"):
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
-    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj") else "folder"
+    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist") else "folder"
     start = start if start and os.path.isdir(start) else ""
     tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
@@ -1570,6 +1577,71 @@ def tag_remove(only=""):
     return tag_status(probe=True)
 
 
+# --------------------------------------------------------------------------------------------- tag lists
+# For the page's tag autocomplete: a list of known tags with their kind, how common they are and their other
+# names, one "name,category,count,"alias,alias"" a line. The page reads and searches it; this server only fetches
+# and keeps the files.
+def taglists_status():
+    return {"lists": {lid: {"have": os.path.isfile(os.path.join(LISTS_DIR, lid + ".csv")), "mb": mb,
+                            "file": os.path.basename(path)} for lid, (path, mb) in TAG_LISTS.items()}}
+
+
+def taglist_get(lid):
+    """Download one of the offered lists, unless it is there already."""
+    if lid not in TAG_LISTS:
+        raise ValueError("That is not a tag list Mask Studio offers.")
+    out = os.path.join(LISTS_DIR, lid + ".csv")
+    if not os.path.isfile(out):
+        os.makedirs(LISTS_DIR, exist_ok=True)
+        test = os.environ.get("MASK_STUDIO_TEST_TAGLISTS")     # for the automated checks: a folder standing in for the archive
+        try:
+            if test:
+                shutil.copyfile(os.path.join(test, lid + ".csv"), out + ".part")
+            else:
+                req = urllib.request.Request(LISTS_URL + TAG_LISTS[lid][0], headers={"User-Agent": "MaskStudio"})
+                with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
+                    while True:
+                        chunk = r.read(1 << 18)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        if f.tell() > 80 * 1024 * 1024:
+                            raise ValueError("The list is far larger than expected, so it was not kept.")
+        except OSError as err:
+            raise ValueError(f"The tag list could not be downloaded ({getattr(err, 'reason', err)}). Check the internet connection.")
+        os.replace(out + ".part", out)
+    return taglists_status()
+
+
+def taglist_remove(lid):
+    if lid not in TAG_LISTS:
+        raise ValueError("That is not a tag list Mask Studio offers.")
+    try:
+        os.remove(os.path.join(LISTS_DIR, lid + ".csv"))
+        os.rmdir(LISTS_DIR)                        # only when it is empty
+    except OSError:
+        pass
+    return taglists_status()
+
+
+def taglist_read(lid, path):
+    """The bytes of a downloaded list, or of a list of the user's own at `path` (.csv or .txt)."""
+    if lid:
+        if lid not in TAG_LISTS:
+            raise ValueError("That is not a tag list Mask Studio offers.")
+        full = os.path.join(LISTS_DIR, lid + ".csv")
+    else:
+        full = clean_path(path)
+        if not full.lower().endswith((".csv", ".txt")):
+            raise ValueError("A tag list of your own must be a .csv or .txt file.")
+    if not os.path.isfile(full):
+        return None
+    if os.path.getsize(full) > 80 * 1024 * 1024:
+        raise ValueError("That file is too large to be a tag list.")
+    with open(full, "rb") as f:
+        return f.read()
+
+
 # --------------------------------------------------------------------------------------------- the captioner
 # Captions are written by a vision-language model, reached in one of two ways, chosen in the page:
 #   "server"  a program that answers in the OpenAI chat form (LM Studio, llama.cpp's server, KoboldCpp, Ollama, or
@@ -2418,6 +2490,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tag_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/captioner":
                     return self._json(cap_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/taglists":
+                    return self._json(taglists_status())
+                if url.path == "/api/taglist":
+                    data = taglist_read(q.get("id", ""), q.get("path", ""))
+                    if data is None:
+                        return self._text(404, "That tag list is not there.")
+                    return self._send(200, data, "text/plain; charset=utf-8")
                 if url.path == "/api/list":
                     texts = [text_ext(t) for t in q.get("texts", "").split(",") if t][:8]
                     return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts, q.get("skip", ""))})
@@ -2491,6 +2570,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     tag_cancel()
                     return self._json(tag_status())
+                if url.path == "/api/taglist/get":
+                    self._body()
+                    return self._json(taglist_get(q.get("id", "")))
+                if url.path == "/api/taglist/remove":
+                    self._body()
+                    return self._json(taglist_remove(q.get("id", "")))
                 if url.path == "/api/captioner/use":
                     return self._json(cap_use(self._body()))
                 if url.path == "/api/captioner/setup":

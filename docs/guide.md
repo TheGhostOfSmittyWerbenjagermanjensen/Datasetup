@@ -281,6 +281,30 @@ The menu beside All / Any sets how a term must match:
 - Page Up and Page Down move to the previous and next image without leaving the box.
 - The copy button above a box copies all of it.
 
+### Tag autocomplete
+
+While you type a tag, a short list of tags that begin with it appears under it. It works in the Tags box, in
+"Tags in all", and in Bulk's Add, Remove, Replace and To front boxes (for tags, not captions). The filter is left
+alone: nothing is suggested there.
+
+- **Nothing is filled in by itself.** Keep typing and the list follows; a tag that is in no list is fine.
+- **Tab** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
+  click works too, and Esc puts the list away. After the last tag in a box that takes several, a comma is added so
+  you can type the next.
+- **Where suggestions come from.** Tags your dataset already uses come first, with the number of images they are
+  on. After them come the tags of a general list, the most common first, coloured by kind (character, copyright,
+  artist, meta, species). A tag is also found by its other names: typing `longhair` suggests `long hair`.
+- **Settings** has everything: suggestions on or off; the list (Danbooru's, Danbooru's and e621's, e621's, a
+  file of your own, or your dataset's tags only); the key that takes a suggestion (Tab, Enter, either, or the
+  right arrow); and whether tags from a list are written with spaces or underscores. Tags from your own dataset
+  are always written as your dataset has them.
+- **The Danbooru and e621 lists are not part of Mask Studio.** The first time, Settings offers to download the
+  one you chose (5.6 MB and 3.8 MB) from DraconicDragon's archive on GitHub, which is released into the public
+  domain. They are kept in `tag_lists` beside the server. Until then, and when Mask Studio runs without its
+  server, suggestions come from your dataset's tags.
+- **A list of your own** is a `.csv` or `.txt` file: one tag a line, or lines of
+  `tag,category,count,"other names"` as Danbooru-style autocomplete lists have.
+
 ### Moving tags
 
 - **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
@@ -620,7 +644,7 @@ so and the first run asks first: each image, its tags and your instructions are 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`)
-and, only if you ask for its own set-up of one of them, the folders `sam_env`, `tag_env`, `cap_env` and `models`.
+and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models` and `tag_lists`.
 
 ### Backups
 

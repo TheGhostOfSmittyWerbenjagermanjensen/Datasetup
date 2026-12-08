@@ -181,6 +181,10 @@ The user also decided (same day) that the settings offered for a model are the s
 documents, without consulting the GPL-3.0 project ComfyUI-ThinkingLLM; only that project's README and docs
 pages were read.
 
+Asked for by the user (2026-12-08): tag lists for autocomplete, downloaded on request from
+`DraconicDragon/dbr-e621-lists-archive` on GitHub (the Unlicense: public domain), the Danbooru list and the e621
+list. They are never stored in this repository. Mask Studio's reading and searching of them is its own code.
+
 ## 8. When uncertain
 
 Stop and ask the user before proceeding if:

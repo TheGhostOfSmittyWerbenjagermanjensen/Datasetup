@@ -258,6 +258,12 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
 #pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details{display:grid;gap:6px}
+#tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
+.tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
+.tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:11.5px}
+.tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
+.tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
 .agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
 #cnJob progress{width:100%;height:10px}
@@ -678,6 +684,13 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
   <label class="c chk"><input type="checkbox" data-k="txtTidy"><span>On save, tidy the spacing between tags</span></label>
   <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
+  <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
+  <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
+  <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
+  <div id="tcState" class="note"></div>
+  <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
+  <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
+  <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
@@ -804,6 +817,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
+<div id="tc" hidden></div>
 <div id="wheel"><div id="wheelRing"><div id="wheelMid"></div></div><div id="wheelHint"></div></div>
 <div id="popWheel" class="pop" hidden>
   <h3>Action wheel</h3>
@@ -849,7 +863,8 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
+  maxSide: 0, maxSteps: 300, memMB: 1024, tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true,
+  backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'masks', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
@@ -930,6 +945,7 @@ function onSetting(k) {
   if (k === 'stopServer') serverPresence();
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
+  if (k === 'tcList' || k === 'tcFile') tcLoad(); else if (k.startsWith('tc')) { tcClose(); tcShowSettings(); }
   if (k === 'bakWhere' || k === 'bakDir' || k === 'cropSub') bakShow();
   if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
@@ -4064,6 +4080,159 @@ function wireCaption() {
   for (const id of ['cnUrl', 'cnModel', 'cnKey', 'cnFolder', 'cnGguf', 'cnMmproj', 'cnCtx', 'cnGpu']) { $(id).oninput = () => { cnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }
   $('cnHandler').onchange = () => { cnTyped = true; };
 }
+/* ============================================================ tag autocomplete */
+/* While a tag is being typed, a short list of tags that begin with it appears under it: first those the dataset
+   already uses, then those of a general tag list (Danbooru's, e621's, both, or a file of the user's own), the most
+   common first. A tag's other names are searched too. One key takes the top suggestion (Tab unless changed); the
+   arrow keys choose another; anything else just keeps typing. Nothing is ever completed unasked. */
+const tcLists = new Map();          // 'danbooru' | 'e621' | 'file' -> { names, kinds, counts, alias } or null while missing
+const TC_KINDS = { danbooru: { 0: '', 1: 'artist', 3: 'copyright', 4: 'character', 5: 'meta' }, e621: { 0: '', 1: 'artist', 3: 'copyright', 4: 'character', 5: 'species', 7: 'meta', 8: 'lore' } };
+const TC_BOXES = { tagText: true, allText: true, bulkAdd: true, bulkRemove: true, bulkTo: true, bulkFront: true, bulkFrom: false, bulkAnchor: false };   // true: takes several tags
+let tcOpen = null, tcTimer = 0, tcInfo = null, tcMemo = null;
+/* Read a list: lines of  name,category,count,"other,names"  (quotes doubled inside quotes), or simply one tag a line. */
+function parseTagList(text, src) {
+  const names = [], kinds = [], counts = [], alias = [], map = TC_KINDS[src] || TC_KINDS.danbooru, n = text.length;
+  let i = text.charCodeAt(0) === 0xFEFF ? 1 : 0;
+  while (i < n) {
+    const row = [];
+    for (;;) {
+      let v;
+      if (text[i] === '"') { let j = i + 1, out = ''; for (;;) { const k = text.indexOf('"', j); if (k < 0) { out += text.slice(j); j = n; break; } out += text.slice(j, k); if (text[k + 1] === '"') { out += '"'; j = k + 2; } else { j = k + 1; break; } } v = out; i = j; }
+      else { let j = i; while (j < n && text[j] !== ',' && text[j] !== '\n') j++; v = text.slice(i, j); i = j; }
+      row.push(v);
+      if (text[i] === ',') { i++; continue; }
+      break;
+    }
+    while (i < n && text[i] !== '\n') i++; i++;
+    const name = row[0].trim().replace(/\r$/, ''); if (!name || (names.length === 0 && /^(tag|name)$/i.test(name))) continue;
+    const c = parseInt(row[1], 10); names.push(name.toLowerCase()); kinds.push(isNaN(c) ? '' : c in map ? map[c] : 'other');
+    counts.push(parseInt(row[2], 10) || 0); alias.push((row[3] || '').replace(/\r$/, '').toLowerCase());
+  }
+  return { names, kinds, counts, alias };
+}
+function tcWanted() { return S.tcList === 'both' ? ['danbooru', 'e621'] : S.tcList === 'danbooru' || S.tcList === 'e621' || S.tcList === 'file' ? [S.tcList] : []; }
+/* Bring the wanted lists into memory. A list that has not been downloaded is noted as missing, not fetched. */
+async function tcLoad() {
+  tcMemo = null;
+  for (const id of tcWanted()) {
+    if (id === 'file') { if (!MS) continue; tcLists.delete('file'); if (!String(S.tcFile).trim()) continue; }
+    else if (tcLists.get(id)) continue;
+    if (!MS) { if (id !== 'file') tcLists.set(id, null); continue; }
+    try {
+      const r = await fetch('/api/taglist?' + new URLSearchParams(id === 'file' ? { path: S.tcFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
+      if (r.status === 404) tcLists.set(id, null);
+      else if (!r.ok) { tcLists.set(id, null); if (id === 'file') toast('Your tag list could not be read: ' + (await r.text()).slice(0, 200), true); }
+      else tcLists.set(id, parseTagList(await r.text(), id));
+    } catch (e) { tcLists.set(id, null); }
+  }
+  tcShowSettings();
+}
+/* A tag as it is written into the box: with spaces unless underscores are kept; faces such as ^_^ keep theirs. */
+function tcWrite(name) { return S.tcSpaces && name.length > 3 && /[a-z0-9]{2}/i.test(name) ? name.replace(/_/g, ' ') : name; }
+function tcCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); }
+/* Up to `most` suggestions for what has been typed. */
+function tcFind(typed, most) {
+  const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), take = (o) => { const k = normText(o.name); if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
+  if (!q) return out;
+  if (!tcMemo || tcMemo.era !== textsEra || tcMemo.n !== texts.size) tcMemo = { era: textsEra, n: texts.size, tags: [...tagCounts(state.entries).values()].sort((a, b) => b.n - a.n) };
+  const mine = tcMemo.tags, lists = tcWanted().map(id => tcLists.get(id)).filter(Boolean);
+  for (const o of mine) { if (out.length >= Math.min(5, most)) break; if (o.key.startsWith(q)) take({ name: o.label, write: o.label, kind: 'here', count: o.n }); }
+  const found = [];
+  for (const L of lists) { let got = 0; for (let i = 0; i < L.names.length && got < most; i++) if (L.names[i].startsWith(qu)) { found.push({ name: L.names[i], kind: L.kinds[i], count: L.counts[i] }); got++; } }
+  if (q.length >= 2) for (const L of lists) { let got = 0; const needle = ',' + qu; for (let i = 0; i < L.names.length && got < most; i++) { const a = L.alias[i]; if (a && (',' + a).includes(needle) && !L.names[i].startsWith(qu)) { const via = a.split(',').find(x => x.startsWith(qu)); found.push({ name: L.names[i], kind: L.kinds[i], count: L.counts[i], via }); got++; } } }
+  found.sort((a, b) => (a.via ? 1 : 0) - (b.via ? 1 : 0) || b.count - a.count);
+  for (const o of found) { if (out.length >= most) break; o.write = tcWrite(o.name); take(o); }
+  if (out.length < most && q.length >= 3) {        // then tags that only contain it
+    for (const o of mine) { if (out.length >= most) break; if (o.key.includes(q)) take({ name: o.label, write: o.label, kind: 'here', count: o.n }); }
+    for (const L of lists) for (let i = 0; i < L.names.length && out.length < most; i++) if (L.names[i].includes(qu)) take({ name: L.names[i], write: tcWrite(L.names[i]), kind: L.kinds[i], count: L.counts[i] });
+  }
+  return out.slice(0, most);
+}
+/* The tag being typed in `el`: from the last comma or line break to the caret, when nothing but space follows in it. */
+function tcToken(el) {
+  const v = el.value, c = el.selectionStart; if (c !== el.selectionEnd || el.readOnly) return null;
+  let a = Math.max(v.lastIndexOf(',', c - 1), v.lastIndexOf('\n', c - 1)) + 1; while (a < c && v[a] === ' ') a++;
+  let b = c; while (b < v.length && v[b] !== ',' && v[b] !== '\n') b++;
+  if (v.slice(c, b).trim()) return null;
+  return { start: a, end: c, tail: b, text: v.slice(a, c) };
+}
+function tcClose() { clearTimeout(tcTimer); if (tcOpen) { tcOpen = null; $('tc').hidden = true; } }
+function tcLook(el) {
+  clearTimeout(tcTimer);
+  if (!S.tcOn || (el.id.startsWith('bulk') && bulkIn !== 'tags')) return tcClose();
+  tcTimer = setTimeout(() => {
+    if (document.activeElement !== el) return tcClose();
+    const t = tcToken(el); if (!t || t.text.trim().length < 2) return tcClose();
+    const items = tcFind(t.text, 8); if (!items.length) return tcClose();
+    tcOpen = { el, items, sel: 0 }; tcDraw(t);
+  }, 70);
+}
+function tcDraw(t) {
+  const box = $('tc'), o = tcOpen; box.textContent = '';
+  o.items.forEach((it, i) => {
+    const row = document.createElement('div'); row.className = 'tcrow' + (i === o.sel ? ' on' : '') + (it.kind ? ' k-' + it.kind : '');
+    const name = document.createElement('span'); name.className = 'tcname'; name.textContent = it.write; row.append(name);
+    if (it.via) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = '← ' + tcWrite(it.via); row.append(via); }
+    const info = document.createElement('i'); info.textContent = it.kind === 'here' ? `in ${it.count} here` : (it.kind ? it.kind + ' · ' : '') + (it.count ? tcCount(it.count) : ''); row.append(info);
+    row.onmousedown = (e) => { e.preventDefault(); o.sel = i; tcAccept(); };
+    box.append(row);
+  });
+  box.hidden = false;
+  if (t) {
+    let x, y; const r = o.el.getBoundingClientRect();
+    const back = o.el.tagName === 'TEXTAREA' && o.el.previousElementSibling && o.el.previousElementSibling.classList.contains('tback') ? o.el.previousElementSibling : null;
+    const rects = back ? textRects(back, t.start, Math.max(t.end, t.start + 1)) : [];
+    if (rects.length) { x = rects[0].left; y = rects[rects.length - 1].bottom + 3; } else { x = r.left; y = r.bottom + 2; }
+    const w = box.offsetWidth, h = box.offsetHeight;
+    if (y + h > innerHeight - 4) y = Math.max(4, (rects.length ? rects[0].top : r.top) - h - 3);
+    box.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + 'px'; box.style.top = y + 'px';
+  }
+}
+/* Put the chosen suggestion in place of what was typed. */
+function tcAccept() {
+  const o = tcOpen; if (!o) return; const el = o.el, t = tcToken(el), it = o.items[o.sel]; tcClose(); if (!t || !it) return;
+  const v = el.value, more = TC_BOXES[el.id] && !v.slice(t.end).trim();        // several tags may go here, and this is the last: be ready for the next
+  const put = it.write + (more ? ', ' : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length;
+  if (el.id === 'tagText') setTagText(text, caret);
+  else { el.value = text; el.setSelectionRange(caret, caret); el.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+function tcKeys() { return String(S.tcKey || 'Tab').split('|'); }
+function tcKeyDown(e) {
+  if (!tcOpen || e.isComposing) return;
+  const o = tcOpen, stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); o.sel = (o.sel + (e.key === 'ArrowDown' ? 1 : o.items.length - 1)) % o.items.length; tcDraw(null); return; }
+  if (e.key === 'Escape') { stop(); tcClose(); return; }
+  if (tcKeys().includes(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { stop(); tcAccept(); return; }
+  if (e.key === 'Enter' || e.key === 'Tab') tcClose();
+}
+/* ----- the settings: which list, and fetching it */
+function tcShowSettings() {
+  const line = $('tcState'); if (!line) return;
+  const want = tcWanted(), lists = (tcInfo && tcInfo.lists) || {}, missing = want.filter(id => id !== 'file' && !tcLists.get(id));
+  $('tcFileRow').style.display = S.tcList === 'file' ? '' : 'none'; $('bTcFile').hidden = !MS; $('tcFilePick').hidden = !!MS; document.querySelector('[data-k="tcFile"]').hidden = !MS;
+  const have = want.filter(id => tcLists.get(id)).map(id => `${tcLists.get(id).names.length.toLocaleString('en')} tags` + (want.length > 1 ? ` (${id})` : ''));
+  line.textContent = !S.tcOn ? '' : S.tcList === 'none' ? 'Suggestions come from the tags your dataset already uses.'
+    : S.tcList === 'file' ? (tcLists.get('file') ? 'Your list is in use: ' + have[0] + '.' : MS ? (String(S.tcFile).trim() ? 'That file could not be read.' : 'Choose your file.') : 'Choose your file; it is kept until this page is closed.')
+    : !MS ? 'The Danbooru and e621 lists are fetched by Mask Studio’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.'
+    : missing.length ? 'Not downloaded yet. Until then, suggestions come from your dataset’s tags.' : 'In use: ' + have.join(', ') + '.';
+  $('bTcGet').style.display = MS && missing.length ? '' : 'none';
+  $('bTcGet').textContent = 'Download ' + (missing.length > 1 ? 'the lists' : 'the list') + ' (' + missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1) + ' MB)';
+}
+async function tcGet() {
+  const missing = tcWanted().filter(id => id !== 'file' && !tcLists.get(id)), lists = (tcInfo && tcInfo.lists) || {}; if (!MS || !missing.length) return;
+  const mb = missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1);
+  if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Mask Studio’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSettings').hidden = false;
+  await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
+  toast('The tag list is ready.');
+}
+function wireComplete() {
+  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
+  $('bTcGet').onclick = tcGet;
+  $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.'); } catch (e) { toast('Type or paste the path instead.'); } };
+  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; tcLists.set('file', parseTagList(await f.text(), 'file')); tcMemo = null; tcShowSettings(); toast('Your list is in use until this page is closed.'); };
+  (async () => { if (MS) { try { tcInfo = await samApi('/api/taglists'); } catch (e) {} } await tcLoad(); })();
+}
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
    Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
@@ -4973,6 +5142,12 @@ const TIPS = {
   maxSide: 'Largest size masks are edited and saved at. A smaller mask is stretched to its image when training.',
   maxSteps: 'How many undo steps each image keeps.',
   memMB: 'Memory shared by all open masks and their undo history. Oldest history of other images is dropped first.',
+  tcOn: 'While you type a tag in the Tags box, “Tags in all” or the Bulk boxes, show tags that begin with it. Nothing is filled in unless you take a suggestion.',
+  tcList: 'Tags your dataset already uses always come first. After them, the tags of a general list, the most common first: Danbooru’s, e621’s, both, or a list of your own.',
+  tcFile: 'A list of your own: one tag a line, or lines of  tag,category,count,"other names"  as Danbooru-style autocomplete lists have.', bTcFile: 'Choose the file in a window.',
+  bTcGet: 'Fetch the chosen list from DraconicDragon’s archive on GitHub. You are asked first, and told what it is.',
+  tcKey: 'The key that puts the highlighted suggestion in place of what you typed. The up and down arrows choose another suggestion, and Esc puts the list away. With Enter chosen, Enter takes a suggestion whenever the list is showing.',
+  tcSpaces: 'Tags from a list are stored with underscores. Ticked, long_hair is written “long hair”; faces such as ^_^ keep their underscores. Tags from your own dataset are always written as your dataset has them.',
   backup: 'Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it was. A copy that exists is never replaced, so it stays the original.',
   bakWhere: 'A folder keeps the image folder tidy: each copy sits in it under the file’s own name. Beside each file, the copy is named name.bak, which trainers ignore. Choose that if your trainer reads sub-folders and you do not want to move the backups folder away before training.',
   bakDir: 'The name of the folder, inside the image’s own folder, that the copies go to. Mask Studio does not list the images in it. It cannot be the folder of crop originals.',
@@ -5174,7 +5349,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wirePanels(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
+wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -5239,7 +5414,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

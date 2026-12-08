@@ -26,7 +26,7 @@ Done on the branch:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count,
    configurable mask file naming.
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
@@ -100,6 +100,7 @@ python build.py --check    # exit with 1 if mask-studio.html is not what src/ gi
 | `list`, `bulk`, `autotag`, `redundant`, `movetags` | list or grid, selection and filter; Selected, Bulk and Dataset tags; auto-tagging; redundant tags; moving tags |
 | `crop` | cropping |
 | `keys`, `wheel` | keyboard, the action wheel |
+| `complete` | tag autocomplete |
 | `caption` | auto-captioning and its set-up panel (listed after `autotag` in the build) |
 | `uistate`, `closing`, `tips`, `wiring` | enabling of buttons, leaving, tooltips, and the start-up that connects everything |
 
@@ -131,6 +132,15 @@ Things that are easy to get wrong:
 - **Two workspaces.** `ws` is `'masks'` or `'tags'` (`setWorkspace`); `body.tags` hides the mask tools, options
   bar and panel and shows `#tpanel`. In the tags workspace the canvas draws the image alone, the tool is forced to
   pan (the previous one is restored on leaving), and only the keys in `TAGS_KEYS` act.
+- **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
+  being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers
+  suggestions (the dataset's tags from `tagCounts`, then each wanted list by prefix, then by alias, then by
+  substring), `tcAccept` writes one (through `setTagText` in the Tags box, so it is an undo step). The keydown
+  listener is on the capture phase so that it runs before the boxes' own Enter and Esc handling. Lists are parsed
+  into parallel arrays (`parseTagList`); a list is already in order of popularity, so the first matches found are
+  the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
+  loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
+  With the real lists (370,000 tags) a search takes under 50 ms.
 - **Backups.** `bakSub()` is the name of the folder that copies go to, or '' for the older `name.bak` beside the
   file (`S.bakWhere`, `S.bakDir`). It is never the crop originals folder, where the same names would meet. The fs
   backend copies with `keepCopy`; the server with `keep_copy`, given the folder as `bakdir`. Both skip a copy that
@@ -319,13 +329,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Seventeen suites, 730 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Eighteen suites, 771 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all seventeen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all eighteen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
