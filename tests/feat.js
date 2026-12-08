@@ -6,7 +6,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/');
+  await page.goto('http://127.0.0.1:8765/?ws=masks');
   await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const press = async id => { await page.evaluate(i => document.getElementById(i).click(), id); await idle(); };

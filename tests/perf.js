@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
   page.on('pageerror', e => console.log('[page error]', e.message));
-  await page.goto('http://127.0.0.1:8765/');
+  await page.goto('http://127.0.0.1:8765/?ws=masks');
   const r = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
     try { await root.removeEntry('big', { recursive: true }); } catch (e) {}

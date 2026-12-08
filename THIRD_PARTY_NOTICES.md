@@ -39,10 +39,93 @@ for reading it:
 - Published research that used it must acknowledge it.
 - Meta may end the licence for a breach, and may amend its terms.
 
+## The tagger: its models and what runs them (not distributed with Mask Studio)
+
+Auto-tagging runs a model with a Python package. Neither is in this repository or in any release. A user's
+computer downloads them only when the user asks for one in the tagger's panel, which names the model, its source
+and its licence first; or Mask Studio uses copies another program already has.
+
+The models Mask Studio offers to download, all from Hugging Face, with the licence each model card declares:
+
+| Model | Publisher | Licence |
+|---|---|---|
+| `wd-eva02-large-tagger-v3`, `wd-vit-large-tagger-v3`, `wd-swinv2-tagger-v3`, `wd-convnext-tagger-v3`, `wd-vit-tagger-v3` | SmilingWolf | Apache-2.0 |
+| `wd-v1-4-moat-tagger-v2`, `wd-v1-4-swinv2-tagger-v2`, `wd-v1-4-convnextv2-tagger-v2`, `wd-v1-4-convnext-tagger-v2`, `wd-v1-4-vit-tagger-v2` | SmilingWolf | Apache-2.0 |
+| `pixai-tagger-v0.9-onnx`, an ONNX conversion of PixAI's `pixai-tagger-v0.9` | deepghs (model by PixAI) | Apache-2.0 |
+| `joytag` | fancyfeast | Apache-2.0 |
+| `idolsankaku-eva02-large-tagger-v1`, `idolsankaku-swinv2-tagger-v1` | deepghs | Apache-2.0 |
+| `camie-tagger-v2` | Camais03 | GPL-3.0 |
+
+Most were trained on Danbooru images and their tags; the IdolSankaku models on photographs. Mask Studio can also
+run a copy of `Z3D-E621-Convnext` that a user already has, but does not offer to download it: it was published
+without a licence.
+
+What runs them:
+
+- **onnxruntime** (or **onnxruntime-gpu**), by Microsoft, from PyPI: **MIT License**. With it pip installs its
+  own dependencies, such as numpy, each under its own licence, and Pillow is installed beside it.
+- **NVIDIA's CUDA and cuDNN libraries**, only on a computer with an NVIDIA card, where the graphics-card build
+  is installed as `onnxruntime-gpu[cuda,cudnn]`. pip fetches them from PyPI under **NVIDIA's own proprietary
+  licence terms**, which are not open-source licences. The PyTorch build that the SAM set-up installs on such a
+  computer brings NVIDIA libraries of the same kind.
+
+`mask_studio_tag_worker.py`, which loads the model, is Mask Studio's own code under the MIT License. What the
+model of each kind expects of a picture was taken from its model card or its publisher's documentation and
+checked against the real model; no code of any of those projects is included.
+
+## The captioner: models and what runs them (not distributed with Mask Studio)
+
+Captions are written by a vision-language model that the user provides and runs: through a program of their own
+that has a server (LM Studio and the like), or as GGUF files run with **llama-cpp-python** (MIT License). Mask
+Studio never downloads a model for this, and each model keeps its own licence.
+
+llama-cpp-python is either the one another program on the computer already has, or, only when the user presses
+**Set up inside Mask Studio** in the captioner's panel, which names what follows first:
+
+- **llama-cpp-python**, JamePeng's ready-made build (version 0.4.10), from
+  https://github.com/JamePeng/llama-cpp-python/releases : **MIT License**. It contains llama.cpp (MIT License).
+  pip installs its dependencies with it (numpy, Pillow, jinja2, diskcache, typing-extensions), each under its
+  own licence.
+- **NVIDIA's CUDA runtime libraries** (`nvidia-cuda-runtime-cu12`, `nvidia-cublas-cu12`, and on Linux
+  `nvidia-nccl-cu12`), from PyPI, only on a computer with an NVIDIA card: **NVIDIA's own proprietary licence
+  terms**, which are not open-source licences.
+
+None of these is in this repository or in any release.
+
+A model kept as safetensors files is run with the **PyTorch** and **transformers** that another program on the
+user's computer already has, or that Mask Studio's SAM set-up installed. Nothing further is installed for it. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
+MIT License; how it calls llama-cpp-python follows that project's README.
+
+## The erasing model (not distributed with Mask Studio)
+
+Erasing something from an image uses **LaMa** ("Resolution-robust Large Mask Inpainting with Fourier
+Convolutions", by Suvorov and others at Samsung AI Center and partners; https://github.com/advimman/lama), which
+is under the **Apache License 2.0**. Mask Studio uses the ONNX form of its big-lama model published by Carve,
+https://huggingface.co/Carve/LaMa-ONNX (`lama_fp32.onnx`), also declared Apache-2.0. The file is not in this
+repository or in any release: a user's computer downloads it when the user asks, after being told what it is. It
+runs with the onnxruntime described under the tagger. How the model is given a picture follows that model card;
+cutting a large picture into pieces around the marked places and putting them back is Mask Studio's own code.
+
+## ComfyUI (not distributed with Mask Studio, and not required)
+
+**Generate** sends a picture, a mask and a prompt to a ComfyUI that the user runs, over ComfyUI's documented HTTP
+routes, with a workflow the user made there. ComfyUI (GPL-3.0), its custom nodes such as LanPaint (GPL-3.0) and
+the models they load are separate programs and files on the user's computer; nothing of them is in this
+repository, and Mask Studio contains no code from them.
+
+## Tag lists for autocomplete (not distributed with Mask Studio)
+
+Tag autocomplete can use a list of Danbooru's or e621's tags. The lists are not in this repository or in any
+release. A user's computer downloads one only when the user asks for it in Settings, which says first what it is.
+They come from DraconicDragon's archive, https://github.com/DraconicDragon/dbr-e621-lists-archive
+(`tag-lists/danbooru/danbooru_2026-10-01_pt20-ia-dd.csv` and `tag-lists/e621/e621_2026-10-01_pt20-ia-ed.csv`),
+which is released into the public domain under **the Unlicense**. The tags, their counts and their aliases were
+gathered by that project from Danbooru and e621.
+
 ## Lucide icons
 
-The toolbar icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). Lucide is
-under the ISC License; some of its icons, including four used here (chevron-left, chevron-right, move, power),
+The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is
+under the ISC License; some of its icons, including eight used here (chevron-down, chevron-left, chevron-right, maximize, move, plus, power, x),
 derive from the Feather project and are under the MIT License. Lucide's licence file, in full:
 
 ```

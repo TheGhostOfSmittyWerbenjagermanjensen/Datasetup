@@ -20,9 +20,18 @@ It does two separate jobs, and you can use either without the other:
    - any other SAM installation, through a small adapter file you write (see README, "Other SAM installations"):
        python mask_studio_server.py --sam-module my_adapter.py --model "C:\\models\\sam3.pt"
 
+3. Auto-tagging for the page's "Auto-tag" panel. A WD tagger model (ONNX) runs in a second helper process
+   (mask_studio_tag_worker.py) under a Python that has onnxruntime: one the user names, or an environment the
+   page can set up (folder `tag_env`), with a model the user names or one it downloads (folder `models`).
+
+4. Captions for the page's "Caption" panel, written by a vision-language model: either a program that answers
+   in the OpenAI chat form (LM Studio and the like, at an address the user gives), or a GGUF model run by a third
+   helper process (mask_studio_caption_worker.py) under a Python that has llama-cpp-python.
+
 It listens on this computer only (127.0.0.1). It reads pictures and writes only `name-masklabel.png` files (and a
 one-time `.bak` of a mask it is about to replace) inside the folder you give it. Setting up SAM writes only to
-`sam_env`, `models` and `local_sam.json` beside this file.
+`sam_env`, `models` and `local_sam.json` beside this file; setting up the tagger, only to `tag_env`, `models` and
+`local_tagger.json`.
 """
 import argparse
 import atexit
@@ -30,6 +39,7 @@ import collections
 import http.client
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -38,12 +48,13 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 MODEL_NAME = "sam3.1_multiplex_fp16.safetensors"
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAX_BODY = 64 * 1024 * 1024
+MAX_BODY = 96 * 1024 * 1024
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".avif", ".gif")
 MASK_EXT = (".png", ".webp", ".jpg", ".jpeg", ".bmp")
 MASK_SUFFIX = "-masklabel"
@@ -56,6 +67,51 @@ SAM_FILE = os.path.join(DATA, "local_sam.json")       # which existing installat
 ENV_DIR = os.path.join(DATA, "sam_env")               # the Python environment Mask Studio sets up for itself
 MODELS_DIR = os.path.join(DATA, "models")             # where it downloads the model
 WORKER = os.path.join(HERE, "mask_studio_sam_worker.py")
+TAG_FILE = os.path.join(DATA, "local_tagger.json")  # which Python and which tagging model the user chose
+TAG_ENV = os.path.join(DATA, "tag_env")               # the Python environment Mask Studio sets up for the tagger
+TAG_WORKER = os.path.join(HERE, "mask_studio_tag_worker.py")
+TAG_MODEL = "wd-eva02-large-tagger-v3"                # the tagger offered first
+_WD = ("model.onnx", "selected_tags.csv")
+# The tagging models Mask Studio can download, each approved by the owner with its licence (code-provenance-rules.md).
+# id (also its folder under models/) -> repository on Hugging Face, its files, download size in GB, licence, a line
+# for the page. Other models work too when the user names their folder; these are only the ones offered.
+TAG_MODELS = {
+    "wd-eva02-large-tagger-v3": ("SmilingWolf/wd-eva02-large-tagger-v3", _WD, 1.26, "Apache-2.0", "WD v3, the largest and most accurate. Danbooru tags, for drawn and anime-style pictures."),
+    "wd-vit-large-tagger-v3": ("SmilingWolf/wd-vit-large-tagger-v3", _WD, 1.26, "Apache-2.0", "WD v3, large. Danbooru tags."),
+    "wd-swinv2-tagger-v3": ("SmilingWolf/wd-swinv2-tagger-v3", _WD, 0.47, "Apache-2.0", "WD v3, mid-sized and the most widely used. Danbooru tags."),
+    "wd-convnext-tagger-v3": ("SmilingWolf/wd-convnext-tagger-v3", _WD, 0.39, "Apache-2.0", "WD v3, mid-sized. Danbooru tags."),
+    "wd-vit-tagger-v3": ("SmilingWolf/wd-vit-tagger-v3", _WD, 0.38, "Apache-2.0", "WD v3, the smallest and quickest. Danbooru tags."),
+    "wd-v1-4-moat-tagger-v2": ("SmilingWolf/wd-v1-4-moat-tagger-v2", _WD, 0.33, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-swinv2-tagger-v2": ("SmilingWolf/wd-v1-4-swinv2-tagger-v2", _WD, 0.46, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-convnextv2-tagger-v2": ("SmilingWolf/wd-v1-4-convnextv2-tagger-v2", _WD, 0.39, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-convnext-tagger-v2": ("SmilingWolf/wd-v1-4-convnext-tagger-v2", _WD, 0.39, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "wd-v1-4-vit-tagger-v2": ("SmilingWolf/wd-v1-4-vit-tagger-v2", _WD, 0.37, "Apache-2.0", "WD 1.4 v2 (older, tags up to early 2023)."),
+    "pixai-tagger-v0.9": ("deepghs/pixai-tagger-v0.9-onnx", _WD + ("preprocess.json",), 1.27, "Apache-2.0", "PixAI's tagger in deepghs's ONNX form. 13,461 Danbooru tags, strong on characters; no rating."),
+    "joytag": ("fancyfeast/joytag", ("model.onnx", "top_tags.txt"), 0.37, "Apache-2.0", "JoyTag. Danbooru-style tags; also trained on photographs. One list, without separate characters or rating."),
+    "idolsankaku-eva02-large-tagger-v1": ("deepghs/idolsankaku-eva02-large-tagger-v1", _WD, 1.21, "Apache-2.0", "For real-world photographs of people. Large."),
+    "idolsankaku-swinv2-tagger-v1": ("deepghs/idolsankaku-swinv2-tagger-v1", _WD, 0.42, "Apache-2.0", "For real-world photographs of people. Mid-sized."),
+    "camie-tagger-v2": ("Camais03/camie-tagger-v2", ("camie-tagger-v2.onnx", "camie-tagger-v2-metadata.json"), 0.80, "GPL-3.0", "Camie Tagger v2. 70,527 Danbooru tags, with artists, copyrights and years as well."),
+}
+LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # then <model>.csv, <model>-metadata.json
+# The model that erases things from a picture: LaMa, in the ONNX form published by Carve (Apache-2.0), approved by
+# the owner. It runs in the tagger's helper, with the same onnxruntime.
+LAMA_FILE = os.path.join(MODELS_DIR, "lama", "lama_fp32.onnx")
+LAMA_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+LAMA_MB = 208
+COMFY_FILE = os.path.join(DATA, "local_comfy.json")   # where the user's ComfyUI is, and which workflow to send it
+LISTS_DIR = os.path.join(DATA, "tag_lists")            # tag lists downloaded for autocomplete
+# The lists offered, from DraconicDragon's archive of Danbooru and e621 tag lists (released into the public domain
+# with the Unlicense), asked for by the owner. id -> file in that archive, size in MB.
+LISTS_URL = "https://raw.githubusercontent.com/DraconicDragon/dbr-e621-lists-archive/main/tag-lists/"
+TAG_LISTS = {"danbooru": ("danbooru/danbooru_2026-10-01_pt20-ia-dd.csv", 5.6),
+             "e621": ("e621/e621_2026-10-01_pt20-ia-ed.csv", 3.8)}
+CAP_FILE = os.path.join(DATA, "local_caption.json")  # how captions are written: a server's address, or a model's files
+CAP_WORKER = os.path.join(HERE, "mask_studio_caption_worker.py")
+CAP_ENV = os.path.join(DATA, "cap_env")               # the Python environment Mask Studio sets up for GGUF models
+# llama-cpp-python for that environment: JamePeng's pre-built wheels (MIT), one fixed release, approved by the owner.
+LLAMA_VERSION, LLAMA_DATE = "0.4.10", "20261205"
+LLAMA_URL = "https://github.com/JamePeng/llama-cpp-python/releases/download/"
+TAG_NEEDS = ("onnxruntime", "numpy", "PIL")
 NEEDS = ("torch", "torchvision", "transformers", "safetensors", "numpy", "scipy", "PIL")   # what the SAM engine imports
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
          ".bmp": "image/bmp", ".avif": "image/avif", ".gif": "image/gif"}
@@ -91,11 +147,184 @@ def inside(rel):
     return full
 
 
-def list_folder(recursive):
-    """Every picture in the folder with the name of its mask file, if it has one - the same pairing the page does."""
+TEXT_EXT_NO = {".bak", ".part", ".py", ".bat", ".cmd", ".sh", ".exe", ".html", ".js"}
+TEXT_MAX = 2 * 1024 * 1024
+
+
+def text_ext(ext):
+    """A file ending the page may read and write text under (".txt", ".caption", ...), or ValueError."""
+    ext = str(ext or "").strip().lower()
+    if not re.fullmatch(r"\.[a-z0-9_-]{1,16}", ext) or ext in IMG_EXT or ext in TEXT_EXT_NO:
+        raise ValueError(f"Text files cannot end in {ext or 'nothing'}.")
+    return ext
+
+
+def text_path(rel, ext):
+    """(folder, file name) of the text file that goes with the picture `rel`: the name already there, whatever its
+    letter case, or the one a new file would get."""
+    image = inside(rel)
+    stem, iext = os.path.splitext(os.path.basename(image))
+    if iext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+        raise ValueError("That is not a picture in the open folder.")
+    ext, folder = text_ext(ext), os.path.dirname(image)
+    want = (stem + ext).lower()
+    name = next((n for n in os.listdir(folder) if n.lower() == want and os.path.isfile(os.path.join(folder, n))), None)
+    return folder, name or stem + ext, name is not None
+
+
+def read_text(rel, ext):
+    """The text that goes with a picture. A file that is not UTF-8 is read as Windows-1252, and says so."""
+    folder, name, exists = text_path(rel, ext)
+    if not exists:
+        return {"exists": False, "text": "", "name": name}
+    path = os.path.join(folder, name)
+    if os.path.getsize(path) > TEXT_MAX:
+        raise ValueError(f"{name} is too large to be a tag or caption file.")
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        return {"exists": True, "text": raw.decode("utf-8-sig"), "name": name}
+    except UnicodeDecodeError:
+        return {"exists": True, "text": raw.decode("cp1252", "replace"), "name": name, "guessed": True}
+
+
+def read_all_texts(recursive, exts, skip=""):
+    """The text files of every picture in the folder, for the page's filter: {rel: {ending: text}}. A file that is
+    too large or cannot be read is left out; the page reads it by itself when its picture is shown."""
+    out = {}
+    for e in list_folder(recursive, exts, skip):
+        if not e["texts"]:
+            continue
+        got = {}
+        for ext in e["texts"]:
+            try:
+                r = read_text(e["rel"], ext)
+            except (ValueError, OSError):
+                continue
+            if r["exists"] and not r.get("guessed"):
+                got[ext] = r["text"]
+        if got:
+            out[e["rel"]] = got
+    return out
+
+
+def keep_copy(path, sub="", move=False):
+    """Keep the file at `path` as it is now, once: in the folder `sub` beside it under its own name, or, with no
+    folder named, beside it as <name>.bak. A copy that is already there is never replaced: it is the file as it was
+    before this tool first changed it. With `move` the file itself becomes the copy. -> whether a copy was made."""
+    sub = str(sub or "").strip()
+    if sub and not re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', sub):
+        raise ValueError("That is not a usable name for the folder of backups.")
+    if sub:
+        os.makedirs(os.path.join(os.path.dirname(path), sub), exist_ok=True)
+        dst = os.path.join(os.path.dirname(path), sub, os.path.basename(path))
+    else:
+        dst = path + ".bak"
+    if os.path.exists(dst):
+        return False
+    if move:
+        os.replace(path, dst)
+    else:
+        with open(path, "rb") as src, open(dst + ".part", "wb") as out:
+            out.write(src.read())
+        os.replace(dst + ".part", dst)
+    return True
+
+
+def write_text(rel, ext, body, backup, sub=""):
+    """Save `body` (UTF-8) as the text that goes with a picture. Nothing in it removes the file instead; with `backup`
+    the file as it was is first kept (see keep_copy). Returns what happened."""
+    folder, name, exists = text_path(rel, ext)
+    if len(body) > TEXT_MAX:
+        raise ValueError("That is too much text for a tag or caption file.")
+    body.decode("utf-8")                              # UnicodeDecodeError is a ValueError: not text, not written
+    path = os.path.join(folder, name)
+    kept = bool(exists and backup and keep_copy(path, sub))
+    if not body:
+        if exists:
+            os.remove(path)
+        return {"name": name, "exists": False, "kept": kept}
+    tmp = path + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    os.replace(tmp, path)
+    return {"name": name, "exists": True, "kept": kept}
+
+
+def _movable(path):
+    """Whether the page may create or move this file: pictures, their masks and text files only."""
+    if path.lower().endswith(".bak"):                 # a backup this tool made goes where its file goes
+        path = path[:-4]
+    ext = os.path.splitext(path)[1].lower()
+    if ext in IMG_EXT:
+        return True
+    try:
+        text_ext(ext)
+        return True
+    except ValueError:
+        return False
+
+
+def list_names(rel):
+    """The names of the files in a sub-folder of the open folder (none if it is not there)."""
+    full = inside(rel) if str(rel).strip("/") else _state["folder"]          # "" is the open folder itself
+    if not full:
+        raise ValueError("No folder is open.")
+    return sorted(n for n in os.listdir(full) if os.path.isfile(os.path.join(full, n))) if os.path.isdir(full) else []
+
+
+def new_file(rel, body):
+    """Write a new picture or text file. A file already there is never replaced."""
+    full = inside(rel)
+    if not _movable(full):
+        raise ValueError("Only pictures and text files can be written.")
+    if os.path.exists(full):
+        raise ValueError(f"{os.path.basename(full)} is already there.")
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    tmp = full + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    os.replace(tmp, full)
+    _created.add(full)
+    return {"name": os.path.basename(full)}
+
+
+_created = set()        # files written by new_file since the server started: the only ones discard_file may remove
+
+
+def discard_file(rel):
+    """Take back a file new_file wrote, when the work it was part of could not be finished. Nothing else can be
+    removed this way."""
+    full = inside(rel)
+    if full not in _created:
+        raise ValueError("Only a file just written here can be taken back.")
+    _created.discard(full)
+    if os.path.isfile(full):
+        os.remove(full)
+    return {"ok": True}
+
+
+def move_file(src, dst):
+    """Move a picture or text file to another place inside the open folder. Nothing already there is replaced."""
+    a, b = inside(src), inside(dst)
+    if not os.path.isfile(a):
+        raise ValueError(f"{os.path.basename(a)} is not there.")
+    if not _movable(a) or not _movable(b):
+        raise ValueError("Only pictures and text files can be moved.")
+    if os.path.exists(b):
+        raise ValueError(f"{os.path.basename(b)} is already there.")
+    os.makedirs(os.path.dirname(b), exist_ok=True)
+    os.replace(a, b)
+    return {"name": os.path.basename(b)}
+
+
+def list_folder(recursive, texts=(), skip=""):
+    """Every picture in the folder with the name of its mask file, if it has one - the same pairing the page does -
+    and which of the text files asked about (by ending) it has."""
     root, out = _state["folder"], []
     if not root:
         return out
+    skipped = {n.strip().lower() for n in skip.split("|") if n.strip()}      # folders of originals and of backups
 
     def scan(folder, prefix):
         try:
@@ -109,16 +338,17 @@ def list_folder(recursive):
                 continue
             mask = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
                          if (stem + MASK_SUFFIX + e).lower() in files), None)
-            out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask})
+            out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask,
+                        "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
             for n in names:
-                if not n.startswith(".") and os.path.isdir(os.path.join(folder, n)):
+                if not n.startswith(".") and n.lower() not in skipped and os.path.isdir(os.path.join(folder, n)):
                     scan(os.path.join(folder, n), prefix + n + "/")
     scan(root, "")
     return out
 
 
-def write_mask(rel, body, backup):
+def write_mask(rel, body, backup, sub=""):
     """Save `body` (a PNG) as the mask of the picture `rel`. Returns the mask's file name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
@@ -133,9 +363,8 @@ def write_mask(rel, body, backup):
         files = {n.lower(): n for n in os.listdir(folder)}
         old = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
                     if (stem + MASK_SUFFIX + e).lower() in files), None)
-        if old and not os.path.exists(os.path.join(folder, old + ".bak")):
-            with open(os.path.join(folder, old), "rb") as src, open(os.path.join(folder, old + ".bak"), "wb") as dst:
-                dst.write(src.read())
+        if old:
+            keep_copy(os.path.join(folder, old), sub)
     tmp = out + ".part"
     with open(tmp, "wb") as f:
         f.write(body)
@@ -143,9 +372,9 @@ def write_mask(rel, body, backup):
     return name
 
 
-def delete_mask(rel, backup):
-    """Remove the mask file of the picture `rel`. With `backup`, it is kept as .bak unless a .bak is there already.
-    Returns whether a copy was kept."""
+def delete_mask(rel, backup, sub=""):
+    """Remove the mask file of the picture `rel`. With `backup`, it is kept (see keep_copy) unless a copy is there
+    already. Returns whether a copy was kept."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
     if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
@@ -157,8 +386,7 @@ def delete_mask(rel, backup):
     if not old:
         raise ValueError("That picture has no mask file.")
     path = os.path.join(folder, old)
-    if backup and not os.path.exists(path + ".bak"):
-        os.replace(path, path + ".bak")
+    if backup and keep_copy(path, sub, move=True):
         return True
     os.remove(path)
     return False
@@ -196,7 +424,7 @@ start, title, kind = sys.argv[1], sys.argv[2], sys.argv[3]
 root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); root.update()
 if kind == 'file':
     path = filedialog.askopenfilename(parent=root, initialdir=(start or None), title=title,
-                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt'), ('All files', '*.*')])
+                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt *.onnx *.gguf'), ('All files', '*.*')])
 else:
     path = filedialog.askdirectory(parent=root, initialdir=(start or None), title=title, mustexist=True)
 root.destroy()
@@ -205,14 +433,22 @@ sys.stdout.buffer.write((path or '').encode('utf-8'))
 _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "$top = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; "
             "if ($args[2] -eq 'file') { $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = $args[1]; "
-            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt|All files|*.*'; "
+            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt;*.onnx;*.gguf|All files|*.*'; "
             "if ($args[0]) { $d.InitialDirectory = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.FileName) } } "
             "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
             "if ($args[0]) { $d.SelectedPath = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) } }")
 PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder of a program that runs SAM 3.1",
-               "model": "Choose the SAM 3.1 model file"}
+               "model": "Choose the SAM 3.1 model file",
+               "tagger": "Choose the folder of a program whose Python has onnxruntime",
+               "tagmodel": "Choose the tagger's model file (model.onnx)",
+               "taglist": "Choose your tag list (a .csv or .txt file)",
+               "workflow": "Choose the workflow you exported from ComfyUI (a .json file)",
+               "llama": "Choose the folder of a program whose Python has llama-cpp-python",
+               "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
+               "hfmodel": "Choose the model's folder (the one with config.json)",
+               "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
 
 
 def pick_path(start="", what="dataset"):
@@ -223,7 +459,7 @@ def pick_path(start="", what="dataset"):
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
-    kind = "file" if what == "model" else "folder"
+    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist", "workflow") else "folder"
     start = start if start and os.path.isdir(start) else ""
     tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
@@ -544,6 +780,8 @@ def worker_keepalive():
     while True:
         time.sleep(10)
         worker_info()
+        tag_info()
+        cap_info()
 
 
 def worker_start(e):
@@ -648,8 +886,9 @@ def torch_index():
     return ["--index-url", "https://download.pytorch.org/whl/cpu"], "the processor-only build (no NVIDIA card was found; SAM will be slow)"
 
 
-def _run_step(cmd):
+def _run_step(cmd, _job=None):
     """Run one installer command, showing its latest line as the detail. Raises SamError when it fails."""
+    _job = _job or globals()["_job"]              # the tagger's set-up passes its own
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _job["proc"] = proc
@@ -671,11 +910,13 @@ def _run_step(cmd):
                        " (the server's window has the installer's full output)")
 
 
-def _download_model():
-    os.makedirs(MODELS_DIR, exist_ok=True)
-    out, part = os.path.join(MODELS_DIR, MODEL_NAME), os.path.join(MODELS_DIR, MODEL_NAME + ".part")
+def _download_model(url=MODEL_URL, out="", _job=None):
+    _job = _job or globals()["_job"]
+    out = out or os.path.join(MODELS_DIR, MODEL_NAME)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    part = out + ".part"
     have = os.path.getsize(part) if os.path.isfile(part) else 0
-    req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "MaskStudio"})
+    req = urllib.request.Request(url, headers={"User-Agent": "MaskStudio"})
     if have:
         req.add_header("Range", f"bytes={have}-")          # carry on from an earlier, interrupted download
     try:
@@ -872,6 +1113,1674 @@ def setup_cancel():
         proc.terminate()
 
 
+# --------------------------------------------------------------------------------------------- the tagger
+# Auto-tagging works like SAM: the model runs in a helper process (mask_studio_tag_worker.py), under a Python that
+# has onnxruntime. Each of the two things it needs can come from the user or from Mask Studio's own set-up:
+#   a Python with onnxruntime:  the chosen folder's, else Mask Studio's own environment (tag_env)
+#   the model:                  the folder or .onnx file named in the settings, else models/<TAG_MODEL>
+class TagError(SamError):
+    """The tagger cannot be used right now; the text says why, in words for the user."""
+
+
+_tag_lock = threading.Lock()
+_tag = {"proc": None, "port": 0, "token": "", "key": None}
+_tag_log = collections.deque(maxlen=30)
+_tag_probes = {}
+_tag_job = {"running": False, "step": "", "detail": "", "percent": None, "error": "", "done": False, "cancel": False,
+            "proc": None}
+_tag_size = {"at": 0.0, "gb": 0.0}
+
+
+def load_tag_config():
+    try:
+        with open(TAG_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {"folder": str(data.get("folder") or ""), "model": str(data.get("model") or ""),
+                    "pick": str(data.get("pick") or "")}
+    except (OSError, ValueError):
+        pass
+    return {"folder": "", "model": "", "pick": ""}
+
+
+def save_tag_config(cfg):
+    tmp = TAG_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"folder": cfg.get("folder", ""), "model": cfg.get("model", ""), "pick": cfg.get("pick", "")}, f, indent=1)
+    os.replace(tmp, TAG_FILE)
+
+
+def tag_env_python():
+    for rel in ("Scripts/python.exe", "bin/python"):
+        full = os.path.join(TAG_ENV, *rel.split("/"))
+        if os.path.isfile(full) and os.path.isfile(os.path.join(TAG_ENV, "ready.txt")):
+            return full
+    return ""
+
+
+def tag_model_files(path):
+    """The model file and its list of tags, for a folder or an .onnx file the user named. -> (onnx, csv, problem)."""
+    if not path:
+        return "", "", ""
+    if os.path.isdir(path):
+        onnx = os.path.join(path, "model.onnx")
+        if not os.path.isfile(onnx):
+            found = sorted(n for n in os.listdir(path) if n.lower().endswith(".onnx"))
+            if len(found) != 1:
+                return "", "", (f"No model file was found in {path}." if not found else
+                                f"There are several .onnx files in {path}. Give the one to use.")
+            onnx = os.path.join(path, found[0])
+    elif os.path.isfile(path) and path.lower().endswith(".onnx"):
+        onnx = path
+    else:
+        return "", "", f"{path} is not a folder or an .onnx file."
+    stem = os.path.splitext(os.path.basename(onnx))[0]
+    for name in LABEL_NAMES + (stem + ".csv", stem + "-metadata.json", stem + ".txt"):
+        csv_file = os.path.join(os.path.dirname(onnx), name)
+        if os.path.isfile(csv_file):
+            return onnx, csv_file, ""
+    return onnx, "", ("The model's list of tags was not found beside it. It is the file published with the model: "
+                      "selected_tags.csv, tags-selected.csv, top_tags.txt, or one named like the model and ending "
+                      ".csv or -metadata.json.")
+
+
+def tag_own_models():
+    """The offered models that have been downloaded whole: [id, ...] in the order they are offered."""
+    return [mid for mid, m in TAG_MODELS.items()
+            if all(os.path.isfile(os.path.join(MODELS_DIR, mid, n)) for n in m[1])]
+
+
+def tag_model_name(onnx):
+    stem = os.path.splitext(os.path.basename(onnx))[0]
+    return os.path.basename(os.path.dirname(onnx)) if stem.lower() == "model" else stem
+
+
+_TAG_PROBE = r"""
+import json, sys
+out = {"missing": [], "python": sys.version.split()[0]}
+for name in %r:
+    try:
+        __import__(name)
+    except Exception as e:
+        out["missing"].append(name)
+if "onnxruntime" not in out["missing"]:
+    import onnxruntime
+    have = onnxruntime.get_available_providers()
+    out["runtime"] = onnxruntime.__version__
+    out["device"] = ("cuda" if "CUDAExecutionProvider" in have else "directml" if "DmlExecutionProvider" in have
+                     else "coreml" if "CoreMLExecutionProvider" in have else "cpu")
+print("PROBE " + json.dumps(out))
+""" % (TAG_NEEDS,)
+
+
+def tag_probe(python, fresh=False):
+    """Start `python` once and ask what it has. -> {"missing": [...], "runtime", "device", "error"}."""
+    if _state["args"].test_sam:
+        return {"missing": [], "runtime": "test", "device": "mock", "python": "test"}
+    if not fresh and python in _tag_probes:
+        return _tag_probes[python]
+    out = {"missing": list(TAG_NEEDS), "error": ""}
+    try:
+        r = subprocess.run([python, "-c", _TAG_PROBE], capture_output=True, timeout=120,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within two minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _tag_probes[python] = out
+    return out
+
+
+def tag_effective():
+    """What the tagger would run with right now."""
+    args = _state["args"]
+    if args.mock:
+        return {"kind": "mock", "python": sys.executable, "onnx": "", "csv": "", "ready": True, "source": "stand-in model"}
+    cfg = load_tag_config()
+    folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
+    folder_python = find_python(folder) if folder else ""
+    own_python = tag_env_python()
+    bad = _tag_probes.get(folder_python, {})
+    if folder_python and own_python and (bad.get("missing") or bad.get("error")):
+        folder_python = ""                    # that program's Python cannot run the tagger: fall back to our own
+    named = tag_model_files(cfg["model"]) if cfg["model"] else ("", "", "")
+    have = tag_own_models()
+    pick = cfg["pick"] if cfg["pick"] in have else have[0] if have else ""
+    own = tag_model_files(os.path.join(MODELS_DIR, pick)) if pick else ("", "", "")
+    own_ok = bool(own[0] and own[1])
+    onnx, csv_file = (named[0], named[1]) if cfg["model"] else (own[0], own[1]) if own_ok else ("", "")
+    python = folder_python or own_python
+    return {"kind": "engine", "python": python, "onnx": onnx, "csv": csv_file, "ready": bool(python and onnx and csv_file),
+            "source": ("the installation in " + folder) if folder_python else "Mask Studio's own set-up" if own_python else "",
+            "folder": folder, "folder_python": folder_python, "own_python": own_python, "own_model": own[0] if own_ok else "",
+            "model_problem": named[2], "config": cfg, "have": have, "pick": pick if not cfg["model"] else ""}
+
+
+def tag_own_files():
+    out = [TAG_ENV] if os.path.isdir(TAG_ENV) else []
+    return out + [os.path.join(MODELS_DIR, mid) for mid in TAG_MODELS if os.path.isdir(os.path.join(MODELS_DIR, mid))]
+
+
+def tag_own_gb(fresh=False):
+    """How much disk the own set-up takes, as last counted in the background; 0 means "not counted yet"."""
+    def count():
+        total = 0
+        for path in tag_own_files():
+            for root, _dirs, files in os.walk(path):
+                for n in files:
+                    try:
+                        total += os.lstat(os.path.join(root, n)).st_size
+                    except OSError:
+                        pass
+        _tag_size.update(gb=round(total / 1e9, 2), counting=False)
+    if (fresh or time.time() - _tag_size["at"] > 120) and not _tag_size.get("counting"):
+        _tag_size.update(at=time.time(), counting=True)
+        threading.Thread(target=count, daemon=True).start()
+    return _tag_size["gb"]
+
+
+def tag_status(probe=False):
+    """Everything the page's "Set up the tagger" panel shows."""
+    e = tag_effective()
+    job = {k: _tag_job[k] for k in ("running", "step", "detail", "percent", "error", "done")}
+    if e["kind"] != "engine":
+        return {"fixed": e["source"], "ready": True, "problems": [], "job": job, "log": list(_tag_log)[-12:],
+                "model_name": "stand-in model", "device": "mock"}
+    cfg, problems, notes = e["config"], [], []
+    if cfg["folder"] and not e["folder"]:
+        problems.append(f"The folder {cfg['folder']} does not exist.")
+    elif e["folder"] and not e["folder_python"]:
+        (notes if e["own_python"] else problems).append(
+            "No Python was found in that folder. Give the program's top folder: the one that holds its Python "
+            "environment (a folder named venv, .venv or python_embeded).")
+    if e["model_problem"]:
+        problems.append(e["model_problem"])
+    elif e["python"] and not e["onnx"]:
+        problems.append("No tagging model has been chosen. Give its folder or .onnx file below, or let Mask Studio "
+                        "download one.")
+    info = {}
+    if e["python"] and (probe or e["python"] in _tag_probes):
+        info = tag_probe(e["python"])
+        if info.get("error"):
+            problems.append(f"That Python could not be started: {info['error']}")
+        elif info.get("missing"):
+            names = ", ".join("Pillow" if m == "PIL" else m for m in info["missing"])
+            problems.append(f"That Python is missing what the tagger needs: {names}. Choose a program that has them, "
+                            "or let Mask Studio set up its own.")
+    if not e["python"] and not e["folder"]:
+        notes.append("The tagger is not set up yet.")
+    live = tag_info()
+    return {"ready": e["ready"] and not problems, "folder": cfg["folder"], "model_setting": cfg["model"],
+            "python": e["python"], "model": e["onnx"], "model_name": tag_model_name(e["onnx"]) if e["onnx"] else "",
+            "uses_own_python": bool(e["python"]) and e["python"] == e["own_python"],
+            "uses_own_model": bool(e["onnx"]) and e["onnx"] == e["own_model"],
+            "own_python": bool(e["own_python"]), "own_model": bool(e["own_model"]),
+            "runtime": info.get("runtime", ""), "device": live.get("device") if live.get("loaded") else info.get("device", ""),
+            "loaded": bool(live.get("loaded")), "problems": problems, "notes": notes, "job": job,
+            "default_model": TAG_MODEL, "pick": e["pick"], "log": list(_tag_log)[-12:],
+            "models": [{"id": mid, "repo": m[0], "gb": m[2], "licence": m[3], "about": m[4], "have": mid in e["have"]}
+                       for mid, m in TAG_MODELS.items()],
+            "own_exists": bool(tag_own_files()), "own_gb": tag_own_gb(fresh=probe) if tag_own_files() else 0}
+
+
+def tag_use(folder, model):
+    """Remember a program's folder (for its Python) and / or a model, and say what was found."""
+    folder, model = clean_path(folder), clean_path(model)
+    if folder and os.path.isfile(folder):                 # a file was given where a folder was meant
+        if folder.lower().endswith(".onnx") and not model:
+            folder, model = "", folder
+        else:
+            folder = os.path.dirname(folder)
+    save_tag_config({"folder": folder, "model": model, "pick": load_tag_config()["pick"]})
+    tag_stop()
+    e = tag_effective()
+    if e["kind"] == "engine" and e["python"]:
+        tag_probe(e["python"], fresh=True)
+    return tag_status(probe=True)
+
+
+def tag_pick(mid):
+    """Switch to one of the downloaded models. A model the user named gives way to it."""
+    if mid not in tag_own_models():
+        raise ValueError("That model has not been downloaded.")
+    cfg = load_tag_config()
+    save_tag_config({"folder": cfg["folder"], "model": "", "pick": mid})
+    tag_stop()
+    return tag_status(probe=True)
+
+
+# ----- the tagger's helper process
+def tag_stop():
+    with _tag_lock:
+        proc, _tag["proc"], _tag["key"] = _tag["proc"], None, None
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+
+def _tag_output(proc):
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line:
+            _tag_log.append(line[:400])
+            print("  [tagger] " + line, flush=True)
+
+
+def tag_start(e):
+    """Start the helper for what tag_effective() says, unless that one is running already."""
+    key = (e["kind"], e["python"], e["onnx"], e["csv"])
+    with _tag_lock:
+        proc = _tag["proc"]
+        if proc and proc.poll() is None and _tag["key"] == key:
+            return
+    tag_stop()
+    cmd = [e["python"], TAG_WORKER]
+    cmd += ["--mock"] if e["kind"] == "mock" or _state["args"].test_sam else ["--model", e["onnx"], "--labels", e["csv"]]
+    token = secrets.token_urlsafe(24)
+    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    try:
+        _tag_log.clear()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as err:
+        raise TagError(f"The tagger's Python could not be started ({err}). Open Settings > Set up the tagger.")
+    threading.Thread(target=_tag_output, args=(proc,), daemon=True).start()
+    got = {}
+
+    def first_line():
+        got["line"] = proc.stdout.readline().decode("utf-8", "replace").strip()
+    t = threading.Thread(target=first_line, daemon=True)
+    t.start()
+    t.join(120)
+    line = got.get("line", "")
+    if not line.startswith("READY "):
+        proc.kill()
+        time.sleep(0.3)
+        why = line[:200] or (_tag_log[-1] if _tag_log else "")
+        raise TagError("The tagger's helper did not start" + (f": {why}" if why else "") +
+                       ". Open Settings > Set up the tagger to see what it said.")
+    threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, b"")], daemon=True).start()
+    with _tag_lock:
+        _tag.update(proc=proc, port=int(line.split()[1]), token=token, key=key)
+
+
+def tag_call(path, body):
+    """Send one picture to the tagger's helper. -> (status, content type, body)."""
+    e = tag_effective()
+    if not e["ready"]:
+        raise TagError("The tagger is not set up yet. Open Settings > Set up the tagger.")
+    for attempt in (0, 1):
+        tag_start(e)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=1800)
+            conn.request("POST", path, body=body, headers={"X-Worker-Token": _tag["token"],
+                                                           "Content-Type": "application/octet-stream"})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            return r.status, r.getheader("Content-Type", "text/plain"), out
+        except (OSError, http.client.HTTPException) as err:
+            tag_stop()
+            if attempt:
+                raise TagError(f"The tagger's helper stopped answering ({err}). Look at the server's window for the reason.")
+
+
+def tag_info():
+    """{"loaded", "device", "stage", "seconds", "busy"} from the helper when it is running, else {}."""
+    with _tag_lock:
+        proc, port, token = _tag["proc"], _tag["port"], _tag["token"]
+    if not proc or proc.poll() is not None:
+        return {}
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/info", headers={"X-Worker-Token": token})
+        out = json.loads(conn.getresponse().read())
+        conn.close()
+        return out
+    except Exception:
+        return {}
+
+
+# ----- Mask Studio's own set-up for the tagger: an environment in tag_env, the model in models/<TAG_MODEL>
+def _tag_make_env(job):
+    """Make tag_env: a Python environment with onnxruntime, the graphics-card build where there is an NVIDIA card."""
+    job.update(step="Making a Python environment", detail="", percent=None)
+    if os.path.isdir(TAG_ENV):
+        shutil.rmtree(TAG_ENV, ignore_errors=True)     # left over from a set-up that did not finish
+    try:
+        _run_step([sys.executable, "-m", "venv", TAG_ENV], job)
+    except SamError as err:
+        raise TagError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                       "from python.org and start Mask Studio with it, or use an existing installation.")
+    py = next(p for p in (os.path.join(TAG_ENV, "Scripts", "python.exe"), os.path.join(TAG_ENV, "bin", "python"))
+              if os.path.isfile(p))
+    pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
+    job.update(step="Updating the installer", detail="")
+    try:
+        _run_step(pip + ["--upgrade", "pip"], job)
+    except SamError:
+        if job["cancel"]:
+            raise
+    gpu = sys.platform != "darwin" and has_nvidia()
+    job.update(step="Installing onnxruntime: " + ("the NVIDIA (CUDA) build, with NVIDIA's libraries" if gpu
+                    else "the processor build"), detail="")
+    _run_step(pip + ["onnxruntime-gpu[cuda,cudnn]" if gpu else "onnxruntime", "numpy", "pillow"], job)
+    info = tag_probe(py, fresh=True)
+    if info.get("missing") or info.get("error"):
+        raise TagError("The environment was made but does not work: " +
+                       (info.get("error") or "missing " + ", ".join(info["missing"])))
+    open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+
+
+def _tag_setup(model, get):
+    """Make the own set-up whole, then switch the tagger to it. `get` is the offered model to download and use;
+    without one, a model the user named is kept and none is downloaded."""
+    job = _tag_job
+    try:
+        named = tag_model_files(model) if model and not get else ("", "", "")
+        keep_model = model if named[0] and named[1] else ""
+        get = get or ("" if keep_model else (load_tag_config()["pick"] or TAG_MODEL))
+        if get and get not in TAG_MODELS:
+            raise TagError("That is not a model Mask Studio offers.")
+        own_dir = os.path.join(MODELS_DIR, get or TAG_MODEL)
+        files = TAG_MODELS[get][1] if get else ()
+        theirs = tag_effective().get("folder_python", "")          # a Python the user named, if it can run the tagger
+        if theirs and (tag_probe(theirs).get("missing") or tag_probe(theirs).get("error")):
+            theirs = ""
+        need_env = not theirs and not tag_env_python()
+        need_model = bool(get) and get not in tag_own_models()
+        if _state["args"].test_sam:                         # the automated checks: go through the motions only
+            for step in ("Making a Python environment", "Installing onnxruntime", "Downloading the model"):
+                job.update(step=step, detail="", percent=None)
+                for i in range(5):
+                    if job["cancel"]:
+                        raise TagError("Cancelled.")
+                    job["percent"] = i * 20
+                    time.sleep(0.12)
+            if need_env:
+                os.makedirs(os.path.join(TAG_ENV, "bin"), exist_ok=True)
+                link = os.path.join(TAG_ENV, "bin", "python")
+                if not os.path.exists(link):
+                    os.symlink(sys.executable, link)
+                open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+            if need_model:
+                os.makedirs(own_dir, exist_ok=True)
+                for n in files:
+                    open(os.path.join(own_dir, n), "wb").close()
+        else:
+            free = shutil.disk_usage(DATA).free / 2**30
+            want = (4 if need_env else 0) + (2 if need_model else 0)
+            if free < want:
+                raise TagError(f"There is not enough free disk space: about {want} GB is needed and {free:.1f} GB is free.")
+            if need_env:
+                _tag_make_env(job)
+            if need_model:
+                url = "https://huggingface.co/" + TAG_MODELS[get][0] + "/resolve/main/"
+                for n in sorted(files, key=lambda n: n.endswith(".onnx")):      # the small files first
+                    if not os.path.isfile(os.path.join(own_dir, n)):
+                        job.update(step="Downloading " + (get if n.endswith(".onnx") else "the model's list of tags"),
+                                   detail="", percent=0 if n.endswith(".onnx") else None)
+                        _download_model(url + n, os.path.join(own_dir, n), job)
+        cfg = load_tag_config()
+        save_tag_config({"folder": cfg["folder"] if theirs else "", "model": keep_model, "pick": get or cfg["pick"]})
+        tag_stop()
+        job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        job.update(running=False, proc=None)
+
+
+def tag_setup_start(model="", get=""):
+    with _tag_lock:
+        if not _tag_job["running"]:
+            _tag_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_tag_setup, args=(clean_path(model), get), daemon=True).start()
+    return tag_status()
+
+
+def tag_cancel():
+    _tag_job["cancel"] = True
+    proc = _tag_job["proc"]
+    if proc and proc.poll() is None:
+        proc.terminate()
+
+
+def tag_remove(only=""):
+    """Delete the tagger's own set-up, finished or not, or just the one downloaded model `only`. A Python or model
+    named in the settings is not touched."""
+    if _tag_job["running"]:
+        raise ValueError("The set-up is still running. Cancel it first.")
+    if only and only not in TAG_MODELS:
+        raise ValueError("That is not a model Mask Studio offers.")
+    tag_stop()
+    time.sleep(0.5)
+    failed = []
+    for path in ([os.path.join(MODELS_DIR, only)] if only else tag_own_files()):
+        if not os.path.isdir(path):
+            continue
+        try:
+            shutil.rmtree(path)
+        except OSError as err:
+            failed.append(f"{path} ({err.strerror or err})")
+    try:
+        os.rmdir(MODELS_DIR)                       # only when nothing else is in it
+    except OSError:
+        pass
+    _tag_probes.clear()
+    _tag_job.update(step="", detail="", percent=None, error="", done=False)
+    _tag_size.update(gb=0.0, at=0.0)
+    if failed:
+        raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
+                         "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
+    return tag_status(probe=True)
+
+
+# --------------------------------------------------------------------------------------------- erasing
+# Filling in a marked part of a picture (a watermark, a signature) with the LaMa model. It needs a Python with
+# onnxruntime, which is the tagger's (a named program's, or tag_env), and the model file, which is downloaded.
+def eraser_status():
+    e = tag_effective()
+    fixed = e["kind"] != "engine"
+    python = e.get("python", "")
+    model = fixed or os.path.isfile(LAMA_FILE)
+    job = {k: _tag_job[k] for k in ("running", "step", "detail", "percent", "error", "done")}
+    return {"ready": bool(python and model), "python": bool(python), "model": bool(model), "mb": LAMA_MB, "job": job,
+            "fixed": fixed, "own_python": bool(e.get("own_python")) and python == e.get("own_python")}
+
+
+def _eraser_setup():
+    """Fetch what erasing still lacks: the model, and, when no Python with onnxruntime is known, an environment."""
+    job = _tag_job
+    try:
+        e = tag_effective()
+        if _state["args"].test_sam:
+            for step in (["Making a Python environment"] if not e.get("python") else []) + ["Downloading the erasing model"]:
+                job.update(step=step, detail="", percent=None)
+                for i in range(4):
+                    if job["cancel"]:
+                        raise TagError("Cancelled.")
+                    job["percent"] = i * 25
+                    time.sleep(0.12)
+            if not e.get("python"):
+                os.makedirs(os.path.join(TAG_ENV, "bin"), exist_ok=True)
+                os.symlink(sys.executable, os.path.join(TAG_ENV, "bin", "python"))
+                open(os.path.join(TAG_ENV, "ready.txt"), "w").close()
+            os.makedirs(os.path.dirname(LAMA_FILE), exist_ok=True)
+            open(LAMA_FILE, "wb").close()
+        else:
+            if not e.get("python"):
+                _tag_make_env(job)
+            if not os.path.isfile(LAMA_FILE):
+                job.update(step="Downloading the erasing model", detail="", percent=0)
+                _download_model(LAMA_URL, LAMA_FILE, job)
+        tag_stop()
+        job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        job.update(running=False, proc=None)
+
+
+def eraser_setup_start():
+    with _tag_lock:
+        if not _tag_job["running"]:
+            _tag_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_eraser_setup, daemon=True).start()
+    return eraser_status()
+
+
+def eraser_remove():
+    if _tag_job["running"]:
+        raise ValueError("A set-up is still running. Cancel it first.")
+    tag_stop()
+    shutil.rmtree(os.path.dirname(LAMA_FILE), ignore_errors=True)
+    return eraser_status()
+
+
+def erase_call(body, grow, level):
+    """Send a picture and its mask to the helper. -> (status, content type, body)."""
+    e = tag_effective()
+    if not eraser_status()["ready"]:
+        raise TagError("Erasing is not set up yet. Press Set up in the Erase panel.")
+    path = "/erase?" + urlencode({"model": LAMA_FILE, "grow": max(0, min(64, grow)), "level": max(1, min(9, level))})
+    for attempt in (0, 1):
+        tag_start(e)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=1800)
+            conn.request("POST", path, body=body, headers={"X-Worker-Token": _tag["token"], "Content-Type": "application/octet-stream"})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            return r.status, r.getheader("Content-Type", "text/plain"), out
+        except (OSError, http.client.HTTPException) as err:
+            tag_stop()
+            if attempt:
+                raise TagError(f"The helper stopped answering ({err}). Look at the server's window for the reason.")
+
+
+def replace_image(rel, body, backup, sub=""):
+    """Put a new PNG in the place of the picture `rel`. The picture as it was is first kept (see keep_copy), unless
+    a copy is there already; without `backup` it is simply replaced. -> the new file's name."""
+    image = inside(rel)
+    stem, ext = os.path.splitext(os.path.basename(image))
+    if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+        raise ValueError("That is not a picture in the open folder.")
+    if not body.startswith(PNG_SIG):
+        raise ValueError("The new picture must be a PNG.")
+    folder, name = os.path.dirname(image), stem + ".png"
+    out = os.path.join(folder, name)
+    if out != image and os.path.exists(out):
+        raise ValueError(f"{name} is already there, beside {os.path.basename(image)}.")
+    tmp = out + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    if backup:
+        keep_copy(image, sub, move=False)
+    if out != image:
+        os.remove(image)
+    os.replace(tmp, out)
+    return name
+
+
+# --------------------------------------------------------------------------------------------- generating through ComfyUI
+# For filling a marked part of a picture with something a diffusion model makes up. Mask Studio runs no such model:
+# it hands the picture, the mask and the prompt to the user's own ComfyUI, with a workflow the user built there and
+# exported in API form, and fetches what comes out. The routes used are those ComfyUI documents (docs.comfy.org,
+# "Server routes" and "API examples"): /upload/image, /prompt, /history/<id>, /view, /interrupt, /system_stats.
+# In the workflow, nodes are found by the titles the user gave them:
+#   "MS image"     a Load Image node: gets the picture
+#   "MS mask"      a Load Image or Load Image (as Mask) node: gets the mask (white, and see-through, where to fill)
+#   "MS prompt"    optional, a text node: gets the prompt        "MS negative"  optional: gets the negative prompt
+#   "MS seed"      optional, a node with a seed: gets a new seed each time
+#   "MS result"    optional, the Save Image or Preview Image node whose picture is wanted (else the last one made)
+_comfy = {"stop": False, "busy": False, "stage": "", "since": 0.0}
+COMFY_TITLES = ("image", "mask", "prompt", "negative", "seed", "result")
+
+
+def load_comfy_config():
+    cfg = {"url": "http://127.0.0.1:8188", "workflow": ""}
+    try:
+        with open(COMFY_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        for k in cfg:
+            if isinstance(data.get(k), str):
+                cfg[k] = data[k]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return cfg
+
+
+def comfy_call(base, path, data=None, headers=None, timeout=60):
+    """One call to ComfyUI. -> the answer's bytes. Raises CapError with the reason."""
+    if urlparse(base).scheme not in ("http", "https"):
+        raise CapError("ComfyUI's address must start with http:// or https://.")
+    opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(base + path, data=data, headers=dict({"User-Agent": "MaskStudio"}, **(headers or {})))
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.read()
+    except urllib.error.HTTPError as err:
+        text = err.read().decode("utf-8", "replace")[:4000]
+        try:
+            j = json.loads(text)
+            parts = []
+            e = j.get("error")
+            if isinstance(e, dict):
+                parts.append(str(e.get("message") or e.get("type") or ""))
+            elif e:
+                parts.append(str(e))
+            for nid, ne in (j.get("node_errors") or {}).items():
+                for one in (ne.get("errors") or [])[:2]:
+                    parts.append(f"node {nid} ({ne.get('class_type', '?')}): {one.get('message', '')} {one.get('details', '')}".strip())
+            text = "; ".join(p for p in parts if p) or text
+        except (ValueError, AttributeError):
+            pass
+        raise CapError(f"ComfyUI answered {err.code}: {text.strip()[:500]}")
+    except OSError as err:
+        raise CapError(f"ComfyUI at {base} could not be reached ({getattr(err, 'reason', err)}). Is it running?")
+
+
+def comfy_workflow(path):
+    """Read the workflow file and find the titled nodes. -> (workflow, {role: node id}, [problems])."""
+    problems, found = [], {}
+    if not path:
+        return None, found, ["Give the workflow file: your ComfyUI workflow, exported with Export (API)."]
+    if not os.path.isfile(path):
+        return None, found, [f"The workflow file {path} does not exist."]
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            wf = json.load(f)
+        assert isinstance(wf, dict) and wf
+    except (OSError, ValueError, AssertionError):
+        return None, found, ["The workflow file could not be read as JSON."]
+    if "nodes" in wf and "links" in wf or not all(isinstance(v, dict) and "class_type" in v for v in wf.values()):
+        return None, found, ["That file is a workflow as ComfyUI saves it, not one exported for the API. In ComfyUI use "
+                             "the Workflow (or File) menu, Export (API), and give that file."]
+    for nid, node in wf.items():
+        title = str((node.get("_meta") or {}).get("title") or "").strip().lower()
+        for role in COMFY_TITLES:
+            if title == "ms " + role or title.startswith("ms " + role + " "):
+                found.setdefault(role, nid)
+    for role in ("image", "mask"):
+        if role not in found:
+            problems.append(f"The workflow has no node titled “MS {role}”. Rename the node that loads the "
+                            f"{'picture' if role == 'image' else 'mask'} to that, and export again.")
+    return wf, found, problems
+
+
+def comfy_status(probe=False):
+    cfg = load_comfy_config()
+    base = cap_base(cfg["url"])
+    wf, found, problems = comfy_workflow(cfg["workflow"])
+    out = {"url": cfg["url"], "workflow": cfg["workflow"], "remote": cap_is_remote(cfg["url"]), "found": sorted(found),
+           "nodes": len(wf) if wf else 0, "blend": bool(tag_effective().get("python")), "reached": None}
+    if probe and base:
+        try:
+            stats = json.loads(comfy_call(base, "/system_stats", timeout=6))
+            out["reached"] = True
+            out["version"] = str((stats.get("system") or {}).get("comfyui_version") or "")
+        except (CapError, ValueError) as err:
+            out["reached"] = False
+            problems = [str(err) if isinstance(err, CapError) else "That address did not answer like ComfyUI."] + problems
+    elif not base:
+        problems = ["Give ComfyUI's address."] + problems
+    out.update(ready=bool(base and wf and not problems), problems=problems)
+    return out
+
+
+def comfy_use(body):
+    try:
+        new = json.loads(body.decode("utf-8") or "{}")
+        assert isinstance(new, dict)
+    except (ValueError, AssertionError):
+        raise ValueError("The settings were not understood.")
+    cfg = load_comfy_config()
+    if "url" in new:
+        cfg["url"] = str(new["url"] or "").strip()
+    if "workflow" in new:
+        cfg["workflow"] = clean_path(new["workflow"])
+    tmp = COMFY_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=1)
+    os.replace(tmp, COMFY_FILE)
+    return comfy_status(probe=True)
+
+
+def _multipart(fields, name, filename, data, ctype):
+    boundary = "----MaskStudio" + secrets.token_hex(12)
+    out = []
+    for k, v in fields.items():
+        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8"))
+    out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+               f'Content-Type: {ctype}\r\n\r\n'.encode("utf-8") + data + b"\r\n")
+    out.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(out), "multipart/form-data; boundary=" + boundary
+
+
+def _set_input(node, value, names):
+    """Put `value` into the node's input of one of these names, or else its first input that holds text."""
+    inputs = node.setdefault("inputs", {})
+    for n in names:
+        if n in inputs and not isinstance(inputs[n], list):
+            inputs[n] = value
+            return True
+    for k, v in inputs.items():
+        if isinstance(v, str) and isinstance(value, str):
+            inputs[k] = value
+            return True
+    return False
+
+
+def comfy_generate(body):
+    """Body: 4 bytes and a JSON object {"prompt", "negative", "grow", "level", "blend", "ext"}, 4 bytes and the
+    picture, then the mask (a PNG). -> (bytes of the result as a PNG, a note for the user or "")."""
+    try:
+        a = int.from_bytes(body[:4], "big")
+        meta = json.loads(body[4:4 + a].decode("utf-8"))
+        b = int.from_bytes(body[4 + a:8 + a], "big")
+        image, mask = body[8 + a:8 + a + b], body[8 + a + b:]
+        assert b > 0 and mask.startswith(PNG_SIG)
+    except (ValueError, AssertionError):
+        raise ValueError("Send the settings, the picture and the mask.")
+    cfg = load_comfy_config()
+    base = cap_base(cfg["url"])
+    wf, found, problems = comfy_workflow(cfg["workflow"])
+    if not base or problems:
+        raise CapError((problems or ["Give ComfyUI's address."])[0])
+    if _comfy["busy"]:
+        raise CapError("ComfyUI is still working on the last picture from Mask Studio.")
+    _comfy.update(busy=True, stop=False, stage="sending the picture", since=time.time())
+    try:
+        tag = secrets.token_hex(6)
+        ext = str(meta.get("ext") or ".png").lower()
+        ext = ext if ext in TYPES else ".png"
+        names = {}
+        for role, data, e in (("image", image, ext), ("mask", mask, ".png")):
+            form, ctype = _multipart({"type": "input", "overwrite": "true"}, "image", f"maskstudio_{role}_{tag}{e}", data, TYPES[e])
+            got = json.loads(comfy_call(base, "/upload/image", form, {"Content-Type": ctype}, timeout=120))
+            names[role] = (got.get("subfolder") + "/" if got.get("subfolder") else "") + str(got.get("name") or "")
+            if not names[role]:
+                raise CapError("ComfyUI did not take the picture.")
+        for role in ("image", "mask"):
+            wf[found[role]].setdefault("inputs", {})["image"] = names[role]
+        if "prompt" in found:
+            _set_input(wf[found["prompt"]], str(meta.get("prompt") or ""), ("text", "prompt", "string", "value"))
+        if "negative" in found:
+            _set_input(wf[found["negative"]], str(meta.get("negative") or ""), ("text", "prompt", "string", "value"))
+        if "seed" in found:
+            _set_input(wf[found["seed"]], secrets.randbelow(2**48), ("seed", "noise_seed", "value"))
+        client = secrets.token_hex(16)
+        _comfy["stage"] = "queued in ComfyUI"
+        got = json.loads(comfy_call(base, "/prompt", json.dumps({"prompt": wf, "client_id": client}).encode("utf-8"),
+                                    {"Content-Type": "application/json"}))
+        pid = str(got.get("prompt_id") or "")
+        if not pid:
+            raise CapError("ComfyUI did not take the workflow: " + json.dumps(got)[:300])
+        entry = None
+        while entry is None:
+            if _comfy["stop"]:
+                try:
+                    comfy_call(base, "/interrupt", b"{}", {"Content-Type": "application/json"}, timeout=10)
+                    comfy_call(base, "/queue", json.dumps({"delete": [pid]}).encode(), {"Content-Type": "application/json"}, timeout=10)
+                except CapError:
+                    pass
+                raise CapError("Stopped.")
+            if time.time() - _comfy["since"] > 3600:
+                raise CapError("ComfyUI has not finished within an hour.")
+            time.sleep(0.25 if _state["args"].test_sam or _state["args"].mock else 1.0)
+            hist = json.loads(comfy_call(base, "/history/" + pid, timeout=30))
+            entry = hist.get(pid)
+            _comfy["stage"] = "ComfyUI is working"
+        status = entry.get("status") or {}
+        if status.get("status_str") == "error":
+            why = ""
+            for m in status.get("messages") or []:
+                if isinstance(m, list) and len(m) > 1 and m[0] == "execution_error":
+                    why = f"{m[1].get('node_type', '')}: {m[1].get('exception_message', '')}".strip()
+            raise CapError("ComfyUI could not run the workflow" + (": " + why[:400] if why else ". Look at ComfyUI's window."))
+        outputs = entry.get("outputs") or {}
+        order = ([found["result"]] if found.get("result") in outputs else []) + list(outputs)
+        pick = next((img for nid in order for img in (outputs[nid].get("images") or [])[-1:]), None)
+        if not pick:
+            raise CapError("The workflow made no picture. It needs a Save Image or Preview Image node at its end.")
+        _comfy["stage"] = "fetching the result"
+        result = comfy_call(base, "/view?" + urlencode({"filename": pick.get("filename", ""), "subfolder": pick.get("subfolder", ""),
+                                                        "type": pick.get("type", "output")}), timeout=120)
+        e = tag_effective()
+        if meta.get("blend", True) and e.get("python"):
+            _comfy["stage"] = "putting it into the picture"
+            tag_start(e)
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=600)
+            payload = len(image).to_bytes(4, "big") + image + len(result).to_bytes(4, "big") + result + mask
+            conn.request("POST", "/blend?" + urlencode({"grow": max(0, min(64, int(meta.get("grow") or 0))),
+                                                        "level": max(1, min(9, int(meta.get("level") or 6)))}),
+                         body=payload, headers={"X-Worker-Token": _tag["token"]})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            if r.status != 200:
+                raise CapError("The result could not be put into the picture: " + out.decode("utf-8", "replace")[:300])
+            return out, ""
+        if not result.startswith(PNG_SIG):
+            raise CapError("ComfyUI's picture is not a PNG. Save it as PNG in the workflow, or set up erasing or tagging "
+                           "so that Mask Studio can convert it.")
+        size = (int.from_bytes(result[16:20], "big"), int.from_bytes(result[20:24], "big"))
+        want = (int(meta.get("w") or 0), int(meta.get("h") or 0))
+        if want[0] and size != want:
+            raise CapError(f"ComfyUI's picture is {size[0]} x {size[1]} and the image is {want[0]} x {want[1]}. Make the "
+                           "workflow keep the size, or set up erasing or tagging so that Mask Studio can fit it.")
+        return result, "The whole picture is ComfyUI's: Mask Studio could not put only the marked part back."
+    finally:
+        _comfy.update(busy=False, stage="")
+
+
+# --------------------------------------------------------------------------------------------- tag lists
+# For the page's tag autocomplete: a list of known tags with their kind, how common they are and their other
+# names, one "name,category,count,"alias,alias"" a line. The page reads and searches it; this server only fetches
+# and keeps the files.
+def taglists_status():
+    return {"lists": {lid: {"have": os.path.isfile(os.path.join(LISTS_DIR, lid + ".csv")), "mb": mb,
+                            "file": os.path.basename(path)} for lid, (path, mb) in TAG_LISTS.items()}}
+
+
+def taglist_get(lid):
+    """Download one of the offered lists, unless it is there already."""
+    if lid not in TAG_LISTS:
+        raise ValueError("That is not a tag list Mask Studio offers.")
+    out = os.path.join(LISTS_DIR, lid + ".csv")
+    if not os.path.isfile(out):
+        os.makedirs(LISTS_DIR, exist_ok=True)
+        test = os.environ.get("MASK_STUDIO_TEST_TAGLISTS")     # for the automated checks: a folder standing in for the archive
+        try:
+            if test:
+                shutil.copyfile(os.path.join(test, lid + ".csv"), out + ".part")
+            else:
+                req = urllib.request.Request(LISTS_URL + TAG_LISTS[lid][0], headers={"User-Agent": "MaskStudio"})
+                with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
+                    while True:
+                        chunk = r.read(1 << 18)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        if f.tell() > 80 * 1024 * 1024:
+                            raise ValueError("The list is far larger than expected, so it was not kept.")
+        except OSError as err:
+            raise ValueError(f"The tag list could not be downloaded ({getattr(err, 'reason', err)}). Check the internet connection.")
+        os.replace(out + ".part", out)
+    return taglists_status()
+
+
+def taglist_remove(lid):
+    if lid not in TAG_LISTS:
+        raise ValueError("That is not a tag list Mask Studio offers.")
+    try:
+        os.remove(os.path.join(LISTS_DIR, lid + ".csv"))
+        os.rmdir(LISTS_DIR)                        # only when it is empty
+    except OSError:
+        pass
+    return taglists_status()
+
+
+def taglist_read(lid, path):
+    """The bytes of a downloaded list, or of a list of the user's own at `path` (.csv or .txt)."""
+    if lid:
+        if lid not in TAG_LISTS:
+            raise ValueError("That is not a tag list Mask Studio offers.")
+        full = os.path.join(LISTS_DIR, lid + ".csv")
+    else:
+        full = clean_path(path)
+        if not full.lower().endswith((".csv", ".txt")):
+            raise ValueError("A tag list of your own must be a .csv or .txt file.")
+    if not os.path.isfile(full):
+        return None
+    if os.path.getsize(full) > 80 * 1024 * 1024:
+        raise ValueError("That file is too large to be a tag list.")
+    with open(full, "rb") as f:
+        return f.read()
+
+
+# --------------------------------------------------------------------------------------------- the captioner
+# Captions are written by a vision-language model, reached in one of two ways, chosen in the page:
+#   "server"  a program that answers in the OpenAI chat form (LM Studio, llama.cpp's server, KoboldCpp, Ollama, or
+#             an online service): this server passes each picture and its instructions on to it
+#   "llama"   a GGUF model and its projector file, run by a helper process (mask_studio_caption_worker.py) under
+#             the Python of a program that has llama-cpp-python. The helper answers in the same form.
+class CapError(SamError):
+    """The captioner cannot be used right now; the text says why, in words for the user."""
+
+
+CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
+               "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
+               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True,
+               "hf_folder": "", "hf_model": "", "device": "auto", "dtype": "auto"}
+CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
+                "repeat_penalty": (0.0, 10.0), "presence_penalty": (-2.0, 2.0), "frequency_penalty": (-2.0, 2.0),
+                "seed": (0, 2**32 - 1), "mirostat_mode": (0, 2), "mirostat_tau": (0.0, 100.0), "mirostat_eta": (0.0, 10.0)}
+_cap_job = {"running": False, "step": "", "detail": "", "percent": None, "error": "", "done": False, "cancel": False,
+            "proc": None}
+_cap_size = {"at": 0.0, "gb": 0.0}
+_cap_lock = threading.Lock()
+_cap = {"proc": None, "port": 0, "token": "", "key": None}
+_cap_log = collections.deque(maxlen=30)
+_cap_probes = {}
+_cap_seen = {"base": "", "models": [], "error": "", "at": 0.0}
+
+
+def load_cap_config():
+    cfg = dict(CAP_DEFAULT)
+    try:
+        with open(CAP_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        for k, v in CAP_DEFAULT.items():
+            if type(data.get(k)) is type(v):
+                cfg[k] = data[k]
+    except (OSError, ValueError, AttributeError):
+        pass
+    if cfg["mode"] not in ("server", "llama", "hf"):
+        cfg["mode"] = "server"
+    return cfg
+
+
+def save_cap_config(cfg):
+    tmp = CAP_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({k: cfg.get(k, v) for k, v in CAP_DEFAULT.items()}, f, indent=1)
+    os.replace(tmp, CAP_FILE)
+
+
+def cap_base(url):
+    """The address as typed, made into the part before /v1: a missing http:// is added, a trailing /v1 dropped."""
+    url = str(url or "").strip().rstrip("/")
+    if url and "://" not in url:
+        url = "http://" + url
+    for tail in ("/chat/completions", "/models", "/v1"):
+        if url.lower().endswith(tail):
+            url = url[:-len(tail)].rstrip("/")
+    return url
+
+
+def cap_is_remote(url):
+    """Whether the address is somewhere other than this computer or the local network."""
+    host = (urlparse(cap_base(url)).hostname or "").lower()
+    if not host or host == "localhost" or host.endswith((".local", ".lan", ".home")) or ("." not in host and ":" not in host):
+        return False
+    try:
+        import ipaddress
+        ip = ipaddress.ip_address(host)
+        return not (ip.is_loopback or ip.is_private or ip.is_link_local)
+    except ValueError:
+        return True
+
+
+def cap_http(base, path, body=None, key="", token="", timeout=900):
+    """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason."""
+    if urlparse(base).scheme not in ("http", "https"):
+        raise CapError("The server's address must start with http:// or https://.")
+    headers = {"Accept": "application/json", "User-Agent": "MaskStudio"}
+    if key:
+        headers["Authorization"] = "Bearer " + key
+    if token:
+        headers["X-Worker-Token"] = token
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    # An address on this computer or the local network is called directly, whatever proxy the system is set to use.
+    opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(urllib.request.Request(base + path, data=data, headers=headers), timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as err:
+        text = err.read().decode("utf-8", "replace")[:2000]
+        try:
+            j = json.loads(text)
+            e = j.get("error", j)
+            text = e.get("message") if isinstance(e, dict) else str(e)
+        except (ValueError, AttributeError):
+            pass
+        raise CapError(f"The model's server answered {err.code}: {str(text or err.reason).strip()[:400]}")
+    except ValueError:
+        raise CapError("The model's server gave an answer that is not in the OpenAI form. Check the address.")
+    except OSError as err:
+        why = getattr(err, "reason", err)
+        raise CapError(f"The model's server at {base} could not be reached ({why}). Is it running, with its server switched on?")
+
+
+def cap_probe(python, fresh=False):
+    """Ask `python` what llama-cpp-python it has. -> {"version", "handlers", "own_template", "error"}."""
+    if _state["args"].test_sam:
+        return {"version": "test", "handlers": ["Llava15ChatHandler", "Qwen3VLChatHandler"], "own_template": True, "error": ""}
+    if not fresh and python in _cap_probes:
+        return _cap_probes[python]
+    out = {"error": ""}
+    try:
+        r = subprocess.run([python, CAP_WORKER, "--list-handlers"], capture_output=True, timeout=180,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            if out.get("error"):
+                out["error"] = "it has no working llama-cpp-python (" + out["error"][:200] + ")"
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within three minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _cap_probes[python] = out
+    return out
+
+
+def cap_effective():
+    cfg = load_cap_config()
+    if _state["args"].mock:
+        return {"kind": "mock", "ready": True, "python": sys.executable, "config": cfg}
+    if cfg["mode"] == "server":
+        base = cap_base(cfg["url"])
+        return {"kind": "server", "ready": bool(base), "base": base, "config": cfg}
+    if cfg["mode"] == "hf":
+        folder = cfg["hf_folder"] if cfg["hf_folder"] and os.path.isdir(cfg["hf_folder"]) else ""
+        sam_own = env_python()                    # the environment made for SAM has PyTorch and transformers too
+        python = (find_python(folder) if folder else "") or sam_own
+        model = cfg["hf_model"] if cfg["hf_model"] and os.path.isfile(os.path.join(cfg["hf_model"], "config.json")) else ""
+        return {"kind": "hf", "ready": bool(python and model), "python": python, "folder": folder, "hf": model,
+                "config": cfg, "own": bool(sam_own) and python == sam_own}
+    folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
+    own = cap_env_python()
+    python = (find_python(folder) if folder else "") or own
+    gguf = cfg["gguf"] if cfg["gguf"] and os.path.isfile(cfg["gguf"]) else ""
+    mmproj = cfg["mmproj"] if cfg["mmproj"] and os.path.isfile(cfg["mmproj"]) else ""
+    return {"kind": "llama", "ready": bool(python and gguf and mmproj), "python": python, "folder": folder,
+            "gguf": gguf, "mmproj": mmproj, "config": cfg, "own": bool(own) and python == own}
+
+
+def cap_env_python():
+    for rel in ("Scripts/python.exe", "bin/python"):
+        full = os.path.join(CAP_ENV, *rel.split("/"))
+        if os.path.isfile(full) and os.path.isfile(os.path.join(CAP_ENV, "ready.txt")):
+            return full
+    return ""
+
+
+def cap_probe_hf(python, fresh=False):
+    """Ask `python` what PyTorch and transformers it has. -> {"torch", "transformers", "device", "gpu", "error"}."""
+    if _state["args"].test_sam:
+        return {"torch": "test", "transformers": "test", "device": "cpu", "error": ""}
+    key = "hf:" + python
+    if not fresh and key in _cap_probes:
+        return _cap_probes[key]
+    out = {"error": ""}
+    try:
+        r = subprocess.run([python, CAP_WORKER, "--probe-hf"], capture_output=True, timeout=240,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            if out.get("error"):
+                out["error"] = "it lacks PyTorch or a recent transformers (" + out["error"][:200] + ")"
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within four minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _cap_probes[key] = out
+    return out
+
+
+def cap_models(base, key, fresh=False):
+    """The models an OpenAI-style server offers, remembered for a while. -> ([ids], problem)."""
+    if not fresh and _cap_seen["base"] == base and time.time() - _cap_seen["at"] < 30:
+        return _cap_seen["models"], _cap_seen["error"]
+    models, error = [], ""
+    try:
+        j = cap_http(base, "/v1/models", key=key, timeout=8)
+        models = [str(m.get("id")) for m in (j.get("data") or []) if isinstance(m, dict) and m.get("id")]
+    except CapError as err:
+        error = str(err)
+    _cap_seen.update(base=base, models=models, error=error, at=time.time())
+    return models, error
+
+
+def cap_status(probe=False):
+    """Everything the page's "Set up the captioner" panel shows. The key itself is never sent to the page."""
+    e = cap_effective()
+    cfg, problems, notes = e["config"], [], []
+    out = {"mode": cfg["mode"], "url": cfg["url"], "has_key": bool(cfg["key"]), "model": cfg["model"],
+           "folder": cfg["folder"], "gguf": cfg["gguf"], "mmproj": cfg["mmproj"], "handler": cfg["handler"],
+           "hf_folder": cfg["hf_folder"], "hf_model": cfg["hf_model"], "device": cfg["device"], "dtype": cfg["dtype"],
+           "sam_env": bool(env_python()),
+           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "threads": cfg["threads"],
+           "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
+           "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
+           "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
+           "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "own_version": cap_own_version(), "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
+           "models": [], "handlers": [], "log": list(_cap_log)[-12:]}
+    if e["kind"] == "mock":
+        out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model")
+        return out
+    if e["kind"] == "server":
+        if not e["base"]:
+            problems.append("Give the address of the model's server.")
+        elif probe or _cap_seen["base"] == e["base"]:
+            models, error = cap_models(e["base"], cfg["key"], fresh=probe)
+            out["models"] = models
+            if error:
+                problems.append(error)
+            elif cfg["model"] and models and cfg["model"] not in models:
+                notes.append(f"The server does not list a model named {cfg['model']}; it may still load it when asked.")
+            elif not models:
+                notes.append("The server is running but lists no model. Load one there.")
+        out["using"] = (cfg["model"] or (out["models"][0] if out["models"] else "the server's model")) + " at " + e["base"]
+    elif e["kind"] == "hf":
+        if cfg["hf_folder"] and not e["folder"]:
+            problems.append(f"The folder {cfg['hf_folder']} does not exist.")
+        elif not e["python"]:
+            problems.append("No Python was found in that folder. Give the top folder of a program that has PyTorch and "
+                            "transformers (a ComfyUI, for example)." if cfg["hf_folder"] else
+                            "Give the folder of a program whose Python has PyTorch and transformers, such as a ComfyUI. "
+                            "(Mask Studio's own SAM set-up has them too, once it has been made.)")
+        if cfg["hf_model"] and not e["hf"]:
+            problems.append(f"{cfg['hf_model']} is not a model's folder: it has no config.json.")
+        elif not cfg["hf_model"]:
+            problems.append("Give the model's folder: the one that holds its config.json and safetensors files.")
+        if e["python"] and (probe or "hf:" + e["python"] in _cap_probes):
+            info = cap_probe_hf(e["python"], fresh=probe)
+            if info.get("error"):
+                problems.append(f"That Python cannot run the model: {info['error']}")
+            else:
+                out.update(runtime=f"transformers {info.get('transformers', '')}, PyTorch {info.get('torch', '')}",
+                           hf_device=info.get("device", ""), gpu=info.get("gpu", ""))
+        if e["own"]:
+            notes.append("It runs with the Python environment Mask Studio made for SAM.")
+        live = cap_info()
+        out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""), uses_own=e["own"])
+        out["using"] = os.path.basename(os.path.normpath(e["hf"] or cfg["hf_model"] or "no model"))
+    else:
+        if cfg["folder"] and not e["folder"]:
+            problems.append(f"The folder {cfg['folder']} does not exist.")
+        elif not cfg["folder"] and not e["python"]:
+            problems.append("Give the folder of a program whose Python has llama-cpp-python, or let Mask Studio set "
+                            "up its own.")
+        elif not e["python"]:
+            problems.append("No Python was found in that folder. Give the program's top folder: the one that holds its "
+                            "Python environment (a folder named venv, .venv or python_embeded).")
+        elif cfg["folder"] and e["own"]:
+            notes.append("No Python was found in that folder, so Mask Studio's own is used.")
+        out["uses_own"] = e["own"]
+        for what, name in (("gguf", "model"), ("mmproj", "projector (mmproj)")):
+            if cfg[what] and not e[what]:
+                problems.append(f"The {name} file {cfg[what]} does not exist.")
+            elif not cfg[what]:
+                problems.append(f"Give the {name} file, a .gguf file.")
+        if e["python"] and (probe or e["python"] in _cap_probes):
+            info = cap_probe(e["python"], fresh=probe)
+            if info.get("error"):
+                problems.append(f"That Python cannot run the model: {info['error']}")
+            else:
+                out.update(handlers=info.get("handlers", []), runtime=info.get("version", ""),
+                           own_template=bool(info.get("own_template")))
+                if cfg["handler"] and cfg["handler"] not in out["handlers"]:
+                    problems.append(f"That llama-cpp-python has no chat handler named {cfg['handler']}.")
+        live = cap_info()
+        out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""))
+        out["using"] = os.path.basename(e["gguf"] or cfg["gguf"] or "no model")
+    out.update(ready=e["ready"] and not problems, problems=problems, notes=notes)
+    return out
+
+
+def cap_use(body):
+    """Remember the choices sent by the page (a JSON object), and say what was found. An API key is replaced only
+    when a new one is sent; "clear_key" removes it."""
+    try:
+        new = json.loads(body.decode("utf-8") or "{}")
+        assert isinstance(new, dict)
+    except (ValueError, AssertionError):
+        raise ValueError("The captioner's settings were not understood.")
+    cfg = load_cap_config()
+    for k in ("mode", "url", "model", "handler"):
+        if k in new:
+            cfg[k] = str(new[k] or "").strip()
+    for k in ("folder", "gguf", "mmproj"):
+        if k in new:
+            cfg[k] = clean_path(new[k])
+    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999), ("batch", 0, 65536), ("threads", 0, 512), ("main_gpu", 0, 64)):
+        if k in new:
+            try:
+                cfg[k] = max(lo, min(hi, int(new[k] or 0)))
+            except (TypeError, ValueError):
+                pass
+    for k in ("flash", "mmap"):
+        if new.get(k) in ("auto", "on", "off"):
+            cfg[k] = new[k]
+    for k in ("mlock", "kqv"):
+        if isinstance(new.get(k), bool):
+            cfg[k] = new[k]
+    if new.get("clear_key"):
+        cfg["key"] = ""
+    elif new.get("key"):
+        cfg["key"] = str(new["key"]).strip()
+    for k in ("hf_folder", "hf_model"):
+        if k in new:
+            cfg[k] = clean_path(new[k])
+    if new.get("device") in ("auto", "cuda", "cpu", "mps"):
+        cfg["device"] = new["device"]
+    if new.get("dtype") in ("auto", "float16", "bfloat16", "float32"):
+        cfg["dtype"] = new["dtype"]
+    if cfg["mode"] not in ("server", "llama", "hf"):
+        cfg["mode"] = "server"
+    save_cap_config(cfg)
+    cap_stop()
+    return cap_status(probe=True)
+
+
+# ----- the captioner's helper process (the "llama" way)
+def cap_stop():
+    with _cap_lock:
+        proc, _cap["proc"], _cap["key"] = _cap["proc"], None, None
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+
+def _cap_output(proc):
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line:
+            _cap_log.append(line[:400])
+            print("  [captioner] " + line, flush=True)
+
+
+def cap_start(e, think=""):
+    cfg = e["config"]
+    mock = e["kind"] == "mock" or _state["args"].test_sam
+    opts = json.dumps({k: cfg[k] for k in ("batch", "threads", "main_gpu", "flash", "mmap", "mlock", "kqv")}, sort_keys=True)
+    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
+           cfg["device"], cfg["dtype"], opts, think)
+    with _cap_lock:
+        proc = _cap["proc"]
+        if proc and proc.poll() is None and _cap["key"] == key:
+            return
+    cap_stop()
+    cmd = [e["python"], CAP_WORKER, "--opts", opts]
+    if think in ("on", "off"):
+        cmd += ["--think", think]
+    if mock:
+        cmd.append("--mock")
+    elif e["kind"] == "hf":
+        cmd += ["--hf", e["hf"]] + (["--device", cfg["device"]] if cfg["device"] != "auto" else []) \
+               + (["--dtype", cfg["dtype"]] if cfg["dtype"] != "auto" else [])
+    else:
+        cmd += ["--model", e["gguf"], "--mmproj", e["mmproj"], "--ctx", str(cfg["ctx"]), "--gpu-layers", str(cfg["gpu"])]
+        if cfg["handler"]:
+            cmd += ["--handler", cfg["handler"]]
+    token = secrets.token_urlsafe(24)
+    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    try:
+        _cap_log.clear()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as err:
+        raise CapError(f"The captioner's Python could not be started ({err}). Open Settings > Set up the captioner.")
+    threading.Thread(target=_cap_output, args=(proc,), daemon=True).start()
+    got = {}
+
+    def first_line():
+        got["line"] = proc.stdout.readline().decode("utf-8", "replace").strip()
+    t = threading.Thread(target=first_line, daemon=True)
+    t.start()
+    t.join(120)
+    line = got.get("line", "")
+    if not line.startswith("READY "):
+        proc.kill()
+        time.sleep(0.3)
+        why = line[:200] or (_cap_log[-1] if _cap_log else "")
+        raise CapError("The captioner's helper did not start" + (f": {why}" if why else "") +
+                       ". Open Settings > Set up the captioner to see what it said.")
+    threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, b"")], daemon=True).start()
+    with _cap_lock:
+        _cap.update(proc=proc, port=int(line.split()[1]), token=token, key=key)
+
+
+def cap_info():
+    with _cap_lock:
+        proc, port, token = _cap["proc"], _cap["port"], _cap["token"]
+    if not proc or proc.poll() is not None:
+        return {}
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/info", headers={"X-Worker-Token": token})
+        out = json.loads(conn.getresponse().read())
+        conn.close()
+        return out
+    except Exception:
+        return {}
+
+
+# ----- Mask Studio's own set-up for GGUF models: llama-cpp-python in cap_env. No model is downloaded
+def nvidia_cuda():
+    """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card."""
+    try:
+        r = subprocess.run(["nvidia-smi"], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        m = re.search(rb"CUDA Version:\s*(\d+)\.(\d+)", r.stdout)
+        return (int(m.group(1)), int(m.group(2))) if r.returncode == 0 and m else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+_llama_seen = {"at": 0.0, "list": [], "error": ""}
+
+
+def llama_system(cuda="unasked"):
+    """Which kind of ready-made llama-cpp-python suits this computer. -> {"py", "kind", "system", "tag", "cuda"};
+    raises CapError when there is none."""
+    py = f"cp{sys.version_info[0]}{sys.version_info[1]}"
+    if not (3, 10) <= sys.version_info[:2] <= (3, 14):
+        raise CapError(f"The ready-made llama-cpp-python is for Python 3.10 to 3.14, and Mask Studio is running on "
+                       f"{sys.version_info[0]}.{sys.version_info[1]}. Start Mask Studio with a Python in that range, or "
+                       "use a program that already has llama-cpp-python.")
+    import platform
+    machine = platform.machine().lower()
+    if sys.platform == "darwin":
+        if machine != "arm64":
+            raise CapError("The ready-made llama-cpp-python for Macs is for Apple silicon only.")
+        return {"py": py, "kind": "Metal", "system": "macos", "tag": "macosx_11_0_arm64", "cuda": None}
+    if machine not in ("x86_64", "amd64") or not (sys.platform == "win32" or sys.platform.startswith("linux")):
+        raise CapError("There is no ready-made llama-cpp-python for this kind of computer. Use a program that already has it.")
+    cuda = nvidia_cuda() if cuda == "unasked" else cuda
+    if cuda and cuda < (12, 4):
+        raise CapError(f"The NVIDIA driver here supports CUDA {cuda[0]}.{cuda[1]} at most, and the ready-made "
+                       "llama-cpp-python needs 12.4. Update the graphics driver and try again.")
+    system, tag = ("win", "win_amd64") if sys.platform == "win32" else ("linux", "linux_x86_64")
+    return {"py": py, "kind": "cu124" if cuda and cuda < (12, 8) else "cu128", "system": system, "tag": tag, "cuda": cuda}
+
+
+LLAMA_TAGS = "https://github.com/JamePeng/llama-cpp-python.git/info/refs?service=git-upload-pack"
+
+
+def llama_releases(fresh=False):
+    """JamePeng's releases, remembered for ten minutes: [{"version", "kind", "system", "date"}], one for each
+    release tag of the form v<version>-<kind>-<system>-<date>. They are read from the list of tags that GitHub
+    gives any git client, which needs no account and has no hourly limit. Raises CapError when it cannot be read."""
+    if not fresh and _llama_seen["list"] and time.time() - _llama_seen["at"] < 600:
+        return _llama_seen["list"]
+    try:
+        test = os.environ.get("MASK_STUDIO_TEST_RELEASES")      # for the automated checks: {"tags": [...], "wheels": [...]}
+        if test:
+            with open(test, encoding="utf-8") as f:
+                text = "\n".join("refs/tags/" + t for t in json.load(f)["tags"])
+        else:
+            req = urllib.request.Request(LLAMA_TAGS, headers={"User-Agent": "git/2.40 (MaskStudio)"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                text = r.read().decode("utf-8", "replace")
+    except (OSError, ValueError, KeyError) as err:
+        raise CapError(f"The list of versions could not be read from GitHub ({getattr(err, 'reason', err)}). "
+                       f"The version tested with Mask Studio ({LLAMA_VERSION}) can still be installed.")
+    out = [{"version": m[0], "kind": m[1], "system": m[2], "date": m[3]}
+           for m in sorted(set(re.findall(r"refs/tags/v(\d+\.\d+\.\d+)-(cu\d+|Metal)-(linux|win|macos)-(\d{8})(?![\w^])", text)))]
+    _llama_seen.update(at=time.time(), list=out)
+    return out
+
+
+def _vkey(version):
+    return tuple(int(x) for x in version.split("."))
+
+
+def llama_address(rel, py, tag):
+    """Where the wheel of one release is, for one Python and system, as JamePeng names his files."""
+    plus = "" if rel["kind"] == "Metal" else "+" + rel["kind"]
+    return (f"{LLAMA_URL}v{rel['version']}-{rel['kind']}-{rel['system']}-{rel['date']}/"
+            f"llama_cpp_python-{rel['version']}{plus}-{py}-{py}-{tag}.whl")
+
+
+def llama_exists(url):
+    """Whether a file is really there to download."""
+    test = os.environ.get("MASK_STUDIO_TEST_RELEASES")
+    if test:
+        with open(test, encoding="utf-8") as f:
+            return url in json.load(f).get("wheels", [])
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "MaskStudio"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+def llama_versions(fresh=False, most=8):
+    """The newest versions that really have a ready-made build for this computer and this Python, newest first."""
+    me = llama_system()
+    mine = sorted((r for r in llama_releases(fresh) if r["kind"] == me["kind"] and r["system"] == me["system"]),
+                  key=lambda r: (_vkey(r["version"]), r["date"]), reverse=True)
+    newest = {}
+    for r in mine:
+        newest.setdefault(r["version"], r)
+    found = []
+    for version, r in list(newest.items())[:most]:
+        if llama_exists(llama_address(r, me["py"], me["tag"])):
+            found.append(version)
+    return found
+
+
+def llama_wheel(cuda="unasked", version=""):
+    """Which of JamePeng's wheels to install. `version` is "" for the one tested with Mask Studio, "latest", or a
+    number such as "0.4.11". The build always matches this Python, this system and what the graphics driver
+    supports. -> {"url", "version", "what", "nvidia": [pip packages]}; raises CapError when there is none."""
+    me = llama_system(cuda)
+    py, kind, system, tag = me["py"], me["kind"], me["system"], me["tag"]
+    if version in ("", LLAMA_VERSION):
+        version = LLAMA_VERSION
+        url = llama_address({"version": version, "kind": kind, "system": system, "date": LLAMA_DATE}, py, tag)
+    else:
+        if version != "latest" and not re.match(r"^\d+\.\d+\.\d+$", version):
+            raise CapError("That is not a version number.")
+        mine = sorted((r for r in llama_releases() if r["kind"] == kind and r["system"] == system
+                       and (version == "latest" or r["version"] == version)),
+                      key=lambda r: (_vkey(r["version"]), r["date"]), reverse=True)
+        url = ""
+        for rel in mine[:6]:
+            if llama_exists(llama_address(rel, py, tag)):
+                url, version = llama_address(rel, py, tag), rel["version"]
+                break
+        if not url:
+            raise CapError(f"There is no ready-made build of {'any version' if version == 'latest' else 'version ' + version} "
+                           f"for Python {sys.version_info[0]}.{sys.version_info[1]} on this kind of computer.")
+    if kind == "Metal":
+        return {"url": url, "version": version, "what": "the Metal build", "nvidia": []}
+    series = "12.8.*" if kind == "cu128" else "12.4.*"
+    libs = [f"nvidia-cuda-runtime-cu12=={series}", f"nvidia-cublas-cu12=={series}"] + (["nvidia-nccl-cu12"] if system == "linux" else [])
+    return {"url": url, "version": version,
+            "what": f"the CUDA {series[:4]} build" + ("" if me["cuda"] else " (no NVIDIA card was found: it will run on the processor)"),
+            "nvidia": libs if me["cuda"] else []}
+
+
+def cap_own_version():
+    """The version of llama-cpp-python in Mask Studio's own environment, as noted when it was installed."""
+    try:
+        with open(os.path.join(CAP_ENV, "ready.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def _cap_setup(version=""):
+    """Make Mask Studio's own environment for GGUF models, or change the version of llama-cpp-python in it."""
+    job = _cap_job
+    try:
+        ready = os.path.join(CAP_ENV, "ready.txt")
+        if _state["args"].test_sam:                         # the automated checks: go through the motions only
+            wheel = llama_wheel(None, version) if version else {"version": LLAMA_VERSION}
+            for step in ("Making a Python environment", "Installing llama-cpp-python"):
+                job.update(step=step, detail="", percent=None)
+                for i in range(4):
+                    if job["cancel"]:
+                        raise CapError("Cancelled.")
+                    job["percent"] = i * 25
+                    time.sleep(0.12)
+            os.makedirs(os.path.join(CAP_ENV, "bin"), exist_ok=True)
+            link = os.path.join(CAP_ENV, "bin", "python")
+            if not os.path.exists(link):
+                os.symlink(sys.executable, link)
+            with open(ready, "w", encoding="utf-8") as f:
+                f.write(wheel["version"])
+        else:
+            wheel = llama_wheel("unasked", version)
+            py = cap_env_python()
+            if py and cap_own_version() == wheel["version"]:
+                pass                                       # already there
+            else:
+                cap_stop()
+                if not py:
+                    free = shutil.disk_usage(DATA).free / 2**30
+                    if free < 4:
+                        raise CapError(f"There is not enough free disk space: about 4 GB is needed and {free:.1f} GB is free.")
+                    job.update(step="Making a Python environment", detail="", percent=None)
+                    if os.path.isdir(CAP_ENV):
+                        shutil.rmtree(CAP_ENV, ignore_errors=True)
+                    try:
+                        _run_step([sys.executable, "-m", "venv", CAP_ENV], job)
+                    except SamError as err:
+                        raise CapError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                                       "from python.org and start Mask Studio with it, or use a program that has llama-cpp-python.")
+                    py = next(p for p in (os.path.join(CAP_ENV, "Scripts", "python.exe"), os.path.join(CAP_ENV, "bin", "python"))
+                              if os.path.isfile(p))
+                pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
+                if not os.path.isfile(ready):
+                    job.update(step="Updating the installer", detail="")
+                    try:
+                        _run_step(pip + ["--upgrade", "pip"], job)
+                    except SamError:
+                        if job["cancel"]:
+                            raise
+                else:
+                    os.remove(ready)                       # not whole again until the new version works
+                job.update(step=f"Installing llama-cpp-python {wheel['version']}: " + wheel["what"], detail="")
+                _run_step(pip + [wheel["url"]], job)
+                if wheel["nvidia"]:
+                    job.update(step="Installing NVIDIA's CUDA libraries", detail="")
+                    _run_step(pip + wheel["nvidia"], job)
+                info = cap_probe(py, fresh=True)
+                if info.get("error"):
+                    raise CapError("The environment was made but does not work: " + info["error"])
+                with open(ready, "w", encoding="utf-8") as f:
+                    f.write(wheel["version"])
+        cfg = load_cap_config()
+        cfg.update(mode="llama", folder="")                         # from now on: our own
+        save_cap_config(cfg)
+        cap_stop()
+        _cap_probes.clear()
+        job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        job.update(running=False, proc=None)
+
+
+def cap_setup_start(version=""):
+    with _cap_lock:
+        if not _cap_job["running"]:
+            _cap_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_cap_setup, args=(version,), daemon=True).start()
+    return cap_status()
+
+
+def cap_versions():
+    """For the page: the versions on offer for this computer, read from GitHub now."""
+    try:
+        return {"versions": llama_versions(fresh=True), "tested": LLAMA_VERSION}
+    except CapError as err:
+        return {"versions": [], "tested": LLAMA_VERSION, "error": str(err)}
+
+
+def cap_cancel():
+    _cap_job["cancel"] = True
+    proc = _cap_job["proc"]
+    if proc and proc.poll() is None:
+        proc.terminate()
+
+
+def cap_own_gb(fresh=False):
+    def count():
+        total = 0
+        for root, _dirs, files in os.walk(CAP_ENV):
+            for n in files:
+                try:
+                    total += os.lstat(os.path.join(root, n)).st_size
+                except OSError:
+                    pass
+        _cap_size.update(gb=round(total / 1e9, 2), counting=False)
+    if (fresh or time.time() - _cap_size["at"] > 120) and not _cap_size.get("counting"):
+        _cap_size.update(at=time.time(), counting=True)
+        threading.Thread(target=count, daemon=True).start()
+    return _cap_size["gb"]
+
+
+def cap_remove():
+    """Delete the environment Mask Studio made for GGUF models. Models and other programs are never touched."""
+    if _cap_job["running"]:
+        raise ValueError("The set-up is still running. Cancel it first.")
+    cap_stop()
+    time.sleep(0.5)
+    if os.path.isdir(CAP_ENV):
+        try:
+            shutil.rmtree(CAP_ENV)
+        except OSError as err:
+            raise ValueError(f"It could not be deleted, probably because a program is still using it ({err.strerror or err}). "
+                             "Close Mask Studio, start it again and try once more.")
+    _cap_probes.clear()
+    _cap_job.update(step="", detail="", percent=None, error="", done=False)
+    _cap_size.update(gb=0.0, at=0.0)
+    return cap_status(probe=True)
+
+
+def cap_caption(body):
+    """One caption. `body` is JSON from the page: {"system", "user", "image" (a data: address), "max_tokens",
+    "temperature", any of CAP_SAMPLING, "stop": [..], "think": "on" | "off"}. Settings that are not sent are left to
+    the model. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
+    try:
+        req = json.loads(body.decode("utf-8"))
+        image = str(req["image"])
+        assert image.startswith("data:image/")
+    except (ValueError, KeyError, AssertionError):
+        raise ValueError("Send the instructions and the picture as JSON.")
+    e = cap_effective()
+    if not e["ready"]:
+        raise CapError("The captioner is not set up yet. Open Settings > Set up the captioner.")
+    cfg = e["config"]
+    messages = []
+    if str(req.get("system") or "").strip():
+        messages.append({"role": "system", "content": str(req["system"])})
+    messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
+                                                 {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
+    ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
+           "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
+    for k, (lo, hi) in CAP_SAMPLING.items():
+        v = req.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            ask[k] = max(lo, min(hi, int(v) if isinstance(lo, int) else float(v)))
+    stop = [str(x) for x in (req.get("stop") or []) if str(x)][:8] if isinstance(req.get("stop"), list) else []
+    if stop:
+        ask["stop"] = stop
+    think = req.get("think") if req.get("think") in ("on", "off") else ""
+    began = time.time()
+    if e["kind"] == "server":
+        model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
+        if model:
+            ask["model"] = model
+        if think:                                  # llama.cpp's server reads this; others pass over it
+            ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
+        out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
+    else:
+        model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
+        for attempt in (0, 1):
+            cap_start(e, think)
+            try:
+                out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
+                break
+            except CapError as err:
+                if "could not be reached" not in str(err) or attempt:
+                    raise CapError(str(err).replace("The model's server", "The captioner's helper"))
+                cap_stop()
+    try:
+        choice = out["choices"][0]
+        msg = choice.get("message") or {}
+        text = msg.get("content")
+        if isinstance(text, list):                 # some servers answer in parts
+            text = "".join(str(p.get("text", "")) for p in text if isinstance(p, dict))
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise CapError("The model's server gave an answer with no caption in it.")
+    return {"text": str(text or ""), "thinking": str(msg.get("reasoning_content") or msg.get("reasoning") or "")[:4000],
+            "model": str(out.get("model") or model) if e["kind"] == "server" else model, "finish": str(choice.get("finish_reason") or ""),
+            "ms": round((time.time() - began) * 1000)}
+
+
 # --------------------------------------------------------------------------------------------- web
 class Handler(BaseHTTPRequestHandler):
     server_version = "MaskStudio/1.1"
@@ -943,7 +2852,7 @@ class Handler(BaseHTTPRequestHandler):
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
                 info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
-                                   "samSetup": True, "settings": read_settings()})
+                                   "samSetup": True, "tagger": tag_effective()["ready"], "captioner": True, "settings": read_settings()})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
@@ -952,8 +2861,34 @@ class Handler(BaseHTTPRequestHandler):
                     return self._text(403, "Open the page from this server's own address.")
                 if url.path == "/api/sam":
                     return self._json(sam_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/tagger":
+                    return self._json(tag_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/captioner":
+                    return self._json(cap_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/eraser":
+                    return self._json(eraser_status())
+                if url.path == "/api/comfy":
+                    if q.get("progress") == "1":
+                        return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],
+                                           "seconds": round(time.time() - _comfy["since"]) if _comfy["busy"] else 0})
+                    return self._json(comfy_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/taglists":
+                    return self._json(taglists_status())
+                if url.path == "/api/taglist":
+                    data = taglist_read(q.get("id", ""), q.get("path", ""))
+                    if data is None:
+                        return self._text(404, "That tag list is not there.")
+                    return self._send(200, data, "text/plain; charset=utf-8")
                 if url.path == "/api/list":
-                    return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1")})
+                    texts = [text_ext(t) for t in q.get("texts", "").split(",") if t][:8]
+                    return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts, q.get("skip", ""))})
+                if url.path == "/api/ls":
+                    return self._json({"names": list_names(q.get("dir", ""))})
+                if url.path == "/api/text":
+                    return self._json(read_text(q.get("rel", ""), q.get("ext", "")))
+                if url.path == "/api/texts":
+                    texts = [text_ext(t) for t in q.get("exts", "").split(",") if t][:8]
+                    return self._json({"texts": read_all_texts(q.get("sub") == "1", texts, q.get("skip", ""))})
                 if url.path == "/api/file":
                     full = inside(q.get("rel", ""))
                     ext = os.path.splitext(full)[1].lower()
@@ -1001,6 +2936,85 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     setup_cancel()
                     return self._json(sam_status())
+                if url.path == "/api/tagger/use":
+                    self._body()
+                    return self._json(tag_use(q.get("folder", ""), q.get("model", "")))
+                if url.path == "/api/tagger/setup":
+                    self._body()
+                    return self._json(tag_setup_start(q.get("model", ""), q.get("get", "")))
+                if url.path == "/api/tagger/pick":
+                    self._body()
+                    return self._json(tag_pick(q.get("id", "")))
+                if url.path == "/api/tagger/remove":
+                    self._body()
+                    return self._json(tag_remove(q.get("id", "")))
+                if url.path == "/api/tagger/cancel":
+                    self._body()
+                    tag_cancel()
+                    return self._json(tag_status())
+                if url.path == "/api/eraser/setup":
+                    self._body()
+                    return self._json(eraser_setup_start())
+                if url.path == "/api/eraser/cancel":
+                    self._body()
+                    tag_cancel()
+                    return self._json(eraser_status())
+                if url.path == "/api/eraser/remove":
+                    self._body()
+                    return self._json(eraser_remove())
+                if url.path == "/api/erase":                 # a picture and a mask in, the picture with those places filled out
+                    code, ctype, out = erase_call(self._body(), int(q.get("grow", 6) or 0), int(q.get("level", 6) or 6))
+                    return self._send(code, out, ctype)
+                if url.path == "/api/comfy/use":
+                    return self._json(comfy_use(self._body()))
+                if url.path == "/api/comfy/stop":
+                    self._body()
+                    _comfy["stop"] = True
+                    return self._json({"ok": True})
+                if url.path == "/api/generate":              # a picture, a mask and a prompt in; ComfyUI's filling out
+                    out, note = comfy_generate(self._body())
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(out)))
+                    self.send_header("X-MS-Note", note.encode("ascii", "replace").decode())
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return self.wfile.write(out)
+                if url.path == "/api/replace":
+                    return self._json({"name": replace_image(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
+                if url.path == "/api/taglist/get":
+                    self._body()
+                    return self._json(taglist_get(q.get("id", "")))
+                if url.path == "/api/taglist/remove":
+                    self._body()
+                    return self._json(taglist_remove(q.get("id", "")))
+                if url.path == "/api/captioner/use":
+                    return self._json(cap_use(self._body()))
+                if url.path == "/api/captioner/setup":
+                    self._body()
+                    return self._json(cap_setup_start(q.get("version", "")))
+                if url.path == "/api/captioner/versions":
+                    self._body()
+                    return self._json(cap_versions())
+                if url.path == "/api/captioner/cancel":
+                    self._body()
+                    cap_cancel()
+                    return self._json(cap_status())
+                if url.path == "/api/captioner/remove":
+                    self._body()
+                    return self._json(cap_remove())
+                if url.path == "/api/captioner/unload":      # let go of the model, to free the graphics card
+                    self._body()
+                    cap_stop()
+                    return self._json(cap_status())
+                if url.path == "/api/caption":               # a picture and its instructions in, a caption out
+                    return self._json(cap_caption(self._body()))
+                if url.path == "/api/tag":                   # a picture in, the tagger's tags for it out
+                    body = self._body()
+                    if not body:
+                        return self._text(400, "Send the picture as the request body.")
+                    code, ctype, out = tag_call("/tag?floor=" + str(float(q.get("floor", 0.05) or 0.05)), body)
+                    return self._send(code, out, ctype)
                 if url.path == "/api/open":
                     return self._json({"folder": set_folder(q.get("path", ""))})
                 if url.path == "/api/settings":
@@ -1008,9 +3022,22 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True})
                 if url.path == "/api/unmask":
                     self._body()
-                    return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1")})
+                    return self._json({"kept": delete_mask(q.get("rel", ""), q.get("backup") == "1", q.get("bakdir", ""))})
+                if url.path == "/api/text":
+                    return self._json(write_text(q.get("rel", ""), q.get("ext", ""), self._body(), q.get("backup") == "1", q.get("bakdir", "")))
+                if url.path == "/api/deflate":               # the page asks for a PNG's data to be packed at a chosen level
+                    level = max(1, min(9, int(q.get("level", "6") or 6)))
+                    return self._send(200, zlib.compress(self._body(), level), "application/octet-stream")
+                if url.path == "/api/new":
+                    return self._json(new_file(q.get("rel", ""), self._body()))
+                if url.path == "/api/discard":
+                    self._body()
+                    return self._json(discard_file(q.get("rel", "")))
+                if url.path == "/api/move":
+                    self._body()
+                    return self._json(move_file(q.get("from", ""), q.get("to", "")))
                 if url.path == "/api/mask":
-                    return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1")})
+                    return self._json({"mask": write_mask(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
                 return self._text(404, "Not found")
             if not sam_call:
                 return self._text(404, "Not found")
@@ -1052,6 +3079,8 @@ def main():
         cfg = {"folder": os.path.abspath(first), "model": os.path.abspath(args.model) if args.model else ""}
         save_sam_config(cfg)                  # a folder given on the command line is the starting choice
     atexit.register(worker_stop)
+    atexit.register(tag_stop)
+    atexit.register(cap_stop)
     threading.Thread(target=worker_keepalive, daemon=True).start()
     if args.folder:
         try:
@@ -1088,6 +3117,8 @@ def main():
         print("\nStopped.")
     httpd.server_close()
     worker_stop()
+    tag_stop()
+    cap_stop()
 
 
 if __name__ == "__main__":

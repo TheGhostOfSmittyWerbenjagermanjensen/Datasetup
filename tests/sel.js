@@ -6,7 +6,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const press = async id => { await page.evaluate(i => document.getElementById(i).click(), id); await idle(); };
   const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
@@ -82,8 +82,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const drag2 = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80); };
     const pts = () => page.evaluate(() => MaskStudio.doc.sel.shapes[0].pts.map(q => [Math.round(q.x), Math.round(q.y)]));
     const make = (kind) => page.evaluate((kind) => { MaskStudio.doc.mask.fill(0); MaskStudio.selectNone(); MaskStudio.addShape(MaskStudio.doc, { kind, pts: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }, { x: 100, y: 300 }] }, false); }, kind);
-    await set({ selMode: 'poly' }); await page.keyboard.press('v');
-    await make('poly'); await drag2([100, 100], [60, 140]); let q = await pts();
+    await set({ selMode: 'poly' }); await page.keyboard.press('v'); await page.waitForTimeout(250);     // the options bar changes height, and the image is re-seated: wait for that
+    await make('poly'); await page.waitForTimeout(60); await drag2([100, 100], [60, 140]); let q = await pts();
     ok(q.length === 4 && q[0].join() === '60,140' && q[1].join() === '300,100' && q[2].join() === '300,300' && q[3].join() === '100,300', 'a point lying on a resize handle is the one that is moved: only that point changes, the shape is not resized', q);
     await make('poly'); await drag2([160, 100], [160, 60]); q = await pts();
     ok(q.length === 5 && q[1].join() === '160,60' && q[0].join() === '100,100' && q[2].join() === '300,100', 'pressing on the outline adds a point there, already held: dragging moves it', q);
@@ -158,7 +158,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const still1 = await page.evaluate(() => document.getElementById('view').toDataURL()); await page.waitForTimeout(260);
     const still2 = await page.evaluate(() => document.getElementById('view').toDataURL());
     ok(edge1 !== edge2 && still1 === still2, 'with the moving outline on, the picture keeps changing; with it off, it is still');
-    await page.evaluate(() => { MaskStudio.resetAll(false); });
+    await page.evaluate(() => { MaskStudio.resetAll(false); MaskStudio.setWorkspace('masks'); });
     await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
   }
 
@@ -293,7 +293,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.keyboard.press('b');
   r = await page.evaluate(() => document.getElementById('view').style.cursor);
   ok(r === 'none', 'with an image open, the brush hides the pointer (its ring is drawn instead)', r);
-  const fresh = await page.context().newPage(); await fresh.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '');     // no folder open yet
+  const fresh = await page.context().newPage(); await fresh.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '?ws=masks');     // no folder open yet
   await fresh.waitForFunction(() => window.MaskStudio);
   r = await fresh.evaluate(() => { const out = []; for (const t of ['brush', 'eraser', 'fill', 'pan']) { MaskStudio.setTool(t); out.push(document.getElementById('view').style.cursor); } return out; });
   await fresh.close();

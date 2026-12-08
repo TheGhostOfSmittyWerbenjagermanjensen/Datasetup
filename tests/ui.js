@@ -7,7 +7,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  const load = async () => { await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
+  const load = async () => { await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
   await load();
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
@@ -24,7 +24,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const m = await page.evaluate(() => { const p = document.getElementById('panel'), o = document.getElementById('opts'); return { panel: p.scrollHeight - p.clientHeight, optsH: o.offsetHeight, pageScroll: document.documentElement.scrollHeight - innerHeight }; });
     ok(m.panel <= 0 && m.pageScroll <= 0, `at ${w}×${h} the right panel fits without scrolling`, m);
   }
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(250);     // the image is re-seated when the window changes size
 
   // ---------------- SAM inside a selection (this replaced the separate SAM box)
   await page.evaluate(() => { MaskStudio.doc.mask.fill(0); MaskStudio.setSetting('grey', 255); MaskStudio.setSetting('samMode', 'add'); });

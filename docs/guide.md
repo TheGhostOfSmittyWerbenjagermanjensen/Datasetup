@@ -4,6 +4,8 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
 - [Tools](#tools)
 - [Selections](#selections)
+- [Cropping](#cropping)
+- [Tags and captions](#tags-and-captions)
 - [The action wheel](#the-action-wheel)
 - [Keys](#keys)
 - [Settings and defaults](#settings-and-defaults)
@@ -67,17 +69,84 @@ How Fill holes chooses the fill:
 Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
 mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
 
+### Erasing from the image (inpainting)
+
+Everything above changes the mask. This changes the picture itself: something you mark, such as a watermark, a
+signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
+filling. It needs Mask Studio to be started through its server.
+
+- **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
+  on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
+  paint away; Shift-click draws a straight line from the last point; **Clear strokes** empties the layer.
+  Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
+  works too.
+- **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
+  longer while the model loads. **Grow** is how far the erased area reaches beyond what you marked, to take in the
+  soft rim of a watermark.
+- **Nothing is written yet.** A bar over the image offers **Hold to see it before**, **Discard** and **Keep**.
+  While it is there you can mark and erase more on top. Another image cannot be opened until you keep or
+  discard.
+- **Keep** writes the picture as `name.png` in the image's place, whatever format it had, after asking. The image
+  as it was is kept with the [backups](#backups); with backups off it is replaced. The mask, tags and caption
+  stay with the image. Only the marked places and a few pixels around them differ from the original.
+- **What to expect.** LaMa is good at plain or regular surroundings: sky, walls, fabric, flat colour. It cannot
+  invent detail, so something large over a face or a complicated pattern comes out as a smear. Each group of marks
+  is worked on at 512 by 512 pixels, so a very large marked area is filled in less sharply than a small one.
+- **Setting it up.** The first time, **Set up…** on the Inpaint bar downloads the model (208 MB; LaMa is under the
+  Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
+  server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
+  environment for it is made as well. The small cross beside the state deletes the model again.
+
+### Generating in the marked area (through ComfyUI)
+
+For what Erase cannot rebuild, such as a watermark across a face or a detailed pattern, the marked place can be
+filled by a diffusion model instead. Mask Studio runs no such model. It hands the job to **your own ComfyUI**, with
+a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
+
+**Once: prepare a workflow in ComfyUI.**
+
+1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
+2. Give these nodes titles (right-click a node, **Title**), so that Mask Studio knows where things go:
+   - **MS image**: the Load Image node for the picture.
+   - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
+     Mask Studio sends is white, and see-through, where to fill, so either kind of node reads it.
+   - **MS prompt** (optional): the text node for the prompt. **MS negative** (optional): the one for the negative
+     prompt.
+   - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
+   - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
+     picture the workflow makes is taken.
+3. Export it with **Export (API)** in ComfyUI's Workflow (or File) menu. An ordinarily saved workflow will not do,
+   and Mask Studio says so if you give it one. Export again whenever you change the workflow.
+
+**In Mask Studio.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
+
+- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`) and the exported file, and press
+  **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
+- Type the **prompt**: what should be in the marked place. Press **Generate**.
+- A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
+- The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
+  (with Erase or Generate).
+- **Change only the marked place** is ticked by default: only the marked place, and a few pixels around it, is
+  taken from ComfyUI's picture, brought to the image's size if the workflow changed it, and the rest of the image
+  stays exactly as it was. This needs erasing or tagging to be set up, because their helper does that work.
+  Unticked, or without that helper, the whole picture is ComfyUI's, and must come back as a PNG of the same size.
+- An address that is not this computer or your local network is allowed, marked in the panel, and asked about
+  before the first run: the image, the mask and the prompt are sent there.
+
+If ComfyUI refuses the workflow, its reason is shown (for example a model file it does not have). Fix it in
+ComfyUI, export again, and retry.
+
 ### Whole mask
 
 Blur, black-and-white threshold, invert, clear, and fill.
 
 **Delete file** removes the image's mask file from the folder, so the image has no mask at all. It asks first,
-and keeps a `.bak` copy when that setting is on and no `.bak` exists yet.
+and keeps a copy when backups are on and none exists yet (see [Backups](#backups)).
 
 ### Empty masks are not saved
 
-Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (kept as `.bak`
-when that setting is on), so a cleared image is simply an image without a mask.
+Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (a copy is kept
+when backups are on), so a cleared image is simply an image without a mask.
 
 ## Selections
 
@@ -127,6 +196,257 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - **Erase inside** and **Fill inside** clear or fill it.
 - Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
 
+## Cropping
+
+**Crop** in the top bar, in either workspace, opens a bar of numbers over the image and a rectangle on it.
+
+- **X, Y, W, H** are in pixels of the image and can be typed exactly. A typed number is kept: a new X or Y
+  shortens the rectangle sooner than move it.
+- **Shape:** free, as the image, a list of common ratios, or any two numbers of your own. The rectangle then
+  keeps that shape while you drag or type.
+- Drag a handle to resize, drag inside to move, drag outside to draw a new one. The arrow keys move it by one
+  pixel, or ten with Shift. Enter crops; Esc leaves.
+
+**What a crop writes.** You are first shown each image's size before and after. Then, for each image:
+
+- the crop is saved as `name-crop.png`, with `name-crop-masklabel.png` cut to match and the tags and caption
+  copied to `name-crop.txt` and `name-crop.caption`;
+- the image it came from, with its mask, tags and caption, is moved unchanged into a folder named `originals`
+  inside the image's own folder (the name is a setting).
+
+Nothing is deleted. Mask Studio does not list what is in `originals`. A trainer that reads sub-folders would
+train on them: move that folder away first if yours does.
+
+**Several images at once.** In Tags & captions, select several images and crop: the one rectangle crops them
+all. For an image of another size, the rectangle is placed at the same relative position, and its own resulting
+size is in the list you are shown first.
+
+**All or nothing.** Every image is checked before any file is touched. If something stands in the way, you are
+shown which images and why, and nothing has been changed. You can then crop the others without them, cancel to
+change the rectangle or the selection, or, where it is possible, crop **anyway**:
+
+| In the way | What "anyway" does |
+|---|---|
+| A crop of the same name is already there | The earlier crop is moved into `originals` as well |
+| Not a PNG, in a browser that adds privacy noise | It is cropped with that slight noise in its pixels |
+| The image cannot be read, the rectangle covers all of it, or two images would get the same name | Not possible: leave it out |
+
+After that, every crop is made in memory first and only then written. If a step of the writing fails, the steps
+already taken are taken back, and you are told that no image was cropped.
+
+**Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
+originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
+mask, and puts the crop away in `originals`, with any `.bak` files it had. The tags and caption stay as they
+are at that moment, under the original's name.
+
+**File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
+from. Masks are packed the same way. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
+identical at every level. The level applies when Mask Studio runs through its server (the launcher). A browser
+that opened the folder by itself has only its own fixed level, about 6.
+
+**Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
+Any other format has to be redrawn by the browser and is saved as a PNG; a colour profile is not kept. Brave,
+and Firefox with its strictest privacy setting, add slight noise to pictures a page redraws: there, anything
+but a PNG is reported before the crop, as above.
+
+## Tags and captions
+
+The switch at the left of the top bar changes between **Tags & captions** and **Masks**. Both work on the same
+folder and the same list of images. Mask Studio opens in Tags & captions the first time, and afterwards in
+whichever you used last. A link can name the one to open in: add `?ws=masks` or `?ws=tags` to the page's
+address.
+
+Each image can have two text files beside it, named after the image:
+
+- **Tags** in `name.txt`: a list separated by commas.
+- **Caption** in `name.caption`: a description in sentences.
+
+Both endings can be changed under Settings. The list shows which images have which file, and its filter can show
+only the images with no tags file or no caption file.
+
+### The image list: list or grid
+
+The two buttons at the top of the left column switch between a list and a grid of thumbnails, in either
+workspace. In the grid, the slider beside them sets the thumbnail size. Drag the column's right edge to make it
+wider; a wide column stays a list until you press the grid button.
+
+### Choosing several images
+
+In Tags & captions, several images can be chosen together:
+
+- **Ctrl-click** adds an image to the selection or takes it out. **Shift-click** selects a range. **Ctrl+A**
+  selects every image the list is showing. A plain click, or Esc, goes back to one image.
+- The image on screen is always one of the selected. A bar above it says which, and its arrows and the arrow
+  keys step through the selected images only.
+- **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
+
+### The five faces of the right panel
+
+The switch at the top of the right panel chooses what it shows:
+
+- **This image:** the tags and caption of the image on screen.
+- **Selected:** what the selected images share and where they differ. The panel turns to this by itself when
+  you select more than one image.
+- **Bulk:** add, remove and replace across many images.
+- **Auto-tag:** let a tagging model suggest tags (see [Auto-tagging](#auto-tagging)).
+- **Auto-caption:** let a vision-language model write captions (see [Auto-captioning](#auto-captioning)).
+
+Everything in Selected, Bulk, Auto-tag and Auto-caption changes the text in memory, exactly as typing would: the images become unsaved,
+nothing is written until you save, and each action is one step for Undo.
+
+### Selected
+
+- **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
+  to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
+- **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
+  chip only chooses it, and Ctrl-click chooses several. A bar then appears with buttons: add to the images that
+  lack them, remove from those that have them, rename (one tag only), or filter the list by them. Each button
+  says how many images it would change; the cross chooses none.
+
+### Bulk
+
+- **Apply to** the selected images, the images the list is showing, or all of them.
+- **In** the tag files or the caption files.
+- **Add** at the end, at the start, or straight after a tag you name (only in images that have that tag).
+- **Remove** and **Replace**. A tag can be replaced by several, which take its place.
+- **To front** moves tags, such as a trigger word, to the front of every image that has them.
+- **Remove duplicate tags**, and **Remove redundant tags** (see below).
+
+An action that would change more than one image first says how many and asks. A tag matches whatever its letter
+case, and with a space and an underscore counting as the same. A tag file is only rewritten when the action
+really changes it.
+
+### Dataset tags
+
+The **Dataset tags** tab at the bottom of the panel lists every tag in the folder as a chip with the number of
+images it is on, with a search box and two orders. Choose a chip to add it to the selected images, filter by it,
+rename it everywhere, or remove it everywhere.
+
+### The filter
+
+The box under "Filter by name" shows only the images whose tags or caption hold what you type. Unsaved edits
+count, and nothing is written.
+
+- Separate terms with commas: `red dress, smile`.
+- A minus in front means the term must be absent: `red dress, -hat`.
+- Double quotes keep a comma inside a term: `"a portrait, indoors"`.
+- **All** needs every term; **Any** needs one.
+- Any words can be typed, not only tags, and nothing is completed or replaced as you type.
+- Letter case never matters, and a space and an underscore count as the same.
+
+The menu beside All / Any sets how a term must match:
+
+| Setting | `hat` finds |
+|---|---|
+| Whole tags | the tag `hat`, and the word "hat" in a caption |
+| Whole words | also the tag `red hat` |
+| Any part | also `that` |
+
+### Editing
+
+- Each file has its own plain text box. Type, paste and select as in any text box.
+- Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
+  and its undo history while you look at others.
+- Page Up and Page Down move to the previous and next image without leaving the box.
+- The copy button above a box copies all of it.
+
+### Tag autocomplete
+
+While you type a tag, a short list of tags that begin with it appears under it. It works in the Tags box, in
+"Tags in all", and in Bulk's Add, Remove, Replace and To front boxes (for tags, not captions). The filter is left
+alone: nothing is suggested there.
+
+- **Nothing is filled in by itself.** Keep typing and the list follows; a tag that is in no list is fine.
+- **Tab** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
+  click works too, and Esc puts the list away. After the last tag in a box that takes several, a comma is added so
+  you can type the next.
+- **Where suggestions come from.** Tags your dataset already uses come first, with the number of images they are
+  on. After them come the tags of a general list, the most common first, coloured by kind (character, copyright,
+  artist, meta, species). A tag is also found by its other names: typing `longhair` suggests `long hair`.
+- **Settings** has everything: suggestions on or off; the list (Danbooru's, Danbooru's and e621's, e621's, a
+  file of your own, or your dataset's tags only); the key that takes a suggestion (Tab, Enter, either, or the
+  right arrow); and whether tags from a list are written with spaces or underscores. Tags from your own dataset
+  are always written as your dataset has them.
+- **The Danbooru and e621 lists are not part of Mask Studio.** The first time, Settings offers to download the
+  one you chose (5.6 MB and 3.8 MB) from DraconicDragon's archive on GitHub, which is released into the public
+  domain. They are kept in `tag_lists` beside the server. Until then, and when Mask Studio runs without its
+  server, suggestions come from your dataset's tags.
+- **A list of your own** is a `.csv` or `.txt` file: one tag a line, or lines of
+  `tag,category,count,"other names"` as Danbooru-style autocomplete lists have.
+
+### Moving tags
+
+- **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
+  you are over its first half, after it over its second. With text selected, every tag the selection touches
+  moves together. Esc cancels. The tags are then written with one separator between them.
+- **One per line:** the button beside the copy button shows the same tags as a list, one line each. Drag a line
+  by its grip to move it; held at the top or bottom edge, the list scrolls. Type in a line to change the tag, press Enter for a new line after it, and empty a line
+  to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
+
+Both are one step for Undo.
+
+### Tags that may be redundant
+
+In the Tags box, wavy underlines mark tags worth a second look:
+
+- **Red:** a longer tag of the same image already says it, such as `dress` beside `red dress`.
+- **Orange:** two tags that may say the same thing. Either one is a stronger form of the other (`long hair`
+  beside `very long hair`), or they give one thing two values of the same scale (`medium hair` beside `long
+  hair`, or two hair colours). Both can be right, for instance with two people in the picture.
+
+Right-click a marked tag to remove it, remove the other one, say **both are right in this image**, or choose
+**never underline this pair** for every image. (Shift with the right-click gives the browser's own menu.)
+Settings lists the pairs never to underline, one to a line as `first tag | second tag`, where you can add,
+change and delete them; it can also switch the underlining off and forget the per-image choices. Those are kept
+with Mask Studio's settings, not in the dataset.
+
+**Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
+- Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
+  a bar or an edge to put it back to its usual size.
+
+### Saving
+
+Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
+image on screen; Save all saves every image with unsaved changes, masks included.
+
+When a tag file is saved it is tidied, and the box then shows exactly what was written:
+
+- one separator (`, `) between tags, with a line break counting as a comma;
+- no spaces at the ends of a tag, and no empty tags;
+- a tag that appears twice is kept only where it first appears.
+
+A caption loses only the space at its ends. Each of these can be changed under Settings, and **Save tags and
+captions exactly as typed** turns all of it off. A box saved empty removes its file.
+
+### Highlight groups
+
+A group is a named list of words with a colour. Its words are coloured wherever they appear, in the tags and in
+the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
+there in a third.
+
+- The **+** button adds one. There is no limit on their number, and each has its own colour: click its swatch
+  to change it.
+- A group's words take one line until you click into them, then the box opens to show them all and shuts again
+  when you leave. The arrow beside a group keeps it open; the two buttons at the top open or shut every group.
+- Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
+- A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
+  also colours `Long_Hair`, but `hat` does not colour `hats`.
+- The tick box switches a group off without losing its words.
+- Groups are kept with your settings.
+
+### Choosing a colour
+
+Every colour in Mask Studio (a highlight group, the mask, the selection) is chosen in the same small picker,
+which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
+instead, and it is used by itself if Mask Studio's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
+B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
+
+### Unsaved badges
+
+Under an image's name, a green badge (`mask`, `tags`, `caption`) means that file exists and is saved. An orange
+badge with a dot means that item has unsaved changes. The other workspace's items appear only while they are
+unsaved, so an unsaved mask is visible from Tags & captions and unsaved text from Masks.
+
 ## The action wheel
 
 Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
@@ -169,6 +489,7 @@ bar lists them all and lets you change any of them.
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
 | G / W / V / S / T | Fill, lasso, select, SAM click, pan |
+| I / Shift+I | Inpaint brush / erase what is marked from the image |
 | 1 / 2, or Ctrl+wheel | Smaller / larger brush |
 | Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
@@ -210,15 +531,212 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 - If total memory passes the limit in Settings, the oldest history of images not on screen is dropped first.
   Unsaved masks themselves are never dropped.
 
+### Auto-tagging
+
+A tagging model looks at each picture and says how sure it is of every tag it knows. The model runs in a helper
+process of the server, as SAM does, so auto-tagging needs Mask Studio to be started through its server.
+
+**The models.** Mask Studio runs tagging models in ONNX form. It can download these:
+
+| Model | Good for | Size | Licence |
+|---|---|---|---|
+| WD v3: `wd-eva02-large-tagger-v3`, `wd-vit-large-tagger-v3`, `wd-swinv2-tagger-v3`, `wd-convnext-tagger-v3`, `wd-vit-tagger-v3` (SmilingWolf) | Drawn and anime-style pictures, Danbooru tags. The large ones are the most accurate, the small ones the quickest | 0.4 to 1.3 GB | Apache-2.0 |
+| WD 1.4 v2: `moat`, `swinv2`, `convnextv2`, `convnext`, `vit` (SmilingWolf) | The same, older (tags up to early 2023) | 0.3 to 0.5 GB | Apache-2.0 |
+| `pixai-tagger-v0.9` (PixAI, in deepghs's ONNX form) | Danbooru tags, strong on characters; gives no rating | 1.3 GB | Apache-2.0 |
+| `joytag` (fancyfeast) | Danbooru-style tags, also trained on photographs. One list: no separate characters or rating | 0.4 GB | Apache-2.0 |
+| `idolsankaku-eva02-large-tagger-v1`, `idolsankaku-swinv2-tagger-v1` (deepghs) | Real-world photographs of people | 0.4 to 1.2 GB | Apache-2.0 |
+| `camie-tagger-v2` (Camais03) | 70,527 Danbooru tags, with artists, copyrights and years as well | 0.8 GB | GPL-3.0 |
+
+Any other model of these kinds works when you name its folder, for example an older WD tagger. So does
+**Z3D-E621-Convnext** (e621 tags) if you have a copy: Mask Studio does not offer to download it, because it was
+published without a licence. A model's kind is told from the list of tags beside it: `selected_tags.csv`,
+`tags-selected.csv`, `top_tags.txt`, or a file named like the model and ending `-metadata.json`.
+
+**Setting it up** (Settings → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
+and each can be yours or one Mask Studio fetches:
+
+- **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
+  its `venv`, `.venv` or `python_embeded`). Nothing is installed or changed there.
+- **A model.** Give the folder that holds the `.onnx` file and its list of tags, or the `.onnx` file itself.
+- **Or let Mask Studio fetch them.** Choose a model in the list; the line under it says what it is, where it comes
+  from and its licence. The button beside it downloads the model into `models` beside the server and, when you
+  have named no Python, makes a Python environment in `tag_env`. With an NVIDIA card it installs the
+  graphics-card build of onnxruntime, which brings NVIDIA's CUDA and cuDNN libraries with it (about 1 GB more).
+  Without one the model runs on the processor, a second or two an image.
+- **Several models** can be downloaded. The same button switches to one that is already there, **Delete this
+  model** removes one, and **Remove Mask Studio's own set-up** removes them all with the environment. With more
+  than one, the Auto-tag face shows a **Model** list to switch between them; results are dropped on a switch,
+  because they belong to the model that gave them. To combine two models, run one, press Add new tags, switch,
+  and do the same again.
+- **The licences:** each model keeps its publisher's licence, shown in the list and asked about before a
+  download. onnxruntime is Microsoft's, under the MIT License. NVIDIA's libraries come under NVIDIA's own licence
+  terms. None of them is part of Mask Studio.
+
+**Running it.** On the **Auto-tag** face:
+
+- **Images** chooses what the tagger looks at, and what the Apply buttons change: this image, the selected
+  images, the images the list is showing, or all.
+- **Run the tagger** looks at the chosen images that have no results yet. Once they all have, it offers to run
+  again. A bar shows progress, and **Stop** ends the run after the image in hand. The first image takes longer
+  because the model is loaded. Running writes nothing: results are kept in memory until the folder is closed.
+- **General** and **Character** are how sure the tagger must be before a tag is suggested. Characters have their
+  own, higher threshold because a wrong name does more harm than a missing one. Moving either re-sorts the
+  results at once; the tagger does not run again.
+- **Include** character names, and the image's rating (written as `rating:general` and so on). A model that
+  has further kinds of tag (Camie's artists, copyrights, years and meta tags, for example) gets a tick box for
+  each once it has run; they are off until ticked and use the General threshold.
+- **Write** tags with spaces instead of underscores (faces such as `^_^` keep theirs), and brackets as `\(` and
+  `\)` for trainers that need that.
+- **Leave out** lists tags that are never suggested, for any image. It is an ordinary text box: take a tag out
+  to have it suggested again. Settings shows the same list in a larger box.
+
+**Comparing.** For the image on screen, the face shows two sets of chips:
+
+- **Suggested for this image:** tags the tagger is sure enough of that the tag file does not have, characters
+  first, then the rest from most to least sure, each with its percentage.
+- **In the file, not suggested:** tags of the file the tagger does not give at these thresholds, with its
+  percentage where it has one. These are either things only you know (a trigger word, a name) or possible
+  mistakes.
+
+A click chooses a chip and Ctrl-click chooses several. Buttons then act on the chosen tags:
+
+- **Add to this image**, or **Remove from this image** for tags of the file.
+- **Not for this image** leaves a suggestion out of this image only. Add new tags and Replace tags skip it here.
+- **Never suggest** puts it in Leave out, for every image.
+- **Filter by** adds it to the filter of the image list.
+
+Suggestions that are being left out are shown in a third set, **Left out**, each marked "always" or "this image".
+Choose one and press **Suggest again** to take it off its list. Settings has a button that forgets every "Not for
+this image" at once.
+
+**Applying.** **Add new tags** adds, at the end, the suggestions each image does not have yet. **Replace tags**
+leaves each image with exactly the tagger's tags. Both apply to the chosen images that have results, ask first
+when that is more than one, change nothing on disk until you save, and are one step for Undo.
+
+### Auto-captioning
+
+A vision-language model (one that can look at a picture) writes each image's caption from your instructions and
+the image's tags. Mask Studio does not include a model: it uses one you run yourself. It needs Mask Studio to be
+started through its server.
+
+**Reaching your model** (Settings → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
+are three ways:
+
+- **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
+  in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab,
+  **Start server**), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
+  to use what the server has loaded, or pick one of the names it lists. An **API key** is only for servers that
+  ask for one; it is kept in `local_caption.json` beside Mask Studio's server and is never shown again.
+- **A GGUF file:** for a model you have as files. Give the top folder of a program whose Python has
+  `llama-cpp-python` (a ComfyUI with GGUF language-model nodes, for example), the model's `.gguf` file, and its
+  projector file, usually named `mmproj…gguf`; they can be on different drives. Mask Studio runs the model in a
+  helper process with that Python and changes nothing there. **Chat handler** is best left on Automatic: newer
+  builds of llama-cpp-python use the model's own template, and older ones are given a handler chosen from the
+  model's file name. If the captions come out as nonsense, pick the handler for your model's family by name.
+  **Context** and **Layers on the graphics card** are passed to the model as they are. **Advanced** holds the
+  other loading choices: batch size, threads, which graphics card, flash attention, memory-mapping, locking in
+  memory, and whether the attention cache stays on the card.
+- **No program with llama-cpp-python?** **Set up inside Mask Studio** makes a Python environment in `cap_env`
+  beside the server and installs JamePeng's ready-made build of llama-cpp-python into it (MIT License, from his
+  releases on GitHub, about 220 MB). With an NVIDIA card it also installs NVIDIA's CUDA runtime libraries (about
+  700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Mask Studio to
+  be running on Python 3.10 to 3.14, and downloads no model. **Remove Mask Studio's own set-up** deletes it.
+- **Which version, and what fits together.** The version installed is the one Mask Studio was tested with, not
+  whatever is newest. **Look for newer** asks GitHub which versions have a build for your computer, and the list
+  beside it then lets you install one of those instead, or go back; a newer version may be needed for a newer
+  model but has not been tried with Mask Studio. Whatever the version, the build is chosen to fit: it is the one
+  made for the Python that Mask Studio is running on and for your system, in the CUDA 12.8 variant when your
+  graphics driver supports that and the 12.4 variant when it is older, with NVIDIA's runtime libraries of the
+  same series installed beside it. A driver older than CUDA 12.4, or a Python outside 3.10 to 3.14, is refused
+  with the reason. No CUDA toolkit needs to be installed on the computer.
+- **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
+  before a training run; the next caption loads the model again.
+
+- **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
+  the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and
+  the model's folder, the one that holds `config.json`. If Mask Studio's own SAM set-up exists, the program
+  folder may be left empty: that environment has both. **Run on** and **Number type** can be left on Automatic
+  (the graphics card when PyTorch can use it, in bfloat16; otherwise the processor, in float32). Models that only
+  work with code of their own ("trust remote code") are not supported: Mask Studio never runs code that a model's
+  folder brings along. Of the Advanced settings, this way uses Top P, Top K, Typical P, the repeat penalty, the
+  seed, stop sequences and Thinking; the others belong to llama.cpp and are ignored.
+
+An address that is not this computer or your local network is allowed, for online services, but the panel says
+so and the first run asks first: each image, its tags and your instructions are sent there.
+
+**The instructions.**
+
+- **Instructions** is the system prompt: what the model is told before it sees the image. **Request** is the
+  short message sent with each image.
+- In either, `{tags}` becomes the image's tags as they are now in Mask Studio (saved or not), `{caption}` its
+  present caption, and `{name}` its file name.
+- The model is given the tags only where `{tags}` is written. Leave it out and the caption is written from the
+  picture alone.
+- **Usual ones** brings back the instructions Mask Studio starts with.
+
+**The other settings.**
+
+- **Images:** this image, the selected images, the images the list is showing, or all.
+- **If captioned:** leave images that already have a caption (they are not sent to the model), replace the
+  caption, or add the new one after it.
+- **Length** is the most the model may write, in tokens. A model that thinks before it answers needs room for
+  that as well; its thinking (a `<think>` block) is removed from the caption.
+- **Variety** is the temperature: 0 gives the same caption every time, higher values vary more.
+- **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
+- **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
+  the repeat, presence and frequency penalties, a seed, Mirostat with its tau and eta, stop sequences, and
+  **Thinking** (as the model decides, off, or on). A box left empty is not sent at all, so the model or its server
+  uses its own default; the heading says how many are set. A server that does not know a setting ignores it or
+  says so. With a GGUF file, changing Thinking loads the model again, and whether a model obeys it depends on
+  the model and the build of llama-cpp-python.
+
+**Where the captions go.**
+
+- Normally each caption goes straight into its image's caption as it arrives. It is unsaved text like any other
+  edit, and the whole run is one step for Undo.
+- **Save each as it is written** writes that image's text files to disk at once, so a long run cannot be lost.
+  Unsaved tags of that image are saved with it.
+- **Review before applying** holds the captions instead. The one for the image on screen appears in a box of its
+  own, where it can be edited; **Use as caption** (or **Replace caption**), **Add to caption** and **Discard**
+  act on it, and **Apply all** takes in every caption that is waiting in the chosen images.
+- A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
+  model has to be loaded.
+
 ## Files it writes
 
 - `name-masklabel.png` beside `name.jpg` (or whatever the image is).
-- `name-masklabel.png.bak`: a copy of the mask as it was before this tool first overwrote it. Turn this
-  off under Settings. Trainers ignore `.bak` files.
+- `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
+  workspace.
+- `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
+- A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
+  cropped from (see [Cropping](#cropping)).
+- Backups, described next.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
-keeps your settings (`local_settings.json`), your SAM choice (`local_sam.json`) and, only if you ask for its own
-SAM set-up, the folders `sam_env` and `models`.
+keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
+`local_tagger.json`, `local_caption.json`, `local_comfy.json`)
+and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models` and `tag_lists`.
+
+### Backups
+
+Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it
+was. This happens once per file: a copy that exists is never replaced, so it stays the original however often you
+save afterwards. A file that Mask Studio created itself gets no copy. Deleting a mask file moves it to the same
+place. All of this is under Settings:
+
+- **In a folder, under their own names** (the usual way): the copies go to a folder named `backups` inside the
+  image's own folder, each under its file's name, so `backups/name.txt` is `name.txt` as it first was. The image
+  folder itself then holds only images, masks and text files. The folder's name can be changed. Mask Studio does
+  not list the images in it.
+- **Beside each file, as name.bak:** how earlier versions did it. Trainers ignore `.bak` files, so this suits a
+  trainer that reads sub-folders, if you would rather not move the backups folder away before training.
+- **Move this folder's .bak files into the backups folder** tidies a folder that still has `.bak` files from
+  before. Each goes into the folder under its file's own name; one whose place there is already taken stays
+  where it is, and files of other kinds are not touched.
+- The tick box turns backups off altogether.
+
+To get a file back, copy it out of the backups folder over the present one (with Mask Studio closed, or the folder
+opened again afterwards).
 
 ## Opening a folder through the server
 

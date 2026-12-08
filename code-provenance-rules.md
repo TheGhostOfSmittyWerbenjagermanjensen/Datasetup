@@ -161,6 +161,33 @@ Adding a model to the table is the user's decision, never Claude's.
 |---|---|---|---|
 | SAM 3.1 (`sam3.1_multiplex_fp16.safetensors`) | Meta, SAM License | Comfy-Org on Hugging Face | 2026-12-01 |
 
+Also approved by the user, for the tagger's own set-up (2026-12-07), under the same three conditions: downloading
+`wd-eva02-large-tagger-v3` (SmilingWolf, Apache-2.0) from Hugging Face and installing `onnxruntime` (Microsoft,
+MIT) from PyPI; and, on a computer with an NVIDIA card, installing `onnxruntime-gpu[cuda,cudnn]`, with which pip
+fetches NVIDIA's CUDA and cuDNN libraries under NVIDIA's proprietary licence.
+
+Further tagging models approved by the user for download on request (2026-12-07), all from Hugging Face:
+SmilingWolf's other WD v3 taggers and the WD 1.4 v2 series (Apache-2.0); `fancyfeast/joytag` (Apache-2.0);
+`deepghs/pixai-tagger-v0.9-onnx` (Apache-2.0); deepghs's two IdolSankaku taggers (Apache-2.0); and
+`Camais03/camie-tagger-v2` (GPL-3.0: the model is only ever downloaded by the user's computer, and none of its
+project's code is used). `Z3D-E621-Convnext` has no licence, so it is not offered for download; by the user's
+decision Mask Studio may run a copy the user already has.
+
+Approved by the user for the captioner's own set-up (2026-12-08), under the same conditions: installing
+JamePeng's pre-built `llama-cpp-python` wheel (MIT), one fixed version, from his GitHub releases; and, on a
+computer with an NVIDIA card, NVIDIA's CUDA runtime libraries from PyPI (`nvidia-cuda-runtime-cu12`,
+`nvidia-cublas-cu12`, `nvidia-nccl-cu12`) under NVIDIA's proprietary licence. No captioning model is downloaded.
+The user also decided (same day) that the settings offered for a model are the standard ones llama-cpp-python
+documents, without consulting the GPL-3.0 project ComfyUI-ThinkingLLM; only that project's README and docs
+pages were read.
+
+Asked for by the user (2026-12-08): tag lists for autocomplete, downloaded on request from
+`DraconicDragon/dbr-e621-lists-archive` on GitHub (the Unlicense: public domain), the Danbooru list and the e621
+list. They are never stored in this repository. Mask Studio's reading and searching of them is its own code.
+
+Approved by the user (2026-12-08): the LaMa inpainting model (Apache-2.0), downloaded on request as
+`lama_fp32.onnx` from `Carve/LaMa-ONNX` on Hugging Face. MI-GAN was considered and left out by the user's choice.
+
 ## 8. When uncertain
 
 Stop and ask the user before proceeding if:

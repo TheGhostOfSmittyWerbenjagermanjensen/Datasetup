@@ -33,6 +33,21 @@ local_sam.json
 sam_env/
 models/
 tests/samdata/
+tests/taglists/
+
+# The tagger: the chosen Python and model, and Mask Studio's own environment for it (its model goes in models/)
+local_tagger.json
+tag_env/
+
+# The captioner: the server's address or the model's files, and an API key if one was given
+local_caption.json
+cap_env/
+
+# Where the user's ComfyUI is, and which workflow to send it
+local_comfy.json
+
+# Tag lists downloaded for autocomplete
+tag_lists/
 
 # Licence scan output (ScanCode Toolkit); the tool itself is installed outside the repository
 .scancode-venv/

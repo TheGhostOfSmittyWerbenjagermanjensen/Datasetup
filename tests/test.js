@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 const { chromium } = require('playwright');
 const fs = require('fs');
-const URL = 'http://127.0.0.1:8765/';
+const URL = 'http://127.0.0.1:8765/?ws=masks';
 let fails = 0;
 const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
 
@@ -147,7 +147,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok((await st()).undo === u1 - 1, 'undo still works on image 1 after switching away and back');
   await page.keyboard.press('Control+y');
   const tags = await page.evaluate(() => MaskStudio.state.entries.map(e => [...e.row.querySelectorAll('.tag')].map(t => t.textContent).join('+')));
-  ok(tags[0] === 'mask+unsaved' && tags[1] === 'unsaved' && tags[2] === '', 'file list shows which images are unsaved', tags);
+  ok(tags[0] === '• mask' && tags[1] === '• mask' && tags[2] === '', 'file list shows which images are unsaved', tags);
 
   // ---- many undo steps
   await page.keyboard.press('PageDown'); await page.keyboard.press('PageDown');
@@ -192,6 +192,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && MaskStudio.doc.stateId === MaskStudio.doc.savedId);
   const saved = await page.evaluate(async () => {
     const ds = window.__ds, names = []; for await (const [n] of ds.entries()) names.push(n);
+    try { for await (const [n] of (await ds.getDirectoryHandle('backups')).entries()) names.push('backups/' + n); } catch (e) {}
     const f = await (await ds.getFileHandle('img1-masklabel.png')).getFile();
     const bytes = new Uint8Array(await f.arrayBuffer());
     const bmp = await createImageBitmap(f, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -201,7 +202,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     return { names: names.sort(), w: bmp.width, h: bmp.height, diff, bytes: Array.from(bytes), mask: Array.from(d.mask) };
   });
   ok(saved.w === 400 && saved.h === 300 && saved.diff === 0, 'saved PNG decodes to exactly the edited mask', [saved.w, saved.h, saved.diff]);
-  ok(saved.names.includes('img1-masklabel.png.bak') && !saved.names.includes('img2-masklabel.png'), 'original mask kept as .bak; unsaved image 2 has no file yet', saved.names);
+  ok(saved.names.includes('backups/img1-masklabel.png') && !saved.names.some(n => /\.bak$/.test(n)) && !saved.names.includes('img2-masklabel.png'), 'the original mask is kept in the backups folder; unsaved image 2 has no file yet', saved.names);
   fs.writeFileSync('saved.png', Buffer.from(saved.bytes)); fs.writeFileSync('mask.json', JSON.stringify(saved.mask));
   s = await st(); ok(!s.dirty && s.undo > 0, 'after saving: not unsaved, history still available', s);
   await page.click('#bSaveAll');

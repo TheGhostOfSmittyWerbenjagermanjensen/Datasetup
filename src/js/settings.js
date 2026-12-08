@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: MIT
+/* ============================================================ settings */
+const MS = window.MS_SERVER || null;       // set when mask_studio_server.py served this page
+/* The original values. The user's own defaults (USER) sit on top of these, and the current values (S) on top of both. */
+const FACTORY = {
+  size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
+  fillThr: 32, fillSrc: 'mask', fillFeather: 0, fillContig: true, fillTransp: true, fillStop: false, fillSolid: true,
+  growPx: 4, growSoft: 2, smoothPx: 4, smoothEdge: 1, pasteMode: 'replace', blurPx: 4, thrLevel: 128,
+  samUrl: 'http://127.0.0.1:8765', samInc: '', samExc: '', samThr: 50, samMode: 'add',
+  viewMode: 'overlay', viewOpacity: 55, viewColor: '#ff3b6b', selColor: '#28d2ff', selAnts: true, handleSize: 7,
+  lassoMode: 'free', lassoAA: true, lassoFeather: 0, samConnected: false, samGap: 0, samHoles: false, samStop: 'off',
+  selMode: 'rect', cleanPx: 10,
+  wheelPrev: 'd', wheelNext: 'f',
+  wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
+  maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true,
+  backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
+  workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
+  tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
+  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
+  acUser: 'Write the caption for this image.',
+  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
+  keys: {},                                 // key changes: action id -> key
+};
+const DEFAULTS = FACTORY;
+const S = JSON.parse(JSON.stringify(FACTORY));
+let USER = {};
+(function loadStored() {
+  let cur = null, def = null;
+  try {
+    if (MS && MS.settings && MS.settings.current) { cur = MS.settings.current; def = MS.settings.defaults; }
+    else { cur = JSON.parse(localStorage.getItem('maskStudio.settings') || 'null'); def = JSON.parse(localStorage.getItem('maskStudio.userDefaults') || 'null'); }
+  } catch (e) {}
+  if (def && typeof def === 'object') USER = def;
+  for (const src of [USER, cur || {}]) for (const k of Object.keys(FACTORY)) if (k in src && typeof src[k] === typeof FACTORY[k]) S[k] = JSON.parse(JSON.stringify(src[k]));
+})();
+let saveTimer = 0;
+function saveSettings() {
+  try { localStorage.setItem('maskStudio.settings', JSON.stringify(S)); localStorage.setItem('maskStudio.userDefaults', JSON.stringify(USER)); } catch (e) {}
+  if (MS) {                                 // the server keeps them too, so they survive a browser that clears its storage
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }, 400);
+  }
+}
+function defaultOf(k) { return JSON.parse(JSON.stringify(k in USER ? USER[k] : FACTORY[k])); }
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+function showValue(k) {
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; });
+  document.querySelectorAll(`[data-color="${k}"]`).forEach(o => { o.style.background = S[k]; });
+}
+function bindControls() {
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k;
+    if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
+    el.addEventListener(el.type === 'text' ? 'change' : 'input', () => {
+      let v;
+      if (el.type === 'checkbox') v = el.checked;
+      else if (el.type === 'range' || el.type === 'number') {
+        v = parseFloat(el.value);
+        if (!isFinite(v)) return;
+        if (el.min !== '') v = Math.max(parseFloat(el.min), v);
+        if (el.type === 'number' && el.max !== '') v = Math.min(parseFloat(el.max), v);
+      } else if (el.tagName === 'SELECT' && typeof FACTORY[k] === 'number') v = parseFloat(el.value);
+      else v = el.value;
+      S[k] = v; saveSettings();
+      document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o !== el) { if (o.type === 'checkbox') o.checked = !!v; else o.value = v; } });
+      onSetting(k);
+    });
+    const name = el.closest('.c') && el.closest('.c').querySelector('span');
+    if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast('Reset to ' + JSON.stringify(S[k]) + '.'); }); }
+  });
+}
+function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }
+function resetKeys(keys) { for (const k of keys) setSetting(k, defaultOf(k)); }
+function resetAll(factory) {
+  if (factory) USER = {};
+  for (const k of Object.keys(FACTORY)) { S[k] = defaultOf(k); showValue(k); onSetting(k); }
+  saveSettings(); renderKeys(); refreshKeyHints();
+}
+function onSetting(k) {
+  if (k === 'size' || k === 'soft') brushLut = null;
+  if (k.startsWith('view')) { rebuildOverlay(); }
+  if (k === 'maxSteps' || k === 'memMB') enforceBudget();
+  if (k === 'viewMode') showEye();
+  if (k === 'selColor' || k === 'selAnts') { rebuildOverlay(); requestDraw(); }
+  if (k === 'handleSize') requestDraw();
+  if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
+  if (k === 'stopServer') serverPresence();
+  if (FILL_LIVE.includes(k)) refill();
+  if (k === 'tagExt' || k === 'capExt') textExtChanged();
+  if (k === 'tcList' || k === 'tcFile') tcLoad(); else if (k.startsWith('tc')) { tcClose(); tcShowSettings(); }
+  if (k === 'bakWhere' || k === 'bakDir' || k === 'cropSub') bakShow();
+  if (k === 'hlGroups') { hlCache = null; renderHl(); renderBacks(); }
+  if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
+  if (k === 'lowTab' || k === 'txtSep') showPanels();
+  if (k === 'tagLines') showLines();
+  if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
+  if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
+  if (k.startsWith('at')) { showPanels(); showSkipList(); }
+  if (k.startsWith('ac')) showPanels();
+  if (k === 'listMode') applyListMode(true);
+  if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
+  if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }
+  if (k === 'workspace') setWorkspace(S.workspace);
+  if (k.startsWith('txt')) { const e = curEntry(); if (e) updateRow(e); }
+  requestDraw();
+}
+

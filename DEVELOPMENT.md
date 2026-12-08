@@ -7,13 +7,55 @@ How the project is put together, how it is tested, and what has and has not been
 - `main` is the released state. Development happens on `claude/dev` and reaches `main` by pull request.
 - Never commit `__pycache__/`, `local_settings.json`, `local_settings.bat` or anything in `tests/data*`.
 
+## The tags-and-captions work: where it stands
+
+`claude/tags-and-captions` (off `main` at v1.3.0) carried the second workspace and everything listed below, and
+was merged to `main` on 2026-12-08 **without a release**: the README badge was left at 1.3.0 on purpose, so that
+the release workflow made none. The owner's decision is that the next release is **2.0.0**, made once the rename
+to **Datasetup** is also on `main` (the rename plan is in the conversation of that date: file names, the page's
+title and texts, the `MaskStudio` test object, environment variables, the release zip, and the tagline
+"tags and captions before masks"). Raise the badge to 2.0.0 in the rename's pull request. Mockups agreed with the
+owner are the Artifact "Tag and caption workspace mockups" (third row is the layout that was built).
+
+Done:
+
+- Workspace switch; Tags and Caption boxes (endings in Settings), save options, per-box undo, highlight groups.
+- Image list as list or grid, multi-select, the bar and side-by-side view of the selected images, the text filter.
+- Right panel: This image / Selected / Bulk; Dataset tags as chips (Ctrl-click for several).
+- Alt-drag of tags, the one-per-line view, redundant-tag underlines with per-image and listed exceptions.
+- Crop (exact numbers, linked across a selection, originals folder, restore, all-or-nothing), own colour picker,
+  top bar icons that drop key hints and then words, `askText` dialog.
+- Auto-tagging (the owner's "phase 2"), see [The tagger](#the-tagger) below.
+- Auto-captioning (their "phase 3"): see [The captioner](#the-captioner) below.
+
+Agreed with the owner but not built yet, in the order discussed:
+
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); duplicate finding, a token count,
+   configurable mask file naming.
+
+Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
+wheel pop-ups are not in the "nothing runs past the edge" test; `Restore original` is one image at a time and is
+not rolled back on failure; the built-in scales for "possibly redundant" tags (`SCALES`, `COLOURS`) are not
+editable; redundancy underlines do not show in the one-per-line view; per-image redundancy choices are keyed by
+folder and file name in settings, so a rename (a crop included) loses them. The owner once saw
+`name-crop.caption` left behind after Restore; it could not be reproduced (a stray `.caption.bak` was found and
+fixed instead), so ask again if it recurs.
+
+One check in `sel.js` ("a point lying on a resize handle...") used to fail now and then, always with the point
+at 65,137 instead of 60,140. The likely cause was the test and not the editor: it pressed the mouse button before
+the image had been re-seated after the tool's options bar changed height, so the point was grabbed a few pixels
+off-centre and kept that offset. The test now waits first. If it fails again, that explanation was wrong.
+
 ## Files
 
 | File | What it is |
 |---|---|
-| `mask-studio.html` | The whole editor: markup, CSS and about 1,900 lines of plain JavaScript, no dependencies |
+| `mask-studio.html` | The whole editor in one file, no dependencies. **Built** from `src/` by `build.py`: do not edit it by hand |
+| `src/`, `build.py` | The page's source in parts, and the script that joins them (see [How the page is organised](#how-the-page-is-organised)) |
 | `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
 | `mask_studio_sam_worker.py` | The process that holds the SAM model; started by the server |
+| `mask_studio_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
+| `mask_studio_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
 | `sam_engine/` | The SAM 3.1 code (GPL-3.0, third party) and its tokenizer |
 | `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
 | `README.md` | User documentation. Keep it in step with every feature change |
@@ -24,10 +66,48 @@ How the project is put together, how it is tested, and what has and has not been
 
 ## How the page is organised
 
-One `<script>` in sections marked `/* ===== name */`. In order: settings; toast/busy; folder scan and the two
-storage backends; file list; documents (PNG decoder, mask loading); history; view/drawing; brush engine; fill;
-shapes; selection; clean up; lasso; distance transform, grow/shrink, blur; smooth; copy/paste; PNG writing and
-saving; SAM; tools and pointer; keys; ui state; show/hide; closing; descriptions; wiring.
+`mask-studio.html` is one file so that it opens straight from disk and can be passed on by itself, but it is
+**built**: its source is the parts in `src/`, and `build.py` joins them.
+
+```bash
+python build.py            # write mask-studio.html from src/
+python build.py --check    # exit with 1 if mask-studio.html is not what src/ gives
+```
+
+- **Change the parts, never `mask-studio.html`.** Then build, and commit the parts and the built file together.
+  The built file stays in the repository so that a clone or a download works without building. The checks on
+  GitHub run `build.py --check`, and `tests/run_all.sh` builds before it tests.
+- `src/page.html` is the markup, with the licence notices at its top and two marker lines where the rest goes.
+  `src/style.css` is the styles. `src/js/` has one file per part of the program.
+- The build only joins: no bundler, no minifying, nothing to install. Each part starts with an SPDX licence
+  line, which is left out of the page. Everything ends up in one `<script>`, so all parts share their names as
+  one file would; there are no imports.
+- The order of the script files is the list `PARTS` in `build.py`. It matters where a part uses, as it loads,
+  something another part makes. A new file goes after what it needs and before `wiring.js`, which starts
+  everything. A file in `src/js` that is not in the list stops the build.
+- **Names are shared by all parts.** A function defined in two parts would quietly replace the first (this
+  happened once: the captioner's `cpShow` replaced the colour picker's). The build now refuses that. Before
+  choosing a prefix for a new part's names and element ids, search `src/` for it.
+
+| Part (`src/js/`) | What is in it |
+|---|---|
+| `settings` | `FACTORY`, the stored settings, binding of the controls |
+| `messages` | toast and the busy message |
+| `folder`, `filelist` | the two storage backends, scanning a folder, the image list |
+| `documents`, `history`, `view` | PNG decoding and mask loading, undo and redo, drawing the canvas |
+| `brush`, `fill`, `lasso`, `shapes`, `selection` | the paint tools; boxes and outlines; where actions apply |
+| `cleanup`, `morphology`, `copymask` | fill holes and specks; distance transform, grow, shrink, smooth, blur; copy and paste |
+| `save` | PNG writing and saving |
+| `inpaint` | the Inpaint brush and erasing from the image |
+| `sam` | SAM calls and its set-up panel |
+| `pointer` | choosing tools, pointer events on the canvas |
+| `texts`, `colourpicker` | the tag and caption boxes, highlight groups; the colour picker |
+| `list`, `bulk`, `autotag`, `redundant`, `movetags` | list or grid, selection and filter; Selected, Bulk and Dataset tags; auto-tagging; redundant tags; moving tags |
+| `crop` | cropping |
+| `keys`, `wheel` | keyboard, the action wheel |
+| `complete` | tag autocomplete |
+| `caption` | auto-captioning and its set-up panel (listed after `autotag` in the build) |
+| `uistate`, `closing`, `tips`, `wiring` | enabling of buttons, leaving, tooltips, and the start-up that connects everything |
 
 Things that are easy to get wrong:
 
@@ -54,6 +134,88 @@ Things that are easy to get wrong:
   and the click adds mask: the fill climbs any faded edge beside it (never downhill, never onto pixels at or above
   the fill level), then takes in fainter leftovers lying wholly within `cleanPx` of it. Feather is then applied
   outward only (the larger of the fill and its blur), so it cannot thin the fill where it meets the mask.
+- **Two workspaces.** `ws` is `'masks'` or `'tags'` (`setWorkspace`); `body.tags` hides the mask tools, options
+  bar and panel and shows `#tpanel`. In the tags workspace the canvas draws the image alone, the tool is forced to
+  pan (the previous one is restored on leaving), and only the keys in `TAGS_KEYS` act.
+- **Erasing from the image** (`src/js/inpaint.js`, `erase` in `mask_studio_tag_worker.py`). The Inpaint brush
+  paints `doc.inp`, a layer beside the mask with no undo; `inpArea` gives that layer or, when it is empty, the
+  selection. The page sends the image file's own bytes and the area as a PNG (never canvas pixels: privacy noise
+  would end up in the written image) to `/api/erase`; the helper does all pixel work with Pillow and numpy.
+  `hole_groups` splits the marks into groups, and each is cut out with its surroundings, brought to 512 x 512
+  for LaMa, and blended back with a soft seam; nothing farther than a few pixels from a mark changes. The result
+  is held as `inpPending` (its PNG bytes, and the original bitmap for comparing) until Keep, which calls
+  `backend.replaceImage`. When the ending changes (a JPEG becomes a PNG) `inpRename` moves everything keyed by
+  the image's `rel` to the new one, so that other images' unsaved work is not disturbed by a reload. Navigation
+  is blocked while a result is pending. The model's set-up shares the tagger's job state and environment
+  (`_tag_make_env`).
+- **Generating through ComfyUI** (`comfy_generate` in the server, the `gn…` functions in `inpaint.js`). The
+  server reads the user's exported workflow afresh each time, finds nodes by `_meta.title` (`MS image`, `MS mask`,
+  `MS prompt`, `MS negative`, `MS seed`, `MS result`), uploads the image file and the mask with `/upload/image`,
+  queues the workflow with `/prompt`, polls `/history/<id>` (no WebSocket, so the server stays standard library
+  only), fetches the picture with `/view`, and has the helper's `/blend` put only the marked place into the
+  original. The mask is an RGBA PNG, white and see-through where to fill, so that both Load Image (mask from
+  alpha) and Load Image (as Mask) read it. All of this follows docs.comfy.org; ComfyUI's code was not consulted.
+  `tests/gen.js` runs a stand-in ComfyUI. **It has never been run against a real ComfyUI.**
+- **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
+  being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers
+  suggestions (the dataset's tags from `tagCounts`, then each wanted list by prefix, then by alias, then by
+  substring), `tcAccept` writes one (through `setTagText` in the Tags box, so it is an undo step). The keydown
+  listener is on the capture phase so that it runs before the boxes' own Enter and Esc handling. Lists are parsed
+  into parallel arrays (`parseTagList`); a list is already in order of popularity, so the first matches found are
+  the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
+  loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
+  With the real lists (370,000 tags) a search takes under 50 ms.
+- **Backups.** `bakSub()` is the name of the folder that copies go to, or '' for the older `name.bak` beside the
+  file (`S.bakWhere`, `S.bakDir`). It is never the crop originals folder, where the same names would meet. The fs
+  backend copies with `keepCopy`; the server with `keep_copy`, given the folder as `bakdir`. Both skip a copy that
+  exists. Listing skips the folder (`skipDirs`). Cropping still carries `.bak` files that lie beside an image;
+  copies in the folder stay where they are, under the original's name.
+- **Text files** live in `texts` (rel -> `{tags, caption}`), each `{text, saved, exists, loaded, undo, redo}`,
+  read on first view (`loadTexts`) and written only by `saveTexts`. Dirty is `text !== saved`; use `entryDirty(e)`
+  where either a mask or a text may be unsaved. Both backends have `readText`/`writeText` (server: `/api/text`),
+  and the folder listing says which files exist (`e.has`). Empty text removes the file.
+- **A text box is two layers:** a see-through `<textarea>` over a `.tback` div holding the same text with the
+  highlight words wrapped in coloured spans (`renderBack`). The two must share font, padding, wrapping and
+  scrollbar gutter exactly, or the colours drift off the words; `tests/tags.js` checks this.
+- **Choosing several images.** `picked` is a Set of rels (Tags & captions only; `manyPicked()`); the image on
+  screen (`state.cur`) is always in it, and `gotoIndex` resets it when asked for an image outside it. `stepImage`
+  steps through `picked` when there are several. `paintPicked` keeps the rows, the bar over the image and the
+  side-by-side view (`#selGrid`) in step.
+- **The text filter** needs every text file: `loadAllTexts` reads them once (`/api/texts` in one request on the
+  server), guarded by `textsEra` against a folder change. `entry.hide` says whether the filters hide an image.
+- **Bulk edits** all go through `applyBulk(label, entries, kind, fn, sure)`, where `fn(text)` returns the new
+  text or the same string when it has nothing to do (see `tagFns`, `capFns`). It changes `T.text` only, pushes one
+  entry on each text's own undo and one on `bulkUndo`, and `bulkStep` reverses the whole action. Tags are compared
+  by `normText` (lower case, underscore as space). `showPanels()` redraws the panel, debounced.
+- **Where a tag is on screen** comes from `tagRects()`: ranges over the `.tback` copy's text nodes, never from
+  the textarea. Alt-drag (`tagDragStart`) and the one-per-line view (`renderLines`) both end in the same text,
+  set through `setTagText` / `commitLines` so that it is one undo step.
+- **The image area** can have bars over its top (`#selBar`, `#cropBar`); `setInset` measures them and `fitFor`
+  fits the image under them. `resize` draws at once, in the ResizeObserver's own callback: setting a canvas's
+  size empties it, and leaving the redraw to the next frame shows a blank one.
+- **PNG files written here** (crops and masks) go through `pngPack`: the adaptive filter per row, then deflate, by the
+  server at `S.pngLevel` (`/api/deflate`) when there is one, else by the browser at its fixed level.
+- **Crop** (`cropApply`) never deletes: it moves the source image and its files into `cropSub()` and writes
+  `stem-crop.*`. It is all or nothing: check every image first (problems are listed, some can be forced), make
+  every output in memory, then move and write while keeping a list of steps that is undone in reverse on failure.
+  File work goes through `cropFs` (`names`, `write`, `move`, `discard`), which is the same for both backends
+  (server: `/api/ls`, `/api/new`, `/api/move`, none of which replaces a file; `/api/discard` removes only a file
+  `/api/new` wrote in this run). PNGs are cut by `cropPng` without
+  a canvas; other formats use a canvas only where `canvasExact()` holds. The rectangle is in image pixels and is
+  applied to other sizes as fractions. Both backends skip the originals folder when listing sub-folders.
+- **Redundant tags** are judged by `redundancy(tags)`: `sure` (a tag's words end a longer tag) or `maybe` (the
+  longer tag only adds an intensifier, or the two differ by values of one of `SCALES`, or by colour for the nouns
+  in `COLOUR_OF`). Only `sure` is ever removed automatically. Dismissed pairs are in `S.redunOk`.
+- **Questions that need typing** use `askText`, not the browser's `prompt`.
+- **Chips never change size** on hover or when chosen, and a click on one only chooses it; what is done with it
+  is a named button in the bar below. Keep it so.
+- **The top bar** drops its key hints (`header.snug`), then its words (`header.tight`), when its buttons would
+  wrap (`fitHeader`). Words in the bar go in `<span class="lbl">`.
+- **Colours are chosen in `#cp`** (`openColorPicker(anchor, hex, onInput)`), never an `<input type=color>`. A
+  setting's swatch is a `button.swatch[data-color=key]`. The picker was written for this project: do not copy
+  ComfyUI's or Region Genie's, which are GPL.
+- **The image's place** (`view`) is re-seated by `reseat` when the stage changes size: refitted if it was fitted,
+  otherwise shifted so it stays put relative to the middle. Tests that resize the window must wait for it.
 - **SAM** is sent the rectangle around the selection (`samArea`) as a JPEG; the answer is clipped to the
   selection, tidied (`tidyFound`: connected area, gap bridging, walls, fill holes) and merged (`combine`).
   Shift-click re-asks with all points so far and replaces the previous answer (`doc.samQ`).
@@ -78,6 +240,8 @@ Standard library only: the server needs nothing installed. Endpoints:
   All need the `X-MS-Token` header and get no CORS headers, so only the served page can use them. Paths are
   confined to the open folder.
 - `/api/sam`, `/api/sam/use`, `/api/sam/setup`, `/api/sam/cancel`: SAM set-up, same token rule.
+- `/api/tagger`, `/api/tagger/use`, `/api/tagger/setup`, `/api/tagger/cancel`, `/api/tagger/remove`, and
+  `/api/tag` (a picture in, `{"tags": [[name, probability, kind], ...]}` out): the tagger, same token rule.
 - `/health`, `/text`, `/point`: SAM, CORS-enabled for a page opened from disk. `/point` takes several points.
 - `/ping`, `/bye`, `/forget`: page presence. The server stops itself a few seconds after the last page leaves
   (`--keep-running` disables this). A reload must not stop it.
@@ -107,19 +271,95 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   shapes, and the own set-up only goes through the motions. `MASK_STUDIO_DATA` moves `local_sam.json`, `sam_env`
   and `models` out of the repository folder.
 
+## The tagger
+
+- **Shape:** a copy of SAM's arrangement with its own state, so that nothing of SAM's had to change:
+  `tag_effective()` decides the Python and the model, `tag_start` / `tag_call` run `mask_studio_tag_worker.py`,
+  `_tag_setup` makes `tag_env` and downloads into `models/wd-eva02-large-tagger-v3`. The choice is in
+  `local_tagger.json`. `_run_step` and `_download_model` take the job they report to, and are shared.
+- **The worker** returns every tag at or above a floor (0.05) with its probability and kind (`g`, `c`, `r`), and
+  always all four ratings. The page keeps those per image in `sugg` and applies thresholds, options and the
+  Leave out list itself (`suggFor`), which is why moving a slider needs no new run.
+- **Kinds of model:** `read_model` in the worker tells the kind from the list of tags beside the `.onnx` file
+  and returns how that kind wants its picture (the table is in the worker's opening comment). Each was taken from
+  the model card or the publisher's documentation and checked with the real model on a processor:
+  WD and IdolSankaku by which channel order gives the right hair and eye colours; PixAI by reproducing the
+  probabilities printed in deepghs's model card for their sample picture; JoyTag from its README; Camie from its
+  metadata file, where the colour of the padding is not stated and was found to make almost no difference (white
+  is used); Z3D by the colour test. Kinds a model has beyond general, character and rating come back under
+  their own names (`artist`, `copyright`, `meta`, `year`, `lore`) and the page offers a tick box for each.
+- **Models on offer** are the table `TAG_MODELS` in the server (repository, files, size, licence, a line of
+  description). Each is downloaded to `models/<id>`; `local_tagger.json` holds `pick`, the one in use. A model the
+  user names takes precedence until a downloaded one is picked. Adding a model to the table needs the owner's
+  approval and a line in `code-provenance-rules.md` and `THIRD_PARTY_NOTICES.md`.
+- **Why ONNX only:** an ONNX file carries the network itself, so one small runtime runs every model. A
+  safetensors or PyTorch tagger also needs its architecture's Python code (timm, or the project's own), a PyTorch
+  install of several GB, and a licence check of that code. Every tagger asked for so far is published as ONNX;
+  RedRocket's JTP taggers (e621) are the known exception and are not supported.
+- **Left out:** `S.atSkip` (the Leave out box, for every image) and `S.atSkipHere` (per image, keyed like the
+  redundancy exceptions by folder and file, so a rename loses them). `suggFor(e, left)` fills `left` with what
+  they suppressed, which is what the "Left out" chips show.
+- **Graphics card:** the worker prefers CUDA, then DirectML, then Core ML, then the processor, and calls
+  `onnxruntime.preload_dlls()` first so the NVIDIA libraries pip installed are found. If the model cannot be
+  loaded on the card it falls back to the processor and says so in its log.
+- **Applying** goes through `applyBulk`, so it shares the bulk actions' undo and unsaved handling.
+- **Tests:** `auto.js` runs the server with `--test-sam`: the worker answers `--mock` with fixed tags and the own
+  set-up only goes through the motions.
+
+## The captioner
+
+- **Three ways to a model**, chosen in `local_caption.json` (`mode`): `server`, an OpenAI-style address the
+  server calls with `cap_http`; `llama`, a GGUF model in `mask_studio_caption_worker.py`; and `hf`, a safetensors
+  folder in the same worker (`--hf`, class `HfModel`: `AutoProcessor`, `AutoModelForImageTextToText`, the model's
+  chat template, `generate`, with `trust_remote_code` off). The worker answers in the OpenAI form either way, so
+  `cap_caption` builds one request for all three. For `hf` the Python is a named program's, else the one made
+  for SAM (`sam_env`), which already has PyTorch and transformers; nothing is installed for it. The page never calls the model itself: no CORS setting is
+  needed in LM Studio, and an API key stays on the server's side (`cap_status` reports only `has_key`).
+- **The worker adapts to the installed llama-cpp-python.** In order: the chat handler the user named; one
+  guessed from the model's file name (`GUESSES`); the model's own chat template, where `Llama()` takes
+  `mmproj_path` (JamePeng's builds); the generic `MTMDChatHandler`. If the model's own template fails to place the
+  picture ("media marker mismatch", seen with SmolVLM), the model is loaded once more with the generic handler.
+  `--list-handlers` reports what a Python has; the panel offers those names.
+- **Settings.** Per caption: the page sends only the boxes that are filled (`acSampling`), the server clamps
+  them (`CAP_SAMPLING`), and the worker passes on those the installed `create_chat_completion` accepts. Loading
+  choices are in `local_caption.json` and go to the worker as `--opts`; `load_options` maps them to whatever
+  this version of `Llama()` calls them (flash attention is a flag in old builds and an enumeration in new ones).
+  Thinking is `--think`: a template argument where the handler or `Llama()` takes one. For servers it is sent as
+  `chat_template_kwargs`, which llama.cpp's server reads.
+- **Own set-up** (`_cap_setup`): a venv in `cap_env` and one pinned wheel of JamePeng's (`LLAMA_VERSION`,
+  `LLAMA_DATE`; `llama_wheel` builds the address from the system, the Python version and the CUDA version the
+  driver reports through `nvidia-smi`: the 12.8 build from 12.8 up, the 12.4 build below, Metal on Apple
+  silicon). His CUDA wheels need `cudart`, `cublas` and, on Linux, `nccl`; these come from NVIDIA's pip packages,
+  and `find_nvidia` in the worker makes them findable before `llama_cpp` is imported. Without a card the same
+  wheel runs on the processor. To move the tested version to a newer release, change the two constants and
+  check that the addresses still exist. The user can also pick another version: `llama_releases` reads the
+  release tags from the list GitHub gives any git client (`LLAMA_TAGS`; no account, no hourly limit, and reachable
+  from the developer's session, unlike GitHub's API), `llama_address` builds a wheel's address from a tag, and
+  `llama_versions` keeps the newest eight whose wheel for this system and Python really answers. Checked live on
+  2026-12-08: for 0.4.10 every one of cu124, cu126, cu128, cu130, cu131, cu132 on Windows and Linux has wheels for
+  Python 3.10 to 3.14. `MASK_STUDIO_TEST_RELEASES` stands in for GitHub in tests. `ready.txt` in `cap_env`
+  records the version installed.
+- **Addresses:** `cap_base` forgives a missing `http://` and a trailing `/v1`. `cap_is_remote` decides whether
+  the page warns; local addresses are called without the system's proxy.
+- **The page** (`src/js/caption.js`): `acPrompts` fills `{tags}`, `{caption}`, `{name}`; `stripThink` removes a
+  model's thinking; `capNew` holds captions waiting for review. A run without review changes the caption text as
+  it goes and records one bulk undo step at the end.
+- **Tests:** `cap.js` runs the server with `--test-sam` (the GGUF way answers with a stand-in) and starts the
+  worker itself in `--mock` mode as the "program with a server", with a key.
+
 ## Testing
 
 ```bash
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nine suites, 304 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Twenty suites, 821 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all nine; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
@@ -143,7 +383,7 @@ Changes to tests, workflows or documentation alone do not need a new version.
 
 `.github/workflows/release.yml` does the rest. After a merge to `main` that touches `README.md`, it reads the
 version from the badge and, when no release of that version exists, makes the tag `v<version>` and a GitHub
-release carrying `Mask-Studio-v<version>.zip` (the page, the server, the SAM worker and engine, the launcher, the
+release carrying `Mask-Studio-v<version>.zip` (the page, the server, the SAM worker and engine, the tagger worker, the launcher, the
 README, the licence and the third-party notices) and its SHA-256. No tag is pushed by hand. It can also be run from the Actions tab.
 
 ## What has not been verified
@@ -164,6 +404,26 @@ Report these honestly whenever they are relevant:
   `python.exe` when none is found has not been seen by anyone. `start-mask-studio.sh` has been run on Linux only,
   not on a Mac.
 - The system folder dialog (`/api/pick`) cannot be shown in the cloud session; the owner uses it on Windows.
+- The tagger has been run by the developer on a processor only (Linux, onnxruntime 1.32): one real model of
+  every kind (eva02-large v3, moat v2, IdolSankaku swinv2, PixAI, JoyTag, Camie v2, Z3D), and the own set-up
+  once from start to finish with `wd-vit-tagger-v3`. Never run by anyone: the graphics-card build
+  (`onnxruntime-gpu[cuda,cudnn]`, CUDA, DirectML, Core ML), and anything of it on Windows or a Mac. The other
+  models on offer were not downloaded; their files and sizes were read from Hugging Face.
+- The captioner has been run by the developer with one small real model (SmolVLM-500M as GGUF) on a processor,
+  on Linux: with llama-cpp-python 0.3.38 built from PyPI and with JamePeng's 0.4.9 and 0.4.10 wheels; through the
+  GGUF way and, by pointing it at the worker, the server way; and the own set-up once from start to finish
+  (without a card, so NVIDIA's libraries were not part of that run; they were installed separately once and the
+  worker loaded with them present). Never run by anyone: LM Studio, KoboldCpp, Ollama or an online service; a
+  graphics card; Windows or a Mac (the Windows wheel was only opened to read which NVIDIA libraries it needs);
+  thinking on or off with a model that thinks; the chat handlers for particular model families.
+- Generating through ComfyUI has only been run against the stand-in in `tests/gen.js`. A real ComfyUI, a real
+  workflow and LanPaint have not been tried by anyone.
+- Erasing has been run by the developer with the real LaMa model on a processor (about 3 seconds for one marked
+  place, 10 for three on a 1280 x 1490 picture), through the helper directly. The download through the set-up
+  button has not been run for real, nor a graphics card.
+- The safetensors way has been run by the developer with one small real model (SmolVLM-256M) on a processor
+  (PyTorch 2.15, transformers 5.27). Never run: a graphics card, bfloat16 or float16, a large model, Windows, or
+  an older transformers (the `torch_dtype` spelling for versions before 4.56 is untested).
 - Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends
@@ -179,12 +439,13 @@ Report these honestly whenever they are relevant:
 
 `code-provenance-rules.md` sets what may be added to this repository and how it is recorded. Read it before
 adding code, assets or dependencies from anywhere else. It lists the approved exceptions: `sam_engine/` (GPL-3.0,
-run as a separate program), the Lucide icons inlined in the page, and the SAM 3.1 model, which is never stored
-here. New source files start with an `SPDX-License-Identifier: MIT` line. Before a release, scan with ScanCode
+run as a separate program), the Lucide icons inlined in the page, and the models and packages a user's computer downloads on request (the
+SAM 3.1 model, the tagger's model, onnxruntime and NVIDIA's libraries), which are never stored here. New source files start with an `SPDX-License-Identifier: MIT` line. Before a release, scan with ScanCode
 Toolkit (installed outside the repository; `scancode-results.json` is git-ignored) and report what it flags.
 
 ## Conventions
 
+- Edit the page in `src/`, run `python build.py`, and commit the built `mask-studio.html` with the parts.
 - Keep the documentation in step with every feature change. The README is the short version: what it is, how to
   start, and one short entry per feature. Options, edge cases and explanations go in `docs/guide.md` or
   `docs/sam.md`. Keep bullets to a line or two; split a long one into a subsection.

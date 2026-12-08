@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const ctx = await browser.newContext({ viewport: { width: 1700, height: 950 } });
   const page = await ctx.newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  const load = async () => { await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
+  const load = async () => { await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
   await load();
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
@@ -106,7 +106,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   [sx, sy] = await scr(60, 60); await page.mouse.move(sx, sy); await page.mouse.down(); [sx, sy] = await scr(120, 80); await page.mouse.move(sx, sy, { steps: 4 }); await page.mouse.up();
   await page.click('#bExit');
   r = await page.evaluate(() => ({ open: !document.getElementById('dlg').hidden, text: document.getElementById('dlgText').textContent, buttons: [...document.querySelectorAll('#dlgBtns button')].map(b => b.textContent) }));
-  ok(r.open && /1 mask has unsaved/.test(r.text) && r.buttons.join('|') === 'Save all and exit|Exit without saving|Cancel', 'Exit with unsaved work asks: save all, exit without saving, or cancel', r);
+  ok(r.open && /1 image has unsaved/.test(r.text) && r.buttons.join('|') === 'Save all and exit|Exit without saving|Cancel', 'Exit with unsaved work asks: save all, exit without saving, or cancel', r);
   await page.click('#dlgBtns button[data-value="cancel"]');
   ok(await page.evaluate(() => document.getElementById('dlg').hidden && document.getElementById('closed').hidden) && alive(), 'Cancel keeps everything open and the server running');
   // a reload must not stop the server
