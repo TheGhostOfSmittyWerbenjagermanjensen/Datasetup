@@ -40,6 +40,7 @@ tag_env/
 
 # The captioner: the server's address or the model's files, and an API key if one was given
 local_caption.json
+cap_env/
 
 # Licence scan output (ScanCode Toolkit); the tool itself is installed outside the repository
 .scancode-venv/

@@ -257,6 +257,10 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details{display:grid;gap:6px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
+#cnJob progress{width:100%;height:10px}
 #pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
@@ -585,9 +589,28 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Add the tags at the end when <code>{tags}</code> is not used</label></div>
+      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Give the model the tags even when <code>{tags}</code> is not used</label></div>
       <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
+      <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
+        <div class="ph">An empty box leaves that setting to the model or its server.</div>
+        <div class="agrid">
+          <label><span>Top P</span><input type="text" inputmode="decimal" data-k="acTopP" placeholder="default"></label>
+          <label><span>Top K</span><input type="text" inputmode="numeric" data-k="acTopK" placeholder="default"></label>
+          <label><span>Min P</span><input type="text" inputmode="decimal" data-k="acMinP" placeholder="default"></label>
+          <label><span>Typical P</span><input type="text" inputmode="decimal" data-k="acTypP" placeholder="default"></label>
+          <label><span>Repeat penalty</span><input type="text" inputmode="decimal" data-k="acRepeat" placeholder="default"></label>
+          <label><span>Presence penalty</span><input type="text" inputmode="decimal" data-k="acPresence" placeholder="default"></label>
+          <label><span>Frequency penalty</span><input type="text" inputmode="decimal" data-k="acFrequency" placeholder="default"></label>
+          <label><span>Seed</span><input type="text" inputmode="numeric" data-k="acSeed" placeholder="random"></label>
+          <label><span>Mirostat</span><select data-k="acMiro"><option value="0">Off</option><option value="1">Mirostat</option><option value="2">Mirostat 2</option></select></label>
+          <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
+          <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
+          <label><span>Thinking</span><select data-k="acThink"><option value="auto">As the model decides</option><option value="off">Off</option><option value="on">On</option></select></label>
+        </div>
+        <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
+        <div class="btns"><button id="bAcAdvReset">Leave all of these to the model</button></div>
+      </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
     </section>
@@ -747,8 +770,22 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
   <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
+    <div class="agrid" style="margin-top:4px">
+      <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
+      <label><span>Threads (0: default)</span><input type="number" id="cnThreads" min="0" max="512" step="1"></label>
+      <label><span>Main graphics card</span><input type="number" id="cnMainGpu" min="0" max="64" step="1"></label>
+      <label><span>Flash attention</span><select id="cnFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Memory-map the file</span><select id="cnMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Lock in memory</span><select id="cnMlock"><option value="off">Off</option><option value="on">On</option></select></label>
+      <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+    </div>
+  </details>
+  <div class="note" style="margin-top:6px">No program with llama-cpp-python? Mask Studio can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
+  <div class="btns"><button id="bCnOwn">Set up inside Mask Studio</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div id="cnJob" class="note" hidden></div>
   </div>
-  <div class="btns"><button id="bCnUse" class="primary">Use these</button></div>
+  <div class="btns"><button id="bCnUse" class="primary">Use these</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
@@ -803,7 +840,7 @@ const FACTORY = {
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
-  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTagsEnd: true, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTagsEnd: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
@@ -3769,7 +3806,7 @@ function wireAuto() {
    goes straight into the image's caption text, or is held here for review; either way it is only text in memory
    until Save, and taking it into the caption is a step for Undo. */
 const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
-let capEra = -1, acRun = null, cnInfo = null, cnTyped = false;
+let capEra = -1, acRun = null, cnInfo = null, cnTyped = false, cnPoll = 0, cnWas = false;
 function acTargets() { const c = curEntry(); return S.acScope === 'all' ? state.entries.slice() : S.acScope === 'filtered' ? state.entries.filter(e => !e.hide) : S.acScope === 'selected' ? pickedEntries() : c ? [c] : []; }
 /* What the model wrote, without its thinking: a <think> block, or everything up to a stray </think>. */
 function stripThink(text) { return String(text).replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi, '').replace(/^[\s\S]*<\/think(ing)?>/i, '').trim(); }
@@ -3792,9 +3829,19 @@ async function acPicture(e) {
   }
   return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsDataURL(out); });
 }
+/* The settings under Advanced that have been given a value; an empty box is left to the model. */
+const AC_ADV = [['acTopP', 'top_p'], ['acTopK', 'top_k'], ['acMinP', 'min_p'], ['acTypP', 'typical_p'], ['acRepeat', 'repeat_penalty'], ['acPresence', 'presence_penalty'], ['acFrequency', 'frequency_penalty'], ['acSeed', 'seed'], ['acMiroTau', 'mirostat_tau'], ['acMiroEta', 'mirostat_eta']];
+function acSampling() {
+  const out = {};
+  for (const [k, name] of AC_ADV) { const v = parseFloat(String(S[k]).replace(',', '.')); if (String(S[k]).trim() !== '' && isFinite(v)) out[name] = v; }
+  if (S.acMiro !== '0') out.mirostat_mode = parseInt(S.acMiro, 10); else { delete out.mirostat_tau; delete out.mirostat_eta; }
+  const stop = String(S.acStop).split('|').filter(t => t.trim()).map(t => t.replace(/\\n/g, '\n')); if (stop.length) out.stop = stop;
+  if (S.acThink !== 'auto') out.think = S.acThink;
+  return out;
+}
 async function captionOne(e) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }) });
+    body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || 'The server answered ' + r.status); err.fatal = r.status !== 400; throw err; }
   const j = await r.json(), text = stripThink(j.text);
   if (!text) throw new Error(j.finish === 'length' ? 'the model used up its length before writing anything (it may have spent it thinking): raise Length' : 'the model wrote nothing');
@@ -3858,6 +3905,8 @@ function drawCap() {
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
+  if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
+  const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = 'Advanced: sampling, penalties, seed, thinking' + (set ? ` (${set} set)` : '');
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
   $('bAcRun').textContent = targets.length > 1 ? `Write captions (${S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length})` : 'Write a caption';
@@ -3896,6 +3945,7 @@ function cnShow(j) {
     cnShowMode(j.mode);
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
+    $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -3907,18 +3957,50 @@ function cnShow(j) {
   for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
   if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = `The server offers ${j.models.length} model${j.models.length === 1 ? '' : 's'}: ${j.models.slice(0, 6).join(', ')}${j.models.length > 6 ? '…' : ''}`; prob.append(d); }
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
+  const job = j.job || {}, jb = $('cnJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
+  if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
+  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Mask Studio’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
+  jb.style.color = job.error && !job.running ? 'var(--warn)' : '';
+  $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
+  $('bCnOwn').textContent = j.own_ready ? (j.uses_own ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : 'Set up inside Mask Studio'; $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own);
+  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
+  $('bCnUnload').hidden = !(j.mode === 'llama' && j.loaded);
+  clearTimeout(cnPoll);
+  if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
+  else if (cnWas) { cnWas = false; if (job.done) toast('The captioner’s set-up finished.'); else if (job.error) toast('The captioner’s set-up stopped: ' + job.error, true); cnRefresh(true); return; }
+  cnWas = !!job.running;
   if (panelMode === 'caption') showPanels();
 }
 async function cnUse(extra) {
   if (!MS) return;
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
-    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value }, extra || {});
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast('The captioner is ready.');
 }
+async function cnOwn() {
+  if (!MS) return;
+  const j = cnInfo || {};
+  if (j.own_ready) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
+  if (await ask('Mask Studio will make a Python environment in its own folder and install llama-cpp-python ' + (j.llama_version || '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popCap').hidden = false; cnTyped = false;
+  try { cnShow(await samApi('/api/captioner/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function cnRemove() {
+  const j = cnInfo || {};
+  if (await ask('Delete the Python environment that Mask Studio set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popCap').hidden = false;
+  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Mask Studio’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
+}
 function wireCaption() {
+  $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast('All of them are left to the model again.'); };
+  $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
+  $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast('The model was unloaded. It loads again with the next caption.'); } catch (e) { toast(e.message, true); } };
+  for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
   $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
@@ -4943,7 +5025,19 @@ const TIPS = {
   acHave: 'What happens to an image that already has a caption: it is left alone and not sent to the model, or the new caption takes the old one’s place, or follows it.',
   acSystem: 'What the model is told before it sees the image. Write {tags} where the image’s tags should go.', acUser: 'The short request that goes with each image.',
   bAcSysReset: 'Put the instructions and the request back to the ones Mask Studio starts with.',
-  acTagsEnd: 'When neither box uses {tags}, the image’s tags are still given to the model, at the end of the instructions.',
+  acTagsEnd: 'For instructions that do not use {tags}: when ticked, the image’s tags are added at their end all the same. Unticked, the model is given no tags unless {tags} is written.',
+  acTopP: 'Top P (nucleus sampling): only the likeliest words that together reach this probability are considered. 0 to 1.', acTopK: 'Top K: only this many of the likeliest words are considered at each step.',
+  acMinP: 'Min P: words less likely than this share of the likeliest word are dropped. 0 to 1.', acTypP: 'Typical P (locally typical sampling). 1 turns it off.',
+  acRepeat: 'Repeat penalty: above 1 makes the model less willing to repeat recent words. 1 turns it off.', acPresence: 'Presence penalty: makes words that have appeared at all less likely.', acFrequency: 'Frequency penalty: makes words less likely the more often they have appeared.',
+  acSeed: 'A number that fixes the random choices, so the same image and settings give the same caption. Empty is random each time.',
+  acMiro: 'Mirostat keeps the text at a steady level of surprise instead of using Top K and Top P.', acMiroTau: 'Mirostat’s target level of surprise. Lower is more focused.', acMiroEta: 'How quickly Mirostat corrects itself.',
+  acThink: 'For models that can think before answering. Off asks for a direct answer, which is quicker; whether a model obeys depends on the model and what runs it. With a GGUF file, changing this loads the model again.',
+  acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
+  bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
+  cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps the default.', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
+  cnFlash: 'Flash attention: quicker and lighter on memory where the build supports it.', cnMmap: 'Read the model file through the system’s file cache instead of loading it whole.', cnMlock: 'Keep the model in memory so the system cannot swap it out.', cnKqv: 'Keep the attention cache on the graphics card. Turn off only to save its memory.',
+  bCnOwn: 'Install llama-cpp-python into a folder of Mask Studio’s own, for computers with no program that has it. No model is downloaded.', bCnCancel: 'Stop the set-up.', bCnRemove: 'Delete the environment Mask Studio made for GGUF models. Model files are never touched.',
+  bCnUnload: 'Stop the helper that holds the model, to free the graphics card’s memory, for example before training. The next caption loads it again.',
   acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). A model that thinks before answering needs room for that too.',
   acTemp: 'How freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
   acSide: 'The picture is made this small before it is sent. Smaller is quicker and uses less of the model’s context; larger lets it see fine detail.',

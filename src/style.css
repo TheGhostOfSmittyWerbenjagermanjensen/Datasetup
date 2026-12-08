@@ -222,6 +222,10 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details{display:grid;gap:6px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
+#cnJob progress{width:100%;height:10px}
 #pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}

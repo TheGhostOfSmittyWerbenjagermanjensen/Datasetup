@@ -26,9 +26,8 @@ Done on the branch:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. **The rest of captioning:** models kept as safetensors files, through `transformers`; and a set-up of
-   Mask Studio's own for the GGUF way (the owner named JamePeng's `llama-cpp-python` builds as useful, or guiding
-   a build). Neither is started. Both need the owner's decision on what may be installed.
+1. **The rest of captioning:** models kept as safetensors files, through `transformers`, in a helper of their
+   own (the owner has asked for it; a Python with PyTorch and transformers would be named by folder).
 2. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
    configurable mask file naming, moving all `.bak` files to one folder (their "option C").
 
@@ -276,10 +275,24 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   calls with `cap_http`; and `llama`, a GGUF model in `mask_studio_caption_worker.py`, which answers in the same
   form, so `cap_caption` builds one request for both. The page never calls the model itself: no CORS setting is
   needed in LM Studio, and an API key stays on the server's side (`cap_status` reports only `has_key`).
-- **The worker adapts to the installed llama-cpp-python.** If `Llama()` takes `mmproj_path` (JamePeng's builds)
-  the model's own chat template is used. Otherwise a chat handler class is needed: the one the user named, or one
-  guessed from the model's file name (`GUESSES`), or the generic `MTMDChatHandler`. `--list-handlers` reports
-  what a Python has; the panel offers those names.
+- **The worker adapts to the installed llama-cpp-python.** In order: the chat handler the user named; one
+  guessed from the model's file name (`GUESSES`); the model's own chat template, where `Llama()` takes
+  `mmproj_path` (JamePeng's builds); the generic `MTMDChatHandler`. If the model's own template fails to place the
+  picture ("media marker mismatch", seen with SmolVLM), the model is loaded once more with the generic handler.
+  `--list-handlers` reports what a Python has; the panel offers those names.
+- **Settings.** Per caption: the page sends only the boxes that are filled (`acSampling`), the server clamps
+  them (`CAP_SAMPLING`), and the worker passes on those the installed `create_chat_completion` accepts. Loading
+  choices are in `local_caption.json` and go to the worker as `--opts`; `load_options` maps them to whatever
+  this version of `Llama()` calls them (flash attention is a flag in old builds and an enumeration in new ones).
+  Thinking is `--think`: a template argument where the handler or `Llama()` takes one. For servers it is sent as
+  `chat_template_kwargs`, which llama.cpp's server reads.
+- **Own set-up** (`_cap_setup`): a venv in `cap_env` and one pinned wheel of JamePeng's (`LLAMA_VERSION`,
+  `LLAMA_DATE`; `llama_wheel` builds the address from the system, the Python version and the CUDA version the
+  driver reports through `nvidia-smi`: the 12.8 build from 12.8 up, the 12.4 build below, Metal on Apple
+  silicon). His CUDA wheels need `cudart`, `cublas` and, on Linux, `nccl`; these come from NVIDIA's pip packages,
+  and `find_nvidia` in the worker makes them findable before `llama_cpp` is imported. Without a card the same
+  wheel runs on the processor. To move to a newer release, change the two constants and check that the
+  addresses still exist.
 - **Addresses:** `cap_base` forgives a missing `http://` and a trailing `/v1`. `cap_is_remote` decides whether
   the page warns; local addresses are called without the system's proxy.
 - **The page** (`src/js/caption.js`): `acPrompts` fills `{tags}`, `{caption}`, `{name}`; `stripThink` removes a
@@ -294,7 +307,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 690 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 703 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
@@ -350,11 +363,13 @@ Report these honestly whenever they are relevant:
   once from start to finish with `wd-vit-tagger-v3`. Never run by anyone: the graphics-card build
   (`onnxruntime-gpu[cuda,cudnn]`, CUDA, DirectML, Core ML), and anything of it on Windows or a Mac. The other
   models on offer were not downloaded; their files and sizes were read from Hugging Face.
-- The captioner has been run by the developer with one small real model (SmolVLM-500M as GGUF, on a processor,
-  llama-cpp-python 0.3.38 built from PyPI): through the GGUF way, where the generic `MTMDChatHandler` was used,
-  and through the server way by pointing it at the worker. Never run by anyone: LM Studio, KoboldCpp, Ollama or
-  an online service; JamePeng's builds (the `mmproj_path` branch of the worker has only been read against their
-  README); the named chat handlers; a graphics card; Windows.
+- The captioner has been run by the developer with one small real model (SmolVLM-500M as GGUF) on a processor,
+  on Linux: with llama-cpp-python 0.3.38 built from PyPI and with JamePeng's 0.4.9 and 0.4.10 wheels; through the
+  GGUF way and, by pointing it at the worker, the server way; and the own set-up once from start to finish
+  (without a card, so NVIDIA's libraries were not part of that run; they were installed separately once and the
+  worker loaded with them present). Never run by anyone: LM Studio, KoboldCpp, Ollama or an online service; a
+  graphics card; Windows or a Mac (the Windows wheel was only opened to read which NVIDIA libraries it needs);
+  thinking on or off with a model that thinks; the chat handlers for particular model families.
 - Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends

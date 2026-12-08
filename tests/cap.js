@@ -68,10 +68,24 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.fill('#acSystem', 'Be brief.'); await page.evaluate(() => document.getElementById('acSystem').dispatchEvent(new Event('change'))); await settle();
   await page.fill('#acUser', 'Caption {name}; it now says {caption}.'); await page.evaluate(() => document.getElementById('acUser').dispatchEvent(new Event('change'))); await settle();
   await run(); r = await capOf('01_');
-  ok(r === STAND + 'Be brief.\n\nTags for this image: mychar, red dress | User: Caption 01_jagged; it now says (none). | pictures: 1', 'instructions without {tags} get the tags at their end; {name} and {caption} are filled in too', r);
-  await page.keyboard.press('Control+z'); await settle(); await set('acTagsEnd', false); await run(); r = await capOf('01_');
-  ok(r.startsWith(STAND + 'Be brief. | User:'), 'unless that is unticked', r.slice(0, 70));
-  await page.keyboard.press('Control+z'); await settle(); await set('acTagsEnd', true);
+  ok(r === STAND + 'Be brief. | User: Caption 01_jagged; it now says (none). | pictures: 1', 'instructions without {tags} give the model no tags; {name} and {caption} are filled in', r);
+  await page.keyboard.press('Control+z'); await settle(); await set('acTagsEnd', true); await run(); r = await capOf('01_');
+  ok(r.startsWith(STAND + 'Be brief.\n\nTags for this image: mychar, red dress | User:'), 'unless the box to give them anyway is ticked', r.slice(0, 90));
+  await page.keyboard.press('Control+z'); await settle(); await set('acTagsEnd', false);
+
+  // ---------------- the advanced settings
+  await page.fill('#acSystem', 'echo settings'); await page.evaluate(() => document.getElementById('acSystem').dispatchEvent(new Event('change'))); await settle();
+  const sent = async () => { await run(); const t = await capOf('01_'); await page.keyboard.press('Control+z'); await settle(); return [JSON.parse(t.split(' | settings: ')[1].split(' | think: ')[0]), t.split(' | think: ')[1]]; };
+  r = await sent(); ok(JSON.stringify(r[0]) === JSON.stringify({ max_tokens: 400, temperature: 0.6 }), 'with Advanced untouched only the length and variety are sent: the rest is left to the model', r[0]);
+  await page.locator('#acAdv summary').click(); await settle();
+  const adv = async (k, v) => { const el = page.locator(`#acAdv [data-k=${k}]`); if (await el.evaluate(e => e.tagName) === 'SELECT') await el.selectOption(v); else { await el.fill(v); await el.dispatchEvent('change'); } await settle(); };
+  for (const [k, v] of [['acTopP', '0.9'], ['acTopK', '40'], ['acMinP', '0,05'], ['acTypP', '0.95'], ['acRepeat', '1.1'], ['acPresence', '0.2'], ['acFrequency', '0.1'], ['acSeed', '42'], ['acStop', 'END|\\n\\n']]) await adv(k, v);
+  r = await sent();
+  ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 400, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
+  await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
+  ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
+  await page.click('#bAcAdvReset'); await settle(); r = await sent();
+  ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => MaskStudio.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
   await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => MaskStudio.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
 
   // ---------------- an image that already has a caption
@@ -130,8 +144,26 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await page.evaluate(() => [...document.getElementById('cnHandler').options].map(o => o.textContent));
   ok(p.ok && /qwen3-vl-test\.gguf/.test(p.state) && r.length === 3 && /^Automatic/.test(r[0]) && r.includes('Qwen3VLChatHandler') && cfg().mode === 'llama' && cfg().ctx === 4096 && cfg().key === 'sekret', 'a Python, a model and its projector make it ready; the chat handlers that Python has are offered', [p.state, r]);
   await page.selectOption('#cnHandler', 'Qwen3VLChatHandler'); await page.click('#bCnUse'); await idle(); await settle(); ok(cfg().handler === 'Qwen3VLChatHandler', 'and one can be chosen by name');
-  await page.keyboard.press('Escape'); await settle(); await goto(3); before = calls; await run(); r = await capOf('03_');
-  ok(calls - before === 1 && r.startsWith(STAND) && /pictures: 1$/.test(r), 'captions then come from the helper process that holds the model', r.slice(0, 40));
+  await page.locator('#cnAdv summary').click(); await page.fill('#cnBatch', '1024'); await page.fill('#cnThreads', '6'); await page.selectOption('#cnFlash', 'on'); await page.selectOption('#cnMmap', 'off'); await page.selectOption('#cnMlock', 'on');
+  await page.click('#bCnUse'); await idle(); await settle(); r = cfg();
+  ok(r.batch === 1024 && r.threads === 6 && r.flash === 'on' && r.mmap === 'off' && r.mlock === true && r.kqv === true, 'how the model is loaded can be set under Advanced', r);
+  await page.keyboard.press('Escape'); await settle(); await goto(3); await set('acThink', 'off'); await set('acSystem', 'echo settings'); before = calls; await run(); r = await capOf('03_');
+  ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"flash": "on".*"threads": 6/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
+  await set('acThink', 'auto'); await page.keyboard.press('Control+z'); await settle(); await page.click('#bAcSysReset'); await settle();
+  await page.click('#bAcSetup'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');
+  await page.click('#bCnUnload'); await page.waitForTimeout(500); ok(await page.evaluate(() => document.getElementById('bCnUnload').hidden) && /unloaded/.test(await text('toast')), 'which stops the helper', await text('toast'));
+
+  // Mask Studio's own llama-cpp-python
+  p = await use({ cnFolder: '' }); ok(!p.ok && /or let Mask Studio set up its own/.test(p.problems), 'without a program’s folder, Mask Studio offers its own set-up', p.problems);
+  await page.click('#bCnOwn'); r = await yes();
+  ok(/JamePeng/.test(r) && /MIT License/.test(r) && /NVIDIA’s own licence/.test(r) && /No model is downloaded/.test(r), 'which says what would be installed and under which licences', r.slice(0, 120));
+  await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500); p = await panel();
+  ok(p.ok && fs.existsSync(path.join(DATA, 'cap_env', 'ready.txt')) && cfg().folder === '' && cfg().gguf === gguf && await text('bCnOwn') === 'Mask Studio’s own set-up is in use', 'after it the model’s files are run with Mask Studio’s own Python', p.state);
+  await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND), 'and captions are written'); await page.keyboard.press('Control+z'); await settle();
+  await page.click('#bAcSetup'); await page.waitForTimeout(400); await page.click('#bCnRemove'); r = await yes(); await idle(); await page.waitForTimeout(300); p = await panel();
+  ok(/model files are not touched/.test(r) && !p.ok && !fs.existsSync(path.join(DATA, 'cap_env')) && fs.existsSync(gguf), 'removing the own set-up deletes its folder and nothing else', p.problems);
+  p = await use({ cnFolder: prog }); ok(p.ok, 'a program’s folder works as before'); await page.keyboard.press('Escape'); await settle();
 
   // ---------------- descriptions and layout
   await page.click('#bSettings'); await settle(); await page.click('#bCapSetup'); await page.waitForTimeout(400); ok((await panel()).open, 'Settings leads to the same panel'); await page.keyboard.press('Escape'); await settle();

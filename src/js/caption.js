@@ -6,7 +6,7 @@
    goes straight into the image's caption text, or is held here for review; either way it is only text in memory
    until Save, and taking it into the caption is a step for Undo. */
 const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
-let capEra = -1, acRun = null, cnInfo = null, cnTyped = false;
+let capEra = -1, acRun = null, cnInfo = null, cnTyped = false, cnPoll = 0, cnWas = false;
 function acTargets() { const c = curEntry(); return S.acScope === 'all' ? state.entries.slice() : S.acScope === 'filtered' ? state.entries.filter(e => !e.hide) : S.acScope === 'selected' ? pickedEntries() : c ? [c] : []; }
 /* What the model wrote, without its thinking: a <think> block, or everything up to a stray </think>. */
 function stripThink(text) { return String(text).replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi, '').replace(/^[\s\S]*<\/think(ing)?>/i, '').trim(); }
@@ -29,9 +29,19 @@ async function acPicture(e) {
   }
   return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsDataURL(out); });
 }
+/* The settings under Advanced that have been given a value; an empty box is left to the model. */
+const AC_ADV = [['acTopP', 'top_p'], ['acTopK', 'top_k'], ['acMinP', 'min_p'], ['acTypP', 'typical_p'], ['acRepeat', 'repeat_penalty'], ['acPresence', 'presence_penalty'], ['acFrequency', 'frequency_penalty'], ['acSeed', 'seed'], ['acMiroTau', 'mirostat_tau'], ['acMiroEta', 'mirostat_eta']];
+function acSampling() {
+  const out = {};
+  for (const [k, name] of AC_ADV) { const v = parseFloat(String(S[k]).replace(',', '.')); if (String(S[k]).trim() !== '' && isFinite(v)) out[name] = v; }
+  if (S.acMiro !== '0') out.mirostat_mode = parseInt(S.acMiro, 10); else { delete out.mirostat_tau; delete out.mirostat_eta; }
+  const stop = String(S.acStop).split('|').filter(t => t.trim()).map(t => t.replace(/\\n/g, '\n')); if (stop.length) out.stop = stop;
+  if (S.acThink !== 'auto') out.think = S.acThink;
+  return out;
+}
 async function captionOne(e) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }) });
+    body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || 'The server answered ' + r.status); err.fatal = r.status !== 400; throw err; }
   const j = await r.json(), text = stripThink(j.text);
   if (!text) throw new Error(j.finish === 'length' ? 'the model used up its length before writing anything (it may have spent it thinking): raise Length' : 'the model wrote nothing');
@@ -95,6 +105,8 @@ function drawCap() {
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
+  if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
+  const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = 'Advanced: sampling, penalties, seed, thinking' + (set ? ` (${set} set)` : '');
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
   $('bAcRun').textContent = targets.length > 1 ? `Write captions (${S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length})` : 'Write a caption';
@@ -133,6 +145,7 @@ function cnShow(j) {
     cnShowMode(j.mode);
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
+    $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -144,18 +157,50 @@ function cnShow(j) {
   for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
   if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = `The server offers ${j.models.length} model${j.models.length === 1 ? '' : 's'}: ${j.models.slice(0, 6).join(', ')}${j.models.length > 6 ? '…' : ''}`; prob.append(d); }
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
+  const job = j.job || {}, jb = $('cnJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
+  if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
+  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Mask Studio’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
+  jb.style.color = job.error && !job.running ? 'var(--warn)' : '';
+  $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
+  $('bCnOwn').textContent = j.own_ready ? (j.uses_own ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : 'Set up inside Mask Studio'; $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own);
+  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
+  $('bCnUnload').hidden = !(j.mode === 'llama' && j.loaded);
+  clearTimeout(cnPoll);
+  if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
+  else if (cnWas) { cnWas = false; if (job.done) toast('The captioner’s set-up finished.'); else if (job.error) toast('The captioner’s set-up stopped: ' + job.error, true); cnRefresh(true); return; }
+  cnWas = !!job.running;
   if (panelMode === 'caption') showPanels();
 }
 async function cnUse(extra) {
   if (!MS) return;
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
-    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value }, extra || {});
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast('The captioner is ready.');
 }
+async function cnOwn() {
+  if (!MS) return;
+  const j = cnInfo || {};
+  if (j.own_ready) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
+  if (await ask('Mask Studio will make a Python environment in its own folder and install llama-cpp-python ' + (j.llama_version || '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popCap').hidden = false; cnTyped = false;
+  try { cnShow(await samApi('/api/captioner/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+}
+async function cnRemove() {
+  const j = cnInfo || {};
+  if (await ask('Delete the Python environment that Mask Studio set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popCap').hidden = false;
+  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Mask Studio’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
+}
 function wireCaption() {
+  $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast('All of them are left to the model again.'); };
+  $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
+  $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast('The model was unloaded. It loads again with the next caption.'); } catch (e) { toast(e.message, true); } };
+  for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
   $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }

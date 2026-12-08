@@ -539,7 +539,16 @@ are two ways:
   helper process with that Python and changes nothing there. **Chat handler** is best left on Automatic: newer
   builds of llama-cpp-python use the model's own template, and older ones are given a handler chosen from the
   model's file name. If the captions come out as nonsense, pick the handler for your model's family by name.
-  **Context** and **Layers on the graphics card** are passed to the model as they are.
+  **Context** and **Layers on the graphics card** are passed to the model as they are. **Advanced** holds the
+  other loading choices: batch size, threads, which graphics card, flash attention, memory-mapping, locking in
+  memory, and whether the attention cache stays on the card.
+- **No program with llama-cpp-python?** **Set up inside Mask Studio** makes a Python environment in `cap_env`
+  beside the server and installs JamePeng's ready-made build of llama-cpp-python into it (MIT License, from his
+  releases on GitHub, about 220 MB). With an NVIDIA card it also installs NVIDIA's CUDA runtime libraries (about
+  700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Mask Studio to
+  be running on Python 3.10 to 3.14, and downloads no model. **Remove Mask Studio's own set-up** deletes it.
+- **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
+  before a training run; the next caption loads the model again.
 
 An address that is not this computer or your local network is allowed, for online services, but the panel says
 so and the first run asks first: each image, its tags and your instructions are sent there.
@@ -550,8 +559,8 @@ so and the first run asks first: each image, its tags and your instructions are 
   short message sent with each image.
 - In either, `{tags}` becomes the image's tags as they are now in Mask Studio (saved or not), `{caption}` its
   present caption, and `{name}` its file name.
-- If `{tags}` appears in neither, the tags are still added at the end of the instructions, unless you untick
-  **Add the tags at the end**.
+- If `{tags}` appears in neither, the model is given no tags. Tick **Give the model the tags even when {tags}
+  is not used** to have them added at the end of the instructions all the same.
 - **Usual ones** brings back the instructions Mask Studio starts with.
 
 **The other settings.**
@@ -563,6 +572,12 @@ so and the first run asks first: each image, its tags and your instructions are 
   that as well; its thinking (a `<think>` block) is removed from the caption.
 - **Variety** is the temperature: 0 gives the same caption every time, higher values vary more.
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
+- **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
+  the repeat, presence and frequency penalties, a seed, Mirostat with its tau and eta, stop sequences, and
+  **Thinking** (as the model decides, off, or on). A box left empty is not sent at all, so the model or its server
+  uses its own default; the heading says how many are set. A server that does not know a setting ignores it or
+  says so. With a GGUF file, changing Thinking loads the model again, and whether a model obeys it depends on
+  the model and the build of llama-cpp-python.
 
 **Where the captions go.**
 
@@ -576,7 +591,7 @@ so and the first run asks first: each image, its tags and your instructions are 
 - A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
   model has to be loaded.
 
-Not built yet: models kept as safetensors files, and a set-up that installs llama-cpp-python for you.
+Not built yet: models kept as safetensors files.
 
 ## Files it writes
 
@@ -589,7 +604,7 @@ Not built yet: models kept as safetensors files, and a set-up that installs llam
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`)
-and, only if you ask for its own set-up of either, the folders `sam_env`, `tag_env` and `models`.
+and, only if you ask for its own set-up of one of them, the folders `sam_env`, `tag_env`, `cap_env` and `models`.
 
 ## Opening a folder through the server
 

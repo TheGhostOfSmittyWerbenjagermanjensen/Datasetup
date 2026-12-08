@@ -95,6 +95,10 @@ TAG_MODELS = {
 LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # then <model>.csv, <model>-metadata.json
 CAP_FILE = os.path.join(DATA, "local_caption.json")  # how captions are written: a server's address, or a model's files
 CAP_WORKER = os.path.join(HERE, "mask_studio_caption_worker.py")
+CAP_ENV = os.path.join(DATA, "cap_env")               # the Python environment Mask Studio sets up for GGUF models
+# llama-cpp-python for that environment: JamePeng's pre-built wheels (MIT), one fixed release, approved by the owner.
+LLAMA_VERSION, LLAMA_DATE = "0.4.10", "20261205"
+LLAMA_URL = "https://github.com/JamePeng/llama-cpp-python/releases/download/"
 TAG_NEEDS = ("onnxruntime", "numpy", "PIL")
 NEEDS = ("torch", "torchvision", "transformers", "safetensors", "numpy", "scipy", "PIL")   # what the SAM engine imports
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
@@ -1557,7 +1561,14 @@ class CapError(SamError):
 
 
 CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
-               "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1}
+               "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
+               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True}
+CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
+                "repeat_penalty": (0.0, 10.0), "presence_penalty": (-2.0, 2.0), "frequency_penalty": (-2.0, 2.0),
+                "seed": (0, 2**32 - 1), "mirostat_mode": (0, 2), "mirostat_tau": (0.0, 100.0), "mirostat_eta": (0.0, 10.0)}
+_cap_job = {"running": False, "step": "", "detail": "", "percent": None, "error": "", "done": False, "cancel": False,
+            "proc": None}
+_cap_size = {"at": 0.0, "gb": 0.0}
 _cap_lock = threading.Lock()
 _cap = {"proc": None, "port": 0, "token": "", "key": None}
 _cap_log = collections.deque(maxlen=30)
@@ -1571,7 +1582,7 @@ def load_cap_config():
         with open(CAP_FILE, encoding="utf-8") as f:
             data = json.load(f)
         for k, v in CAP_DEFAULT.items():
-            if isinstance(data.get(k), type(v)) and not isinstance(data.get(k), bool):
+            if type(data.get(k)) is type(v):
                 cfg[k] = data[k]
     except (OSError, ValueError, AttributeError):
         pass
@@ -1679,11 +1690,20 @@ def cap_effective():
         base = cap_base(cfg["url"])
         return {"kind": "server", "ready": bool(base), "base": base, "config": cfg}
     folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
-    python = find_python(folder) if folder else ""
+    own = cap_env_python()
+    python = (find_python(folder) if folder else "") or own
     gguf = cfg["gguf"] if cfg["gguf"] and os.path.isfile(cfg["gguf"]) else ""
     mmproj = cfg["mmproj"] if cfg["mmproj"] and os.path.isfile(cfg["mmproj"]) else ""
     return {"kind": "llama", "ready": bool(python and gguf and mmproj), "python": python, "folder": folder,
-            "gguf": gguf, "mmproj": mmproj, "config": cfg}
+            "gguf": gguf, "mmproj": mmproj, "config": cfg, "own": bool(own) and python == own}
+
+
+def cap_env_python():
+    for rel in ("Scripts/python.exe", "bin/python"):
+        full = os.path.join(CAP_ENV, *rel.split("/"))
+        if os.path.isfile(full) and os.path.isfile(os.path.join(CAP_ENV, "ready.txt")):
+            return full
+    return ""
 
 
 def cap_models(base, key, fresh=False):
@@ -1706,7 +1726,11 @@ def cap_status(probe=False):
     cfg, problems, notes = e["config"], [], []
     out = {"mode": cfg["mode"], "url": cfg["url"], "has_key": bool(cfg["key"]), "model": cfg["model"],
            "folder": cfg["folder"], "gguf": cfg["gguf"], "mmproj": cfg["mmproj"], "handler": cfg["handler"],
-           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
+           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "threads": cfg["threads"],
+           "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
+           "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
+           "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
+           "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
            "models": [], "handlers": [], "log": list(_cap_log)[-12:]}
     if e["kind"] == "mock":
         out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model")
@@ -1727,11 +1751,15 @@ def cap_status(probe=False):
     else:
         if cfg["folder"] and not e["folder"]:
             problems.append(f"The folder {cfg['folder']} does not exist.")
-        elif not cfg["folder"]:
-            problems.append("Give the folder of a program whose Python has llama-cpp-python.")
+        elif not cfg["folder"] and not e["python"]:
+            problems.append("Give the folder of a program whose Python has llama-cpp-python, or let Mask Studio set "
+                            "up its own.")
         elif not e["python"]:
             problems.append("No Python was found in that folder. Give the program's top folder: the one that holds its "
                             "Python environment (a folder named venv, .venv or python_embeded).")
+        elif cfg["folder"] and e["own"]:
+            notes.append("No Python was found in that folder, so Mask Studio's own is used.")
+        out["uses_own"] = e["own"]
         for what, name in (("gguf", "model"), ("mmproj", "projector (mmproj)")):
             if cfg[what] and not e[what]:
                 problems.append(f"The {name} file {cfg[what]} does not exist.")
@@ -1768,12 +1796,18 @@ def cap_use(body):
     for k in ("folder", "gguf", "mmproj"):
         if k in new:
             cfg[k] = clean_path(new[k])
-    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999)):
+    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999), ("batch", 0, 65536), ("threads", 0, 512), ("main_gpu", 0, 64)):
         if k in new:
             try:
-                cfg[k] = max(lo, min(hi, int(new[k])))
+                cfg[k] = max(lo, min(hi, int(new[k] or 0)))
             except (TypeError, ValueError):
                 pass
+    for k in ("flash", "mmap"):
+        if new.get(k) in ("auto", "on", "off"):
+            cfg[k] = new[k]
+    for k in ("mlock", "kqv"):
+        if isinstance(new.get(k), bool):
+            cfg[k] = new[k]
     if new.get("clear_key"):
         cfg["key"] = ""
     elif new.get("key"):
@@ -1805,16 +1839,19 @@ def _cap_output(proc):
             print("  [captioner] " + line, flush=True)
 
 
-def cap_start(e):
+def cap_start(e, think=""):
     cfg = e["config"]
     mock = e["kind"] == "mock" or _state["args"].test_sam
-    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), cfg["handler"], cfg["ctx"], cfg["gpu"])
+    opts = json.dumps({k: cfg[k] for k in ("batch", "threads", "main_gpu", "flash", "mmap", "mlock", "kqv")}, sort_keys=True)
+    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), cfg["handler"], cfg["ctx"], cfg["gpu"], opts, think)
     with _cap_lock:
         proc = _cap["proc"]
         if proc and proc.poll() is None and _cap["key"] == key:
             return
     cap_stop()
-    cmd = [e["python"], CAP_WORKER]
+    cmd = [e["python"], CAP_WORKER, "--opts", opts]
+    if think in ("on", "off"):
+        cmd += ["--think", think]
     if mock:
         cmd.append("--mock")
     else:
@@ -1864,9 +1901,162 @@ def cap_info():
         return {}
 
 
+# ----- Mask Studio's own set-up for GGUF models: llama-cpp-python in cap_env. No model is downloaded
+def nvidia_cuda():
+    """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card."""
+    try:
+        r = subprocess.run(["nvidia-smi"], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        m = re.search(rb"CUDA Version:\s*(\d+)\.(\d+)", r.stdout)
+        return (int(m.group(1)), int(m.group(2))) if r.returncode == 0 and m else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def llama_wheel(cuda="unasked"):
+    """Which of JamePeng's wheels suits this computer. -> {"url", "what", "nvidia": [pip packages]}; raises CapError
+    when there is none."""
+    py = f"cp{sys.version_info[0]}{sys.version_info[1]}"
+    if not (3, 10) <= sys.version_info[:2] <= (3, 14):
+        raise CapError(f"The ready-made llama-cpp-python is for Python 3.10 to 3.14, and Mask Studio is running on "
+                       f"{sys.version_info[0]}.{sys.version_info[1]}. Start Mask Studio with a Python in that range, or "
+                       "use a program that already has llama-cpp-python.")
+    import platform
+    machine = platform.machine().lower()
+    if sys.platform == "darwin":
+        if machine != "arm64":
+            raise CapError("The ready-made llama-cpp-python for Macs is for Apple silicon only.")
+        return {"url": f"{LLAMA_URL}v{LLAMA_VERSION}-Metal-macos-{LLAMA_DATE}/llama_cpp_python-{LLAMA_VERSION}-{py}-{py}-macosx_11_0_arm64.whl",
+                "what": "the Metal build", "nvidia": []}
+    if machine not in ("x86_64", "amd64") or not (sys.platform == "win32" or sys.platform.startswith("linux")):
+        raise CapError("There is no ready-made llama-cpp-python for this kind of computer. Use a program that already has it.")
+    cuda = nvidia_cuda() if cuda == "unasked" else cuda
+    if cuda and cuda < (12, 4):
+        raise CapError(f"The NVIDIA driver here supports CUDA {cuda[0]}.{cuda[1]} at most, and the ready-made "
+                       "llama-cpp-python needs 12.4. Update the graphics driver and try again.")
+    kind = "cu124" if cuda and cuda < (12, 8) else "cu128"
+    system, tag = ("win", "win_amd64") if sys.platform == "win32" else ("linux", "linux_x86_64")
+    series = "12.8.*" if kind == "cu128" else "12.4.*"
+    libs = [f"nvidia-cuda-runtime-cu12=={series}", f"nvidia-cublas-cu12=={series}"] + (["nvidia-nccl-cu12"] if system == "linux" else [])
+    return {"url": f"{LLAMA_URL}v{LLAMA_VERSION}-{kind}-{system}-{LLAMA_DATE}/llama_cpp_python-{LLAMA_VERSION}+{kind}-{py}-{py}-{tag}.whl",
+            "what": f"the CUDA {series[:4]} build" + ("" if cuda else " (no NVIDIA card was found: it will run on the processor)"),
+            "nvidia": libs if cuda else []}
+
+
+def _cap_setup():
+    job = _cap_job
+    try:
+        if _state["args"].test_sam:                         # the automated checks: go through the motions only
+            for step in ("Making a Python environment", "Installing llama-cpp-python"):
+                job.update(step=step, detail="", percent=None)
+                for i in range(4):
+                    if job["cancel"]:
+                        raise CapError("Cancelled.")
+                    job["percent"] = i * 25
+                    time.sleep(0.12)
+            os.makedirs(os.path.join(CAP_ENV, "bin"), exist_ok=True)
+            link = os.path.join(CAP_ENV, "bin", "python")
+            if not os.path.exists(link):
+                os.symlink(sys.executable, link)
+            open(os.path.join(CAP_ENV, "ready.txt"), "w").close()
+        elif not cap_env_python():
+            wheel = llama_wheel()
+            free = shutil.disk_usage(DATA).free / 2**30
+            if free < 4:
+                raise CapError(f"There is not enough free disk space: about 4 GB is needed and {free:.1f} GB is free.")
+            job.update(step="Making a Python environment", detail="", percent=None)
+            if os.path.isdir(CAP_ENV):
+                shutil.rmtree(CAP_ENV, ignore_errors=True)
+            try:
+                _run_step([sys.executable, "-m", "venv", CAP_ENV], job)
+            except SamError as err:
+                raise CapError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
+                               "from python.org and start Mask Studio with it, or use a program that has llama-cpp-python.")
+            py = next(p for p in (os.path.join(CAP_ENV, "Scripts", "python.exe"), os.path.join(CAP_ENV, "bin", "python"))
+                      if os.path.isfile(p))
+            pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
+            job.update(step="Updating the installer", detail="")
+            try:
+                _run_step(pip + ["--upgrade", "pip"], job)
+            except SamError:
+                if job["cancel"]:
+                    raise
+            job.update(step="Installing llama-cpp-python: " + wheel["what"], detail="")
+            _run_step(pip + [wheel["url"]], job)
+            if wheel["nvidia"]:
+                job.update(step="Installing NVIDIA's CUDA libraries", detail="")
+                _run_step(pip + wheel["nvidia"], job)
+            info = cap_probe(py, fresh=True)
+            if info.get("error"):
+                raise CapError("The environment was made but does not work: " + info["error"])
+            open(os.path.join(CAP_ENV, "ready.txt"), "w").close()
+        cfg = load_cap_config()
+        cfg.update(mode="llama", folder="")                         # from now on: our own
+        save_cap_config(cfg)
+        cap_stop()
+        job.update(step="", detail="", percent=None, done=True)
+    except SamError as err:
+        job.update(error=str(err), percent=None)
+    except Exception as err:
+        import traceback
+        traceback.print_exc()
+        job.update(error=f"{type(err).__name__}: {err}", percent=None)
+    finally:
+        job.update(running=False, proc=None)
+
+
+def cap_setup_start():
+    with _cap_lock:
+        if not _cap_job["running"]:
+            _cap_job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
+            threading.Thread(target=_cap_setup, daemon=True).start()
+    return cap_status()
+
+
+def cap_cancel():
+    _cap_job["cancel"] = True
+    proc = _cap_job["proc"]
+    if proc and proc.poll() is None:
+        proc.terminate()
+
+
+def cap_own_gb(fresh=False):
+    def count():
+        total = 0
+        for root, _dirs, files in os.walk(CAP_ENV):
+            for n in files:
+                try:
+                    total += os.lstat(os.path.join(root, n)).st_size
+                except OSError:
+                    pass
+        _cap_size.update(gb=round(total / 1e9, 2), counting=False)
+    if (fresh or time.time() - _cap_size["at"] > 120) and not _cap_size.get("counting"):
+        _cap_size.update(at=time.time(), counting=True)
+        threading.Thread(target=count, daemon=True).start()
+    return _cap_size["gb"]
+
+
+def cap_remove():
+    """Delete the environment Mask Studio made for GGUF models. Models and other programs are never touched."""
+    if _cap_job["running"]:
+        raise ValueError("The set-up is still running. Cancel it first.")
+    cap_stop()
+    time.sleep(0.5)
+    if os.path.isdir(CAP_ENV):
+        try:
+            shutil.rmtree(CAP_ENV)
+        except OSError as err:
+            raise ValueError(f"It could not be deleted, probably because a program is still using it ({err.strerror or err}). "
+                             "Close Mask Studio, start it again and try once more.")
+    _cap_probes.clear()
+    _cap_job.update(step="", detail="", percent=None, error="", done=False)
+    _cap_size.update(gb=0.0, at=0.0)
+    return cap_status(probe=True)
+
+
 def cap_caption(body):
     """One caption. `body` is JSON from the page: {"system", "user", "image" (a data: address), "max_tokens",
-    "temperature"}. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
+    "temperature", any of CAP_SAMPLING, "stop": [..], "think": "on" | "off"}. Settings that are not sent are left to
+    the model. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
     try:
         req = json.loads(body.decode("utf-8"))
         image = str(req["image"])
@@ -1884,16 +2074,26 @@ def cap_caption(body):
                                                  {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
     ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
            "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
+    for k, (lo, hi) in CAP_SAMPLING.items():
+        v = req.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            ask[k] = max(lo, min(hi, int(v) if isinstance(lo, int) else float(v)))
+    stop = [str(x) for x in (req.get("stop") or []) if str(x)][:8] if isinstance(req.get("stop"), list) else []
+    if stop:
+        ask["stop"] = stop
+    think = req.get("think") if req.get("think") in ("on", "off") else ""
     began = time.time()
     if e["kind"] == "server":
         model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
         if model:
             ask["model"] = model
+        if think:                                  # llama.cpp's server reads this; others pass over it
+            ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
         out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
     else:
         model = os.path.basename(e.get("gguf") or "stand-in")
         for attempt in (0, 1):
-            cap_start(e)
+            cap_start(e, think)
             try:
                 out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
                 break
@@ -2073,6 +2273,20 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tag_status())
                 if url.path == "/api/captioner/use":
                     return self._json(cap_use(self._body()))
+                if url.path == "/api/captioner/setup":
+                    self._body()
+                    return self._json(cap_setup_start())
+                if url.path == "/api/captioner/cancel":
+                    self._body()
+                    cap_cancel()
+                    return self._json(cap_status())
+                if url.path == "/api/captioner/remove":
+                    self._body()
+                    return self._json(cap_remove())
+                if url.path == "/api/captioner/unload":      # let go of the model, to free the graphics card
+                    self._body()
+                    cap_stop()
+                    return self._json(cap_status())
                 if url.path == "/api/caption":               # a picture and its instructions in, a caption out
                     return self._json(cap_caption(self._body()))
                 if url.path == "/api/tag":                   # a picture in, the tagger's tags for it out

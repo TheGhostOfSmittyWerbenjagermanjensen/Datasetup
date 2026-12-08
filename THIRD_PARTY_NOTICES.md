@@ -76,9 +76,21 @@ checked against the real model; no code of any of those projects is included.
 ## The captioner: models and what runs them (not distributed with Mask Studio)
 
 Captions are written by a vision-language model that the user provides and runs: through a program of their own
-that has a server (LM Studio and the like), or as GGUF files run with the **llama-cpp-python** (MIT License) that
-another program on their computer already has. Mask Studio downloads and installs none of these, and each keeps
-its own licence. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
+that has a server (LM Studio and the like), or as GGUF files run with **llama-cpp-python** (MIT License). Mask
+Studio never downloads a model for this, and each model keeps its own licence.
+
+llama-cpp-python is either the one another program on the computer already has, or, only when the user presses
+**Set up inside Mask Studio** in the captioner's panel, which names what follows first:
+
+- **llama-cpp-python**, JamePeng's ready-made build (version 0.4.10), from
+  https://github.com/JamePeng/llama-cpp-python/releases : **MIT License**. It contains llama.cpp (MIT License).
+  pip installs its dependencies with it (numpy, Pillow, jinja2, diskcache, typing-extensions), each under its
+  own licence.
+- **NVIDIA's CUDA runtime libraries** (`nvidia-cuda-runtime-cu12`, `nvidia-cublas-cu12`, and on Linux
+  `nvidia-nccl-cu12`), from PyPI, only on a computer with an NVIDIA card: **NVIDIA's own proprietary licence
+  terms**, which are not open-source licences.
+
+None of these is in this repository or in any release. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
 MIT License; how it calls llama-cpp-python follows that project's README.
 
 ## Lucide icons

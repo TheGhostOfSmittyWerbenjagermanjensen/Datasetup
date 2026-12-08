@@ -173,6 +173,14 @@ SmilingWolf's other WD v3 taggers and the WD 1.4 v2 series (Apache-2.0); `fancyf
 project's code is used). `Z3D-E621-Convnext` has no licence, so it is not offered for download; by the user's
 decision Mask Studio may run a copy the user already has.
 
+Approved by the user for the captioner's own set-up (2026-12-08), under the same conditions: installing
+JamePeng's pre-built `llama-cpp-python` wheel (MIT), one fixed version, from his GitHub releases; and, on a
+computer with an NVIDIA card, NVIDIA's CUDA runtime libraries from PyPI (`nvidia-cuda-runtime-cu12`,
+`nvidia-cublas-cu12`, `nvidia-nccl-cu12`) under NVIDIA's proprietary licence. No captioning model is downloaded.
+The user also decided (same day) that the settings offered for a model are the standard ones llama-cpp-python
+documents, without consulting the GPL-3.0 project ComfyUI-ThinkingLLM; only that project's README and docs
+pages were read.
+
 ## 8. When uncertain
 
 Stop and ask the user before proceeding if:

@@ -291,9 +291,28 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Add the tags at the end when <code>{tags}</code> is not used</label></div>
+      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Give the model the tags even when <code>{tags}</code> is not used</label></div>
       <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
+      <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
+        <div class="ph">An empty box leaves that setting to the model or its server.</div>
+        <div class="agrid">
+          <label><span>Top P</span><input type="text" inputmode="decimal" data-k="acTopP" placeholder="default"></label>
+          <label><span>Top K</span><input type="text" inputmode="numeric" data-k="acTopK" placeholder="default"></label>
+          <label><span>Min P</span><input type="text" inputmode="decimal" data-k="acMinP" placeholder="default"></label>
+          <label><span>Typical P</span><input type="text" inputmode="decimal" data-k="acTypP" placeholder="default"></label>
+          <label><span>Repeat penalty</span><input type="text" inputmode="decimal" data-k="acRepeat" placeholder="default"></label>
+          <label><span>Presence penalty</span><input type="text" inputmode="decimal" data-k="acPresence" placeholder="default"></label>
+          <label><span>Frequency penalty</span><input type="text" inputmode="decimal" data-k="acFrequency" placeholder="default"></label>
+          <label><span>Seed</span><input type="text" inputmode="numeric" data-k="acSeed" placeholder="random"></label>
+          <label><span>Mirostat</span><select data-k="acMiro"><option value="0">Off</option><option value="1">Mirostat</option><option value="2">Mirostat 2</option></select></label>
+          <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
+          <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
+          <label><span>Thinking</span><select data-k="acThink"><option value="auto">As the model decides</option><option value="off">Off</option><option value="on">On</option></select></label>
+        </div>
+        <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
+        <div class="btns"><button id="bAcAdvReset">Leave all of these to the model</button></div>
+      </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
     </section>
@@ -453,8 +472,22 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
   <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
+    <div class="agrid" style="margin-top:4px">
+      <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
+      <label><span>Threads (0: default)</span><input type="number" id="cnThreads" min="0" max="512" step="1"></label>
+      <label><span>Main graphics card</span><input type="number" id="cnMainGpu" min="0" max="64" step="1"></label>
+      <label><span>Flash attention</span><select id="cnFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Memory-map the file</span><select id="cnMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Lock in memory</span><select id="cnMlock"><option value="off">Off</option><option value="on">On</option></select></label>
+      <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+    </div>
+  </details>
+  <div class="note" style="margin-top:6px">No program with llama-cpp-python? Mask Studio can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
+  <div class="btns"><button id="bCnOwn">Set up inside Mask Studio</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div id="cnJob" class="note" hidden></div>
   </div>
-  <div class="btns"><button id="bCnUse" class="primary">Use these</button></div>
+  <div class="btns"><button id="bCnUse" class="primary">Use these</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
