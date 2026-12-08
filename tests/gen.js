@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: MIT
+// Generating in a marked place through ComfyUI. A small stand-in for ComfyUI runs here: it takes uploads and a
+// workflow on the routes ComfyUI documents, and answers with a plain magenta picture.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
+let fails = 0;
+const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
+const D = 'data2/', has = (n) => fs.existsSync(D + n);
+cp.execSync(`python3 -c "from PIL import Image; Image.new('RGB', (300, 300), (255, 0, 255)).save('gen_out.png')"`);
+const px = (file, x, y) => JSON.parse(cp.execSync(`python3 -c "import sys, json; from PIL import Image; im = Image.open(sys.argv[1]); print(json.dumps([im.format, list(im.size), list(im.convert('RGB').getpixel((int(sys.argv[2]), int(sys.argv[3]))))]))" "${file}" ${x} ${y}`).toString());
+const SEEN = { uploads: {}, prompts: [], interrupts: 0, polls: 0, slow: false };
+const fake = http.createServer((req, res) => {
+  const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
+    const body = Buffer.concat(chunks), u = new URL(req.url, 'http://x'), json = (o, code) => { res.writeHead(code || 200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+    if (u.pathname === '/system_stats') return json({ system: { comfyui_version: '0.9-test' } });
+    if (u.pathname === '/upload/image') {
+      const head = body.slice(0, 600).toString('latin1'), name = /filename="([^"]+)"/.exec(body.toString('latin1'))[1], start = body.indexOf('\r\n\r\n', body.indexOf('filename="')) + 4, bnd = '--' + /boundary=(.+)$/.exec(req.headers['content-type'])[1];
+      SEEN.uploads[name] = body.slice(start, body.lastIndexOf('\r\n' + bnd)); SEEN.form = head;
+      return json({ name, subfolder: '', type: 'input' });
+    }
+    if (u.pathname === '/prompt') {
+      const p = JSON.parse(body.toString()); SEEN.prompts.push(p); SEEN.polls = 0;
+      if (/fail/.test(JSON.stringify(p.prompt))) return json({ error: { type: 'prompt_outputs_failed_validation', message: 'Prompt outputs failed validation' }, node_errors: { 3: { class_type: 'KSampler', errors: [{ message: 'Value not in list', details: 'sampler_name' }] } } }, 400);
+      return json({ prompt_id: 'p' + SEEN.prompts.length, number: 1 });
+    }
+    if (u.pathname.startsWith('/history/')) {
+      const id = u.pathname.split('/')[2]; SEEN.polls++;
+      if (SEEN.slow || SEEN.polls < 3) return json({});
+      return json({ [id]: { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: 'out.png', subfolder: '', type: 'output' }] }, 8: { images: [{ filename: 'other.png', subfolder: '', type: 'temp' }] } } } });
+    }
+    if (u.pathname === '/view') { SEEN.view = u.searchParams.get('filename'); res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(fs.readFileSync('gen_out.png')); }
+    if (u.pathname === '/interrupt') { SEEN.interrupts++; return json({}); }
+    json({});
+  });
+});
+const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _meta: { title: 'MS image' } }, 2: { class_type: 'LoadImageMask', inputs: { image: 'example.png', channel: 'red' }, _meta: { title: 'ms mask (the area)' } },
+  3: { class_type: 'KSampler', inputs: { seed: 7, steps: 20, model: ['4', 0] }, _meta: { title: 'MS seed' } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: 'old prompt', clip: ['4', 1] }, _meta: { title: 'MS prompt' } },
+  7: { class_type: 'CLIPTextEncode', inputs: { text: 'old negative', clip: ['4', 1] }, _meta: { title: 'CLIP Text Encode (Negative)' } }, 9: { class_type: 'SaveImage', inputs: { images: ['8', 0], filename_prefix: 'x' }, _meta: { title: 'MS result' } }, 8: { class_type: 'PreviewImage', inputs: {}, _meta: { title: 'Preview' } } };
+(async () => {
+  await new Promise(f => fake.listen(0, '127.0.0.1', f)); const port = fake.address().port;
+  const wfGood = path.join(__dirname, 'gen_wf.json'), wfSaved = path.join(__dirname, 'gen_wf_saved.json'), wfBare = path.join(__dirname, 'gen_wf_bare.json');
+  fs.writeFileSync(wfGood, JSON.stringify(WF)); fs.writeFileSync(wfSaved, JSON.stringify({ nodes: [], links: [] })); fs.writeFileSync(wfBare, JSON.stringify({ 1: { class_type: 'LoadImage', inputs: {}, _meta: { title: 'Load Image' } } }));
+  fs.copyFileSync(D + '01_jagged.png', 'gen_before.png');
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
+  page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
+  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  const settle = () => page.waitForTimeout(220), idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
+  const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
+  const drag = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 8 }); await page.mouse.up(); await settle(); };
+  const text = (id) => page.evaluate(i => document.getElementById(i).textContent, id);
+  const check = async (url, file) => { await page.fill('#gnUrl', url); await page.fill('#gnFile', file); await page.click('#bGnUse'); await idle(); await settle(); return [await text('gnState'), await text('gnProblems')]; };
+  const finished = () => page.waitForFunction(() => document.getElementById('genBar').hidden, null, { timeout: 30000 });
+  let r;
+
+  // ---------------- setting it up
+  await page.keyboard.press('i'); await settle(); await page.click('#bInpGen'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !document.getElementById('popGen').hidden) && /Give the workflow file/.test(await text('gnProblems')), 'Generate… opens a panel that says what is still needed', await text('gnProblems'));
+  ok(/MS image/.test(await text('popGen')) && /Export \(API\)/.test(await text('popGen')) && /your own ComfyUI/.test(await text('popGen')), 'and explains how to prepare the workflow');
+  r = await check('http://127.0.0.1:9', wfGood); ok(/could not be reached/.test(r[1]), 'an address where nothing answers is reported', r[1]);
+  r = await check(`127.0.0.1:${port}`, wfSaved); ok(/not one exported for the API/.test(r[1]), 'a workflow saved the ordinary way is recognised and refused, with what to do', r[1]);
+  r = await check(`127.0.0.1:${port}`, wfBare); ok(/no node titled “MS image”/.test(r[1]) && /no node titled “MS mask”/.test(r[1]), 'a workflow without the titled nodes says which are missing', r[1]);
+  r = await check(`127.0.0.1:${port}`, wfGood);
+  ok(/ComfyUI answers \(version 0\.9-test\)/.test(r[0]) && /found: MS image, MS mask, MS prompt, MS result, MS seed/.test(r[0]) && r[1] === '', 'with ComfyUI answering and the nodes found, it is ready', r[0]);
+  ok(JSON.parse(fs.readFileSync('samdata/local_comfy.json', 'utf8')).workflow === wfGood, 'the address and the workflow are remembered beside the server');
+  r = await page.evaluate(() => { const p = document.getElementById('popGen'), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('button, input, textarea, div, h3')) { if (!el.offsetParent) continue; if (el.getBoundingClientRect().right > pr.right + 1 || el.scrollWidth > el.clientWidth + 1) out.push(el.id || el.textContent.slice(0, 30)); } return out; }); ok(r.length === 0, 'nothing in the panel overflows it', r);
+
+  // ---------------- generating
+  await page.keyboard.press('Escape'); await settle(); await page.evaluate(() => MaskStudio.setSetting('inpSize', 30)); await drag([120, 120], [220, 120]);
+  await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'a plain wall'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change')));
+  await page.click('#bGnGo'); await page.waitForFunction(() => !document.getElementById('genBar').hidden); ok(await page.evaluate(() => document.getElementById('popGen').hidden && !document.getElementById('bGenStop').hidden), 'Generate closes the panel and shows a bar with a Stop button while ComfyUI works');
+  await finished(); await settle();
+  const names = Object.keys(SEEN.uploads), img = names.find(n => /maskstudio_image_/.test(n)), msk = names.find(n => /maskstudio_mask_/.test(n));
+  ok(names.length === 2 && /\.png$/.test(img) && SEEN.uploads[img].equals(fs.readFileSync('gen_before.png')) && /name="type"\r\n\r\ninput/.test(SEEN.form), 'the image file itself was uploaded to ComfyUI’s input folder', names);
+  fs.writeFileSync('gen_mask.png', SEEN.uploads[msk]); r = JSON.parse(cp.execSync(`python3 -c "import json; from PIL import Image; m = Image.open('gen_mask.png'); print(json.dumps([m.mode, list(m.size), list(m.getpixel((170, 120))), list(m.getpixel((10, 10)))]))"`).toString());
+  ok(r[0] === 'RGBA' && r[1].join() === '600,600' && r[2].join() === '255,255,255,0' && r[3].join() === '0,0,0,255', 'the mask is white and see-through where to fill, black and solid elsewhere', r);
+  const sent = SEEN.prompts[0].prompt;
+  ok(sent[1].inputs.image === img && sent[2].inputs.image === msk && sent[2].inputs.channel === 'red' && sent[6].inputs.text === 'a plain wall' && sent[7].inputs.text === 'old negative' && sent[3].inputs.seed !== 7 && sent[3].inputs.steps === 20 && !!SEEN.prompts[0].client_id, 'the workflow went out with the picture, the mask, the prompt and a new seed in the titled nodes, and nothing else changed', [sent[6].inputs, sent[3].inputs.seed]);
+  ok(SEEN.view === 'out.png' && await page.evaluate(() => !document.getElementById('inpBar').hidden && MaskStudio.inpPending.n === 1) && fs.readFileSync(D + '01_jagged.png').equals(fs.readFileSync('gen_before.png')), 'the picture of the node titled MS result came back and waits to be kept; nothing is written');
+  await page.click('#bInpKeep'); await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.click('#dlgBtns .primary'); await idle(); await settle();
+  r = [px(D + '01_jagged.png', 170, 120), px(D + '01_jagged.png', 400, 400), px('gen_before.png', 400, 400)];
+  ok(r[0][0] === 'PNG' && r[0][1].join() === '600,600' && r[0][2].join() === '255,0,255' && r[1][2].join() === r[2][2].join() && has('backups/01_jagged.png'), 'kept: the marked place is ComfyUI’s, brought to the image’s size, and the rest is the image as it was', r);
+
+  // ---------------- the whole picture, errors, stopping
+  await page.evaluate(() => MaskStudio.setSetting('gnBlend', false)); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
+  ok(/is 300 x 300 and the image is 600 x 600/.test(await text('toast')) && await page.evaluate(() => MaskStudio.inpPending === null), 'with “only the marked place” unticked, a picture of another size is refused with the reason', await text('toast'));
+  await page.evaluate(() => MaskStudio.setSetting('gnBlend', true)); await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'fail'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change'))); await page.click('#bGnGo'); await finished(); await settle();
+  ok(/ComfyUI answered 400/.test(await text('toast')) && /node 3 \(KSampler\): Value not in list sampler_name/.test(await text('toast')), 'what ComfyUI objects to in the workflow is passed on', await text('toast'));
+  SEEN.slow = true; await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'a wall'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change'))); await page.click('#bGnGo');
+  await page.waitForFunction(() => /working|queued/i.test(document.getElementById('genSay').textContent), null, { timeout: 15000 }); r = await text('genSay');
+  await page.click('#bGenStop'); await finished(); await settle(); SEEN.slow = false;
+  ok(/\d+ s$/.test(r) && SEEN.interrupts === 1 && /Stopped\. Nothing was changed/.test(await text('toast')) && await page.evaluate(() => MaskStudio.inpPending === null), 'the bar says what ComfyUI is doing and for how long; Stop interrupts it and changes nothing', r);
+  await page.click('#bInpGen'); await settle(); r = await check('http://comfy.example.invalid:8188', wfGood); ok(await page.evaluate(() => !document.getElementById('gnRemote').hidden), 'an address elsewhere is marked as such');
+  r = await page.evaluate(() => ['bInpGen', 'bGnGo', 'bGnUse', 'bGnFile', 'bGenStop', 'gnUrl', 'gnFile', 'gnPrompt', 'gnNeg'].filter(id => !document.getElementById(id).title).concat([...document.querySelectorAll('#popGen [data-k]')].filter(el => !(el.title || el.closest('label').title)).map(el => el.dataset.k))); ok(r.length === 0, 'every control has a description', r);
+
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  fake.close(); await browser.close(); process.exit(fails ? 1 : 0);
+})();

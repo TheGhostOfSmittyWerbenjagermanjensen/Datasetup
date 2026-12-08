@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 

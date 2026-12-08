@@ -106,6 +106,13 @@ repository or in any release: a user's computer downloads it when the user asks,
 runs with the onnxruntime described under the tagger. How the model is given a picture follows that model card;
 cutting a large picture into pieces around the marked places and putting them back is Mask Studio's own code.
 
+## ComfyUI (not distributed with Mask Studio, and not required)
+
+**Generate** sends a picture, a mask and a prompt to a ComfyUI that the user runs, over ComfyUI's documented HTTP
+routes, with a workflow the user made there. ComfyUI (GPL-3.0), its custom nodes such as LanPaint (GPL-3.0) and
+the models they load are separate programs and files on the user's computer; nothing of them is in this
+repository, and Mask Studio contains no code from them.
+
 ## Tag lists for autocomplete (not distributed with Mask Studio)
 
 Tag autocomplete can use a list of Danbooru's or e621's tags. The lists are not in this repository or in any

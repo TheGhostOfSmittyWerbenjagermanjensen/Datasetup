@@ -97,6 +97,45 @@ filling. It needs Mask Studio to be started through its server.
   server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
   environment for it is made as well. The small cross beside the state deletes the model again.
 
+### Generating in the marked area (through ComfyUI)
+
+For what Erase cannot rebuild, such as a watermark across a face or a detailed pattern, the marked place can be
+filled by a diffusion model instead. Mask Studio runs no such model. It hands the job to **your own ComfyUI**, with
+a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
+
+**Once: prepare a workflow in ComfyUI.**
+
+1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
+2. Give these nodes titles (right-click a node, **Title**), so that Mask Studio knows where things go:
+   - **MS image**: the Load Image node for the picture.
+   - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
+     Mask Studio sends is white, and see-through, where to fill, so either kind of node reads it.
+   - **MS prompt** (optional): the text node for the prompt. **MS negative** (optional): the one for the negative
+     prompt.
+   - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
+   - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
+     picture the workflow makes is taken.
+3. Export it with **Export (API)** in ComfyUI's Workflow (or File) menu. An ordinarily saved workflow will not do,
+   and Mask Studio says so if you give it one. Export again whenever you change the workflow.
+
+**In Mask Studio.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
+
+- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`) and the exported file, and press
+  **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
+- Type the **prompt**: what should be in the marked place. Press **Generate**.
+- A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
+- The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
+  (with Erase or Generate).
+- **Change only the marked place** is ticked by default: only the marked place, and a few pixels around it, is
+  taken from ComfyUI's picture, brought to the image's size if the workflow changed it, and the rest of the image
+  stays exactly as it was. This needs erasing or tagging to be set up, because their helper does that work.
+  Unticked, or without that helper, the whole picture is ComfyUI's, and must come back as a PNG of the same size.
+- An address that is not this computer or your local network is allowed, marked in the panel, and asked about
+  before the first run: the image, the mask and the prompt are sent there.
+
+If ComfyUI refuses the workflow, its reason is shown (for example a model file it does not have). Fix it in
+ComfyUI, export again, and retry.
+
 ### Whole mask
 
 Blur, black-and-white threshold, invert, clear, and fill.
@@ -673,7 +712,7 @@ so and the first run asks first: each image, its tags and your instructions are 
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
-`local_tagger.json`, `local_caption.json`)
+`local_tagger.json`, `local_caption.json`, `local_comfy.json`)
 and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models` and `tag_lists`.
 
 ### Backups

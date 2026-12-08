@@ -132,7 +132,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="og" data-for="inpaint">
     <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
     <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
-    <button id="bInpErase" class="primary">Erase</button><button id="bInpClear">Clear strokes</button>
+    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate…</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
     <button id="bErSetup" style="display:none">Set up…</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
@@ -178,6 +178,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </div>
   <div id="selGrid" hidden></div>
   <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold to see it before</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
+  <div id="genBar" hidden><b id="genSay">Working…</b><span class="grow"></span><button id="bGenStop">Stop</button></div>
   <div id="cropBar" hidden>
     <label>X<input type="text" id="cropX" inputmode="numeric" aria-label="Left edge, in pixels"></label><label>Y<input type="text" id="cropY" inputmode="numeric" aria-label="Top edge, in pixels"></label>
     <label>W<input type="text" id="cropW" inputmode="numeric" aria-label="Width, in pixels"></label><label>H<input type="text" id="cropH" inputmode="numeric" aria-label="Height, in pixels"></label>
@@ -521,6 +522,36 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bCnUse" class="primary">Use these</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  </div>
+</div>
+<div id="popGen" class="pop" hidden>
+  <h3>Generate in the marked area</h3>
+  <div id="gnNoServer" class="note" hidden>Generating runs through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> and open this panel there.</div>
+  <div id="gnBody">
+  <div class="note">For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Mask Studio sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.</div>
+  <div class="lbl">Prompt: what should be in the marked place</div>
+  <textarea id="gnPrompt" rows="3" spellcheck="false" aria-label="Prompt"></textarea>
+  <div class="lbl">Negative prompt (used only if the workflow has a node for it)</div>
+  <textarea id="gnNeg" rows="2" spellcheck="false" aria-label="Negative prompt"></textarea>
+  <label class="c chk"><input type="checkbox" data-k="gnBlend"><span>Change only the marked place; keep the rest of the image exactly as it is</span></label>
+  <div class="btns"><button id="bGnGo" class="primary">Generate</button></div>
+  <h3>ComfyUI</h3>
+  <div class="lbl">Address</div>
+  <div class="row"><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></div>
+  <div class="lbl">Workflow file (exported from ComfyUI with Export (API))</div>
+  <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse…</button></div>
+  <div class="btns"><button id="bGnUse">Check</button></div>
+  <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
+  <div id="gnProblems" class="note"></div>
+  <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
+  <details><summary class="note" style="cursor:pointer">How to prepare the workflow</summary>
+  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br>
+  <b>MS image</b>: the Load Image node for the picture.<br>
+  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Mask Studio's mask is white, and see-through, where to fill.<br>
+  <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br>
+  <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br>
+  <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br>
+  Export it with <b>Export (API)</b> in ComfyUI's Workflow (or File) menu and give that file above. Export again whenever you change the workflow.</div></details>
   </div>
 </div>
 <div id="tc" hidden></div>

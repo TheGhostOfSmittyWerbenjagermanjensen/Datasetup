@@ -32,6 +32,9 @@ token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
                                body: 4 bytes giving the picture's length, the picture, then a mask (white where
                                something is to be erased) -> the whole picture as a PNG with those places filled
                                in by the LaMa model. Only the marked places, and a few pixels around them, change.
+    POST /blend?grow=6&level=6 body: three parts, each after 4 bytes giving its length (the last without): the
+                               picture, another version of it, and a mask -> the picture as a PNG with the marked
+                               places taken from the other version. No model is involved.
     POST /tag?floor=0.05       body: the picture -> {"tags": [[name, probability, kind], ...]}, likeliest first.
                                kind is "g" (general), "c" (character), "r" (rating), or the name of another
                                category the model has ("artist", "copyright", "meta", ...). Tags under `floor`
@@ -303,7 +306,7 @@ def erase(image_bytes, mask_bytes, model, grow, level):
         rgb = np.array(im.convert("RGB"))
     H, W = rgb.shape[:2]
     with Image.open(io.BytesIO(mask_bytes)) as m:
-        m = m.convert("L")
+        m = m.convert("RGBA").getchannel("R")
         if m.size != (W, H):
             m = m.resize((W, H), Image.BILINEAR)
         marked = m.point(lambda v: 255 if v >= 128 else 0)
@@ -341,6 +344,39 @@ def erase(image_bytes, mask_bytes, model, grow, level):
         w = soft[by:by + bh, bx:bx + bw, None] * (hole_near(hole, bx, by, bw, bh, x0, y0, x1, y1))[..., None]
         out[by:by + bh, bx:bx + bw] = out[by:by + bh, bx:bx + bw] * (1 - w) + filled.astype(np.float32) * w
     result = Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8))
+    if alpha is not None:
+        result.putalpha(alpha)
+    buf = io.BytesIO()
+    result.save(buf, "PNG", compress_level=max(1, min(9, level)), **({"icc_profile": icc} if icc else {}))
+    return buf.getvalue()
+
+
+def blend(image_bytes, other_bytes, mask_bytes, grow, level):
+    """The picture with its marked places replaced by those of `other` (a version of the same picture that some
+    other program made, brought to the same size if it is not). Everything else stays exactly as it was."""
+    import numpy as np
+    from PIL import Image, ImageFilter, ImageOps
+    with Image.open(io.BytesIO(image_bytes)) as im:
+        im = ImageOps.exif_transpose(im)
+        icc = im.info.get("icc_profile")
+        alpha = im.getchannel("A") if im.mode in ("RGBA", "LA", "PA") else None
+        rgb = np.asarray(im.convert("RGB"), np.float32)
+    H, W = rgb.shape[:2]
+    with Image.open(io.BytesIO(other_bytes)) as o:
+        o = o.convert("RGB")
+        if o.size != (W, H):
+            o = o.resize((W, H), Image.LANCZOS)
+        new = np.asarray(o, np.float32)
+    with Image.open(io.BytesIO(mask_bytes)) as m:
+        m = m.convert("RGBA").getchannel("R")
+        if m.size != (W, H):
+            m = m.resize((W, H), Image.BILINEAR)
+        marked = m.point(lambda v: 255 if v >= 128 else 0)
+    if grow > 0:
+        marked = marked.filter(ImageFilter.GaussianBlur(grow / 2.0)).point(lambda v: 255 if v >= 8 else 0)
+    soft = np.asarray(marked.filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255.0
+    w = np.maximum(soft, (np.asarray(marked) > 0).astype(np.float32))[..., None]
+    result = Image.fromarray(np.clip(rgb * (1 - w) + new * w + 0.5, 0, 255).astype(np.uint8))
     if alpha is not None:
         result.putalpha(alpha)
     buf = io.BytesIO()
@@ -405,11 +441,22 @@ class Handler(BaseHTTPRequestHandler):
         _state["heard"] = time.monotonic()
         _state["busy"] += 1
         try:
-            if url.path not in ("/tag", "/erase"):
+            if url.path not in ("/tag", "/erase", "/blend"):
                 return self._text(404, "Not found")
             n = int(self.headers.get("Content-Length", "0") or 0)
             if n <= 0 or n > MAX_BODY:
                 return self._text(400, "Send the picture as the request body (64 MB at most).")
+            if url.path == "/blend":
+                body = self.rfile.read(n)
+                a = int.from_bytes(body[:4], "big")
+                b = int.from_bytes(body[4 + a:8 + a], "big")
+                if a <= 0 or b <= 0 or 8 + a + b >= len(body):
+                    return self._text(400, "Send the picture, its other version and the mask.")
+                try:
+                    out = blend(body[4:4 + a], body[8 + a:8 + a + b], body[8 + a + b:], int(q.get("grow", 6)), int(q.get("level", 6)))
+                except (OSError, SyntaxError) as e:
+                    return self._text(415, f"One of the pictures could not be read ({type(e).__name__}).")
+                return self._send(200, out, "image/png")
             if url.path == "/erase":
                 body = self.rfile.read(n)
                 size = int.from_bytes(body[:4], "big")

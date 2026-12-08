@@ -98,6 +98,7 @@ LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # the
 LAMA_FILE = os.path.join(MODELS_DIR, "lama", "lama_fp32.onnx")
 LAMA_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
 LAMA_MB = 208
+COMFY_FILE = os.path.join(DATA, "local_comfy.json")   # where the user's ComfyUI is, and which workflow to send it
 LISTS_DIR = os.path.join(DATA, "tag_lists")            # tag lists downloaded for autocomplete
 # The lists offered, from DraconicDragon's archive of Danbooru and e621 tag lists (released into the public domain
 # with the Unlicense), asked for by the owner. id -> file in that archive, size in MB.
@@ -443,6 +444,7 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
                "tagmodel": "Choose the tagger's model file (model.onnx)",
                "taglist": "Choose your tag list (a .csv or .txt file)",
+               "workflow": "Choose the workflow you exported from ComfyUI (a .json file)",
                "llama": "Choose the folder of a program whose Python has llama-cpp-python",
                "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
                "hfmodel": "Choose the model's folder (the one with config.json)",
@@ -457,7 +459,7 @@ def pick_path(start="", what="dataset"):
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
-    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist") else "folder"
+    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist", "workflow") else "folder"
     start = start if start and os.path.isdir(start) else ""
     tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
@@ -1698,6 +1700,258 @@ def replace_image(rel, body, backup, sub=""):
     return name
 
 
+# --------------------------------------------------------------------------------------------- generating through ComfyUI
+# For filling a marked part of a picture with something a diffusion model makes up. Mask Studio runs no such model:
+# it hands the picture, the mask and the prompt to the user's own ComfyUI, with a workflow the user built there and
+# exported in API form, and fetches what comes out. The routes used are those ComfyUI documents (docs.comfy.org,
+# "Server routes" and "API examples"): /upload/image, /prompt, /history/<id>, /view, /interrupt, /system_stats.
+# In the workflow, nodes are found by the titles the user gave them:
+#   "MS image"     a Load Image node: gets the picture
+#   "MS mask"      a Load Image or Load Image (as Mask) node: gets the mask (white, and see-through, where to fill)
+#   "MS prompt"    optional, a text node: gets the prompt        "MS negative"  optional: gets the negative prompt
+#   "MS seed"      optional, a node with a seed: gets a new seed each time
+#   "MS result"    optional, the Save Image or Preview Image node whose picture is wanted (else the last one made)
+_comfy = {"stop": False, "busy": False, "stage": "", "since": 0.0}
+COMFY_TITLES = ("image", "mask", "prompt", "negative", "seed", "result")
+
+
+def load_comfy_config():
+    cfg = {"url": "http://127.0.0.1:8188", "workflow": ""}
+    try:
+        with open(COMFY_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        for k in cfg:
+            if isinstance(data.get(k), str):
+                cfg[k] = data[k]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return cfg
+
+
+def comfy_call(base, path, data=None, headers=None, timeout=60):
+    """One call to ComfyUI. -> the answer's bytes. Raises CapError with the reason."""
+    if urlparse(base).scheme not in ("http", "https"):
+        raise CapError("ComfyUI's address must start with http:// or https://.")
+    opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(base + path, data=data, headers=dict({"User-Agent": "MaskStudio"}, **(headers or {})))
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.read()
+    except urllib.error.HTTPError as err:
+        text = err.read().decode("utf-8", "replace")[:4000]
+        try:
+            j = json.loads(text)
+            parts = []
+            e = j.get("error")
+            if isinstance(e, dict):
+                parts.append(str(e.get("message") or e.get("type") or ""))
+            elif e:
+                parts.append(str(e))
+            for nid, ne in (j.get("node_errors") or {}).items():
+                for one in (ne.get("errors") or [])[:2]:
+                    parts.append(f"node {nid} ({ne.get('class_type', '?')}): {one.get('message', '')} {one.get('details', '')}".strip())
+            text = "; ".join(p for p in parts if p) or text
+        except (ValueError, AttributeError):
+            pass
+        raise CapError(f"ComfyUI answered {err.code}: {text.strip()[:500]}")
+    except OSError as err:
+        raise CapError(f"ComfyUI at {base} could not be reached ({getattr(err, 'reason', err)}). Is it running?")
+
+
+def comfy_workflow(path):
+    """Read the workflow file and find the titled nodes. -> (workflow, {role: node id}, [problems])."""
+    problems, found = [], {}
+    if not path:
+        return None, found, ["Give the workflow file: your ComfyUI workflow, exported with Export (API)."]
+    if not os.path.isfile(path):
+        return None, found, [f"The workflow file {path} does not exist."]
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            wf = json.load(f)
+        assert isinstance(wf, dict) and wf
+    except (OSError, ValueError, AssertionError):
+        return None, found, ["The workflow file could not be read as JSON."]
+    if "nodes" in wf and "links" in wf or not all(isinstance(v, dict) and "class_type" in v for v in wf.values()):
+        return None, found, ["That file is a workflow as ComfyUI saves it, not one exported for the API. In ComfyUI use "
+                             "the Workflow (or File) menu, Export (API), and give that file."]
+    for nid, node in wf.items():
+        title = str((node.get("_meta") or {}).get("title") or "").strip().lower()
+        for role in COMFY_TITLES:
+            if title == "ms " + role or title.startswith("ms " + role + " "):
+                found.setdefault(role, nid)
+    for role in ("image", "mask"):
+        if role not in found:
+            problems.append(f"The workflow has no node titled “MS {role}”. Rename the node that loads the "
+                            f"{'picture' if role == 'image' else 'mask'} to that, and export again.")
+    return wf, found, problems
+
+
+def comfy_status(probe=False):
+    cfg = load_comfy_config()
+    base = cap_base(cfg["url"])
+    wf, found, problems = comfy_workflow(cfg["workflow"])
+    out = {"url": cfg["url"], "workflow": cfg["workflow"], "remote": cap_is_remote(cfg["url"]), "found": sorted(found),
+           "nodes": len(wf) if wf else 0, "blend": bool(tag_effective().get("python")), "reached": None}
+    if probe and base:
+        try:
+            stats = json.loads(comfy_call(base, "/system_stats", timeout=6))
+            out["reached"] = True
+            out["version"] = str((stats.get("system") or {}).get("comfyui_version") or "")
+        except (CapError, ValueError) as err:
+            out["reached"] = False
+            problems = [str(err) if isinstance(err, CapError) else "That address did not answer like ComfyUI."] + problems
+    elif not base:
+        problems = ["Give ComfyUI's address."] + problems
+    out.update(ready=bool(base and wf and not problems), problems=problems)
+    return out
+
+
+def comfy_use(body):
+    try:
+        new = json.loads(body.decode("utf-8") or "{}")
+        assert isinstance(new, dict)
+    except (ValueError, AssertionError):
+        raise ValueError("The settings were not understood.")
+    cfg = load_comfy_config()
+    if "url" in new:
+        cfg["url"] = str(new["url"] or "").strip()
+    if "workflow" in new:
+        cfg["workflow"] = clean_path(new["workflow"])
+    tmp = COMFY_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=1)
+    os.replace(tmp, COMFY_FILE)
+    return comfy_status(probe=True)
+
+
+def _multipart(fields, name, filename, data, ctype):
+    boundary = "----MaskStudio" + secrets.token_hex(12)
+    out = []
+    for k, v in fields.items():
+        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8"))
+    out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+               f'Content-Type: {ctype}\r\n\r\n'.encode("utf-8") + data + b"\r\n")
+    out.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(out), "multipart/form-data; boundary=" + boundary
+
+
+def _set_input(node, value, names):
+    """Put `value` into the node's input of one of these names, or else its first input that holds text."""
+    inputs = node.setdefault("inputs", {})
+    for n in names:
+        if n in inputs and not isinstance(inputs[n], list):
+            inputs[n] = value
+            return True
+    for k, v in inputs.items():
+        if isinstance(v, str) and isinstance(value, str):
+            inputs[k] = value
+            return True
+    return False
+
+
+def comfy_generate(body):
+    """Body: 4 bytes and a JSON object {"prompt", "negative", "grow", "level", "blend", "ext"}, 4 bytes and the
+    picture, then the mask (a PNG). -> (bytes of the result as a PNG, a note for the user or "")."""
+    try:
+        a = int.from_bytes(body[:4], "big")
+        meta = json.loads(body[4:4 + a].decode("utf-8"))
+        b = int.from_bytes(body[4 + a:8 + a], "big")
+        image, mask = body[8 + a:8 + a + b], body[8 + a + b:]
+        assert b > 0 and mask.startswith(PNG_SIG)
+    except (ValueError, AssertionError):
+        raise ValueError("Send the settings, the picture and the mask.")
+    cfg = load_comfy_config()
+    base = cap_base(cfg["url"])
+    wf, found, problems = comfy_workflow(cfg["workflow"])
+    if not base or problems:
+        raise CapError((problems or ["Give ComfyUI's address."])[0])
+    if _comfy["busy"]:
+        raise CapError("ComfyUI is still working on the last picture from Mask Studio.")
+    _comfy.update(busy=True, stop=False, stage="sending the picture", since=time.time())
+    try:
+        tag = secrets.token_hex(6)
+        ext = str(meta.get("ext") or ".png").lower()
+        ext = ext if ext in TYPES else ".png"
+        names = {}
+        for role, data, e in (("image", image, ext), ("mask", mask, ".png")):
+            form, ctype = _multipart({"type": "input", "overwrite": "true"}, "image", f"maskstudio_{role}_{tag}{e}", data, TYPES[e])
+            got = json.loads(comfy_call(base, "/upload/image", form, {"Content-Type": ctype}, timeout=120))
+            names[role] = (got.get("subfolder") + "/" if got.get("subfolder") else "") + str(got.get("name") or "")
+            if not names[role]:
+                raise CapError("ComfyUI did not take the picture.")
+        for role in ("image", "mask"):
+            wf[found[role]].setdefault("inputs", {})["image"] = names[role]
+        if "prompt" in found:
+            _set_input(wf[found["prompt"]], str(meta.get("prompt") or ""), ("text", "prompt", "string", "value"))
+        if "negative" in found:
+            _set_input(wf[found["negative"]], str(meta.get("negative") or ""), ("text", "prompt", "string", "value"))
+        if "seed" in found:
+            _set_input(wf[found["seed"]], secrets.randbelow(2**48), ("seed", "noise_seed", "value"))
+        client = secrets.token_hex(16)
+        _comfy["stage"] = "queued in ComfyUI"
+        got = json.loads(comfy_call(base, "/prompt", json.dumps({"prompt": wf, "client_id": client}).encode("utf-8"),
+                                    {"Content-Type": "application/json"}))
+        pid = str(got.get("prompt_id") or "")
+        if not pid:
+            raise CapError("ComfyUI did not take the workflow: " + json.dumps(got)[:300])
+        entry = None
+        while entry is None:
+            if _comfy["stop"]:
+                try:
+                    comfy_call(base, "/interrupt", b"{}", {"Content-Type": "application/json"}, timeout=10)
+                    comfy_call(base, "/queue", json.dumps({"delete": [pid]}).encode(), {"Content-Type": "application/json"}, timeout=10)
+                except CapError:
+                    pass
+                raise CapError("Stopped.")
+            if time.time() - _comfy["since"] > 3600:
+                raise CapError("ComfyUI has not finished within an hour.")
+            time.sleep(0.25 if _state["args"].test_sam or _state["args"].mock else 1.0)
+            hist = json.loads(comfy_call(base, "/history/" + pid, timeout=30))
+            entry = hist.get(pid)
+            _comfy["stage"] = "ComfyUI is working"
+        status = entry.get("status") or {}
+        if status.get("status_str") == "error":
+            why = ""
+            for m in status.get("messages") or []:
+                if isinstance(m, list) and len(m) > 1 and m[0] == "execution_error":
+                    why = f"{m[1].get('node_type', '')}: {m[1].get('exception_message', '')}".strip()
+            raise CapError("ComfyUI could not run the workflow" + (": " + why[:400] if why else ". Look at ComfyUI's window."))
+        outputs = entry.get("outputs") or {}
+        order = ([found["result"]] if found.get("result") in outputs else []) + list(outputs)
+        pick = next((img for nid in order for img in (outputs[nid].get("images") or [])[-1:]), None)
+        if not pick:
+            raise CapError("The workflow made no picture. It needs a Save Image or Preview Image node at its end.")
+        _comfy["stage"] = "fetching the result"
+        result = comfy_call(base, "/view?" + urlencode({"filename": pick.get("filename", ""), "subfolder": pick.get("subfolder", ""),
+                                                        "type": pick.get("type", "output")}), timeout=120)
+        e = tag_effective()
+        if meta.get("blend", True) and e.get("python"):
+            _comfy["stage"] = "putting it into the picture"
+            tag_start(e)
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=600)
+            payload = len(image).to_bytes(4, "big") + image + len(result).to_bytes(4, "big") + result + mask
+            conn.request("POST", "/blend?" + urlencode({"grow": max(0, min(64, int(meta.get("grow") or 0))),
+                                                        "level": max(1, min(9, int(meta.get("level") or 6)))}),
+                         body=payload, headers={"X-Worker-Token": _tag["token"]})
+            r = conn.getresponse()
+            out = r.read()
+            conn.close()
+            if r.status != 200:
+                raise CapError("The result could not be put into the picture: " + out.decode("utf-8", "replace")[:300])
+            return out, ""
+        if not result.startswith(PNG_SIG):
+            raise CapError("ComfyUI's picture is not a PNG. Save it as PNG in the workflow, or set up erasing or tagging "
+                           "so that Mask Studio can convert it.")
+        size = (int.from_bytes(result[16:20], "big"), int.from_bytes(result[20:24], "big"))
+        want = (int(meta.get("w") or 0), int(meta.get("h") or 0))
+        if want[0] and size != want:
+            raise CapError(f"ComfyUI's picture is {size[0]} x {size[1]} and the image is {want[0]} x {want[1]}. Make the "
+                           "workflow keep the size, or set up erasing or tagging so that Mask Studio can fit it.")
+        return result, "The whole picture is ComfyUI's: Mask Studio could not put only the marked part back."
+    finally:
+        _comfy.update(busy=False, stage="")
+
+
 # --------------------------------------------------------------------------------------------- tag lists
 # For the page's tag autocomplete: a list of known tags with their kind, how common they are and their other
 # names, one "name,category,count,"alias,alias"" a line. The page reads and searches it; this server only fetches
@@ -2613,6 +2867,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(cap_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/eraser":
                     return self._json(eraser_status())
+                if url.path == "/api/comfy":
+                    if q.get("progress") == "1":
+                        return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],
+                                           "seconds": round(time.time() - _comfy["since"]) if _comfy["busy"] else 0})
+                    return self._json(comfy_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
                 if url.path == "/api/taglist":
@@ -2706,6 +2965,21 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/erase":                 # a picture and a mask in, the picture with those places filled out
                     code, ctype, out = erase_call(self._body(), int(q.get("grow", 6) or 0), int(q.get("level", 6) or 6))
                     return self._send(code, out, ctype)
+                if url.path == "/api/comfy/use":
+                    return self._json(comfy_use(self._body()))
+                if url.path == "/api/comfy/stop":
+                    self._body()
+                    _comfy["stop"] = True
+                    return self._json({"ok": True})
+                if url.path == "/api/generate":              # a picture, a mask and a prompt in; ComfyUI's filling out
+                    out, note = comfy_generate(self._body())
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(out)))
+                    self.send_header("X-MS-Note", note.encode("ascii", "replace").decode())
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return self.wfile.write(out)
                 if url.path == "/api/replace":
                     return self._json({"name": replace_image(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
                 if url.path == "/api/taglist/get":

@@ -26,7 +26,7 @@ Done on the branch:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); generative inpainting through the owner's ComfyUI ("plan B": explained to the owner, not decided); duplicate finding, a token count,
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); duplicate finding, a token count,
    configurable mask file naming.
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
@@ -144,6 +144,14 @@ Things that are easy to get wrong:
   the image's `rel` to the new one, so that other images' unsaved work is not disturbed by a reload. Navigation
   is blocked while a result is pending. The model's set-up shares the tagger's job state and environment
   (`_tag_make_env`).
+- **Generating through ComfyUI** (`comfy_generate` in the server, the `gn…` functions in `inpaint.js`). The
+  server reads the user's exported workflow afresh each time, finds nodes by `_meta.title` (`MS image`, `MS mask`,
+  `MS prompt`, `MS negative`, `MS seed`, `MS result`), uploads the image file and the mask with `/upload/image`,
+  queues the workflow with `/prompt`, polls `/history/<id>` (no WebSocket, so the server stays standard library
+  only), fetches the picture with `/view`, and has the helper's `/blend` put only the marked place into the
+  original. The mask is an RGBA PNG, white and see-through where to fill, so that both Load Image (mask from
+  alpha) and Load Image (as Mask) read it. All of this follows docs.comfy.org; ComfyUI's code was not consulted.
+  `tests/gen.js` runs a stand-in ComfyUI. **It has never been run against a real ComfyUI.**
 - **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
   being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers
   suggestions (the dataset's tags from `tagCounts`, then each wanted list by prefix, then by alias, then by
@@ -341,13 +349,13 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Nineteen suites, 802 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Twenty suites, 821 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all nineteen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
@@ -404,6 +412,8 @@ Report these honestly whenever they are relevant:
   worker loaded with them present). Never run by anyone: LM Studio, KoboldCpp, Ollama or an online service; a
   graphics card; Windows or a Mac (the Windows wheel was only opened to read which NVIDIA libraries it needs);
   thinking on or off with a model that thinks; the chat handlers for particular model families.
+- Generating through ComfyUI has only been run against the stand-in in `tests/gen.js`. A real ComfyUI, a real
+  workflow and LanPaint have not been tried by anyone.
 - Erasing has been run by the developer with the real LaMa model on a processor (about 3 seconds for one marked
   place, 10 for three on a 1280 x 1490 picture), through the helper directly. The download through the set-up
   button has not been run for real, nor a graphics card.

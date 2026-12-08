@@ -43,6 +43,9 @@ tag_env/
 local_caption.json
 cap_env/
 
+# Where the user's ComfyUI is, and which workflow to send it
+local_comfy.json
+
 # Tag lists downloaded for autocomplete
 tag_lists/
 

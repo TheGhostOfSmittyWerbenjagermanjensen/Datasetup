@@ -61,7 +61,7 @@ function inpShow() {
   $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
   const d = doc, area = d && (inpAny(d) || d.sel);
   $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? 'Erase more' : 'Erase';
-  $('bInpClear').disabled = !inpAny(d);
+  $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d;
   $('erNote').textContent = !d ? '' : inpAny(d) ? 'The green strokes will be erased.' : d.sel ? 'The selection will be erased.' : 'Paint over what should go, or make a selection.';
   $('inpBar').hidden = !inpPending || ws === 'tags' || (doc && inpPending.rel !== doc.entry.rel);
 }
@@ -84,14 +84,74 @@ async function inpErase() {
     new DataView(body.buffer).setUint32(0, ib.length); body.set(ib, 4); body.set(mb, 4 + ib.length);
     const r = await fetch('/api/erase?grow=' + (S.inpGrow | 0) + '&level=' + (S.pngLevel | 0), { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
     if (!r.ok) throw new Error((await r.text()).slice(0, 300) || 'The server answered ' + r.status);
-    const blob = await r.blob(), bmp = await bitmap(blob);
-    if (doc !== d) { bmp.close(); return; }
-    if (inpPending && inpPending.rel === e.rel) { if (d.bmp && d.bmp !== inpPending.orig) d.bmp.close(); inpPending.blob = blob; inpPending.n++; }
-    else inpPending = { rel: e.rel, blob, orig: d.bmp, n: 1 };
-    d.bmp = bmp; d.rgba = null; d.samBlob = null;
-    if (d.inp) { d.inp.fill(0); d.inpN = 0; inpDirtyDraw = true; }
+    await inpTake(d, e, await r.blob());
   });
   inpShow(); requestDraw();
+}
+/* Show a new version of the image as the result that waits to be kept or discarded. */
+async function inpTake(d, e, blob) {
+  const bmp = await bitmap(blob);
+  if (doc !== d) { bmp.close(); return; }
+  if (inpPending && inpPending.rel === e.rel) { if (d.bmp && d.bmp !== inpPending.orig) d.bmp.close(); inpPending.blob = blob; inpPending.n++; }
+  else inpPending = { rel: e.rel, blob, orig: d.bmp, n: 1 };
+  d.bmp = bmp; d.rgba = null; d.samBlob = null;
+  if (d.inp) { d.inp.fill(0); d.inpN = 0; inpDirtyDraw = true; }
+}
+/* ----- generating: the marked place is filled by a diffusion model, in the user's own ComfyUI */
+let gnInfo = null, gnRun = null, gnTyped = false;
+/* The mask as ComfyUI's nodes read one: white where to fill, and see-through there too, so that both
+   "Load Image (as Mask)" and the mask output of "Load Image" give the marked area. */
+async function gnMask(area, w, h) {
+  const rows = new Uint8Array(w * h * 4); for (let i = 0, p = 0; i < area.length; i++, p += 4) { const v = area[i] ? 255 : 0; rows[p] = rows[p + 1] = rows[p + 2] = v; rows[p + 3] = 255 - v; }
+  const comp = await pngPack(rows, w * 4, 4, h), ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+  dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 6;
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', comp), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
+}
+function openGen() { closePops(); $('popGen').hidden = false; gnTyped = false; gnRefresh(true); }
+async function gnRefresh(probe) {
+  $('gnNoServer').hidden = !!MS; $('gnBody').style.display = MS ? '' : 'none'; if (!MS) return;
+  try { gnShow(await erApi('/api/comfy' + (probe ? '?probe=1' : ''))); } catch (e) { $('gnState').textContent = 'The server did not answer: ' + e.message; }
+}
+function gnShow(j) {
+  gnInfo = j; const st = $('gnState');
+  st.innerHTML = `<span class="dot ${j.ready && j.reached !== false ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
+  st.append(j.ready ? (j.reached ? `ComfyUI answers${j.version ? ' (version ' + j.version + ')' : ''}. ` : '') + `The workflow has ${j.nodes} nodes; found: ${j.found.map(f => 'MS ' + f).join(', ')}.` : 'Not ready yet.');
+  if (!gnTyped && !$('popGen').contains(document.activeElement)) { $('gnUrl').value = j.url || ''; $('gnFile').value = j.workflow || ''; }
+  const prob = $('gnProblems'); prob.textContent = '';
+  for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = 'Erasing or tagging is not set up, so Mask Studio cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'; prob.append(d); }
+  $('gnRemote').hidden = !j.remote;
+  $('bGnGo').disabled = !!gnRun;
+}
+async function gnUse() {
+  gnTyped = false; if (document.activeElement && $('popGen').contains(document.activeElement)) document.activeElement.blur();
+  await withBusy('Checking…', async () => { gnShow(await (await api('/api/comfy/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: $('gnUrl').value, workflow: $('gnFile').value }) })).json()); });
+}
+async function inpGenerate() {
+  const d = doc; if (!d || gnRun) return;
+  if (!MS) { toast('Generating runs through Mask Studio’s server.', true); return; }
+  if (gnTyped || !gnInfo) await gnUse();
+  if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || 'ComfyUI is not set up yet.', true); return; }
+  const area = inpArea(d); if (!area) { toast('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.', true); return; }
+  if (gnInfo.remote && S.gnRemoteOk !== gnInfo.url) {
+    if (await ask(`ComfyUI is at ${gnInfo.url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?`, [['yes', 'Send them', true], ['no', 'Cancel']]) !== 'yes') return;
+    setSetting('gnRemoteOk', gnInfo.url);
+  }
+  const e = d.entry; closePops();
+  const run = gnRun = { began: Date.now(), timer: 0 }, bar = $('genBar'), say = $('genSay'); bar.hidden = false; $('bGenStop').disabled = false; say.textContent = 'Sending the picture to ComfyUI…';
+  run.timer = setInterval(async () => { try { const p = await erApi('/api/comfy?progress=1'); if (gnRun === run && p.busy) say.textContent = (p.stage ? p.stage[0].toUpperCase() + p.stage.slice(1) : 'Working') + '… ' + Math.round((Date.now() - run.began) / 1000) + ' s'; } catch (err) {} }, 1000);
+  try {
+    const img = inpPending && inpPending.rel === e.rel ? inpPending.blob : await backend.readImage(e), mask = await gnMask(area, d.w, d.h);
+    const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: inpPending && inpPending.rel === e.rel ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
+    const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(8 + meta.length + ib.length + mb.length), dv = new DataView(body.buffer);
+    dv.setUint32(0, meta.length); body.set(meta, 4); dv.setUint32(4 + meta.length, ib.length); body.set(ib, 8 + meta.length); body.set(mb, 8 + meta.length + ib.length);
+    const r = await fetch('/api/generate', { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
+    if (!r.ok) throw new Error((await r.text()).slice(0, 500) || 'The server answered ' + r.status);
+    const note = r.headers.get('X-MS-Note') || '';
+    await inpTake(d, e, await r.blob());
+    if (note) toast(note);
+  } catch (err) { toast(/^Stopped/.test(err.message) ? 'Stopped. Nothing was changed.' : 'ComfyUI: ' + err.message, !/^Stopped/.test(err.message)); }
+  finally { clearInterval(run.timer); gnRun = null; bar.hidden = true; inpShow(); requestDraw(); }
 }
 /* Throw the filled picture away and show the image as it is on disk. */
 function inpDiscard(quiet) {
@@ -129,5 +189,10 @@ function wireInpaint() {
   $('bErRemove').onclick = async () => { if (await ask('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.', [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
   $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
   const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
+  $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
+  $('bGenStop').onclick = async () => { $('bGenStop').disabled = true; try { await api('/api/comfy/stop', { method: 'POST' }); } catch (e) {} };
+  $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.'); } catch (e) { toast('Type or paste the path instead.'); } };
+  for (const id of ['gnUrl', 'gnFile']) { $(id).oninput = () => { gnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') gnUse(); }; }
+  for (const [id, k] of [['gnPrompt', 'gnPrompt'], ['gnNeg', 'gnNeg']]) { $(id).value = S[k]; $(id).onchange = () => setSetting(k, $(id).value); }
   erRefresh();
 }
