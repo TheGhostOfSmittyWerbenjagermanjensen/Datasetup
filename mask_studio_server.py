@@ -414,6 +414,8 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
                "tagmodel": "Choose the tagger's model file (model.onnx)",
                "llama": "Choose the folder of a program whose Python has llama-cpp-python",
+               "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
+               "hfmodel": "Choose the model's folder (the one with config.json)",
                "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
 
 
@@ -1562,7 +1564,8 @@ class CapError(SamError):
 
 CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
                "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
-               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True}
+               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True,
+               "hf_folder": "", "hf_model": "", "device": "auto", "dtype": "auto"}
 CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
                 "repeat_penalty": (0.0, 10.0), "presence_penalty": (-2.0, 2.0), "frequency_penalty": (-2.0, 2.0),
                 "seed": (0, 2**32 - 1), "mirostat_mode": (0, 2), "mirostat_tau": (0.0, 100.0), "mirostat_eta": (0.0, 10.0)}
@@ -1586,7 +1589,7 @@ def load_cap_config():
                 cfg[k] = data[k]
     except (OSError, ValueError, AttributeError):
         pass
-    if cfg["mode"] not in ("server", "llama"):
+    if cfg["mode"] not in ("server", "llama", "hf"):
         cfg["mode"] = "server"
     return cfg
 
@@ -1689,6 +1692,13 @@ def cap_effective():
     if cfg["mode"] == "server":
         base = cap_base(cfg["url"])
         return {"kind": "server", "ready": bool(base), "base": base, "config": cfg}
+    if cfg["mode"] == "hf":
+        folder = cfg["hf_folder"] if cfg["hf_folder"] and os.path.isdir(cfg["hf_folder"]) else ""
+        sam_own = env_python()                    # the environment made for SAM has PyTorch and transformers too
+        python = (find_python(folder) if folder else "") or sam_own
+        model = cfg["hf_model"] if cfg["hf_model"] and os.path.isfile(os.path.join(cfg["hf_model"], "config.json")) else ""
+        return {"kind": "hf", "ready": bool(python and model), "python": python, "folder": folder, "hf": model,
+                "config": cfg, "own": bool(sam_own) and python == sam_own}
     folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
     own = cap_env_python()
     python = (find_python(folder) if folder else "") or own
@@ -1704,6 +1714,33 @@ def cap_env_python():
         if os.path.isfile(full) and os.path.isfile(os.path.join(CAP_ENV, "ready.txt")):
             return full
     return ""
+
+
+def cap_probe_hf(python, fresh=False):
+    """Ask `python` what PyTorch and transformers it has. -> {"torch", "transformers", "device", "gpu", "error"}."""
+    if _state["args"].test_sam:
+        return {"torch": "test", "transformers": "test", "device": "cpu", "error": ""}
+    key = "hf:" + python
+    if not fresh and key in _cap_probes:
+        return _cap_probes[key]
+    out = {"error": ""}
+    try:
+        r = subprocess.run([python, CAP_WORKER, "--probe-hf"], capture_output=True, timeout=240,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            if out.get("error"):
+                out["error"] = "it lacks PyTorch or a recent transformers (" + out["error"][:200] + ")"
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within four minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _cap_probes[key] = out
+    return out
 
 
 def cap_models(base, key, fresh=False):
@@ -1726,6 +1763,8 @@ def cap_status(probe=False):
     cfg, problems, notes = e["config"], [], []
     out = {"mode": cfg["mode"], "url": cfg["url"], "has_key": bool(cfg["key"]), "model": cfg["model"],
            "folder": cfg["folder"], "gguf": cfg["gguf"], "mmproj": cfg["mmproj"], "handler": cfg["handler"],
+           "hf_folder": cfg["hf_folder"], "hf_model": cfg["hf_model"], "device": cfg["device"], "dtype": cfg["dtype"],
+           "sam_env": bool(env_python()),
            "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "threads": cfg["threads"],
            "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
            "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
@@ -1748,6 +1787,30 @@ def cap_status(probe=False):
             elif not models:
                 notes.append("The server is running but lists no model. Load one there.")
         out["using"] = (cfg["model"] or (out["models"][0] if out["models"] else "the server's model")) + " at " + e["base"]
+    elif e["kind"] == "hf":
+        if cfg["hf_folder"] and not e["folder"]:
+            problems.append(f"The folder {cfg['hf_folder']} does not exist.")
+        elif not e["python"]:
+            problems.append("No Python was found in that folder. Give the top folder of a program that has PyTorch and "
+                            "transformers (a ComfyUI, for example)." if cfg["hf_folder"] else
+                            "Give the folder of a program whose Python has PyTorch and transformers, such as a ComfyUI. "
+                            "(Mask Studio's own SAM set-up has them too, once it has been made.)")
+        if cfg["hf_model"] and not e["hf"]:
+            problems.append(f"{cfg['hf_model']} is not a model's folder: it has no config.json.")
+        elif not cfg["hf_model"]:
+            problems.append("Give the model's folder: the one that holds its config.json and safetensors files.")
+        if e["python"] and (probe or "hf:" + e["python"] in _cap_probes):
+            info = cap_probe_hf(e["python"], fresh=probe)
+            if info.get("error"):
+                problems.append(f"That Python cannot run the model: {info['error']}")
+            else:
+                out.update(runtime=f"transformers {info.get('transformers', '')}, PyTorch {info.get('torch', '')}",
+                           hf_device=info.get("device", ""), gpu=info.get("gpu", ""))
+        if e["own"]:
+            notes.append("It runs with the Python environment Mask Studio made for SAM.")
+        live = cap_info()
+        out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""), uses_own=e["own"])
+        out["using"] = os.path.basename(os.path.normpath(e["hf"] or cfg["hf_model"] or "no model"))
     else:
         if cfg["folder"] and not e["folder"]:
             problems.append(f"The folder {cfg['folder']} does not exist.")
@@ -1812,7 +1875,14 @@ def cap_use(body):
         cfg["key"] = ""
     elif new.get("key"):
         cfg["key"] = str(new["key"]).strip()
-    if cfg["mode"] not in ("server", "llama"):
+    for k in ("hf_folder", "hf_model"):
+        if k in new:
+            cfg[k] = clean_path(new[k])
+    if new.get("device") in ("auto", "cuda", "cpu", "mps"):
+        cfg["device"] = new["device"]
+    if new.get("dtype") in ("auto", "float16", "bfloat16", "float32"):
+        cfg["dtype"] = new["dtype"]
+    if cfg["mode"] not in ("server", "llama", "hf"):
         cfg["mode"] = "server"
     save_cap_config(cfg)
     cap_stop()
@@ -1843,7 +1913,8 @@ def cap_start(e, think=""):
     cfg = e["config"]
     mock = e["kind"] == "mock" or _state["args"].test_sam
     opts = json.dumps({k: cfg[k] for k in ("batch", "threads", "main_gpu", "flash", "mmap", "mlock", "kqv")}, sort_keys=True)
-    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), cfg["handler"], cfg["ctx"], cfg["gpu"], opts, think)
+    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
+           cfg["device"], cfg["dtype"], opts, think)
     with _cap_lock:
         proc = _cap["proc"]
         if proc and proc.poll() is None and _cap["key"] == key:
@@ -1854,6 +1925,9 @@ def cap_start(e, think=""):
         cmd += ["--think", think]
     if mock:
         cmd.append("--mock")
+    elif e["kind"] == "hf":
+        cmd += ["--hf", e["hf"]] + (["--device", cfg["device"]] if cfg["device"] != "auto" else []) \
+               + (["--dtype", cfg["dtype"]] if cfg["dtype"] != "auto" else [])
     else:
         cmd += ["--model", e["gguf"], "--mmproj", e["mmproj"], "--ctx", str(cfg["ctx"]), "--gpu-layers", str(cfg["gpu"])]
         if cfg["handler"]:
@@ -2091,7 +2165,7 @@ def cap_caption(body):
             ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
         out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
     else:
-        model = os.path.basename(e.get("gguf") or "stand-in")
+        model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
         for attempt in (0, 1):
             cap_start(e, think)
             try:

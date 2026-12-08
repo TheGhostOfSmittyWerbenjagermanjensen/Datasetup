@@ -22,13 +22,11 @@ Done on the branch:
 - Crop (exact numbers, linked across a selection, originals folder, restore, all-or-nothing), own colour picker,
   top bar icons that drop key hints and then words, `askText` dialog.
 - Auto-tagging (the owner's "phase 2"), see [The tagger](#the-tagger) below.
-- Auto-captioning (their "phase 3"), in part: see [The captioner](#the-captioner) below.
+- Auto-captioning (their "phase 3"): see [The captioner](#the-captioner) below.
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. **The rest of captioning:** models kept as safetensors files, through `transformers`, in a helper of their
-   own (the owner has asked for it; a Python with PyTorch and transformers would be named by folder).
-2. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
    configurable mask file naming, moving all `.bak` files to one folder (their "option C").
 
 Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
@@ -271,9 +269,12 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 
 ## The captioner
 
-- **Two ways to a model**, chosen in `local_caption.json` (`mode`): `server`, an OpenAI-style address the server
-  calls with `cap_http`; and `llama`, a GGUF model in `mask_studio_caption_worker.py`, which answers in the same
-  form, so `cap_caption` builds one request for both. The page never calls the model itself: no CORS setting is
+- **Three ways to a model**, chosen in `local_caption.json` (`mode`): `server`, an OpenAI-style address the
+  server calls with `cap_http`; `llama`, a GGUF model in `mask_studio_caption_worker.py`; and `hf`, a safetensors
+  folder in the same worker (`--hf`, class `HfModel`: `AutoProcessor`, `AutoModelForImageTextToText`, the model's
+  chat template, `generate`, with `trust_remote_code` off). The worker answers in the OpenAI form either way, so
+  `cap_caption` builds one request for all three. For `hf` the Python is a named program's, else the one made
+  for SAM (`sam_env`), which already has PyTorch and transformers; nothing is installed for it. The page never calls the model itself: no CORS setting is
   needed in LM Studio, and an API key stays on the server's side (`cap_status` reports only `has_key`).
 - **The worker adapts to the installed llama-cpp-python.** In order: the chat handler the user named; one
   guessed from the model's file name (`GUESSES`); the model's own chat template, where `Llama()` takes
@@ -307,7 +308,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 703 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 709 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
@@ -370,6 +371,9 @@ Report these honestly whenever they are relevant:
   worker loaded with them present). Never run by anyone: LM Studio, KoboldCpp, Ollama or an online service; a
   graphics card; Windows or a Mac (the Windows wheel was only opened to read which NVIDIA libraries it needs);
   thinking on or off with a model that thinks; the chat handlers for particular model families.
+- The safetensors way has been run by the developer with one small real model (SmolVLM-256M) on a processor
+  (PyTorch 2.15, transformers 5.27). Never run: a graphics card, bfloat16 or float16, a large model, Windows, or
+  an older transformers (the `torch_dtype` spelling for versions before 4.56 is untested).
 - Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends

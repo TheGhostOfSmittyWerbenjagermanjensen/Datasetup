@@ -90,7 +90,10 @@ llama-cpp-python is either the one another program on the computer already has, 
   `nvidia-nccl-cu12`), from PyPI, only on a computer with an NVIDIA card: **NVIDIA's own proprietary licence
   terms**, which are not open-source licences.
 
-None of these is in this repository or in any release. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
+None of these is in this repository or in any release.
+
+A model kept as safetensors files is run with the **PyTorch** and **transformers** that another program on the
+user's computer already has, or that Mask Studio's SAM set-up installed. Nothing further is installed for it. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
 MIT License; how it calls llama-cpp-python follows that project's README.
 
 ## Lucide icons

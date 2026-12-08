@@ -132,19 +132,20 @@ async function cnRefresh(probe) {
   try { cnShow(await samApi('/api/captioner' + (probe ? '?probe=1' : ''))); }
   catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
 }
-function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : 'server'; }
-function cnShowMode(m) { $('bCnServer').classList.toggle('on', m !== 'llama'); $('bCnLlama').classList.toggle('on', m === 'llama'); $('cnServer').hidden = m === 'llama'; $('cnLlama').hidden = m !== 'llama'; }
+function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : $('bCnHf').classList.contains('on') ? 'hf' : 'server'; }
+function cnShowMode(m) { if (m !== 'llama' && m !== 'hf') m = 'server'; for (const [b, box, k] of [['bCnServer', 'cnServer', 'server'], ['bCnLlama', 'cnLlama', 'llama'], ['bCnHf', 'cnHf', 'hf']]) { $(b).classList.toggle('on', m === k); $(box).hidden = m !== k; } }
 function cnShow(j) {
   cnInfo = j;
   const state = $('cnState'), fixed = !!j.fixed;
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
-  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : '') : 'Not ready yet.');
+  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : j.mode === 'hf' && j.hf_device ? ' It will run on ' + deviceWords(j.hf_device === 'mps' ? 'Apple silicon' : j.hf_device) + '.' : '') : 'Not ready yet.');
   $('cnBody').style.display = fixed ? 'none' : '';
   const typing = cnTyped || $('popCap').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
   if (!typing) {
     cnShowMode(j.mode);
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
+    $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
     $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
   }
   $('bCnKeyClear').hidden = !j.has_key;
@@ -164,7 +165,7 @@ function cnShow(j) {
   $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
   $('bCnOwn').textContent = j.own_ready ? (j.uses_own ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : 'Set up inside Mask Studio'; $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own);
   $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
-  $('bCnUnload').hidden = !(j.mode === 'llama' && j.loaded);
+  $('bCnUnload').hidden = !(j.mode !== 'server' && j.loaded);
   clearTimeout(cnPoll);
   if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
   else if (cnWas) { cnWas = false; if (job.done) toast('The captioner’s set-up finished.'); else if (job.error) toast('The captioner’s set-up stopped: ' + job.error, true); cnRefresh(true); return; }
@@ -176,6 +177,7 @@ async function cnUse(extra) {
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
     handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
     flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
@@ -211,7 +213,9 @@ function wireCaption() {
   $('bAcDrop').onclick = () => { const c = curEntry(); if (c) capNew.delete(c.rel); showPanels(); };
   $('bAcAllUse').onclick = () => acApply(acTargets(), S.acHave === 'append' ? 'append' : 'replace', true);
   $('bAcSetup').onclick = openCaptioner; $('bCapSetup').onclick = openCaptioner;
-  $('bCnServer').onclick = () => { cnShowMode('server'); cnTyped = true; }; $('bCnLlama').onclick = () => { cnShowMode('llama'); cnTyped = true; };
+  for (const [b, k] of [['bCnServer', 'server'], ['bCnLlama', 'llama'], ['bCnHf', 'hf']]) $(b).onclick = () => { cnShowMode(k); cnTyped = true; };
+  for (const [btn, what, field] of [['bCnHfFolder', 'hf', 'cnHfFolder'], ['bCnHfModel', 'hfmodel', 'cnHfModel']]) $(btn).onclick = () => samBrowse(what, field).then(() => { cnTyped = true; });
+  for (const id of ['cnHfFolder', 'cnHfModel', 'cnDevice', 'cnDtype']) { $(id).oninput = () => { cnTyped = true; }; if ($(id).tagName === 'INPUT') $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }
   $('bCnUse').onclick = () => cnUse(); $('bCnKeyClear').onclick = () => cnUse({ key: '', clear_key: true });
   for (const [btn, what, field] of [['bCnFolder', 'llama', 'cnFolder'], ['bCnGguf', 'gguf', 'cnGguf'], ['bCnMmproj', 'mmproj', 'cnMmproj']]) $(btn).onclick = () => samBrowse(what, field).then(() => { cnTyped = true; });
   for (const id of ['cnUrl', 'cnModel', 'cnKey', 'cnFolder', 'cnGguf', 'cnMmproj', 'cnCtx', 'cnGpu']) { $(id).oninput = () => { cnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }

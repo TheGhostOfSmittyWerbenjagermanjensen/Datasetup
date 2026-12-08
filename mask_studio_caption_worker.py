@@ -16,10 +16,16 @@ as its README describes:
                                          handler is tried once instead
     else, in older versions              the generic handler
 
+It can instead load a model kept as safetensors files (a folder as published on Hugging Face), with PyTorch and
+the transformers library, in the way transformers documents for image-text-to-text models: AutoProcessor and
+AutoModelForImageTextToText, the model's own chat template, then generate(). Code that a model's folder brings
+along is never run (trust_remote_code stays off), so models that need their own code are not supported.
+
 It is started by the server, not by hand:
 
     python mask_studio_caption_worker.py --model model.gguf --mmproj mmproj.gguf [--handler Name] [--ctx 8192]
                                          [--think on|off] [--opts '{"n_batch": 1024, "flash": "on", ...}']
+    python mask_studio_caption_worker.py --hf model_folder [--device cuda|cpu|mps] [--dtype float16|bfloat16|float32]
     python mask_studio_caption_worker.py --mock
 
 It prints one line, "READY <port>", and then answers on 127.0.0.1:<port> only, and only requests that carry the
@@ -186,6 +192,101 @@ class MockModel:
                 "usage": {"completion_tokens": 12}}
 
 
+class HfModel:
+    """A safetensors model run by transformers, answering in the same form as llama-cpp-python does."""
+
+    def __init__(self, args):
+        stage("starting PyTorch")
+        import torch
+        stage("starting transformers")
+        import transformers
+        from transformers import AutoModelForImageTextToText, AutoProcessor
+        self.torch = torch
+        device = args.device
+        if device not in ("cuda", "cpu", "mps"):
+            device = ("cuda" if torch.cuda.is_available() else
+                      "mps" if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available() else "cpu")
+        dtype = {"float16": torch.float16, "bfloat16": torch.bfloat16, "float32": torch.float32}.get(args.dtype)
+        if dtype is None:
+            dtype = torch.bfloat16 if device == "cuda" else torch.float32
+        stage(f"loading the model on {device}, from {args.hf}")
+        self.processor = AutoProcessor.from_pretrained(args.hf, local_files_only=True, trust_remote_code=False)
+        self.model = AutoModelForImageTextToText.from_pretrained(args.hf, local_files_only=True, trust_remote_code=False,
+                                                                 **{("dtype" if _newer(transformers.__version__, 4, 56) else "torch_dtype"): dtype})
+        self.model.to(device)
+        self.model.eval()
+        self.device, self.think = device, args.think
+        _state["how"] = f"transformers {transformers.__version__} on {device}"
+
+    def create_chat_completion(self, messages=None, max_tokens=None, temperature=None, top_p=None, top_k=None,
+                               typical_p=None, repeat_penalty=None, seed=None, stop=None, **ignored):
+        torch = self.torch
+        chat = []
+        for m in messages or []:
+            parts = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": str(m["content"])}]
+            out = []
+            for part in parts:
+                if part.get("type") == "image_url":
+                    out.append({"type": "image", "image": data_image(part["image_url"]["url"])})
+                elif part.get("type") == "text":
+                    out.append({"type": "text", "text": part["text"]})
+            chat.append({"role": m["role"], "content": out})
+        extra = {"enable_thinking": self.think == "on"} if self.think in ("on", "off") else {}
+        inputs = self.processor.apply_chat_template(chat, add_generation_prompt=True, tokenize=True, return_dict=True,
+                                                    return_tensors="pt", **extra)
+        inputs = inputs.to(self.model.device)
+        for k, v in list(inputs.items()):          # pictures must be in the model's number type; token ids must not
+            if hasattr(v, "is_floating_point") and v.is_floating_point():
+                inputs[k] = v.to(self.model.dtype)
+        gen = {"max_new_tokens": int(max_tokens or 400)}
+        if temperature is not None and float(temperature) <= 0:
+            gen["do_sample"] = False
+        else:
+            gen["do_sample"] = True
+            for name, value in (("temperature", temperature), ("top_p", top_p), ("top_k", top_k), ("typical_p", typical_p)):
+                if value is not None:
+                    gen[name] = int(value) if name == "top_k" else float(value)
+        if repeat_penalty is not None:
+            gen["repetition_penalty"] = float(repeat_penalty)
+        if stop:
+            gen["stop_strings"], gen["tokenizer"] = list(stop), self.processor.tokenizer
+        if seed is not None:
+            torch.manual_seed(int(seed))
+        with torch.inference_mode():
+            out = self.model.generate(**inputs, **gen)
+        new = out[0][inputs["input_ids"].shape[-1]:]
+        text = self.processor.decode(new, skip_special_tokens=True)
+        for word in stop or []:
+            if text.endswith(word):
+                text = text[:-len(word)]
+        return {"choices": [{"message": {"role": "assistant", "content": text},
+                             "finish_reason": "length" if len(new) >= gen["max_new_tokens"] else "stop"}],
+                "usage": {"completion_tokens": int(len(new))}}
+
+
+def _newer(version, major, minor):
+    try:
+        a, b = (int(x) for x in version.split(".")[:2])
+        return (a, b) >= (major, minor)
+    except ValueError:
+        return True
+
+
+def data_image(url):
+    """A picture sent as a data: address, as an upright RGB picture; a see-through one is laid on white."""
+    import base64
+    import io
+    from PIL import Image, ImageOps
+    if not url.startswith("data:"):
+        raise ValueError("Pictures must be sent as data: addresses.")
+    with Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))) as im:
+        im = ImageOps.exif_transpose(im)
+        if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+            rgba = im.convert("RGBA")
+            im = Image.alpha_composite(Image.new("RGBA", rgba.size, (255, 255, 255, 255)), rgba)
+        return im.convert("RGB")
+
+
 def model(fallback=False):
     """The loaded model: read from disk the first time it is needed, then kept. `fallback` loads it again with the
     generic chat handler, after the model's own template did not work."""
@@ -195,6 +296,10 @@ def model(fallback=False):
     if args.mock:
         _state["llm"], _state["how"] = MockModel(), "stand-in"
         _state["stage"] = "ready"
+        return _state["llm"]
+    if args.hf:
+        _state["llm"] = HfModel(args)
+        stage(f"ready ({_state['how']})")
         return _state["llm"]
     stage("starting llama-cpp-python")
     find_nvidia()
@@ -244,7 +349,8 @@ def answer(req):
     """One chat completion. Settings this version of llama-cpp-python does not know are left out."""
     llm = model()
     takes = inspect.signature(llm.create_chat_completion).parameters
-    keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and k in takes}
+    anything = any(p.kind == p.VAR_KEYWORD for p in takes.values())
+    keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and (k in takes or anything)}
     messages = req.get("messages") or []
     try:
         return llm.create_chat_completion(messages=messages, **keep)
@@ -288,7 +394,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(info).encode())
         if path == "/v1/models":
             args = _state["args"]
-            name = "stand-in" if args.mock else os.path.basename(args.model)
+            name = "stand-in" if args.mock else os.path.basename(os.path.normpath(args.hf or args.model))
             return self._send(200, json.dumps({"object": "list", "data": [{"id": name, "object": "model"}]}).encode())
         self._error(404, "Not found")
 
@@ -337,12 +443,30 @@ def main():
     p.add_argument("--handler", default="", help="the name of a llama-cpp-python chat handler, when one must be named")
     p.add_argument("--ctx", type=int, default=8192, help="context length in tokens")
     p.add_argument("--gpu-layers", type=int, default=-1, help="layers to put on the graphics card; -1 for all")
+    p.add_argument("--hf", default="", help="a folder holding a safetensors model, to run with transformers instead")
+    p.add_argument("--device", default="", help="with --hf: cuda, cpu or mps; chosen automatically when not given")
+    p.add_argument("--dtype", default="", help="with --hf: float16, bfloat16 or float32")
+    p.add_argument("--probe-hf", action="store_true", help="print what PyTorch and transformers this Python has, and stop")
     p.add_argument("--think", default="", help="on or off: let the model think before answering, where it can be told")
     p.add_argument("--opts", default="", help="more loading choices, as JSON: batch, threads, main_gpu, mlock, kqv, mmap, flash")
     p.add_argument("--mock", action="store_true", help="no model: answer with what was sent, for testing")
     p.add_argument("--list-handlers", action="store_true", help="print the chat handlers this Python has, and stop")
     args = p.parse_args()
     _state["args"] = args
+    if args.probe_hf:
+        try:
+            import torch
+            import transformers
+            from transformers import AutoModelForImageTextToText, AutoProcessor  # noqa: F401
+            out = {"torch": torch.__version__, "transformers": transformers.__version__,
+                   "device": "cuda" if torch.cuda.is_available() else
+                   "mps" if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available() else "cpu"}
+            if out["device"] == "cuda":
+                out["gpu"] = torch.cuda.get_device_name(0)
+        except Exception as e:
+            out = {"error": f"{type(e).__name__}: {e}"}
+        print("PROBE " + json.dumps(out))
+        return
     if args.list_handlers:
         try:
             import llama_cpp

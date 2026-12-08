@@ -748,7 +748,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="cnNoServer" class="note" hidden>The captioner is reached through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
   <div id="cnBody">
   <div class="note">Captions are written by a vision-language model: one that can look at a picture. Mask Studio does not include one. Choose how to reach yours.</div>
-  <div class="btns"><span class="seg"><button id="bCnServer" class="on">A program with a server</button><button id="bCnLlama">A GGUF model file</button></span></div>
+  <div class="btns"><span class="seg"><button id="bCnServer" class="on">A program’s server</button><button id="bCnLlama">A GGUF file</button><button id="bCnHf">A safetensors model</button></span></div>
   <div id="cnServer">
   <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Mask Studio sends each image and its instructions to that address.</div>
   <div class="lbl">Address</div>
@@ -784,6 +784,17 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note" style="margin-top:6px">No program with llama-cpp-python? Mask Studio can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
   <div class="btns"><button id="bCnOwn">Set up inside Mask Studio</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="cnJob" class="note" hidden></div>
+  </div>
+  <div id="cnHf" hidden>
+  <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Mask Studio runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Mask Studio's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
+  <div class="lbl">Program folder (its Python must have PyTorch and transformers)</div>
+  <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse…</button></div>
+  <div class="lbl">Model folder (the one that holds config.json)</div>
+  <div class="row"><input type="text" id="cnHfModel" spellcheck="false"><button id="bCnHfModel">Browse…</button></div>
+  <div class="agrid" style="margin-top:4px">
+    <label><span>Run on</span><select id="cnDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
+    <label><span>Number type</span><select id="cnDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
+  </div>
   </div>
   <div class="btns"><button id="bCnUse" class="primary">Use these</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
@@ -3932,19 +3943,20 @@ async function cnRefresh(probe) {
   try { cnShow(await samApi('/api/captioner' + (probe ? '?probe=1' : ''))); }
   catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
 }
-function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : 'server'; }
-function cnShowMode(m) { $('bCnServer').classList.toggle('on', m !== 'llama'); $('bCnLlama').classList.toggle('on', m === 'llama'); $('cnServer').hidden = m === 'llama'; $('cnLlama').hidden = m !== 'llama'; }
+function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : $('bCnHf').classList.contains('on') ? 'hf' : 'server'; }
+function cnShowMode(m) { if (m !== 'llama' && m !== 'hf') m = 'server'; for (const [b, box, k] of [['bCnServer', 'cnServer', 'server'], ['bCnLlama', 'cnLlama', 'llama'], ['bCnHf', 'cnHf', 'hf']]) { $(b).classList.toggle('on', m === k); $(box).hidden = m !== k; } }
 function cnShow(j) {
   cnInfo = j;
   const state = $('cnState'), fixed = !!j.fixed;
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
-  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : '') : 'Not ready yet.');
+  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : j.mode === 'hf' && j.hf_device ? ' It will run on ' + deviceWords(j.hf_device === 'mps' ? 'Apple silicon' : j.hf_device) + '.' : '') : 'Not ready yet.');
   $('cnBody').style.display = fixed ? 'none' : '';
   const typing = cnTyped || $('popCap').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
   if (!typing) {
     cnShowMode(j.mode);
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
+    $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
     $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
   }
   $('bCnKeyClear').hidden = !j.has_key;
@@ -3964,7 +3976,7 @@ function cnShow(j) {
   $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
   $('bCnOwn').textContent = j.own_ready ? (j.uses_own ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : 'Set up inside Mask Studio'; $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own);
   $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
-  $('bCnUnload').hidden = !(j.mode === 'llama' && j.loaded);
+  $('bCnUnload').hidden = !(j.mode !== 'server' && j.loaded);
   clearTimeout(cnPoll);
   if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
   else if (cnWas) { cnWas = false; if (job.done) toast('The captioner’s set-up finished.'); else if (job.error) toast('The captioner’s set-up stopped: ' + job.error, true); cnRefresh(true); return; }
@@ -3976,6 +3988,7 @@ async function cnUse(extra) {
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
     handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
     flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
@@ -4011,7 +4024,9 @@ function wireCaption() {
   $('bAcDrop').onclick = () => { const c = curEntry(); if (c) capNew.delete(c.rel); showPanels(); };
   $('bAcAllUse').onclick = () => acApply(acTargets(), S.acHave === 'append' ? 'append' : 'replace', true);
   $('bAcSetup').onclick = openCaptioner; $('bCapSetup').onclick = openCaptioner;
-  $('bCnServer').onclick = () => { cnShowMode('server'); cnTyped = true; }; $('bCnLlama').onclick = () => { cnShowMode('llama'); cnTyped = true; };
+  for (const [b, k] of [['bCnServer', 'server'], ['bCnLlama', 'llama'], ['bCnHf', 'hf']]) $(b).onclick = () => { cnShowMode(k); cnTyped = true; };
+  for (const [btn, what, field] of [['bCnHfFolder', 'hf', 'cnHfFolder'], ['bCnHfModel', 'hfmodel', 'cnHfModel']]) $(btn).onclick = () => samBrowse(what, field).then(() => { cnTyped = true; });
+  for (const id of ['cnHfFolder', 'cnHfModel', 'cnDevice', 'cnDtype']) { $(id).oninput = () => { cnTyped = true; }; if ($(id).tagName === 'INPUT') $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }
   $('bCnUse').onclick = () => cnUse(); $('bCnKeyClear').onclick = () => cnUse({ key: '', clear_key: true });
   for (const [btn, what, field] of [['bCnFolder', 'llama', 'cnFolder'], ['bCnGguf', 'gguf', 'cnGguf'], ['bCnMmproj', 'mmproj', 'cnMmproj']]) $(btn).onclick = () => samBrowse(what, field).then(() => { cnTyped = true; });
   for (const id of ['cnUrl', 'cnModel', 'cnKey', 'cnFolder', 'cnGguf', 'cnMmproj', 'cnCtx', 'cnGpu']) { $(id).oninput = () => { cnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }
@@ -5034,6 +5049,10 @@ const TIPS = {
   acThink: 'For models that can think before answering. Off asks for a direct answer, which is quicker; whether a model obeys depends on the model and what runs it. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
+  bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
+  cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Mask Studio’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
+  cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',
+  cnDevice: 'Where the model runs. Automatic uses the graphics card when PyTorch can.', cnDtype: 'The precision the model is loaded in. Automatic is bfloat16 on a graphics card and float32 on the processor.',
   cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps the default.', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
   cnFlash: 'Flash attention: quicker and lighter on memory where the build supports it.', cnMmap: 'Read the model file through the system’s file cache instead of loading it whole.', cnMlock: 'Keep the model in memory so the system cannot swap it out.', cnKqv: 'Keep the attention cache on the graphics card. Turn off only to save its memory.',
   bCnOwn: 'Install llama-cpp-python into a folder of Mask Studio’s own, for computers with no program that has it. No model is downloaded.', bCnCancel: 'Stop the set-up.', bCnRemove: 'Delete the environment Mask Studio made for GGUF models. Model files are never touched.',

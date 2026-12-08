@@ -163,7 +163,21 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND), 'and captions are written'); await page.keyboard.press('Control+z'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(400); await page.click('#bCnRemove'); r = await yes(); await idle(); await page.waitForTimeout(300); p = await panel();
   ok(/model files are not touched/.test(r) && !p.ok && !fs.existsSync(path.join(DATA, 'cap_env')) && fs.existsSync(gguf), 'removing the own set-up deletes its folder and nothing else', p.problems);
-  p = await use({ cnFolder: prog }); ok(p.ok, 'a program’s folder works as before'); await page.keyboard.press('Escape'); await settle();
+  p = await use({ cnFolder: prog }); ok(p.ok, 'a program’s folder works as before');
+
+  // ---------------- a safetensors model
+  const hfModel = mk('hf', 'my-vlm'); fs.writeFileSync(path.join(hfModel, 'config.json'), '{}');
+  await page.click('#bCnHf'); await settle();
+  ok(await page.evaluate(() => document.getElementById('cnLlama').hidden && !document.getElementById('cnHf').hidden) && /trust remote code/.test(await text('cnHf')), 'a third choice is a model kept as safetensors files');
+  p = await use({ cnHfFolder: '', cnHfModel: '' }); ok(!p.ok && /PyTorch and transformers/.test(p.problems) && /Give the model’s folder|Give the model's folder/.test(p.problems), 'it says what it needs', p.problems);
+  p = await use({ cnHfFolder: prog, cnHfModel: path.join(DATA, 'hf') }); ok(!p.ok && /is not a model's folder/.test(p.problems), 'a folder without config.json is not taken for a model', p.problems);
+  await page.selectOption('#cnDevice', 'cpu'); await page.selectOption('#cnDtype', 'float32'); p = await use({ cnHfFolder: prog, cnHfModel: hfModel });
+  ok(p.ok && /Ready: my-vlm/.test(p.state) && cfg().mode === 'hf' && cfg().device === 'cpu' && cfg().dtype === 'float32' && cfg().gguf === gguf, 'a Python and a model folder make it ready; the GGUF choices are kept for later', p.state);
+  await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND) && /my-vlm/.test(await text('acState')), 'and captions come from it', await text('acState')); await page.keyboard.press('Control+z'); await settle();
+  mk('sam_env', 'bin'); fs.symlinkSync(py, path.join(DATA, 'sam_env', 'bin', 'python')); fs.writeFileSync(path.join(DATA, 'sam_env', 'ready.txt'), '');
+  await page.click('#bAcSetup'); await page.waitForTimeout(400); p = await use({ cnHfFolder: '' });
+  ok(p.ok && /environment Mask Studio made for SAM/.test(p.problems), 'with no folder given, the environment made for SAM is used when there is one', p.problems);
+  await page.keyboard.press('Escape'); await settle();
 
   // ---------------- descriptions and layout
   await page.click('#bSettings'); await settle(); await page.click('#bCapSetup'); await page.waitForTimeout(400); ok((await panel()).open, 'Settings leads to the same panel'); await page.keyboard.press('Escape'); await settle();

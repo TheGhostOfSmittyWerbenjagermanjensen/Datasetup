@@ -526,14 +526,14 @@ the image's tags. Mask Studio does not include a model: it uses one you run your
 started through its server.
 
 **Reaching your model** (Settings → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
-are two ways:
+are three ways:
 
-- **A program with a server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
+- **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
   in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab,
   **Start server**), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
   to use what the server has loaded, or pick one of the names it lists. An **API key** is only for servers that
   ask for one; it is kept in `local_caption.json` beside Mask Studio's server and is never shown again.
-- **A GGUF model file:** for a model you have as files. Give the top folder of a program whose Python has
+- **A GGUF file:** for a model you have as files. Give the top folder of a program whose Python has
   `llama-cpp-python` (a ComfyUI with GGUF language-model nodes, for example), the model's `.gguf` file, and its
   projector file, usually named `mmproj…gguf`; they can be on different drives. Mask Studio runs the model in a
   helper process with that Python and changes nothing there. **Chat handler** is best left on Automatic: newer
@@ -549,6 +549,15 @@ are two ways:
   be running on Python 3.10 to 3.14, and downloads no model. **Remove Mask Studio's own set-up** deletes it.
 - **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
   before a training run; the next caption loads the model again.
+
+- **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
+  the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and
+  the model's folder, the one that holds `config.json`. If Mask Studio's own SAM set-up exists, the program
+  folder may be left empty: that environment has both. **Run on** and **Number type** can be left on Automatic
+  (the graphics card when PyTorch can use it, in bfloat16; otherwise the processor, in float32). Models that only
+  work with code of their own ("trust remote code") are not supported: Mask Studio never runs code that a model's
+  folder brings along. Of the Advanced settings, this way uses Top P, Top K, Typical P, the repeat penalty, the
+  seed, stop sequences and Thinking; the others belong to llama.cpp and are ignored.
 
 An address that is not this computer or your local network is allowed, for online services, but the panel says
 so and the first run asks first: each image, its tags and your instructions are sent there.
@@ -590,8 +599,6 @@ so and the first run asks first: each image, its tags and your instructions are 
   act on it, and **Apply all** takes in every caption that is waiting in the chosen images.
 - A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
   model has to be loaded.
-
-Not built yet: models kept as safetensors files.
 
 ## Files it writes
 
