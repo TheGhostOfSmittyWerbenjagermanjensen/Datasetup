@@ -28,7 +28,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   // ---------------- the top bar: words beside icons while they fit
   const bar = () => page.evaluate(() => { const h = document.querySelector('header'), k = [...h.children].filter(c => c.offsetParent); return { tight: h.classList.contains('tight'), rows: h.offsetHeight < 50 ? 1 : 2, word: getComputedStyle(document.querySelector('#bSettings .lbl')).display !== 'none', icons: ['bOpen', 'bSave', 'bSaveAll', 'bFit', 'bKeys', 'bSettings', 'bWsMasks', 'bWsTags'].every(i => document.querySelector('#' + i + ' svg')), w: document.getElementById('bSettings').offsetWidth }; });
   r = await bar(); ok(!r.tight && r.word && r.icons && r.rows === 1 && await page.evaluate(() => getComputedStyle(document.querySelector('header kbd')).display) !== 'none', 'on a wide window every top bar button shows its icon, its word and its key', r);
-  const wide = r.w; await page.setViewportSize({ width: 1850, height: 950 }); await page.waitForTimeout(250); r = await bar();
+  const wide = r.w; await page.setViewportSize({ width: 1760, height: 950 }); await page.waitForTimeout(250); r = await bar();
   ok(!r.tight && r.word && r.rows === 1 && await page.evaluate(() => getComputedStyle(document.querySelector('header kbd')).display) === 'none', 'when they would wrap, the key hints go first and the words stay', r);
   await page.setViewportSize({ width: 1150, height: 950 }); await page.waitForTimeout(250); r = await bar();
   ok(r.tight && !r.word && r.rows === 1 && r.w < wide, 'narrower still, the words go too and the icons stay on one row', r);

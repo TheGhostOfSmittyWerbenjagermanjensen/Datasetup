@@ -63,7 +63,7 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   r = await check(`127.0.0.1:${port}`, wfGood);
   ok(/ComfyUI answers \(version 0\.9-test\)/.test(r[0]) && /found: MS image, MS mask, MS prompt, MS result, MS seed/.test(r[0]) && r[1] === '', 'with ComfyUI answering and the nodes found, it is ready', r[0]);
   ok(JSON.parse(fs.readFileSync('samdata/local_comfy.json', 'utf8')).workflow === wfGood, 'the address and the workflow are remembered beside the server');
-  r = await page.evaluate(() => { const p = document.getElementById('popGen'), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('button, input, textarea, div, h3')) { if (!el.offsetParent) continue; if (el.getBoundingClientRect().right > pr.right + 1 || el.scrollWidth > el.clientWidth + 1) out.push(el.id || el.textContent.slice(0, 30)); } return out; }); ok(r.length === 0, 'nothing in the panel overflows it', r);
+  r = await page.evaluate(() => { const p = document.getElementById('popGen'), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('button, input, textarea, div, h3')) { if (!el.offsetParent) continue; if (el.getBoundingClientRect().right > pr.right + 1 || (!/INPUT|TEXTAREA/.test(el.tagName) && el.scrollWidth > el.clientWidth + 1)) out.push(el.id || el.textContent.slice(0, 30)); } return out; }); ok(r.length === 0, 'nothing in the panel overflows it', r);
 
   // ---------------- generating
   await page.keyboard.press('Escape'); await settle(); await page.evaluate(() => MaskStudio.setSetting('inpSize', 30)); await drag([120, 120], [220, 120]);

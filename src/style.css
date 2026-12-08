@@ -145,7 +145,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:3px} header button{padding:4px 5px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
+header{gap:2px} header button{padding:4px 4px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
