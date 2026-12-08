@@ -1,6 +1,6 @@
 # Mask Studio
 
-![Version](https://img.shields.io/badge/version-1.4.0-8f73d6)
+![Version](https://img.shields.io/badge/version-1.3.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **A mask editor for image datasets.** Point it at a folder of images and paint, fill, clean up and detect masks
@@ -38,7 +38,7 @@ trainers read. White is trained, black is not, and grey levels count for part.
 - **Selections:** limit those actions, and SAM, to a box, an outline, or mask areas you click.
 - **Erase from the image (optional):** paint over a watermark or signature and have it filled in by the LaMa
   model. See [the guide](docs/guide.md#erasing-from-the-image-inpainting).
-- **Tags and captions (in progress):** a second workspace for each image's tag file and caption file, with
+- **Tags and captions:** a second workspace for each image's tag file and caption file, with
   words coloured by groups you define, edits across many images, optional auto-tagging with a tagger model,
   and captions written by a vision-language model you run yourself (LM Studio and the like, or a GGUF file). See [the guide](docs/guide.md#tags-and-captions).
 - **An action wheel** at the pointer for the actions you use most, with your own layout.

@@ -20,7 +20,7 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  const load = async () => { await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
+  const load = async () => { await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
   await load();
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);

@@ -56,7 +56,8 @@ $('bWheelReset').onclick = () => { resetKeys(['wheel', 'wheelPrev', 'wheelNext']
 for (const b of document.querySelectorAll('[data-wk]')) b.onclick = () => { wheelRebind = wheelRebind === b.dataset.wk ? null : b.dataset.wk; showWheelKeys(); };
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(fitHeader).observe(document.querySelector('header')); document.fonts && document.fonts.ready.then(fitHeader);
-resize(); fitHeader(); setTool('brush'); if (S.workspace === 'tags') setWorkspace('tags'); updateUi(); showEye(); lassoHint(); serverPresence();
+{ const want = new URLSearchParams(location.search).get('ws'); if (want === 'masks' || want === 'tags') S.workspace = want; }      // a link may name the workspace to open in
+resize(); fitHeader(); setTool('brush'); setWorkspace(S.workspace === 'masks' ? 'masks' : 'tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
   $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Mask Studio server on this computer reads and saves the masks.';
   if (MS.folder) withBusy('Reading folder…', () => openServerFolder(''));

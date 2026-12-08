@@ -12,7 +12,7 @@ const D = 'data2/';
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1600, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const shown = () => page.evaluate(() => MaskStudio.doc && MaskStudio.doc.entry.rel.slice(0, 2));
   const waitShown = (n) => page.waitForFunction(n => MaskStudio.doc && MaskStudio.doc.entry.rel.startsWith(n) && MaskStudio.doc.bmp, n);
   const vis = () => page.evaluate(() => MaskStudio.state.entries.filter(e => e.row.style.display !== 'none').map(e => e.rel.slice(0, 2)).join());

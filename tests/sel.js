@@ -6,7 +6,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const press = async id => { await page.evaluate(i => document.getElementById(i).click(), id); await idle(); };
   const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
@@ -158,7 +158,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const still1 = await page.evaluate(() => document.getElementById('view').toDataURL()); await page.waitForTimeout(260);
     const still2 = await page.evaluate(() => document.getElementById('view').toDataURL());
     ok(edge1 !== edge2 && still1 === still2, 'with the moving outline on, the picture keeps changing; with it off, it is still');
-    await page.evaluate(() => { MaskStudio.resetAll(false); });
+    await page.evaluate(() => { MaskStudio.resetAll(false); MaskStudio.setWorkspace('masks'); });
     await page.keyboard.press('Escape'); await set({ selMode: 'rect' });
   }
 
@@ -293,7 +293,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.keyboard.press('b');
   r = await page.evaluate(() => document.getElementById('view').style.cursor);
   ok(r === 'none', 'with an image open, the brush hides the pointer (its ring is drawn instead)', r);
-  const fresh = await page.context().newPage(); await fresh.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '');     // no folder open yet
+  const fresh = await page.context().newPage(); await fresh.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '?ws=masks');     // no folder open yet
   await fresh.waitForFunction(() => window.MaskStudio);
   r = await fresh.evaluate(() => { const out = []; for (const t of ['brush', 'eraser', 'fill', 'pan']) { MaskStudio.setTool(t); out.push(document.getElementById('view').style.cursor); } return out; });
   await fresh.close();

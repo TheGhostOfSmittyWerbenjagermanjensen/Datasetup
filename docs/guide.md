@@ -251,8 +251,10 @@ but a PNG is reported before the crop, as above.
 
 ## Tags and captions
 
-The switch at the left of the top bar changes between **Masks** and **Tags & captions**. Both work on the same
-folder and the same list of images. This workspace is still being built; what is described here is what works now.
+The switch at the left of the top bar changes between **Tags & captions** and **Masks**. Both work on the same
+folder and the same list of images. Mask Studio opens in Tags & captions the first time, and afterwards in
+whichever you used last. A link can name the one to open in: add `?ws=masks` or `?ws=tags` to the page's
+address.
 
 Each image can have two text files beside it, named after the image:
 

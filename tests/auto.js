@@ -21,7 +21,7 @@ const loose = mk('loose'); fs.writeFileSync(path.join(loose, 'my-tagger.onnx'), 
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   let calls = 0; page.on('request', q => { if (q.url().includes('/api/tag?')) calls++; });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const settle = () => page.waitForTimeout(180);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const chips = (id) => page.evaluate(i => [...document.querySelectorAll('#' + i + ' .chip')].map(c => c.textContent), id);

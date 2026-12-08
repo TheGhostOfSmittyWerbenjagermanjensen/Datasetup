@@ -15,7 +15,7 @@ const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSO
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1600, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const names = () => page.evaluate(() => MaskStudio.state.entries.map(e => e.rel).join());
   const cr = () => page.evaluate(() => MaskStudio.crop && [MaskStudio.crop.x, MaskStudio.crop.y, MaskStudio.crop.w, MaskStudio.crop.h].join());

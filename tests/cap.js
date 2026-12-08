@@ -22,7 +22,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1100 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   let calls = 0; page.on('request', q => { if (q.url().endsWith('/api/caption')) calls++; });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const settle = () => page.waitForTimeout(200);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const text = (id) => page.evaluate(i => document.getElementById(i).textContent, id);

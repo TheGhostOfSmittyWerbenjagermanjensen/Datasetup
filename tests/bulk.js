@@ -12,7 +12,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   await page.setViewportSize({ width: 2100, height: 950 }); await page.waitForTimeout(250);
   const waitShown = (n) => page.waitForFunction(n => MaskStudio.doc && MaskStudio.doc.entry.rel.startsWith(n) && MaskStudio.doc.bmp, n);
   const row = (n) => page.locator('#list .row').nth(n - 1);

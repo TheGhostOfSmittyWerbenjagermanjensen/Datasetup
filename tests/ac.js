@@ -15,7 +15,7 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
   const settle = () => page.waitForTimeout(220), idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const set = (k, v) => page.evaluate(([k, v]) => MaskStudio.setSetting(k, v), [k, v]).then(() => page.waitForTimeout(350));
   const rows = () => page.evaluate(() => document.getElementById('tc').hidden ? null : [...document.querySelectorAll('#tc .tcrow')].map(r => r.textContent));

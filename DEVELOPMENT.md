@@ -7,13 +7,17 @@ How the project is put together, how it is tested, and what has and has not been
 - `main` is the released state. Development happens on `claude/dev` and reaches `main` by pull request.
 - Never commit `__pycache__/`, `local_settings.json`, `local_settings.bat` or anything in `tests/data*`.
 
-## The tags-and-captions branch: where it stands
+## The tags-and-captions work: where it stands
 
-`claude/tags-and-captions` (off `main` at v1.3.0) carries the second workspace and is not merged. Its README badge
-says 1.4.0; merging it to `main` publishes that release. Mockups agreed with the owner are the Artifact "Tag and
-caption workspace mockups" (third row is the layout that was built).
+`claude/tags-and-captions` (off `main` at v1.3.0) carried the second workspace and everything listed below, and
+was merged to `main` on 2026-12-08 **without a release**: the README badge was left at 1.3.0 on purpose, so that
+the release workflow made none. The owner's decision is that the next release is **2.0.0**, made once the rename
+to **Datasetup** is also on `main` (the rename plan is in the conversation of that date: file names, the page's
+title and texts, the `MaskStudio` test object, environment variables, the release zip, and the tagline
+"tags and captions before masks"). Raise the badge to 2.0.0 in the rename's pull request. Mockups agreed with the
+owner are the Artifact "Tag and caption workspace mockups" (third row is the layout that was built).
 
-Done on the branch:
+Done:
 
 - Workspace switch; Tags and Caption boxes (endings in Settings), save options, per-box undo, highlight groups.
 - Image list as list or grid, multi-select, the bar and side-by-side view of the selected images, the text filter.

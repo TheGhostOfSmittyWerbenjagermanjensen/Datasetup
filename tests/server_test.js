@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 const { chromium } = require('playwright');
 const fs = require('fs');
-const URL = 'http://127.0.0.1:8765/';
+const URL = 'http://127.0.0.1:8765/?ws=masks';
 const expected = JSON.parse(fs.readFileSync('expected.json'));
 let fails = 0;
 const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
@@ -113,7 +113,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   }
   // a page on another origin cannot read the token or use the folder API
   const other = await browser.newPage();
-  await other.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '');
+  await other.goto('file://' + require('path').resolve(__dirname, '..', 'mask-studio.html') + '?ws=masks');
   const cross = await other.evaluate(async () => {
     const out = {};
     try { await (await fetch('http://127.0.0.1:8765/')).text(); out.page = 'readable'; } catch (e) { out.page = 'blocked'; }

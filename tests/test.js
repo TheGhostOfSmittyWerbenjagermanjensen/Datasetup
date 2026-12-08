@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 const { chromium } = require('playwright');
 const fs = require('fs');
-const URL = 'http://127.0.0.1:8765/';
+const URL = 'http://127.0.0.1:8765/?ws=masks';
 let fails = 0;
 const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
 

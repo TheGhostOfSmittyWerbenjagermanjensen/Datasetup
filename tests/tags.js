@@ -14,6 +14,8 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   const page = await ctx.newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  ok(await page.evaluate(() => MaskStudio.ws === 'tags' && document.querySelector('#wsSwitch button').id === 'bWsTags'), 'Tags & captions is the workspace Mask Studio opens in, and comes first in the switch');
+  await page.evaluate(() => MaskStudio.setWorkspace('masks')); await page.waitForTimeout(200);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const set = (o) => page.evaluate(o => { for (const k in o) MaskStudio.setSetting(k, o[k]); }, o);
   const ready = (kind = 'tagText') => page.waitForFunction(k => !document.getElementById(k).readOnly, kind);
