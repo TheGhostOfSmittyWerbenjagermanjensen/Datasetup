@@ -37,8 +37,8 @@ trainers read. White is trained, black is not, and grey levels count for part.
   copying a mask from one image to another.
 - **Selections:** limit those actions, and SAM, to a box, an outline, or mask areas you click.
 - **Tags and captions (in progress):** a second workspace for each image's tag file and caption file, with
-  words coloured by groups you define, edits across many images, and optional auto-tagging with a WD tagger
-  model. See [the guide](docs/guide.md#tags-and-captions).
+  words coloured by groups you define, edits across many images, optional auto-tagging with a tagger model,
+  and captions written by a vision-language model you run yourself (LM Studio and the like, or a GGUF file). See [the guide](docs/guide.md#tags-and-captions).
 - **An action wheel** at the pointer for the actions you use most, with your own layout.
 - **SAM 3.1 detection (optional):** click an object, or describe it in words. Mask Studio can use a SAM 3.1
   that is already on your computer, or set one up itself.

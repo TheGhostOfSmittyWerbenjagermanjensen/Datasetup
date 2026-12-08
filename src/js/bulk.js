@@ -138,21 +138,22 @@ function drawPanels() {
   const many = manyPicked();
   if (many && panelMode === 'image' && !keepImage) panelMode = 'selected';
   if (!many) { keepImage = false; if (panelMode === 'selected') panelMode = 'image'; }
-  for (const [id, m] of [['bPmImage', 'image'], ['bPmSel', 'selected'], ['bPmBulk', 'bulk'], ['bPmAuto', 'auto']]) $(id).classList.toggle('on', panelMode === m);
+  for (const [id, m] of [['bPmImage', 'image'], ['bPmSel', 'selected'], ['bPmBulk', 'bulk'], ['bPmAuto', 'auto'], ['bPmCap', 'caption']]) $(id).classList.toggle('on', panelMode === m);
   $('bPmSel').disabled = !many;
-  $('pmImage').hidden = panelMode !== 'image'; $('pmSel').hidden = panelMode !== 'selected'; $('pmBulk').hidden = panelMode !== 'bulk'; $('pmAuto').hidden = panelMode !== 'auto';
+  $('pmImage').hidden = panelMode !== 'image'; $('pmSel').hidden = panelMode !== 'selected'; $('pmBulk').hidden = panelMode !== 'bulk'; $('pmAuto').hidden = panelMode !== 'auto'; $('pmCap').hidden = panelMode !== 'caption';
   const lowTags = S.lowTab === 'tags'; if (!lowTags) $('dataInfo').textContent = '';
   $('bLowHl').classList.toggle('on', !lowTags); $('bLowTags').classList.toggle('on', lowTags);
   $('lowHl').hidden = lowTags; $('lowTags').hidden = !lowTags;
   for (const el of document.querySelectorAll('.lowHlOnly')) el.hidden = lowTags; for (const el of document.querySelectorAll('.lowTagsOnly')) el.hidden = !lowTags;
   if (!lowTags && drawPanels.low !== 'hl') renderHl();          // its rows could not be measured while hidden
   drawPanels.low = lowTags ? 'tags' : 'hl';
-  const need = (panelMode !== 'image' && panelMode !== 'auto') || lowTags;
+  const need = (panelMode !== 'image' && panelMode !== 'auto' && panelMode !== 'caption') || lowTags;
   if (need && allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2) showPanels(); }); }
   const ready = allTextsState === 2;
   if (panelMode === 'selected') drawSelected(ready);
   if (panelMode === 'bulk') drawBulk();
   if (panelMode === 'auto') drawAuto();
+  if (panelMode === 'caption') drawCap();
   if (lowTags) drawDataTags(ready);
   updateUi();
 }

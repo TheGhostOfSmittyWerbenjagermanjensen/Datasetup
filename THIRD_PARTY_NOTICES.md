@@ -73,6 +73,14 @@ What runs them:
 model of each kind expects of a picture was taken from its model card or its publisher's documentation and
 checked against the real model; no code of any of those projects is included.
 
+## The captioner: models and what runs them (not distributed with Mask Studio)
+
+Captions are written by a vision-language model that the user provides and runs: through a program of their own
+that has a server (LM Studio and the like), or as GGUF files run with the **llama-cpp-python** (MIT License) that
+another program on their computer already has. Mask Studio downloads and installs none of these, and each keeps
+its own licence. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
+MIT License; how it calls llama-cpp-python follows that project's README.
+
 ## Lucide icons
 
 The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is

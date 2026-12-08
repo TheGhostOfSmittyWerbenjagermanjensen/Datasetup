@@ -13,6 +13,7 @@ shortened, except that the licence line each part starts with is left out (the p
 Edit the parts, never mask-studio.html itself, then run this and commit both. Needs only Python 3.8 or newer.
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,7 +24,7 @@ OUT = os.path.join(HERE, "mask-studio.html")
 PARTS = [
     "settings", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
     "selection", "cleanup", "lasso", "morphology", "copymask", "save", "sam", "pointer", "texts", "colourpicker",
-    "list", "bulk", "autotag", "redundant", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
+    "list", "bulk", "autotag", "caption", "redundant", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
     "wiring",
 ]
 MARKS = {"/* @build style.css */\n": "css", "/* @build js */\n": "js"}
@@ -49,7 +50,16 @@ def build():
         sys.exit("src/js and the list in build.py do not agree."
                  + (f" Not in the list: {', '.join(sorted(extra))}." if extra else "")
                  + (f" Listed but missing: {', '.join(sorted(missing))}." if missing else ""))
-    filling = {"css": read("style.css"), "js": "".join(read("js", name + ".js") for name in PARTS)}
+    scripts = {name: read("js", name + ".js") for name in PARTS}
+    # All parts share one <script>. A function written twice would quietly replace the first, so that is refused.
+    seen_in = {}
+    for name in PARTS:
+        for fn in re.findall(r"^(?:async )?function\*? ?([A-Za-z_$][\w$]*)", scripts[name], re.M):
+            if fn in seen_in:
+                sys.exit(f"The function {fn} is written in both src/js/{seen_in[fn]}.js and src/js/{name}.js. "
+                         "Give one of them another name.")
+            seen_in[fn] = name
+    filling = {"css": read("style.css"), "js": "".join(scripts[name] for name in PARTS)}
     out, seen = [], set()
     for line in read("page.html").splitlines(keepends=True):
         kind = MARKS.get(line)

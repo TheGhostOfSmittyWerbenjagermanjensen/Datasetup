@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT
+/* ============================================================ auto-captioning */
+/* The fifth face of the right panel. A vision-language model writes a caption for each picture from your
+   instructions, in which {tags} stands for the image's tags: they anchor the caption to what is known about the
+   picture. The model is reached through the server (see mask_studio_server.py, "the captioner"). A caption either
+   goes straight into the image's caption text, or is held here for review; either way it is only text in memory
+   until Save, and taking it into the caption is a step for Undo. */
+const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
+let capEra = -1, acRun = null, cnInfo = null, cnTyped = false;
+function acTargets() { const c = curEntry(); return S.acScope === 'all' ? state.entries.slice() : S.acScope === 'filtered' ? state.entries.filter(e => !e.hide) : S.acScope === 'selected' ? pickedEntries() : c ? [c] : []; }
+/* What the model wrote, without its thinking: a <think> block, or everything up to a stray </think>. */
+function stripThink(text) { return String(text).replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi, '').replace(/^[\s\S]*<\/think(ing)?>/i, '').trim(); }
+/* The instructions for one image: {tags}, {caption} and {name} are filled in. Without {tags} in the system
+   prompt, the tags are added at its end when that is ticked. */
+function acPrompts(e) {
+  const t = texts.get(e.rel), tags = t && t.tags.loaded ? joinTags(tagsOf(t.tags.text)) : '', cap = t && t.caption.loaded ? t.caption.text.trim() : '';
+  const fill = (s) => String(s).replace(/\{tags\}/gi, tags || '(none)').replace(/\{caption\}/gi, cap || '(none)').replace(/\{name\}/gi, e.stem || e.name);
+  let system = fill(S.acSystem); const user = fill(S.acUser);
+  if (S.acTagsEnd && tags && !/\{tags\}/i.test(S.acSystem + S.acUser)) system = (system.trim() ? system.trim() + '\n\n' : '') + 'Tags for this image: ' + tags;
+  return { system, user: user.trim() || 'Write a caption for this image.' };
+}
+async function acPicture(e) {
+  const blob = await backend.readImage(e), side = S.acSide | 0;
+  let out = blob;
+  if (side || !/^image\/(jpeg|png|webp)$/.test(blob.type)) {
+    const bmp = await bitmap(blob), s = side ? Math.min(1, side / Math.max(bmp.width, bmp.height)) : 1, w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, w, h); bmp.close();
+    out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+  }
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsDataURL(out); });
+}
+async function captionOne(e) {
+  const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }) });
+  if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || 'The server answered ' + r.status); err.fatal = r.status !== 400; throw err; }
+  const j = await r.json(), text = stripThink(j.text);
+  if (!text) throw new Error(j.finish === 'length' ? 'the model used up its length before writing anything (it may have spent it thinking): raise Length' : 'the model wrote nothing');
+  return text;
+}
+/* The caption text after a new one is taken in, by the rule for images that already have one. */
+function acJoin(old, fresh, how) { const o = String(old).trim(); return how === 'append' && o ? o + ' ' + fresh : fresh; }
+function acSet(e, text, items) {
+  const T = textState(e).caption; if (text === T.text) return;
+  items.push({ e, kind: 'caption', before: T.text, after: text });
+  T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = text;
+  updateRow(e); if (e === curEntry()) { const ta = textBox('caption'); ta.value = T.text; renderBack('caption'); textInfo('caption'); }
+}
+async function acGo() {
+  if (acRun) return;
+  if (!MS) { toast('Captions are written through Mask Studio’s server.', true); return; }
+  if (!cnInfo) await cnRefresh(true);
+  if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
+  if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
+    if (await ask(`The model’s server is at ${cnInfo.url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?`, [['yes', 'Send them', true], ['no', 'Cancel']]) !== 'yes') return;
+    setSetting('acRemoteOk', cnInfo.url);
+  }
+  let list = acTargets(); if (!list.length) { toast('There are no images to caption.', true); return; }
+  await withBusy('Reading the text files…', async () => { for (const e of list) { const t = textState(e); if (!t.tags.loaded || !t.caption.loaded) { try { await loadTexts(e); } catch (err) {} } } });
+  const how = S.acHave, total = list.length;
+  if (how === 'skip') list = list.filter(e => !textState(e).caption.text.trim());
+  if (!list.length) { toast(total === 1 ? 'This image already has a caption. Change “If captioned” to replace it or add to it.' : `All ${total} images already have a caption. Change “If captioned” to replace them or add to them.`); return; }
+  let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
+  const run = acRun = { n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
+  drawPanels();
+  for (const e of todo) {
+    if (run.stop || run.era !== textsEra) break;
+    try {
+      const text = await captionOne(e); if (run.era !== textsEra) break;
+      if (S.acReview) capNew.set(e.rel, text);
+      else { capNew.delete(e.rel); acSet(e, acJoin(textState(e).caption.text, text, how), run.items); if (S.acSave) await saveTexts(e); }
+    } catch (err) { if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
+    run.i++; showPanels();
+  }
+  acRun = null;
+  if (run.items.length) { bulkUndo.push({ label: 'Captions from the model', items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
+  drawPanels();
+  const ok = run.i - run.failed, many = (n) => `${n} caption${n === 1 ? '' : 's'}`;
+  if (fatal) { toast('The captioner stopped: ' + fatal + (ok ? ` ${many(ok)} had been written.` : ''), true); cnRefresh(false); }
+  else toast(`${run.stop ? 'Stopped. ' : ''}${many(ok)} written` + (S.acReview ? ', waiting for your review.' : S.acSave ? ' and saved.' : '. Nothing is written to disk until you save.') + (run.failed ? ` ${run.failed} failed (${last}).` : ''), !!run.failed);
+}
+/* Take reviewed captions into the caption text: of this image with the rule given, or of every image waiting. */
+async function acApply(entries, how, sure) {
+  const list = entries.filter(e => capNew.has(e.rel)); if (!list.length) return;
+  const n = await applyBulk(list.length === 1 ? 'Caption from the model' : 'Captions from the model', list, 'caption', (text, e) => acJoin(text, capNew.get(e.rel), how), sure);
+  if (n || list.every(e => acJoin(textState(e).caption.text, capNew.get(e.rel), how) === textState(e).caption.text)) { for (const e of list) capNew.delete(e.rel); showPanels(); }
+}
+function drawCap() {
+  if (capEra !== textsEra) { capNew.clear(); capEra = textsEra; }
+  const cur = curEntry(), n = { image: cur ? 1 : 0, selected: pickedEntries().length, filtered: state.entries.filter(e => !e.hide).length, all: state.entries.length };
+  for (const [id, k, word] of [['bAcImage', 'image', 'This image'], ['bAcSelected', 'selected', 'Selected'], ['bAcFiltered', 'filtered', 'Filtered'], ['bAcAll', 'all', 'All']]) { $(id).classList.toggle('on', S.acScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
+  const st = $('acState'), j = cnInfo;
+  st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
+  st.append(!MS ? 'Captions are written through Mask Studio’s server. Start Mask Studio with its launcher and open this page there.'
+    : !j ? 'Checking the captioner…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? j.using + (j.remote ? ' (not on this computer)' : '') : (j.problems || [])[0] || 'The captioner is not set up yet.');
+  st.title = st.textContent; $('bAcSetup').hidden = !MS;
+  for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
+  $('acSaveBox').hidden = !!S.acReview;
+  const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
+  $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
+  $('bAcRun').textContent = targets.length > 1 ? `Write captions (${S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length})` : 'Write a caption';
+  const pr = $('acProg'); pr.textContent = '';
+  if (acRun) {
+    const bar = document.createElement('progress'); bar.max = acRun.n; bar.value = acRun.i; pr.append(bar);
+    const left = acRun.i ? (Date.now() - acRun.began) / acRun.i * (acRun.n - acRun.i) / 1000 : 0;
+    pr.append(acRun.i ? `${acRun.i} of ${acRun.n}` + (acRun.n - acRun.i > 0 && left >= 5 ? ` · about ${left >= 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s'} left` : '') : acRun.n > 1 ? `1 of ${acRun.n}: the first takes longer while the model loads…` : 'Writing… the first takes longer while the model loads');
+  } else if (waiting.length && targets.length > 1) pr.append(`${waiting.length} waiting for review`);
+  const mine = cur && capNew.has(cur.rel), box = $('acNew'), T = cur && texts.get(cur.rel), now = T && T.caption.loaded ? T.caption.text : '';
+  $('acNewSec').hidden = !mine;
+  if (mine && document.activeElement !== box) box.value = capNew.get(cur.rel);
+  $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? 'Replace caption' : 'Use as caption';
+  $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = `Apply all ${waiting.length}`;
+  $('acNow').textContent = now.trim() || (cur ? 'This image has no caption yet.' : ''); $('acNow').classList.toggle('none', !now.trim());
+}
+/* ----- setting the captioner up: the address of a server, or a model's files and a Python that can run them */
+function openCaptioner() { closePops(); $('popCap').hidden = false; cnTyped = false; cnRefresh(true); }
+async function cnRefresh(probe) {
+  const state = $('cnState');
+  $('cnNoServer').hidden = !!MS; $('cnBody').style.display = MS ? '' : 'none';
+  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append('This page was opened straight from disk.'); return; }
+  try { cnShow(await samApi('/api/captioner' + (probe ? '?probe=1' : ''))); }
+  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
+}
+function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : 'server'; }
+function cnShowMode(m) { $('bCnServer').classList.toggle('on', m !== 'llama'); $('bCnLlama').classList.toggle('on', m === 'llama'); $('cnServer').hidden = m === 'llama'; $('cnLlama').hidden = m !== 'llama'; }
+function cnShow(j) {
+  cnInfo = j;
+  const state = $('cnState'), fixed = !!j.fixed;
+  state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
+  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : '') : 'Not ready yet.');
+  $('cnBody').style.display = fixed ? 'none' : '';
+  const typing = cnTyped || $('popCap').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
+  if (!typing) {
+    cnShowMode(j.mode);
+    $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
+    $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
+  }
+  $('bCnKeyClear').hidden = !j.has_key;
+  const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
+  const hs = $('cnHandler'), was = typing ? hs.value : j.handler || ''; hs.textContent = ''; hs.append(new Option(j.own_template === false ? 'Automatic (from the file name)' : 'Automatic (the model’s own template)', ''));
+  for (const h of new Set((j.handlers || []).concat(was ? [was] : []))) hs.append(new Option(h, h)); hs.value = was;
+  $('cnRemote').hidden = !j.remote;
+  const prob = $('cnProblems'); prob.textContent = '';
+  for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
+  if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = `The server offers ${j.models.length} model${j.models.length === 1 ? '' : 's'}: ${j.models.slice(0, 6).join(', ')}${j.models.length > 6 ? '…' : ''}`; prob.append(d); }
+  $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
+  if (panelMode === 'caption') showPanels();
+}
+async function cnUse(extra) {
+  if (!MS) return;
+  cnTyped = false;
+  const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value }, extra || {});
+  if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
+  await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
+  if (cnInfo && cnInfo.ready) toast('The captioner is ready.');
+}
+function wireCaption() {
+  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
+  for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
+  for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
+  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast('The instructions are back to the usual ones.'); };
+  $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; } };
+  $('acNew').oninput = () => { const c = curEntry(); if (c && capNew.has(c.rel)) capNew.set(c.rel, $('acNew').value); };
+  $('bAcUse').onclick = () => acApply([curEntry()], 'replace'); $('bAcAdd').onclick = () => acApply([curEntry()], 'append');
+  $('bAcDrop').onclick = () => { const c = curEntry(); if (c) capNew.delete(c.rel); showPanels(); };
+  $('bAcAllUse').onclick = () => acApply(acTargets(), S.acHave === 'append' ? 'append' : 'replace', true);
+  $('bAcSetup').onclick = openCaptioner; $('bCapSetup').onclick = openCaptioner;
+  $('bCnServer').onclick = () => { cnShowMode('server'); cnTyped = true; }; $('bCnLlama').onclick = () => { cnShowMode('llama'); cnTyped = true; };
+  $('bCnUse').onclick = () => cnUse(); $('bCnKeyClear').onclick = () => cnUse({ key: '', clear_key: true });
+  for (const [btn, what, field] of [['bCnFolder', 'llama', 'cnFolder'], ['bCnGguf', 'gguf', 'cnGguf'], ['bCnMmproj', 'mmproj', 'cnMmproj']]) $(btn).onclick = () => samBrowse(what, field).then(() => { cnTyped = true; });
+  for (const id of ['cnUrl', 'cnModel', 'cnKey', 'cnFolder', 'cnGguf', 'cnMmproj', 'cnCtx', 'cnGpu']) { $(id).oninput = () => { cnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }
+  $('cnHandler').onchange = () => { cnTyped = true; };
+}

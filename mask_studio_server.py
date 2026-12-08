@@ -24,6 +24,10 @@ It does two separate jobs, and you can use either without the other:
    (mask_studio_tag_worker.py) under a Python that has onnxruntime: one the user names, or an environment the
    page can set up (folder `tag_env`), with a model the user names or one it downloads (folder `models`).
 
+4. Captions for the page's "Caption" panel, written by a vision-language model: either a program that answers
+   in the OpenAI chat form (LM Studio and the like, at an address the user gives), or a GGUF model run by a third
+   helper process (mask_studio_caption_worker.py) under a Python that has llama-cpp-python.
+
 It listens on this computer only (127.0.0.1). It reads pictures and writes only `name-masklabel.png` files (and a
 one-time `.bak` of a mask it is about to replace) inside the folder you give it. Setting up SAM writes only to
 `sam_env`, `models` and `local_sam.json` beside this file; setting up the tagger, only to `tag_env`, `models` and
@@ -89,6 +93,8 @@ TAG_MODELS = {
     "camie-tagger-v2": ("Camais03/camie-tagger-v2", ("camie-tagger-v2.onnx", "camie-tagger-v2-metadata.json"), 0.80, "GPL-3.0", "Camie Tagger v2. 70,527 Danbooru tags, with artists, copyrights and years as well."),
 }
 LABEL_NAMES = ("selected_tags.csv", "tags-selected.csv", "top_tags.txt")   # then <model>.csv, <model>-metadata.json
+CAP_FILE = os.path.join(DATA, "local_caption.json")  # how captions are written: a server's address, or a model's files
+CAP_WORKER = os.path.join(HERE, "mask_studio_caption_worker.py")
 TAG_NEEDS = ("onnxruntime", "numpy", "PIL")
 NEEDS = ("torch", "torchvision", "transformers", "safetensors", "numpy", "scipy", "PIL")   # what the SAM engine imports
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
@@ -384,7 +390,7 @@ start, title, kind = sys.argv[1], sys.argv[2], sys.argv[3]
 root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); root.update()
 if kind == 'file':
     path = filedialog.askopenfilename(parent=root, initialdir=(start or None), title=title,
-                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt *.onnx'), ('All files', '*.*')])
+                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt *.onnx *.gguf'), ('All files', '*.*')])
 else:
     path = filedialog.askdirectory(parent=root, initialdir=(start or None), title=title, mustexist=True)
 root.destroy()
@@ -393,7 +399,7 @@ sys.stdout.buffer.write((path or '').encode('utf-8'))
 _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "$top = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; "
             "if ($args[2] -eq 'file') { $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = $args[1]; "
-            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt;*.onnx|All files|*.*'; "
+            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt;*.onnx;*.gguf|All files|*.*'; "
             "if ($args[0]) { $d.InitialDirectory = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.FileName) } } "
             "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
@@ -402,7 +408,9 @@ _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
 PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder of a program that runs SAM 3.1",
                "model": "Choose the SAM 3.1 model file",
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
-               "tagmodel": "Choose the tagger's model file (model.onnx)"}
+               "tagmodel": "Choose the tagger's model file (model.onnx)",
+               "llama": "Choose the folder of a program whose Python has llama-cpp-python",
+               "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
 
 
 def pick_path(start="", what="dataset"):
@@ -413,7 +421,7 @@ def pick_path(start="", what="dataset"):
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
-    kind = "file" if what in ("model", "tagmodel") else "folder"
+    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj") else "folder"
     start = start if start and os.path.isdir(start) else ""
     tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
@@ -735,6 +743,7 @@ def worker_keepalive():
         time.sleep(10)
         worker_info()
         tag_info()
+        cap_info()
 
 
 def worker_start(e):
@@ -1537,6 +1546,374 @@ def tag_remove(only=""):
     return tag_status(probe=True)
 
 
+# --------------------------------------------------------------------------------------------- the captioner
+# Captions are written by a vision-language model, reached in one of two ways, chosen in the page:
+#   "server"  a program that answers in the OpenAI chat form (LM Studio, llama.cpp's server, KoboldCpp, Ollama, or
+#             an online service): this server passes each picture and its instructions on to it
+#   "llama"   a GGUF model and its projector file, run by a helper process (mask_studio_caption_worker.py) under
+#             the Python of a program that has llama-cpp-python. The helper answers in the same form.
+class CapError(SamError):
+    """The captioner cannot be used right now; the text says why, in words for the user."""
+
+
+CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
+               "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1}
+_cap_lock = threading.Lock()
+_cap = {"proc": None, "port": 0, "token": "", "key": None}
+_cap_log = collections.deque(maxlen=30)
+_cap_probes = {}
+_cap_seen = {"base": "", "models": [], "error": "", "at": 0.0}
+
+
+def load_cap_config():
+    cfg = dict(CAP_DEFAULT)
+    try:
+        with open(CAP_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        for k, v in CAP_DEFAULT.items():
+            if isinstance(data.get(k), type(v)) and not isinstance(data.get(k), bool):
+                cfg[k] = data[k]
+    except (OSError, ValueError, AttributeError):
+        pass
+    if cfg["mode"] not in ("server", "llama"):
+        cfg["mode"] = "server"
+    return cfg
+
+
+def save_cap_config(cfg):
+    tmp = CAP_FILE + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({k: cfg.get(k, v) for k, v in CAP_DEFAULT.items()}, f, indent=1)
+    os.replace(tmp, CAP_FILE)
+
+
+def cap_base(url):
+    """The address as typed, made into the part before /v1: a missing http:// is added, a trailing /v1 dropped."""
+    url = str(url or "").strip().rstrip("/")
+    if url and "://" not in url:
+        url = "http://" + url
+    for tail in ("/chat/completions", "/models", "/v1"):
+        if url.lower().endswith(tail):
+            url = url[:-len(tail)].rstrip("/")
+    return url
+
+
+def cap_is_remote(url):
+    """Whether the address is somewhere other than this computer or the local network."""
+    host = (urlparse(cap_base(url)).hostname or "").lower()
+    if not host or host == "localhost" or host.endswith((".local", ".lan", ".home")) or ("." not in host and ":" not in host):
+        return False
+    try:
+        import ipaddress
+        ip = ipaddress.ip_address(host)
+        return not (ip.is_loopback or ip.is_private or ip.is_link_local)
+    except ValueError:
+        return True
+
+
+def cap_http(base, path, body=None, key="", token="", timeout=900):
+    """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason."""
+    if urlparse(base).scheme not in ("http", "https"):
+        raise CapError("The server's address must start with http:// or https://.")
+    headers = {"Accept": "application/json", "User-Agent": "MaskStudio"}
+    if key:
+        headers["Authorization"] = "Bearer " + key
+    if token:
+        headers["X-Worker-Token"] = token
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    # An address on this computer or the local network is called directly, whatever proxy the system is set to use.
+    opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(urllib.request.Request(base + path, data=data, headers=headers), timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as err:
+        text = err.read().decode("utf-8", "replace")[:2000]
+        try:
+            j = json.loads(text)
+            e = j.get("error", j)
+            text = e.get("message") if isinstance(e, dict) else str(e)
+        except (ValueError, AttributeError):
+            pass
+        raise CapError(f"The model's server answered {err.code}: {str(text or err.reason).strip()[:400]}")
+    except ValueError:
+        raise CapError("The model's server gave an answer that is not in the OpenAI form. Check the address.")
+    except OSError as err:
+        why = getattr(err, "reason", err)
+        raise CapError(f"The model's server at {base} could not be reached ({why}). Is it running, with its server switched on?")
+
+
+def cap_probe(python, fresh=False):
+    """Ask `python` what llama-cpp-python it has. -> {"version", "handlers", "own_template", "error"}."""
+    if _state["args"].test_sam:
+        return {"version": "test", "handlers": ["Llava15ChatHandler", "Qwen3VLChatHandler"], "own_template": True, "error": ""}
+    if not fresh and python in _cap_probes:
+        return _cap_probes[python]
+    out = {"error": ""}
+    try:
+        r = subprocess.run([python, CAP_WORKER, "--list-handlers"], capture_output=True, timeout=180,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line = next((l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("PROBE ")), None)
+        if line:
+            out = json.loads(line[6:])
+            if out.get("error"):
+                out["error"] = "it has no working llama-cpp-python (" + out["error"][:200] + ")"
+            out.setdefault("error", "")
+        else:
+            out["error"] = (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["it gave no answer"])[-1][:300]
+    except subprocess.TimeoutExpired:
+        out["error"] = "it did not answer within three minutes"
+    except OSError as e:
+        out["error"] = str(e)
+    _cap_probes[python] = out
+    return out
+
+
+def cap_effective():
+    cfg = load_cap_config()
+    if _state["args"].mock:
+        return {"kind": "mock", "ready": True, "python": sys.executable, "config": cfg}
+    if cfg["mode"] == "server":
+        base = cap_base(cfg["url"])
+        return {"kind": "server", "ready": bool(base), "base": base, "config": cfg}
+    folder = cfg["folder"] if cfg["folder"] and os.path.isdir(cfg["folder"]) else ""
+    python = find_python(folder) if folder else ""
+    gguf = cfg["gguf"] if cfg["gguf"] and os.path.isfile(cfg["gguf"]) else ""
+    mmproj = cfg["mmproj"] if cfg["mmproj"] and os.path.isfile(cfg["mmproj"]) else ""
+    return {"kind": "llama", "ready": bool(python and gguf and mmproj), "python": python, "folder": folder,
+            "gguf": gguf, "mmproj": mmproj, "config": cfg}
+
+
+def cap_models(base, key, fresh=False):
+    """The models an OpenAI-style server offers, remembered for a while. -> ([ids], problem)."""
+    if not fresh and _cap_seen["base"] == base and time.time() - _cap_seen["at"] < 30:
+        return _cap_seen["models"], _cap_seen["error"]
+    models, error = [], ""
+    try:
+        j = cap_http(base, "/v1/models", key=key, timeout=8)
+        models = [str(m.get("id")) for m in (j.get("data") or []) if isinstance(m, dict) and m.get("id")]
+    except CapError as err:
+        error = str(err)
+    _cap_seen.update(base=base, models=models, error=error, at=time.time())
+    return models, error
+
+
+def cap_status(probe=False):
+    """Everything the page's "Set up the captioner" panel shows. The key itself is never sent to the page."""
+    e = cap_effective()
+    cfg, problems, notes = e["config"], [], []
+    out = {"mode": cfg["mode"], "url": cfg["url"], "has_key": bool(cfg["key"]), "model": cfg["model"],
+           "folder": cfg["folder"], "gguf": cfg["gguf"], "mmproj": cfg["mmproj"], "handler": cfg["handler"],
+           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
+           "models": [], "handlers": [], "log": list(_cap_log)[-12:]}
+    if e["kind"] == "mock":
+        out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model")
+        return out
+    if e["kind"] == "server":
+        if not e["base"]:
+            problems.append("Give the address of the model's server.")
+        elif probe or _cap_seen["base"] == e["base"]:
+            models, error = cap_models(e["base"], cfg["key"], fresh=probe)
+            out["models"] = models
+            if error:
+                problems.append(error)
+            elif cfg["model"] and models and cfg["model"] not in models:
+                notes.append(f"The server does not list a model named {cfg['model']}; it may still load it when asked.")
+            elif not models:
+                notes.append("The server is running but lists no model. Load one there.")
+        out["using"] = (cfg["model"] or (out["models"][0] if out["models"] else "the server's model")) + " at " + e["base"]
+    else:
+        if cfg["folder"] and not e["folder"]:
+            problems.append(f"The folder {cfg['folder']} does not exist.")
+        elif not cfg["folder"]:
+            problems.append("Give the folder of a program whose Python has llama-cpp-python.")
+        elif not e["python"]:
+            problems.append("No Python was found in that folder. Give the program's top folder: the one that holds its "
+                            "Python environment (a folder named venv, .venv or python_embeded).")
+        for what, name in (("gguf", "model"), ("mmproj", "projector (mmproj)")):
+            if cfg[what] and not e[what]:
+                problems.append(f"The {name} file {cfg[what]} does not exist.")
+            elif not cfg[what]:
+                problems.append(f"Give the {name} file, a .gguf file.")
+        if e["python"] and (probe or e["python"] in _cap_probes):
+            info = cap_probe(e["python"], fresh=probe)
+            if info.get("error"):
+                problems.append(f"That Python cannot run the model: {info['error']}")
+            else:
+                out.update(handlers=info.get("handlers", []), runtime=info.get("version", ""),
+                           own_template=bool(info.get("own_template")))
+                if cfg["handler"] and cfg["handler"] not in out["handlers"]:
+                    problems.append(f"That llama-cpp-python has no chat handler named {cfg['handler']}.")
+        live = cap_info()
+        out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""))
+        out["using"] = os.path.basename(e["gguf"] or cfg["gguf"] or "no model")
+    out.update(ready=e["ready"] and not problems, problems=problems, notes=notes)
+    return out
+
+
+def cap_use(body):
+    """Remember the choices sent by the page (a JSON object), and say what was found. An API key is replaced only
+    when a new one is sent; "clear_key" removes it."""
+    try:
+        new = json.loads(body.decode("utf-8") or "{}")
+        assert isinstance(new, dict)
+    except (ValueError, AssertionError):
+        raise ValueError("The captioner's settings were not understood.")
+    cfg = load_cap_config()
+    for k in ("mode", "url", "model", "handler"):
+        if k in new:
+            cfg[k] = str(new[k] or "").strip()
+    for k in ("folder", "gguf", "mmproj"):
+        if k in new:
+            cfg[k] = clean_path(new[k])
+    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999)):
+        if k in new:
+            try:
+                cfg[k] = max(lo, min(hi, int(new[k])))
+            except (TypeError, ValueError):
+                pass
+    if new.get("clear_key"):
+        cfg["key"] = ""
+    elif new.get("key"):
+        cfg["key"] = str(new["key"]).strip()
+    if cfg["mode"] not in ("server", "llama"):
+        cfg["mode"] = "server"
+    save_cap_config(cfg)
+    cap_stop()
+    return cap_status(probe=True)
+
+
+# ----- the captioner's helper process (the "llama" way)
+def cap_stop():
+    with _cap_lock:
+        proc, _cap["proc"], _cap["key"] = _cap["proc"], None, None
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+
+def _cap_output(proc):
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line:
+            _cap_log.append(line[:400])
+            print("  [captioner] " + line, flush=True)
+
+
+def cap_start(e):
+    cfg = e["config"]
+    mock = e["kind"] == "mock" or _state["args"].test_sam
+    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), cfg["handler"], cfg["ctx"], cfg["gpu"])
+    with _cap_lock:
+        proc = _cap["proc"]
+        if proc and proc.poll() is None and _cap["key"] == key:
+            return
+    cap_stop()
+    cmd = [e["python"], CAP_WORKER]
+    if mock:
+        cmd.append("--mock")
+    else:
+        cmd += ["--model", e["gguf"], "--mmproj", e["mmproj"], "--ctx", str(cfg["ctx"]), "--gpu-layers", str(cfg["gpu"])]
+        if cfg["handler"]:
+            cmd += ["--handler", cfg["handler"]]
+    token = secrets.token_urlsafe(24)
+    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    try:
+        _cap_log.clear()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as err:
+        raise CapError(f"The captioner's Python could not be started ({err}). Open Settings > Set up the captioner.")
+    threading.Thread(target=_cap_output, args=(proc,), daemon=True).start()
+    got = {}
+
+    def first_line():
+        got["line"] = proc.stdout.readline().decode("utf-8", "replace").strip()
+    t = threading.Thread(target=first_line, daemon=True)
+    t.start()
+    t.join(120)
+    line = got.get("line", "")
+    if not line.startswith("READY "):
+        proc.kill()
+        time.sleep(0.3)
+        why = line[:200] or (_cap_log[-1] if _cap_log else "")
+        raise CapError("The captioner's helper did not start" + (f": {why}" if why else "") +
+                       ". Open Settings > Set up the captioner to see what it said.")
+    threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, b"")], daemon=True).start()
+    with _cap_lock:
+        _cap.update(proc=proc, port=int(line.split()[1]), token=token, key=key)
+
+
+def cap_info():
+    with _cap_lock:
+        proc, port, token = _cap["proc"], _cap["port"], _cap["token"]
+    if not proc or proc.poll() is not None:
+        return {}
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/info", headers={"X-Worker-Token": token})
+        out = json.loads(conn.getresponse().read())
+        conn.close()
+        return out
+    except Exception:
+        return {}
+
+
+def cap_caption(body):
+    """One caption. `body` is JSON from the page: {"system", "user", "image" (a data: address), "max_tokens",
+    "temperature"}. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
+    try:
+        req = json.loads(body.decode("utf-8"))
+        image = str(req["image"])
+        assert image.startswith("data:image/")
+    except (ValueError, KeyError, AssertionError):
+        raise ValueError("Send the instructions and the picture as JSON.")
+    e = cap_effective()
+    if not e["ready"]:
+        raise CapError("The captioner is not set up yet. Open Settings > Set up the captioner.")
+    cfg = e["config"]
+    messages = []
+    if str(req.get("system") or "").strip():
+        messages.append({"role": "system", "content": str(req["system"])})
+    messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
+                                                 {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
+    ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
+           "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
+    began = time.time()
+    if e["kind"] == "server":
+        model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
+        if model:
+            ask["model"] = model
+        out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
+    else:
+        model = os.path.basename(e.get("gguf") or "stand-in")
+        for attempt in (0, 1):
+            cap_start(e)
+            try:
+                out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
+                break
+            except CapError as err:
+                if "could not be reached" not in str(err) or attempt:
+                    raise CapError(str(err).replace("The model's server", "The captioner's helper"))
+                cap_stop()
+    try:
+        choice = out["choices"][0]
+        msg = choice.get("message") or {}
+        text = msg.get("content")
+        if isinstance(text, list):                 # some servers answer in parts
+            text = "".join(str(p.get("text", "")) for p in text if isinstance(p, dict))
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise CapError("The model's server gave an answer with no caption in it.")
+    return {"text": str(text or ""), "thinking": str(msg.get("reasoning_content") or msg.get("reasoning") or "")[:4000],
+            "model": str(out.get("model") or model) if e["kind"] == "server" else model, "finish": str(choice.get("finish_reason") or ""),
+            "ms": round((time.time() - began) * 1000)}
+
+
 # --------------------------------------------------------------------------------------------- web
 class Handler(BaseHTTPRequestHandler):
     server_version = "MaskStudio/1.1"
@@ -1608,7 +1985,7 @@ class Handler(BaseHTTPRequestHandler):
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
                 info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
-                                   "samSetup": True, "tagger": tag_effective()["ready"], "settings": read_settings()})
+                                   "samSetup": True, "tagger": tag_effective()["ready"], "captioner": True, "settings": read_settings()})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
@@ -1619,6 +1996,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(sam_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/tagger":
                     return self._json(tag_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/captioner":
+                    return self._json(cap_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/list":
                     texts = [text_ext(t) for t in q.get("texts", "").split(",") if t][:8]
                     return self._json({"folder": _state["folder"], "entries": list_folder(q.get("sub") == "1", texts, q.get("skip", ""))})
@@ -1692,6 +2071,10 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     tag_cancel()
                     return self._json(tag_status())
+                if url.path == "/api/captioner/use":
+                    return self._json(cap_use(self._body()))
+                if url.path == "/api/caption":               # a picture and its instructions in, a caption out
+                    return self._json(cap_caption(self._body()))
                 if url.path == "/api/tag":                   # a picture in, the tagger's tags for it out
                     body = self._body()
                     if not body:
@@ -1763,6 +2146,7 @@ def main():
         save_sam_config(cfg)                  # a folder given on the command line is the starting choice
     atexit.register(worker_stop)
     atexit.register(tag_stop)
+    atexit.register(cap_stop)
     threading.Thread(target=worker_keepalive, daemon=True).start()
     if args.folder:
         try:
@@ -1800,6 +2184,7 @@ def main():
     httpd.server_close()
     worker_stop()
     tag_stop()
+    cap_stop()
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;pa
   background:var(--panel);border-bottom:1px solid var(--line)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .grow{flex:1}
-button,select,input[type=text],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
+button,select,input[type=text],input[type=password],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
   border:1px solid var(--line);border-radius:5px;padding:4px 8px}
 button{cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center}
 button:hover:not(:disabled){border-color:var(--accent)}
@@ -123,11 +123,11 @@ kbd:empty{display:none}
 .wgrid select{width:100%;min-width:0}
 .wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
 #dlgText{white-space:pre-line}
-#dlgText a,#popSam a,#popTag a{color:var(--accent)}
-#popSam,#popTag{width:440px}
-#popSam .row,#popTag .row{display:flex;gap:6px;align-items:center}
-#popSam .row input,#popTag .row input{flex:1;min-width:0}
-#popSam .lbl,#popTag .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#dlgText a,#popSam a,#popTag a,#popCap a{color:var(--accent)}
+#popSam,#popTag,#popCap{width:440px}
+#popSam .row,#popTag .row,#popCap .row{display:flex;gap:6px;align-items:center}
+#popSam .row input,#popTag .row input,#popCap .row input,#popCap .row select{flex:1;min-width:0}
+#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:2px}
 #samProblems{color:var(--warn)}
 #samProblems div{margin-top:4px}
 #samJob progress,#tgJob progress{width:100%;height:10px}
@@ -188,7 +188,7 @@ body:not(.tags) .tk{display:none !important}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList,#atSkipList{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -199,7 +199,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #selGrid .tile span{position:absolute;left:6px;bottom:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none !important}
-.tmode{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tmode{padding:8px 10px;border-bottom:1px solid var(--line)} .tmode .seg{flex-wrap:wrap;flex:0 1 auto} .tmode .seg button{white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px;min-height:0}
 .chip{height:24px;padding:0 9px;border-radius:12px;font-size:12.5px;gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
 .chip i{font-style:normal;font-size:11px;color:var(--muted)}
@@ -216,9 +216,13 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .brow>span:first-child{width:58px;flex:none;color:#c3cad6}
 .brow input[type=text]{flex:1;min-width:0}
 .brow button,.brow select{flex:none}
-#pmAuto .brow label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
-#pmAuto .brow input[type=range]{flex:1;min-width:0} #pmAuto .brow input[type=number]{width:62px;flex:none}
-#pmAuto .brow>span:first-child{width:66px}
+#pmAuto .brow label,#pmCap .brow label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+#pmAuto .brow input[type=range]{flex:1;min-width:0} #pmAuto .brow input[type=number],#pmCap .brow input[type=number]{width:62px;flex:none}
+#pmAuto .brow>span:first-child{width:66px} #pmCap .brow>span:first-child{width:78px}
+#pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
+#pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
+#acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #onlyChips,#skipChips{max-height:80px} #suggAct .actrow{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}

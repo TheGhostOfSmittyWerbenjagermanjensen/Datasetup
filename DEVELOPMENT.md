@@ -22,14 +22,13 @@ Done on the branch:
 - Crop (exact numbers, linked across a selection, originals folder, restore, all-or-nothing), own colour picker,
   top bar icons that drop key hints and then words, `askText` dialog.
 - Auto-tagging (the owner's "phase 2"), see [The tagger](#the-tagger) below.
+- Auto-captioning (their "phase 3"), in part: see [The captioner](#the-captioner) below.
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. **LLM captioning** ("phase 3"): the owner's own system prompt with a marked place for the image's tags (tags
-   as the anchor). Runtimes: an existing `llama-cpp-python` chosen by folder, with the GGUF model and its mmproj
-   chosen separately (theirs are on different drives); safetensors through `transformers`; LM Studio and similar
-   servers are a priority. Own set-up was to be worked out then; JamePeng's `llama-cpp-python` builds were named
-   as useful.
+1. **The rest of captioning:** models kept as safetensors files, through `transformers`; and a set-up of
+   Mask Studio's own for the GGUF way (the owner named JamePeng's `llama-cpp-python` builds as useful, or guiding
+   a build). Neither is started. Both need the owner's decision on what may be installed.
 2. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)), inpainting, duplicate finding, a token count, tag autocomplete from a tag list file,
    configurable mask file naming, moving all `.bak` files to one folder (their "option C").
 
@@ -55,6 +54,7 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 | `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
 | `mask_studio_sam_worker.py` | The process that holds the SAM model; started by the server |
 | `mask_studio_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
+| `mask_studio_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
 | `sam_engine/` | The SAM 3.1 code (GPL-3.0, third party) and its tokenizer |
 | `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
 | `README.md` | User documentation. Keep it in step with every feature change |
@@ -84,6 +84,9 @@ python build.py --check    # exit with 1 if mask-studio.html is not what src/ gi
 - The order of the script files is the list `PARTS` in `build.py`. It matters where a part uses, as it loads,
   something another part makes. A new file goes after what it needs and before `wiring.js`, which starts
   everything. A file in `src/js` that is not in the list stops the build.
+- **Names are shared by all parts.** A function defined in two parts would quietly replace the first (this
+  happened once: the captioner's `cpShow` replaced the colour picker's). The build now refuses that. Before
+  choosing a prefix for a new part's names and element ids, search `src/` for it.
 
 | Part (`src/js/`) | What is in it |
 |---|---|
@@ -100,6 +103,7 @@ python build.py --check    # exit with 1 if mask-studio.html is not what src/ gi
 | `list`, `bulk`, `autotag`, `redundant`, `movetags` | list or grid, selection and filter; Selected, Bulk and Dataset tags; auto-tagging; redundant tags; moving tags |
 | `crop` | cropping |
 | `keys`, `wheel` | keyboard, the action wheel |
+| `caption` | auto-captioning and its set-up panel (listed after `autotag` in the build) |
 | `uistate`, `closing`, `tips`, `wiring` | enabling of buttons, leaving, tooltips, and the start-up that connects everything |
 
 Things that are easy to get wrong:
@@ -266,19 +270,37 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 - **Tests:** `auto.js` runs the server with `--test-sam`: the worker answers `--mock` with fixed tags and the own
   set-up only goes through the motions.
 
+## The captioner
+
+- **Two ways to a model**, chosen in `local_caption.json` (`mode`): `server`, an OpenAI-style address the server
+  calls with `cap_http`; and `llama`, a GGUF model in `mask_studio_caption_worker.py`, which answers in the same
+  form, so `cap_caption` builds one request for both. The page never calls the model itself: no CORS setting is
+  needed in LM Studio, and an API key stays on the server's side (`cap_status` reports only `has_key`).
+- **The worker adapts to the installed llama-cpp-python.** If `Llama()` takes `mmproj_path` (JamePeng's builds)
+  the model's own chat template is used. Otherwise a chat handler class is needed: the one the user named, or one
+  guessed from the model's file name (`GUESSES`), or the generic `MTMDChatHandler`. `--list-handlers` reports
+  what a Python has; the panel offers those names.
+- **Addresses:** `cap_base` forgives a missing `http://` and a trailing `/v1`. `cap_is_remote` decides whether
+  the page warns; local addresses are called without the system's proxy.
+- **The page** (`src/js/caption.js`): `acPrompts` fills `{tags}`, `{caption}`, `{name}`; `stripThink` removes a
+  model's thinking; `capNew` holds captions waiting for review. A run without review changes the caption text as
+  it goes and records one bulk undo step at the end.
+- **Tests:** `cap.js` runs the server with `--test-sam` (the GGUF way answers with a stand-in) and starts the
+  worker itself in `--mock` mode as the "program with a server", with a key.
+
 ## Testing
 
 ```bash
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Fifteen suites, 644 checks at the time
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Sixteen suites, 690 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.MaskStudio`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all fifteen; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all sixteen; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
@@ -328,6 +350,11 @@ Report these honestly whenever they are relevant:
   once from start to finish with `wd-vit-tagger-v3`. Never run by anyone: the graphics-card build
   (`onnxruntime-gpu[cuda,cudnn]`, CUDA, DirectML, Core ML), and anything of it on Windows or a Mac. The other
   models on offer were not downloaded; their files and sizes were read from Hugging Face.
+- The captioner has been run by the developer with one small real model (SmolVLM-500M as GGUF, on a processor,
+  llama-cpp-python 0.3.38 built from PyPI): through the GGUF way, where the generic `MTMDChatHandler` was used,
+  and through the server way by pointing it at the worker. Never run by anyone: LM Studio, KoboldCpp, Ollama or
+  an online service; JamePeng's builds (the `mmproj_path` branch of the worker has only been read against their
+  README); the named chat handlers; a graphics card; Windows.
 - Safari and Opera have not been tried by anyone.
 
 ## Known limits and loose ends

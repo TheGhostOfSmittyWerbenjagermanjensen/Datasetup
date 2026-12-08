@@ -17,6 +17,9 @@ const FACTORY = {
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTagsEnd: true, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
+  acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
@@ -97,6 +100,7 @@ function onSetting(k) {
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
+  if (k.startsWith('ac')) showPanels();
   if (k === 'listMode') applyListMode(true);
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
   if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }

@@ -215,7 +215,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 
 <aside id="tpanel">
   <div id="tgripW"></div>
-  <div class="thead tmode"><span class="seg"><button id="bPmImage" class="on">This image</button><button id="bPmSel">Selected</button><button id="bPmBulk">Bulk</button><button id="bPmAuto">Auto-tag</button></span></div>
+  <div class="thead tmode"><span class="seg"><button id="bPmImage" class="on">This image</button><button id="bPmSel">Selected</button><button id="bPmBulk">Bulk</button><button id="bPmAuto">Auto-tag</button><button id="bPmCap">Auto-caption</button></span></div>
   <div id="pmImage">
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
@@ -280,6 +280,33 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow"><span>Apply</span><button id="bAtAdd" class="primary">Add new tags</button><button id="bAtReplace">Replace tags</button></div>
     </section>
     <div class="hgrip" id="tgripAuto"></div>
+  </div>
+  <div id="pmCap" hidden>
+    <section class="tsec">
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
+      <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
+      <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
+      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Usual ones</button></div>
+      <textarea id="acSystem" rows="9" spellcheck="false" aria-label="Instructions for the model (the system prompt)"></textarea>
+      <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
+      <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
+      <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
+      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Add the tags at the end when <code>{tags}</code> is not used</label></div>
+      <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
+      <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
+      <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
+    </section>
+    <section class="tsec" id="acNewSec" hidden>
+      <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>
+      <textarea id="acNew" rows="5" aria-label="The caption the model wrote for this image"></textarea>
+      <div class="brow"><span>Apply</span><button id="bAcUse" class="primary">Replace caption</button><button id="bAcAdd">Add to caption</button><button id="bAcDrop">Discard</button><button id="bAcAllUse">Apply all</button></div>
+    </section>
+    <section class="tsec">
+      <div class="thead"><b>Caption now</b></div>
+      <div id="acNow"></div>
+    </section>
+    <div class="hgrip" style="cursor:default"></div>
   </div>
   <section class="tsec rest">
     <div class="thead"><span class="seg"><button id="bLowHl" class="on">Highlight</button><button id="bLowTags">Dataset tags</button></span><span id="dataInfo" class="note"></span>
@@ -346,6 +373,8 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
   <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags the tagger never suggests"></textarea>
   <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
+  <h3>Auto-captioning</h3>
+  <div class="btns"><button id="bCapSetup">Set up the captioner…</button></div>
   <h3>SAM 3.1</h3>
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
@@ -394,6 +423,40 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bTgOwn">Set up inside Mask Studio</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
   <div class="btns"><button id="bTgRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="tgJob" class="note" hidden></div>
+  </div>
+</div>
+<div id="popCap" class="pop" hidden>
+  <h3>Auto-captioning</h3>
+  <div id="cnState" class="note"><span class="dot"></span>Checking…</div>
+  <div id="cnNoServer" class="note" hidden>The captioner is reached through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="cnBody">
+  <div class="note">Captions are written by a vision-language model: one that can look at a picture. Mask Studio does not include one. Choose how to reach yours.</div>
+  <div class="btns"><span class="seg"><button id="bCnServer" class="on">A program with a server</button><button id="bCnLlama">A GGUF model file</button></span></div>
+  <div id="cnServer">
+  <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Mask Studio sends each image and its instructions to that address.</div>
+  <div class="lbl">Address</div>
+  <div class="row"><input type="text" id="cnUrl" spellcheck="false" placeholder="http://127.0.0.1:1234"></div>
+  <div class="lbl">Model (leave empty to use the one the server has loaded)</div>
+  <div class="row"><input type="text" id="cnModel" spellcheck="false" list="cnModels" placeholder="the server's own choice"><datalist id="cnModels"></datalist></div>
+  <div class="lbl">API key</div>
+  <div class="row"><input type="password" id="cnKey" spellcheck="false" autocomplete="off"><button id="bCnKeyClear" hidden>Forget it</button></div>
+  <div id="cnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your images, their tags and your instructions will be sent to it.</div>
+  </div>
+  <div id="cnLlama" hidden>
+  <div class="note">For a model you have as files. Mask Studio runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
+  <div class="lbl">Program folder (its Python must have llama-cpp-python)</div>
+  <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse…</button></div>
+  <div class="lbl">Model file (.gguf)</div>
+  <div class="row"><input type="text" id="cnGguf" spellcheck="false"><button id="bCnGguf">Browse…</button></div>
+  <div class="lbl">Projector file (mmproj .gguf)</div>
+  <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
+  <div class="lbl">Chat handler</div>
+  <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
+  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  </div>
+  <div class="btns"><button id="bCnUse" class="primary">Use these</button></div>
+  <div id="cnProblems" class="note"></div>
+  <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="wheel"><div id="wheelRing"><div id="wheelMid"></div></div><div id="wheelHint"></div></div>

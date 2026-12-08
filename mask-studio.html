@@ -47,7 +47,7 @@ header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;pa
   background:var(--panel);border-bottom:1px solid var(--line)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .grow{flex:1}
-button,select,input[type=text],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
+button,select,input[type=text],input[type=password],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
   border:1px solid var(--line);border-radius:5px;padding:4px 8px}
 button{cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center}
 button:hover:not(:disabled){border-color:var(--accent)}
@@ -158,11 +158,11 @@ kbd:empty{display:none}
 .wgrid select{width:100%;min-width:0}
 .wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
 #dlgText{white-space:pre-line}
-#dlgText a,#popSam a,#popTag a{color:var(--accent)}
-#popSam,#popTag{width:440px}
-#popSam .row,#popTag .row{display:flex;gap:6px;align-items:center}
-#popSam .row input,#popTag .row input{flex:1;min-width:0}
-#popSam .lbl,#popTag .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#dlgText a,#popSam a,#popTag a,#popCap a{color:var(--accent)}
+#popSam,#popTag,#popCap{width:440px}
+#popSam .row,#popTag .row,#popCap .row{display:flex;gap:6px;align-items:center}
+#popSam .row input,#popTag .row input,#popCap .row input,#popCap .row select{flex:1;min-width:0}
+#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:2px}
 #samProblems{color:var(--warn)}
 #samProblems div{margin-top:4px}
 #samJob progress,#tgJob progress{width:100%;height:10px}
@@ -223,7 +223,7 @@ body:not(.tags) .tk{display:none !important}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList,#atSkipList{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -234,7 +234,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #selGrid .tile span{position:absolute;left:6px;bottom:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none !important}
-.tmode{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tmode{padding:8px 10px;border-bottom:1px solid var(--line)} .tmode .seg{flex-wrap:wrap;flex:0 1 auto} .tmode .seg button{white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px;min-height:0}
 .chip{height:24px;padding:0 9px;border-radius:12px;font-size:12.5px;gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
 .chip i{font-style:normal;font-size:11px;color:var(--muted)}
@@ -251,9 +251,13 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .brow>span:first-child{width:58px;flex:none;color:#c3cad6}
 .brow input[type=text]{flex:1;min-width:0}
 .brow button,.brow select{flex:none}
-#pmAuto .brow label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
-#pmAuto .brow input[type=range]{flex:1;min-width:0} #pmAuto .brow input[type=number]{width:62px;flex:none}
-#pmAuto .brow>span:first-child{width:66px}
+#pmAuto .brow label,#pmCap .brow label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+#pmAuto .brow input[type=range]{flex:1;min-width:0} #pmAuto .brow input[type=number],#pmCap .brow input[type=number]{width:62px;flex:none}
+#pmAuto .brow>span:first-child{width:66px} #pmCap .brow>span:first-child{width:78px}
+#pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
+#pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
+#acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #onlyChips,#skipChips{max-height:80px} #suggAct .actrow{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
@@ -505,7 +509,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 
 <aside id="tpanel">
   <div id="tgripW"></div>
-  <div class="thead tmode"><span class="seg"><button id="bPmImage" class="on">This image</button><button id="bPmSel">Selected</button><button id="bPmBulk">Bulk</button><button id="bPmAuto">Auto-tag</button></span></div>
+  <div class="thead tmode"><span class="seg"><button id="bPmImage" class="on">This image</button><button id="bPmSel">Selected</button><button id="bPmBulk">Bulk</button><button id="bPmAuto">Auto-tag</button><button id="bPmCap">Auto-caption</button></span></div>
   <div id="pmImage">
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
@@ -570,6 +574,33 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <div class="brow"><span>Apply</span><button id="bAtAdd" class="primary">Add new tags</button><button id="bAtReplace">Replace tags</button></div>
     </section>
     <div class="hgrip" id="tgripAuto"></div>
+  </div>
+  <div id="pmCap" hidden>
+    <section class="tsec">
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
+      <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
+      <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
+      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Usual ones</button></div>
+      <textarea id="acSystem" rows="9" spellcheck="false" aria-label="Instructions for the model (the system prompt)"></textarea>
+      <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
+      <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
+      <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
+      <div class="brow"><span>Tags</span><label><input type="checkbox" data-k="acTagsEnd">Add the tags at the end when <code>{tags}</code> is not used</label></div>
+      <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
+      <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
+      <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
+    </section>
+    <section class="tsec" id="acNewSec" hidden>
+      <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>
+      <textarea id="acNew" rows="5" aria-label="The caption the model wrote for this image"></textarea>
+      <div class="brow"><span>Apply</span><button id="bAcUse" class="primary">Replace caption</button><button id="bAcAdd">Add to caption</button><button id="bAcDrop">Discard</button><button id="bAcAllUse">Apply all</button></div>
+    </section>
+    <section class="tsec">
+      <div class="thead"><b>Caption now</b></div>
+      <div id="acNow"></div>
+    </section>
+    <div class="hgrip" style="cursor:default"></div>
   </div>
   <section class="tsec rest">
     <div class="thead"><span class="seg"><button id="bLowHl" class="on">Highlight</button><button id="bLowTags">Dataset tags</button></span><span id="dataInfo" class="note"></span>
@@ -636,6 +667,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
   <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags the tagger never suggests"></textarea>
   <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
+  <h3>Auto-captioning</h3>
+  <div class="btns"><button id="bCapSetup">Set up the captioner…</button></div>
   <h3>SAM 3.1</h3>
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
@@ -684,6 +717,40 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bTgOwn">Set up inside Mask Studio</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
   <div class="btns"><button id="bTgRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
   <div id="tgJob" class="note" hidden></div>
+  </div>
+</div>
+<div id="popCap" class="pop" hidden>
+  <h3>Auto-captioning</h3>
+  <div id="cnState" class="note"><span class="dot"></span>Checking…</div>
+  <div id="cnNoServer" class="note" hidden>The captioner is reached through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="cnBody">
+  <div class="note">Captions are written by a vision-language model: one that can look at a picture. Mask Studio does not include one. Choose how to reach yours.</div>
+  <div class="btns"><span class="seg"><button id="bCnServer" class="on">A program with a server</button><button id="bCnLlama">A GGUF model file</button></span></div>
+  <div id="cnServer">
+  <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Mask Studio sends each image and its instructions to that address.</div>
+  <div class="lbl">Address</div>
+  <div class="row"><input type="text" id="cnUrl" spellcheck="false" placeholder="http://127.0.0.1:1234"></div>
+  <div class="lbl">Model (leave empty to use the one the server has loaded)</div>
+  <div class="row"><input type="text" id="cnModel" spellcheck="false" list="cnModels" placeholder="the server's own choice"><datalist id="cnModels"></datalist></div>
+  <div class="lbl">API key</div>
+  <div class="row"><input type="password" id="cnKey" spellcheck="false" autocomplete="off"><button id="bCnKeyClear" hidden>Forget it</button></div>
+  <div id="cnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your images, their tags and your instructions will be sent to it.</div>
+  </div>
+  <div id="cnLlama" hidden>
+  <div class="note">For a model you have as files. Mask Studio runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
+  <div class="lbl">Program folder (its Python must have llama-cpp-python)</div>
+  <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse…</button></div>
+  <div class="lbl">Model file (.gguf)</div>
+  <div class="row"><input type="text" id="cnGguf" spellcheck="false"><button id="bCnGguf">Browse…</button></div>
+  <div class="lbl">Projector file (mmproj .gguf)</div>
+  <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
+  <div class="lbl">Chat handler</div>
+  <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
+  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  </div>
+  <div class="btns"><button id="bCnUse" class="primary">Use these</button></div>
+  <div id="cnProblems" class="note"></div>
+  <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="wheel"><div id="wheelRing"><div id="wheelMid"></div></div><div id="wheelHint"></div></div>
@@ -736,6 +803,9 @@ const FACTORY = {
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTagsEnd: true, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
+  acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
@@ -816,6 +886,7 @@ function onSetting(k) {
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
+  if (k.startsWith('ac')) showPanels();
   if (k === 'listMode') applyListMode(true);
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
   if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }
@@ -3324,21 +3395,22 @@ function drawPanels() {
   const many = manyPicked();
   if (many && panelMode === 'image' && !keepImage) panelMode = 'selected';
   if (!many) { keepImage = false; if (panelMode === 'selected') panelMode = 'image'; }
-  for (const [id, m] of [['bPmImage', 'image'], ['bPmSel', 'selected'], ['bPmBulk', 'bulk'], ['bPmAuto', 'auto']]) $(id).classList.toggle('on', panelMode === m);
+  for (const [id, m] of [['bPmImage', 'image'], ['bPmSel', 'selected'], ['bPmBulk', 'bulk'], ['bPmAuto', 'auto'], ['bPmCap', 'caption']]) $(id).classList.toggle('on', panelMode === m);
   $('bPmSel').disabled = !many;
-  $('pmImage').hidden = panelMode !== 'image'; $('pmSel').hidden = panelMode !== 'selected'; $('pmBulk').hidden = panelMode !== 'bulk'; $('pmAuto').hidden = panelMode !== 'auto';
+  $('pmImage').hidden = panelMode !== 'image'; $('pmSel').hidden = panelMode !== 'selected'; $('pmBulk').hidden = panelMode !== 'bulk'; $('pmAuto').hidden = panelMode !== 'auto'; $('pmCap').hidden = panelMode !== 'caption';
   const lowTags = S.lowTab === 'tags'; if (!lowTags) $('dataInfo').textContent = '';
   $('bLowHl').classList.toggle('on', !lowTags); $('bLowTags').classList.toggle('on', lowTags);
   $('lowHl').hidden = lowTags; $('lowTags').hidden = !lowTags;
   for (const el of document.querySelectorAll('.lowHlOnly')) el.hidden = lowTags; for (const el of document.querySelectorAll('.lowTagsOnly')) el.hidden = !lowTags;
   if (!lowTags && drawPanels.low !== 'hl') renderHl();          // its rows could not be measured while hidden
   drawPanels.low = lowTags ? 'tags' : 'hl';
-  const need = (panelMode !== 'image' && panelMode !== 'auto') || lowTags;
+  const need = (panelMode !== 'image' && panelMode !== 'auto' && panelMode !== 'caption') || lowTags;
   if (need && allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2) showPanels(); }); }
   const ready = allTextsState === 2;
   if (panelMode === 'selected') drawSelected(ready);
   if (panelMode === 'bulk') drawBulk();
   if (panelMode === 'auto') drawAuto();
+  if (panelMode === 'caption') drawCap();
   if (lowTags) drawDataTags(ready);
   updateUi();
 }
@@ -3690,6 +3762,179 @@ function wireAuto() {
   dragSize($('tgripAuto'), 'autoH', 'y', 1, 60, 900);
 }
 
+/* ============================================================ auto-captioning */
+/* The fifth face of the right panel. A vision-language model writes a caption for each picture from your
+   instructions, in which {tags} stands for the image's tags: they anchor the caption to what is known about the
+   picture. The model is reached through the server (see mask_studio_server.py, "the captioner"). A caption either
+   goes straight into the image's caption text, or is held here for review; either way it is only text in memory
+   until Save, and taking it into the caption is a step for Undo. */
+const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
+let capEra = -1, acRun = null, cnInfo = null, cnTyped = false;
+function acTargets() { const c = curEntry(); return S.acScope === 'all' ? state.entries.slice() : S.acScope === 'filtered' ? state.entries.filter(e => !e.hide) : S.acScope === 'selected' ? pickedEntries() : c ? [c] : []; }
+/* What the model wrote, without its thinking: a <think> block, or everything up to a stray </think>. */
+function stripThink(text) { return String(text).replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi, '').replace(/^[\s\S]*<\/think(ing)?>/i, '').trim(); }
+/* The instructions for one image: {tags}, {caption} and {name} are filled in. Without {tags} in the system
+   prompt, the tags are added at its end when that is ticked. */
+function acPrompts(e) {
+  const t = texts.get(e.rel), tags = t && t.tags.loaded ? joinTags(tagsOf(t.tags.text)) : '', cap = t && t.caption.loaded ? t.caption.text.trim() : '';
+  const fill = (s) => String(s).replace(/\{tags\}/gi, tags || '(none)').replace(/\{caption\}/gi, cap || '(none)').replace(/\{name\}/gi, e.stem || e.name);
+  let system = fill(S.acSystem); const user = fill(S.acUser);
+  if (S.acTagsEnd && tags && !/\{tags\}/i.test(S.acSystem + S.acUser)) system = (system.trim() ? system.trim() + '\n\n' : '') + 'Tags for this image: ' + tags;
+  return { system, user: user.trim() || 'Write a caption for this image.' };
+}
+async function acPicture(e) {
+  const blob = await backend.readImage(e), side = S.acSide | 0;
+  let out = blob;
+  if (side || !/^image\/(jpeg|png|webp)$/.test(blob.type)) {
+    const bmp = await bitmap(blob), s = side ? Math.min(1, side / Math.max(bmp.width, bmp.height)) : 1, w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, w, h); bmp.close();
+    out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+  }
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsDataURL(out); });
+}
+async function captionOne(e) {
+  const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }) });
+  if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || 'The server answered ' + r.status); err.fatal = r.status !== 400; throw err; }
+  const j = await r.json(), text = stripThink(j.text);
+  if (!text) throw new Error(j.finish === 'length' ? 'the model used up its length before writing anything (it may have spent it thinking): raise Length' : 'the model wrote nothing');
+  return text;
+}
+/* The caption text after a new one is taken in, by the rule for images that already have one. */
+function acJoin(old, fresh, how) { const o = String(old).trim(); return how === 'append' && o ? o + ' ' + fresh : fresh; }
+function acSet(e, text, items) {
+  const T = textState(e).caption; if (text === T.text) return;
+  items.push({ e, kind: 'caption', before: T.text, after: text });
+  T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = text;
+  updateRow(e); if (e === curEntry()) { const ta = textBox('caption'); ta.value = T.text; renderBack('caption'); textInfo('caption'); }
+}
+async function acGo() {
+  if (acRun) return;
+  if (!MS) { toast('Captions are written through Mask Studio’s server.', true); return; }
+  if (!cnInfo) await cnRefresh(true);
+  if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
+  if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
+    if (await ask(`The model’s server is at ${cnInfo.url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?`, [['yes', 'Send them', true], ['no', 'Cancel']]) !== 'yes') return;
+    setSetting('acRemoteOk', cnInfo.url);
+  }
+  let list = acTargets(); if (!list.length) { toast('There are no images to caption.', true); return; }
+  await withBusy('Reading the text files…', async () => { for (const e of list) { const t = textState(e); if (!t.tags.loaded || !t.caption.loaded) { try { await loadTexts(e); } catch (err) {} } } });
+  const how = S.acHave, total = list.length;
+  if (how === 'skip') list = list.filter(e => !textState(e).caption.text.trim());
+  if (!list.length) { toast(total === 1 ? 'This image already has a caption. Change “If captioned” to replace it or add to it.' : `All ${total} images already have a caption. Change “If captioned” to replace them or add to them.`); return; }
+  let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
+  const run = acRun = { n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
+  drawPanels();
+  for (const e of todo) {
+    if (run.stop || run.era !== textsEra) break;
+    try {
+      const text = await captionOne(e); if (run.era !== textsEra) break;
+      if (S.acReview) capNew.set(e.rel, text);
+      else { capNew.delete(e.rel); acSet(e, acJoin(textState(e).caption.text, text, how), run.items); if (S.acSave) await saveTexts(e); }
+    } catch (err) { if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
+    run.i++; showPanels();
+  }
+  acRun = null;
+  if (run.items.length) { bulkUndo.push({ label: 'Captions from the model', items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
+  drawPanels();
+  const ok = run.i - run.failed, many = (n) => `${n} caption${n === 1 ? '' : 's'}`;
+  if (fatal) { toast('The captioner stopped: ' + fatal + (ok ? ` ${many(ok)} had been written.` : ''), true); cnRefresh(false); }
+  else toast(`${run.stop ? 'Stopped. ' : ''}${many(ok)} written` + (S.acReview ? ', waiting for your review.' : S.acSave ? ' and saved.' : '. Nothing is written to disk until you save.') + (run.failed ? ` ${run.failed} failed (${last}).` : ''), !!run.failed);
+}
+/* Take reviewed captions into the caption text: of this image with the rule given, or of every image waiting. */
+async function acApply(entries, how, sure) {
+  const list = entries.filter(e => capNew.has(e.rel)); if (!list.length) return;
+  const n = await applyBulk(list.length === 1 ? 'Caption from the model' : 'Captions from the model', list, 'caption', (text, e) => acJoin(text, capNew.get(e.rel), how), sure);
+  if (n || list.every(e => acJoin(textState(e).caption.text, capNew.get(e.rel), how) === textState(e).caption.text)) { for (const e of list) capNew.delete(e.rel); showPanels(); }
+}
+function drawCap() {
+  if (capEra !== textsEra) { capNew.clear(); capEra = textsEra; }
+  const cur = curEntry(), n = { image: cur ? 1 : 0, selected: pickedEntries().length, filtered: state.entries.filter(e => !e.hide).length, all: state.entries.length };
+  for (const [id, k, word] of [['bAcImage', 'image', 'This image'], ['bAcSelected', 'selected', 'Selected'], ['bAcFiltered', 'filtered', 'Filtered'], ['bAcAll', 'all', 'All']]) { $(id).classList.toggle('on', S.acScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
+  const st = $('acState'), j = cnInfo;
+  st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
+  st.append(!MS ? 'Captions are written through Mask Studio’s server. Start Mask Studio with its launcher and open this page there.'
+    : !j ? 'Checking the captioner…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? j.using + (j.remote ? ' (not on this computer)' : '') : (j.problems || [])[0] || 'The captioner is not set up yet.');
+  st.title = st.textContent; $('bAcSetup').hidden = !MS;
+  for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
+  $('acSaveBox').hidden = !!S.acReview;
+  const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
+  $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
+  $('bAcRun').textContent = targets.length > 1 ? `Write captions (${S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length})` : 'Write a caption';
+  const pr = $('acProg'); pr.textContent = '';
+  if (acRun) {
+    const bar = document.createElement('progress'); bar.max = acRun.n; bar.value = acRun.i; pr.append(bar);
+    const left = acRun.i ? (Date.now() - acRun.began) / acRun.i * (acRun.n - acRun.i) / 1000 : 0;
+    pr.append(acRun.i ? `${acRun.i} of ${acRun.n}` + (acRun.n - acRun.i > 0 && left >= 5 ? ` · about ${left >= 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s'} left` : '') : acRun.n > 1 ? `1 of ${acRun.n}: the first takes longer while the model loads…` : 'Writing… the first takes longer while the model loads');
+  } else if (waiting.length && targets.length > 1) pr.append(`${waiting.length} waiting for review`);
+  const mine = cur && capNew.has(cur.rel), box = $('acNew'), T = cur && texts.get(cur.rel), now = T && T.caption.loaded ? T.caption.text : '';
+  $('acNewSec').hidden = !mine;
+  if (mine && document.activeElement !== box) box.value = capNew.get(cur.rel);
+  $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? 'Replace caption' : 'Use as caption';
+  $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = `Apply all ${waiting.length}`;
+  $('acNow').textContent = now.trim() || (cur ? 'This image has no caption yet.' : ''); $('acNow').classList.toggle('none', !now.trim());
+}
+/* ----- setting the captioner up: the address of a server, or a model's files and a Python that can run them */
+function openCaptioner() { closePops(); $('popCap').hidden = false; cnTyped = false; cnRefresh(true); }
+async function cnRefresh(probe) {
+  const state = $('cnState');
+  $('cnNoServer').hidden = !!MS; $('cnBody').style.display = MS ? '' : 'none';
+  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append('This page was opened straight from disk.'); return; }
+  try { cnShow(await samApi('/api/captioner' + (probe ? '?probe=1' : ''))); }
+  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
+}
+function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : 'server'; }
+function cnShowMode(m) { $('bCnServer').classList.toggle('on', m !== 'llama'); $('bCnLlama').classList.toggle('on', m === 'llama'); $('cnServer').hidden = m === 'llama'; $('cnLlama').hidden = m !== 'llama'; }
+function cnShow(j) {
+  cnInfo = j;
+  const state = $('cnState'), fixed = !!j.fixed;
+  state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
+  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : '') : 'Not ready yet.');
+  $('cnBody').style.display = fixed ? 'none' : '';
+  const typing = cnTyped || $('popCap').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
+  if (!typing) {
+    cnShowMode(j.mode);
+    $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
+    $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
+  }
+  $('bCnKeyClear').hidden = !j.has_key;
+  const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
+  const hs = $('cnHandler'), was = typing ? hs.value : j.handler || ''; hs.textContent = ''; hs.append(new Option(j.own_template === false ? 'Automatic (from the file name)' : 'Automatic (the model’s own template)', ''));
+  for (const h of new Set((j.handlers || []).concat(was ? [was] : []))) hs.append(new Option(h, h)); hs.value = was;
+  $('cnRemote').hidden = !j.remote;
+  const prob = $('cnProblems'); prob.textContent = '';
+  for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
+  if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = `The server offers ${j.models.length} model${j.models.length === 1 ? '' : 's'}: ${j.models.slice(0, 6).join(', ')}${j.models.length > 6 ? '…' : ''}`; prob.append(d); }
+  $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
+  if (panelMode === 'caption') showPanels();
+}
+async function cnUse(extra) {
+  if (!MS) return;
+  cnTyped = false;
+  const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value }, extra || {});
+  if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
+  await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
+  if (cnInfo && cnInfo.ready) toast('The captioner is ready.');
+}
+function wireCaption() {
+  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
+  for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
+  for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
+  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast('The instructions are back to the usual ones.'); };
+  $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; } };
+  $('acNew').oninput = () => { const c = curEntry(); if (c && capNew.has(c.rel)) capNew.set(c.rel, $('acNew').value); };
+  $('bAcUse').onclick = () => acApply([curEntry()], 'replace'); $('bAcAdd').onclick = () => acApply([curEntry()], 'append');
+  $('bAcDrop').onclick = () => { const c = curEntry(); if (c) capNew.delete(c.rel); showPanels(); };
+  $('bAcAllUse').onclick = () => acApply(acTargets(), S.acHave === 'append' ? 'append' : 'replace', true);
+  $('bAcSetup').onclick = openCaptioner; $('bCapSetup').onclick = openCaptioner;
+  $('bCnServer').onclick = () => { cnShowMode('server'); cnTyped = true; }; $('bCnLlama').onclick = () => { cnShowMode('llama'); cnTyped = true; };
+  $('bCnUse').onclick = () => cnUse(); $('bCnKeyClear').onclick = () => cnUse({ key: '', clear_key: true });
+  for (const [btn, what, field] of [['bCnFolder', 'llama', 'cnFolder'], ['bCnGguf', 'gguf', 'cnGguf'], ['bCnMmproj', 'mmproj', 'cnMmproj']]) $(btn).onclick = () => samBrowse(what, field).then(() => { cnTyped = true; });
+  for (const id of ['cnUrl', 'cnModel', 'cnKey', 'cnFolder', 'cnGguf', 'cnMmproj', 'cnCtx', 'cnGpu']) { $(id).oninput = () => { cnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') cnUse(); }; }
+  $('cnHandler').onchange = () => { cnTyped = true; };
+}
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
    Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
@@ -4286,7 +4531,7 @@ window.addEventListener('keydown', (e) => {
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
-  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popWheel').hidden)) { closePops(); return; }
+  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
     if (e.key === 'Enter') { e.preventDefault(); finishLasso(); return; }
@@ -4692,6 +4937,29 @@ const TIPS = {
   bPmImage: 'The tags and caption of the image on screen.',
   bPmSel: 'What the selected images have in common and where they differ. Needs more than one image selected.',
   bPmBulk: 'Add, remove or replace tags or caption words across many images at once.',
+  bPmCap: 'Let a vision-language model write captions, anchored by each image’s tags.',
+  bAcSetup: 'Choose how the model is reached: a program with a server, such as LM Studio, or a GGUF model file.', bCapSetup: 'Choose how the captioning model is reached: a program with a server, such as LM Studio, or a GGUF model file.',
+  bAcImage: 'Caption the image on screen.', bAcSelected: 'Caption the selected images.', bAcFiltered: 'Caption every image the list is showing now.', bAcAll: 'Caption every image in the folder.',
+  acHave: 'What happens to an image that already has a caption: it is left alone and not sent to the model, or the new caption takes the old one’s place, or follows it.',
+  acSystem: 'What the model is told before it sees the image. Write {tags} where the image’s tags should go.', acUser: 'The short request that goes with each image.',
+  bAcSysReset: 'Put the instructions and the request back to the ones Mask Studio starts with.',
+  acTagsEnd: 'When neither box uses {tags}, the image’s tags are still given to the model, at the end of the instructions.',
+  acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). A model that thinks before answering needs room for that too.',
+  acTemp: 'How freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
+  acSide: 'The picture is made this small before it is sent. Smaller is quicker and uses less of the model’s context; larger lets it see fine detail.',
+  acReview: 'Hold each new caption for you to read, edit and apply, instead of putting it straight into the image’s caption.',
+  acSave: 'Write each image’s text files to disk as soon as its caption arrives, so that a long run cannot be lost. Any unsaved tags of that image are saved with it.',
+  bAcRun: 'Send the chosen images to the model, one at a time.', bAcStop: 'Stop after the image being written. Captions so far are kept.',
+  acNew: 'The caption the model wrote for this image. It is not applied yet, and can be edited here first.',
+  bAcUse: 'Make this the image’s caption.', bAcAdd: 'Put this after the caption the image already has.', bAcDrop: 'Throw this new caption away.', bAcAllUse: 'Apply every caption that is waiting, in the chosen images. You are asked first.',
+  bCnServer: 'Reach a model through a program that is already running it, at an address.', bCnLlama: 'Run a model you have as GGUF files, with a Python that has llama-cpp-python.',
+  cnUrl: 'Where the program’s server listens. LM Studio usually uses http://127.0.0.1:1234.', cnModel: 'The model’s name as the server lists it. Empty uses the first it lists.',
+  cnKey: 'Sent with each request, for servers that ask for one. It is kept beside Mask Studio’s server and never shown again.', bCnKeyClear: 'Remove the saved key.',
+  cnFolder: 'The top folder of a program whose Python has llama-cpp-python.', bCnFolder: 'Choose the program folder in a window.',
+  cnGguf: 'The model’s .gguf file.', bCnGguf: 'Choose the model file in a window.', cnMmproj: 'The projector file that belongs to that model: it is what lets the model see pictures.', bCnMmproj: 'Choose the projector file in a window.',
+  cnHandler: 'How pictures and instructions are put to the model. Automatic suits most; choose one by name if the captions come out as nonsense.',
+  cnCtx: 'How much the model can hold at once, in tokens. A picture takes a good part of it.', cnGpu: 'How many of the model’s layers go on the graphics card. -1 puts all of them there; 0 uses the processor only.',
+  bCnUse: 'Remember these choices and check that the model can be reached.',
   bPmAuto: 'Let a tagging model suggest tags for images, and compare them with what the tag files have.',
   bAtSetup: 'Choose the Python and the model the tagger runs with, or let Mask Studio set them up.', bTagSetup: 'Choose the Python and the model the tagger runs with, or let Mask Studio set them up.',
   bAtImage: 'Tag, and apply to, the image on screen.', bAtSelected: 'Tag, and apply to, the selected images.', bAtFiltered: 'Tag, and apply to, every image the list is showing now.', bAtAll: 'Tag, and apply to, every image in the folder.',
@@ -4753,11 +5021,11 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); wireTexts(); wireList(); wirePanels(); wireAuto(); wireMoves(); wireCrop(); refreshKeyHints();
+bindControls(); wireTexts(); wireList(); wirePanels(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -4822,7 +5090,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, tagFns, capFns, sugg, suggFor, fmtTag, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

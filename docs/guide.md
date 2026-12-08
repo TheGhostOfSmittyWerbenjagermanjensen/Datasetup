@@ -211,7 +211,7 @@ In Tags & captions, several images can be chosen together:
   keys step through the selected images only.
 - **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
 
-### The four faces of the right panel
+### The five faces of the right panel
 
 The switch at the top of the right panel chooses what it shows:
 
@@ -220,8 +220,9 @@ The switch at the top of the right panel chooses what it shows:
   you select more than one image.
 - **Bulk:** add, remove and replace across many images.
 - **Auto-tag:** let a tagging model suggest tags (see [Auto-tagging](#auto-tagging)).
+- **Auto-caption:** let a vision-language model write captions (see [Auto-captioning](#auto-captioning)).
 
-Everything in Selected, Bulk and Auto-tag changes the text in memory, exactly as typing would: the images become unsaved,
+Everything in Selected, Bulk, Auto-tag and Auto-caption changes the text in memory, exactly as typing would: the images become unsaved,
 nothing is written until you save, and each action is one step for Undo.
 
 ### Selected
@@ -518,6 +519,65 @@ this image" at once.
 leaves each image with exactly the tagger's tags. Both apply to the chosen images that have results, ask first
 when that is more than one, change nothing on disk until you save, and are one step for Undo.
 
+### Auto-captioning
+
+A vision-language model (one that can look at a picture) writes each image's caption from your instructions and
+the image's tags. Mask Studio does not include a model: it uses one you run yourself. It needs Mask Studio to be
+started through its server.
+
+**Reaching your model** (Settings → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
+are two ways:
+
+- **A program with a server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
+  in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab,
+  **Start server**), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
+  to use what the server has loaded, or pick one of the names it lists. An **API key** is only for servers that
+  ask for one; it is kept in `local_caption.json` beside Mask Studio's server and is never shown again.
+- **A GGUF model file:** for a model you have as files. Give the top folder of a program whose Python has
+  `llama-cpp-python` (a ComfyUI with GGUF language-model nodes, for example), the model's `.gguf` file, and its
+  projector file, usually named `mmproj…gguf`; they can be on different drives. Mask Studio runs the model in a
+  helper process with that Python and changes nothing there. **Chat handler** is best left on Automatic: newer
+  builds of llama-cpp-python use the model's own template, and older ones are given a handler chosen from the
+  model's file name. If the captions come out as nonsense, pick the handler for your model's family by name.
+  **Context** and **Layers on the graphics card** are passed to the model as they are.
+
+An address that is not this computer or your local network is allowed, for online services, but the panel says
+so and the first run asks first: each image, its tags and your instructions are sent there.
+
+**The instructions.**
+
+- **Instructions** is the system prompt: what the model is told before it sees the image. **Request** is the
+  short message sent with each image.
+- In either, `{tags}` becomes the image's tags as they are now in Mask Studio (saved or not), `{caption}` its
+  present caption, and `{name}` its file name.
+- If `{tags}` appears in neither, the tags are still added at the end of the instructions, unless you untick
+  **Add the tags at the end**.
+- **Usual ones** brings back the instructions Mask Studio starts with.
+
+**The other settings.**
+
+- **Images:** this image, the selected images, the images the list is showing, or all.
+- **If captioned:** leave images that already have a caption (they are not sent to the model), replace the
+  caption, or add the new one after it.
+- **Length** is the most the model may write, in tokens. A model that thinks before it answers needs room for
+  that as well; its thinking (a `<think>` block) is removed from the caption.
+- **Variety** is the temperature: 0 gives the same caption every time, higher values vary more.
+- **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
+
+**Where the captions go.**
+
+- Normally each caption goes straight into its image's caption as it arrives. It is unsaved text like any other
+  edit, and the whole run is one step for Undo.
+- **Save each as it is written** writes that image's text files to disk at once, so a long run cannot be lost.
+  Unsaved tags of that image are saved with it.
+- **Review before applying** holds the captions instead. The one for the image on screen appears in a box of its
+  own, where it can be edited; **Use as caption** (or **Replace caption**), **Add to caption** and **Discard**
+  act on it, and **Apply all** takes in every caption that is waiting in the chosen images.
+- A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
+  model has to be loaded.
+
+Not built yet: models kept as safetensors files, and a set-up that installs llama-cpp-python for you.
+
 ## Files it writes
 
 - `name-masklabel.png` beside `name.jpg` (or whatever the image is).
@@ -527,7 +587,8 @@ when that is more than one, change nothing on disk until you save, and are one s
   workspace, each with a `.bak` of the file as it was before this tool first changed it.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
-keeps your settings (`local_settings.json`), your SAM and tagger choices (`local_sam.json`, `local_tagger.json`)
+keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
+`local_tagger.json`, `local_caption.json`)
 and, only if you ask for its own set-up of either, the folders `sam_env`, `tag_env` and `models`.
 
 ## Opening a folder through the server
