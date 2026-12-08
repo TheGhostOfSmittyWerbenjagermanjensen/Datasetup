@@ -294,9 +294,12 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   and `find_nvidia` in the worker makes them findable before `llama_cpp` is imported. Without a card the same
   wheel runs on the processor. To move the tested version to a newer release, change the two constants and
   check that the addresses still exist. The user can also pick another version: `llama_releases` reads the
-  release list from GitHub's API (`MASK_STUDIO_TEST_RELEASES` stands in for it in tests; the live call has never
-  been run, because the API is blocked from the developer's session), `llama_versions` keeps those with a wheel
-  for this system and Python, and `ready.txt` in `cap_env` records the version installed.
+  release tags from the list GitHub gives any git client (`LLAMA_TAGS`; no account, no hourly limit, and reachable
+  from the developer's session, unlike GitHub's API), `llama_address` builds a wheel's address from a tag, and
+  `llama_versions` keeps the newest eight whose wheel for this system and Python really answers. Checked live on
+  2026-12-08: for 0.4.10 every one of cu124, cu126, cu128, cu130, cu131, cu132 on Windows and Linux has wheels for
+  Python 3.10 to 3.14. `MASK_STUDIO_TEST_RELEASES` stands in for GitHub in tests. `ready.txt` in `cap_env`
+  records the version installed.
 - **Addresses:** `cap_base` forgives a missing `http://` and a trailing `/v1`. `cap_is_remote` decides whether
   the page warns; local addresses are called without the system's proxy.
 - **The page** (`src/js/caption.js`): `acPrompts` fills `{tags}`, `{caption}`, `{name}`; `stripThink` removes a

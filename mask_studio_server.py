@@ -2013,30 +2013,29 @@ def llama_system(cuda="unasked"):
     return {"py": py, "kind": "cu124" if cuda and cuda < (12, 8) else "cu128", "system": system, "tag": tag, "cuda": cuda}
 
 
+LLAMA_TAGS = "https://github.com/JamePeng/llama-cpp-python.git/info/refs?service=git-upload-pack"
+
+
 def llama_releases(fresh=False):
-    """JamePeng's releases, read from GitHub and remembered for ten minutes: [{"version", "kind", "system",
-    "assets": {file name: address}}]. Raises CapError when GitHub cannot be asked."""
+    """JamePeng's releases, remembered for ten minutes: [{"version", "kind", "system", "date"}], one for each
+    release tag of the form v<version>-<kind>-<system>-<date>. They are read from the list of tags that GitHub
+    gives any git client, which needs no account and has no hourly limit. Raises CapError when it cannot be read."""
     if not fresh and _llama_seen["list"] and time.time() - _llama_seen["at"] < 600:
         return _llama_seen["list"]
     try:
-        test = os.environ.get("MASK_STUDIO_TEST_RELEASES")      # for the automated checks: a file in GitHub's form
+        test = os.environ.get("MASK_STUDIO_TEST_RELEASES")      # for the automated checks: {"tags": [...], "wheels": [...]}
         if test:
             with open(test, encoding="utf-8") as f:
-                data = json.load(f)
+                text = "\n".join("refs/tags/" + t for t in json.load(f)["tags"])
         else:
-            req = urllib.request.Request("https://api.github.com/repos/JamePeng/llama-cpp-python/releases?per_page=100",
-                                         headers={"Accept": "application/vnd.github+json", "User-Agent": "MaskStudio"})
+            req = urllib.request.Request(LLAMA_TAGS, headers={"User-Agent": "git/2.40 (MaskStudio)"})
             with urllib.request.urlopen(req, timeout=30) as r:
-                data = json.loads(r.read().decode("utf-8"))
-    except (OSError, ValueError) as err:
+                text = r.read().decode("utf-8", "replace")
+    except (OSError, ValueError, KeyError) as err:
         raise CapError(f"The list of versions could not be read from GitHub ({getattr(err, 'reason', err)}). "
                        f"The version tested with Mask Studio ({LLAMA_VERSION}) can still be installed.")
-    out = []
-    for rel in data if isinstance(data, list) else []:
-        m = re.match(r"^v(\d+\.\d+\.\d+)-(cu\d+|Metal)-(linux|win|macos)-\d{8}$", str(rel.get("tag_name", "")))
-        if m and not rel.get("draft"):
-            out.append({"version": m.group(1), "kind": m.group(2), "system": m.group(3),
-                        "assets": {str(a.get("name")): str(a.get("browser_download_url")) for a in rel.get("assets") or []}})
+    out = [{"version": m[0], "kind": m[1], "system": m[2], "date": m[3]}
+           for m in sorted(set(re.findall(r"refs/tags/v(\d+\.\d+\.\d+)-(cu\d+|Metal)-(linux|win|macos)-(\d{8})(?![\w^])", text)))]
     _llama_seen.update(at=time.time(), list=out)
     return out
 
@@ -2045,15 +2044,40 @@ def _vkey(version):
     return tuple(int(x) for x in version.split("."))
 
 
-def llama_versions(fresh=False):
-    """The versions that have a ready-made build for this computer and this Python, newest first."""
+def llama_address(rel, py, tag):
+    """Where the wheel of one release is, for one Python and system, as JamePeng names his files."""
+    plus = "" if rel["kind"] == "Metal" else "+" + rel["kind"]
+    return (f"{LLAMA_URL}v{rel['version']}-{rel['kind']}-{rel['system']}-{rel['date']}/"
+            f"llama_cpp_python-{rel['version']}{plus}-{py}-{py}-{tag}.whl")
+
+
+def llama_exists(url):
+    """Whether a file is really there to download."""
+    test = os.environ.get("MASK_STUDIO_TEST_RELEASES")
+    if test:
+        with open(test, encoding="utf-8") as f:
+            return url in json.load(f).get("wheels", [])
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "MaskStudio"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+def llama_versions(fresh=False, most=8):
+    """The newest versions that really have a ready-made build for this computer and this Python, newest first."""
     me = llama_system()
-    found = set()
-    for rel in llama_releases(fresh):
-        if rel["kind"] == me["kind"] and rel["system"] == me["system"] and \
-                any(f"-{me['py']}-{me['py']}-{me['tag']}.whl" in name for name in rel["assets"]):
-            found.add(rel["version"])
-    return sorted(found, key=_vkey, reverse=True)
+    mine = sorted((r for r in llama_releases(fresh) if r["kind"] == me["kind"] and r["system"] == me["system"]),
+                  key=lambda r: (_vkey(r["version"]), r["date"]), reverse=True)
+    newest = {}
+    for r in mine:
+        newest.setdefault(r["version"], r)
+    found = []
+    for version, r in list(newest.items())[:most]:
+        if llama_exists(llama_address(r, me["py"], me["tag"])):
+            found.append(version)
+    return found
 
 
 def llama_wheel(cuda="unasked", version=""):
@@ -2064,20 +2088,19 @@ def llama_wheel(cuda="unasked", version=""):
     py, kind, system, tag = me["py"], me["kind"], me["system"], me["tag"]
     if version in ("", LLAMA_VERSION):
         version = LLAMA_VERSION
-        plus = "" if kind == "Metal" else "+" + kind
-        url = f"{LLAMA_URL}v{version}-{kind}-{system}-{LLAMA_DATE}/llama_cpp_python-{version}{plus}-{py}-{py}-{tag}.whl"
+        url = llama_address({"version": version, "kind": kind, "system": system, "date": LLAMA_DATE}, py, tag)
     else:
         if version != "latest" and not re.match(r"^\d+\.\d+\.\d+$", version):
             raise CapError("That is not a version number.")
-        mine = [r for r in llama_releases() if r["kind"] == kind and r["system"] == system
-                and (version == "latest" or r["version"] == version)]
+        mine = sorted((r for r in llama_releases() if r["kind"] == kind and r["system"] == system
+                       and (version == "latest" or r["version"] == version)),
+                      key=lambda r: (_vkey(r["version"]), r["date"]), reverse=True)
         url = ""
-        for rel in sorted(mine, key=lambda r: _vkey(r["version"]), reverse=True):
-            url = next((u for name, u in rel["assets"].items() if f"-{py}-{py}-{tag}.whl" in name), "")
-            if url:
-                version = rel["version"]
+        for rel in mine[:6]:
+            if llama_exists(llama_address(rel, py, tag)):
+                url, version = llama_address(rel, py, tag), rel["version"]
                 break
-        if not url.startswith("https://github.com/JamePeng/llama-cpp-python/releases/download/"):
+        if not url:
             raise CapError(f"There is no ready-made build of {'any version' if version == 'latest' else 'version ' + version} "
                            f"for Python {sys.version_info[0]}.{sys.version_info[1]} on this kind of computer.")
     if kind == "Metal":
