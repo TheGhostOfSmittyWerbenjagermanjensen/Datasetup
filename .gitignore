@@ -52,3 +52,4 @@ tag_lists/
 # Licence scan output (ScanCode Toolkit); the tool itself is installed outside the repository
 .scancode-venv/
 scancode-results.json
+tests/inp_before*.jpg
