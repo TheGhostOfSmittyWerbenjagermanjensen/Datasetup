@@ -344,6 +344,35 @@ The menu beside All / Any sets how a term must match:
 | Whole words | also the tag `red hat` |
 | Any part | also `that` |
 
+### Finding duplicates
+
+Choose **Duplicates** in the menu beside "Filter by name". Datasetup looks at every image once, showing its
+progress, and then lists only the images that have a duplicate, in sets under headings.
+
+| Level | What it lists |
+|---|---|
+| Same file | copies that are equal byte for byte |
+| Same picture | also the same picture resized or saved again: smaller, as JPEG, PNG or WebP, a little lighter or darker, in grey, or with a small mark added |
+| Similar | also pictures that are nearly the same, such as one with a few percent cropped off its edges, or neighbouring video frames. Some of these sets will not be duplicates |
+
+- **Mirrored copies too** also counts a left-to-right mirrored copy.
+- **Click a set's heading** to select its images and see them side by side, each with its size, file size and
+  whether it has tags, a caption or a mask.
+- **Keep** marks the image proposed to stay: the largest, then the one with more of tags, caption and mask, then
+  the larger file. **Keep this one** on another image chooses that one instead.
+- **Put the others away** moves the rest of the set, each with its mask, tags and caption, into a folder named
+  `duplicates` inside the image's own folder (the name can be changed in Settings). **Put all extras away** does
+  it for every set listed. It is all or nothing: if a move fails, those already made are taken back.
+- **Not duplicates** leaves a set out from now on. Settings can bring such sets back.
+- The round arrow looks at every image afresh, for when files were changed outside Datasetup.
+
+Nothing is deleted. Datasetup does not list what is in `duplicates`; to have an image listed again, move its
+files back by hand. A trainer that reads sub-folders would read that folder: move it away before training if
+yours does.
+
+What it cannot find: a copy with a tenth or more cropped away, a rotated copy, and copies of pictures that are
+almost one flat colour, where there is too little to compare.
+
 ### Editing
 
 - Each file has its own plain text box. Type, paste and select as in any text box.
@@ -734,6 +763,8 @@ so and the first run asks first: each image, its tags and your instructions are 
 - `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
 - A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
   cropped from (see [Cropping](#cropping)).
+- A folder `duplicates` holding the images you put away as duplicates, with their files (see
+  [Finding duplicates](#finding-duplicates)).
 - Backups, described next.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Datasetup

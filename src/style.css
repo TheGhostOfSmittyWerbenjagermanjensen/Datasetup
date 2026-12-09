@@ -261,6 +261,15 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
+#dupBars .bar{align-items:center} #dupLevel{display:flex;flex:1} #dupLevel button{flex:1;padding:4px 2px;white-space:nowrap} .dupFlip{display:flex;gap:6px;align-items:center;margin:0}
+#list .dgrp{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);cursor:pointer;grid-column:1/-1}
+#list .dgrp b{color:var(--text)} #list .dgrp:hover{background:#2b3140} #list .dgrp.cur{box-shadow:inset 3px 0 0 var(--accent)}
+.pill{border:1px solid var(--line);border-radius:9px;padding:0 6px;font-size:11px;white-space:nowrap} .pill.file{color:#6fcf97;border-color:#6fcf97} .pill.picture{color:#ffb454;border-color:#ffb454} .pill.similar{color:#c9a0ff;border-color:#c9a0ff}
+#list .row .tag.keep{color:#6fcf97;border-color:#6fcf97;background:none}
+#dupBar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center} #dupBar .note{min-width:0}
+#selGrid .tile .facts{position:absolute;left:6px;top:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+#selGrid .tile .keepBtn{position:absolute;right:6px;bottom:5px;font-size:12px;padding:2px 8px;background:#101216e0} #selGrid .tile .keepBtn.on{color:#6fcf97;border-color:#6fcf97}
+#selGrid .tile:has(.keepBtn) span{max-width:calc(100% - 130px)}
 .tok.over{color:#ffb454} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}

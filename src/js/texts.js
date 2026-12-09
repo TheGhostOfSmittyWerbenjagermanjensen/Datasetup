@@ -181,7 +181,7 @@ function setWorkspace(w) {
 }
 function kindOptions() {
   const sel = $('fKind'), opts = ws === 'tags'
-    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved']]
+    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']]
     : [['all', 'All'], ['mask', 'With mask'], ['nomask', 'No mask'], ['dirty', 'Unsaved']];
   sel.textContent = '';
   for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }

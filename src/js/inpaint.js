@@ -167,7 +167,7 @@ async function inpKeep() {
   const where = S.backup ? `The image as it is now is kept ${bakWords(e.name)}` + (other ? '' : ', unless a copy is there already') + '.' : 'Backups are switched off, so the image as it is now will be gone.';
   if (await ask(`Write the erased picture as ${to}` + (other ? `, in place of ${e.name}` : '') + `? ${where}`, [['yes', 'Write it', true], ['no', 'Not yet']]) !== 'yes') return;
   await withBusy('Writing…', async () => {
-    const name = await backend.replaceImage(e, p.blob, !!S.backup);
+    const name = await backend.replaceImage(e, p.blob, !!S.backup); dup.info.delete(e.rel);
     if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
     inpPending = null;
     if (name !== e.name) inpRename(e, name);
