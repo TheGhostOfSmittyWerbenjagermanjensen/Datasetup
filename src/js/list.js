@@ -44,7 +44,7 @@ function paintPicked() {
 }
 /* The chosen images side by side in the middle. The tiles are as large as lets them all fit; past that, it scrolls. */
 function renderSelGrid() {
-  const grid = $('selGrid'), list = pickedEntries(), key = list.map(e => e.rel).join('\n');
+  const grid = $('selGrid'), list = pickedEntries(), key = list.map(e => e.rel).join('\n') + dupSelKey();
   grid.hidden = false;
   const W = grid.clientWidth - 24, H = grid.clientHeight - 24, n = list.length;
   let cols = 1;
@@ -61,6 +61,7 @@ function renderSelGrid() {
       tile.append(c, nm); tile.onclick = () => { showAll = false; paintPicked(); gotoIndex(state.entries.indexOf(e)); };
       grid.append(tile); jobs.push([e, c]);
     }
+    dupDress(grid);
     (async () => { for (const [e, c] of jobs) { if (era !== thumbEra) return; await drawThumb(e, c, true); } })();
   }
   for (const t of grid.children) t.classList.toggle('cur', t._entry === curEntry());

@@ -18,7 +18,7 @@ function bakSub() {
   return ok.toLowerCase() === cropSub().toLowerCase() ? ok + '-backups' : ok;       // never the folder of crop originals: the same names would meet there
 }
 function bakWords(name) { const sub = bakSub(); return sub ? `in the folder “${sub}”` : `as ${name || 'name'}.bak`; }
-function skipDirs() { return [cropSub().toLowerCase()].concat(bakSub() ? [bakSub().toLowerCase()] : []); }
+function skipDirs() { return [cropSub().toLowerCase(), dupSub().toLowerCase()].concat(bakSub() ? [bakSub().toLowerCase()] : []); }
 /* Keep `handle`'s file as it is now, once (fs backend). -> whether a copy was made. */
 async function keepCopy(e, name, handle) {
   const sub = bakSub(), dir = sub ? await e.dir.getDirectoryHandle(sub, { create: true }) : e.dir, to = sub ? name : name + '.bak';

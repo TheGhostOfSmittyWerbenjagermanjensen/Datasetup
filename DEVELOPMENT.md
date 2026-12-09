@@ -159,6 +159,17 @@ Things that are easy to get wrong:
   the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
   loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
   With the real lists (370,000 tags) a search takes under 50 ms.
+- **Duplicates** (`src/js/dupes.js`). The filter value `dupes` (Tags & captions only, since a set is shown through
+  the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
+  otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
+  a hash of the bytes, a 256-bit difference hash of the picture shrunk to 17 x 16, sixteen mean colours, and the
+  same for the mirrored picture; `dupRelation` judges a pair (`DUP_NEAR`, `DUP_FAR` bits apart, `DUP_COLOUR`).
+  `dupArrange` moves the rows of the list under headings and back; `dupDress` adds the bar and the facts to the
+  side-by-side view; `dupAway` moves files with `cropFs.move`, with the same take-back as cropping. Descriptions
+  are kept for the session by `rel` and dropped when another folder is opened or an image is replaced. The
+  thresholds come from a trial on drawn pictures and their altered copies (resized, re-saved, brightened, greyed,
+  watermarked: at most 18 bits apart; 3% cropped: 23 to 38; unlike pictures: 40 and more). **They have not been
+  tried on a real dataset.**
 - **Token counts** (`src/js/tokens.js`). `clipCount` is byte-pair encoding with CLIP's merge table
   (`sam_engine/clip_tokenizer/merges.txt`, served by `/api/tokens?kind=clip`); `t5Count` is a best-path search
   over the pieces of T5's SentencePiece model, which the server downloads on request (`/api/tokens/get`, checked
@@ -366,7 +377,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-one; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-two; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
