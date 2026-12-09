@@ -706,6 +706,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
     <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
   <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
   <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
+  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
@@ -936,7 +937,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1026,6 +1027,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'maskSuffix') maskSuffixChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
   if (k.startsWith('tok')) { tokShow(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
@@ -1058,7 +1060,46 @@ async function withBusy(label, fn) {
 /* ============================================================ folder scan */
 const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.avif', '.gif'];
 const MASK_EXT = ['.png', '.webp', '.jpg', '.jpeg', '.bmp'];
-const MASK_SUFFIX = '-masklabel';
+/* What a mask's name adds to its image's: "-masklabel" unless changed in Settings (S.maskSuffix). */
+function maskSuffixOk(s) { return /^[^\\/:*?"<>|\u0000-\u001f]{1,40}$/.test(s) && !/[ .]$/.test(s) && s.trim() === s; }
+function maskSuffix() { const s = String(S.maskSuffix || ''); return maskSuffixOk(s) ? s : '-masklabel'; }
+let maskSuffixWas = null;
+/* The ending was changed in Settings. The masks of the open folder still have the old one, so offer to rename
+   them; then list the folder again, since which file is a mask has changed. */
+async function maskSuffixChanged() {
+  const was = maskSuffixWas === null ? '-masklabel' : maskSuffixWas, back = () => { maskSuffixWas = was; S.maskSuffix = was; saveSettings(); showValue('maskSuffix'); };
+  if (!maskSuffixOk(String(S.maskSuffix || ''))) { back(); toast('That cannot be part of a file name, so “' + was + '” stays in use.', true); return; }
+  const now = maskSuffix();
+  if (now === was) return;
+  if (!backend || !state.entries.length) { maskSuffixWas = now; return; }
+  if (anyDirty()) { back(); toast('Save or discard the unsaved changes first, then change the ending.', true); return; }
+  const masks = state.entries.filter(e => e.hasMask && e.maskName), sample = (e) => e.stem + now + splitExt(e.maskName)[1];
+  let rename = false;
+  if (masks.length) {
+    const a = await ask(`${masks.length === 1 ? 'One mask' : masks.length + ' masks'} in this folder ${masks.length === 1 ? 'has' : 'have'} the ending “${was}”.\n\nRename ${masks.length === 1 ? 'it' : 'them'} to the new ending, for example ${masks[0].maskName} → ${sample(masks[0])}? Left as they are, they no longer count as masks, and are listed as images.`,
+      [['rename', masks.length === 1 ? 'Rename it' : `Rename ${masks.length} masks`, true], ['leave', 'Leave them'], ['cancel', 'Cancel']]);
+    if (a === 'cancel' || !a) { back(); return; }
+    rename = a === 'rename';
+  }
+  maskSuffixWas = now;
+  await withBusy(rename ? 'Renaming…' : 'Reading the folder…', async () => {
+    if (rename) {
+      const done = [];
+      try { for (const e of masks) { const to = sample(e); await cropFs.move(e, ['', e.maskName], ['', to]); done.push([e, e.maskName, to]); } }
+      catch (err) {
+        let undone = true;
+        for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, ['', to], ['', from]); } catch (e2) { undone = false; console.error(e2); } }
+        back(); await loadListing(backend);
+        await ask(`The masks could not be renamed: ${err.message || err}\n\n` + (undone ? 'Every rename already made has been taken back, and the ending is “' + was + '” again.' : 'Some renames could not be taken back. Look in the folder for masks with either ending.'), [['ok', 'OK', true]]);
+        return;
+      }
+    }
+    const cur = curEntry() && curEntry().rel;
+    await loadListing(backend);
+    const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i);
+    toast(rename ? `${masks.length} mask${masks.length === 1 ? '' : 's'} renamed.` : 'Masks now end in “' + now + '”.');
+  });
+}
 const state = { dir: null, entries: [], cur: -1 };
 const docs = new Map();            // rel -> doc (masks + history kept while the page is open)
 let doc = null;                    // the doc on screen
@@ -1090,10 +1131,10 @@ async function scanDir(dir, prefix, recursive, out) {
   }
   for (const { name, h } of files.values()) {
     const [stem, ext] = splitExt(name);
-    if (!IMG_EXT.includes(ext) || stem.toLowerCase().endsWith(MASK_SUFFIX)) continue;
+    if (!IMG_EXT.includes(ext) || stem.toLowerCase().endsWith(maskSuffix().toLowerCase())) continue;
     let mh = null, mn = null;
     for (const me of MASK_EXT) {
-      const f = files.get((stem + MASK_SUFFIX + me).toLowerCase());
+      const f = files.get((stem + maskSuffix() + me).toLowerCase());
       if (f) { mh = f.h; mn = f.name; break; }
     }
     const has = {}, textNames = {};
@@ -1113,7 +1154,7 @@ const fsBackend = {
   async writeMask(e, blob, backup) {
     if (backup && e.maskHandle && !e.backedUp) { await keepCopy(e, e.maskName, e.maskHandle); e.backedUp = true; }
     let fh = e.maskHandle;
-    if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(e.stem + MASK_SUFFIX + '.png', { create: true });
+    if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(e.stem + maskSuffix() + '.png', { create: true });
     const ws = await fh.createWritable();
     await ws.write(blob); await ws.close();
     e.maskHandle = fh; e.maskName = fh.name;
@@ -1155,7 +1196,7 @@ const fsBackend = {
   },
 };
 async function api(path, opts) {
-  const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token }, opts && opts.headers) }));
+  const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token, 'X-Mask-Suffix': encodeURIComponent(maskSuffix()) }, opts && opts.headers) }));
   if (!r.ok) throw new Error((await r.text()).slice(0, 300) || ('The server answered ' + r.status));
   return r;
 }
@@ -5282,7 +5323,7 @@ function freeName(name, taken) {
 }
 /* The files that belong to an image stem in a list of names: the image, its mask, its text files. */
 function filesOf(stem, names) {
-  const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + MASK_SUFFIX + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
+  const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + maskSuffix() + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
   return names.filter(n => want.has(n.toLowerCase()) || (/\.bak$/i.test(n) && want.has(n.slice(0, -4).toLowerCase())));       // a .bak goes with its file
 }
 /* Cropping is all or nothing. First every image is checked and anything in the way is listed, before a file is
@@ -5331,7 +5372,7 @@ async function cropApply() {
     for (const j of jobs) {
       $('busy').textContent = `Cropping ${++n} of ${jobs.length}…`; await nextFrame();
       const e = j.e; j.out = [[j.newStem + '.png', await cropImage(e, j.blob, j.r, j.noisy)]]; j.blob = null;
-      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([j.newStem + MASK_SUFFIX + '.png', await encodeGrayPng(cut, j.r.w, j.r.h)]); }
+      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([j.newStem + maskSuffix() + '.png', await encodeGrayPng(cut, j.r.w, j.r.h)]); }
       for (const kind in TEXT_KINDS) { const t = await backend.readText(e, extOf(kind)); if (t.exists) j.out.push([j.newStem + extOf(kind), new Blob([t.text])]); }
     }
     // ---- 3. move and write, keeping note of each step so that it can be taken back
@@ -5855,6 +5896,7 @@ const TIPS = {
   bakWhere: 'A folder keeps the image folder tidy: each copy sits in it under the file’s own name. Beside each file, the copy is named name.bak, which trainers ignore. Choose that if your trainer reads sub-folders and you do not want to move the backups folder away before training.',
   bakDir: 'The name of the folder, inside the image’s own folder, that the copies go to. Datasetup does not list the images in it. It cannot be the folder of crop originals.',
   bBakGather: 'For a folder that still has name.bak files from before: move each into the backups folder under its file’s own name. One that already has a copy there is left where it is.',
+  maskSuffix: 'What a mask’s file name adds to its image’s: with “-masklabel”, the mask of cat.jpg is cat-masklabel.png. That is the name OneTrainer and Fizgig read; change it for a trainer that wants another, such as “_mask”. Masks are always written as PNG, beside the image. When you change it with a folder open, Datasetup offers to rename that folder’s masks. Choose an ending no image name ends with, since a file with it is taken as a mask.',
   subfolders: 'Also list images in folders inside the one you open.',
   bOpen: 'Choose the dataset folder to edit.',
   bWsMasks: 'Work on the masks of the images in this folder.',
@@ -5871,7 +5913,7 @@ const TIPS = {
   txtSep: 'What is written between two tags when the spacing is tidied. It must contain a comma.',
   txtDedupe: 'When a tag file is saved, a tag that appears more than once is kept only where it first appears.',
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
-  bSave: 'Save this image: its mask to name-masklabel.png, and its tags and caption if they have changed.',
+  bSave: 'Save this image: its mask as a PNG beside it (name-masklabel.png unless the ending was changed in Settings), and its tags and caption if they have changed.',
   bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
   bUndo: 'Undo the last change to this image’s mask.',
   bRedo: 'Redo the change just undone.',
@@ -6070,7 +6112,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); readScales(); wireTexts(); wireTokens(); wireDupes(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskSuffixWas = maskSuffix(); readScales(); wireTexts(); wireTokens(); wireDupes(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
