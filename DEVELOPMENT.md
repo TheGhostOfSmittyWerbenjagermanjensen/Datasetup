@@ -29,8 +29,9 @@ Done:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); masks kept in a
-   folder of their own under the image's name, which some trainers read (only the ending can be changed so far).
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); a way to write a dataset out for a
+   trainer (masks beside the image folder, or as transparency), since ai-toolkit reads every folder inside the
+   image folder as images.
 
 Small things left open: none recorded. The owner once reported `name-crop.caption` left behind after Restore and
 later thought it a misreading; the crop suite checks that nothing of a crop stays beside a restored image.
@@ -159,11 +160,20 @@ Things that are easy to get wrong:
   the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
   loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
   With the real lists (370,000 tags) a search takes under 50 ms.
-- **Mask file names.** `maskSuffix()` (page) is the setting `maskSuffix`, `-masklabel` unless changed and valid
-  (`maskSuffixOk`). Every request to the server carries it in the header `X-Mask-Suffix`; the handler notes it in
-  a thread-local (`_suffix`, read by `msuf()`), so the listing, saving and deleting of masks follow the page that
-  asked. `maskSuffixChanged()` runs when the setting changes: it refuses with unsaved changes, offers to rename
-  the open folder's masks (taken back if one fails), and lists the folder again. Suite `mname.js`.
+- **Where masks are kept.** `maskDir()` is the folder of masks (settings `maskWhere`, `maskDir`) or '' when masks
+  are beside their images; `maskSuffix()` the ending used then; `maskNameFor(stem)` the name of a new mask. Every
+  request to the server carries both (`X-Mask-Suffix`, `X-Mask-Dir`); the handler notes them in a thread-local
+  (`_suffix`, read by `msuf()` and `mdir()`), and `mask_find`, `mask_name` and `is_mask_stem` answer from them, so
+  the listing, saving and deleting of masks follow the page that asked. In a folder a mask shares its name with
+  its image, so files are handled in **lanes** (`fileLanes`, `laneIn`, `filesOf(stem, names, lane)` in `crop.js`):
+  the image's own folder and the folder of masks, each moved to the same lane in the originals, the duplicates
+  or the backups (`originals/masks`, and `_mask_backups` on the server). `cropFs` takes folder paths more than one
+  deep (`subHandle`). `maskPlaceChanged()` runs when a setting changes: it refuses with unsaved changes or a
+  folder name already in use, offers to move the open folder's masks (taken back if one fails), and lists the
+  folder again. Suite `mname.js`, and checks at the end of `test.js` for the browser-opened route. ai-toolkit's
+  loader was read to learn its lookup (`toolkit/dataloader_mixins.py`, MIT: `mask_path` + the image's name +
+  .jpg/.jpeg/.png/.webp, and `os.walk` over the image folder skipping dot-folders); kohya's was not found, so
+  only its documentation was used. **Neither trainer has been run against a folder made here.**
 - **Duplicates** (`src/js/dupes.js`). The filter value `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives

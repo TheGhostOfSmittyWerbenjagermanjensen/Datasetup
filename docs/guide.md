@@ -757,11 +757,8 @@ so and the first run asks first: each image, its tags and your instructions are 
 
 ## Files it writes
 
-- `name-masklabel.png` beside `name.jpg` (or whatever the image is). **Mask files end in**, under Settings →
-  Masks and memory, changes the `-masklabel` part, for a trainer that wants another name such as `name_mask.png`.
-  Masks are always PNG files beside their images. When you change the ending with a folder open, Datasetup
-  offers to rename that folder's masks to it; left as they are, the old masks no longer count as masks and are
-  listed as images. Choose an ending that no image's name ends with, since a file with it is taken as a mask.
+- The mask: `name-masklabel.png` beside `name.jpg` (or whatever the image is), unless you choose otherwise under
+  [Where masks are kept](#where-masks-are-kept).
 - `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
   workspace.
 - `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
@@ -775,6 +772,31 @@ Nothing else is written in the folder you open, and nothing outside it. Beside t
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`, `local_comfy.json`)
 and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` and `tokenizers`.
+
+### Where masks are kept
+
+Settings → Masks and memory → **Keep masks** has two ways. Masks are PNG files either way, and white is trained.
+
+| Way | The mask of `cat.jpg` | Read by |
+|---|---|---|
+| Beside the image, with an ending | `cat-masklabel.png` | OneTrainer, Fizgig |
+| In a folder, under the image's name | `masks/cat.png` | ai-toolkit (`mask_path`), kohya's scripts (`conditioning_data_dir`) |
+
+- **Mask files end in** changes `-masklabel`, for a trainer that wants another ending such as `_mask`. Choose one
+  that no image's name ends with, since a file with it is taken as a mask.
+- **Masks go to the folder** names the folder, which sits inside the image's own folder. With sub-folders
+  included, each folder of images has its own.
+- **Changing any of these with a folder open** offers to move that folder's masks to the new place and name. If a
+  move fails, those already made are taken back. Left where they are, the old masks no longer count as masks.
+- **In a folder, a mask shares its name with its image**, so wherever an image goes its mask goes to the same
+  folder there: `originals/masks`, `duplicates/masks`, `backups/masks`.
+
+**Before training with masks in a folder.** ai-toolkit reads every folder inside the image folder as images,
+except those whose names begin with a dot, so move `masks` out of the image folder first and give `mask_path`
+its new place; the same goes for `originals`, `backups` and `duplicates`. It looks for a mask by the image's name
+with any of `.jpg`, `.jpeg`, `.png` or `.webp`. For kohya's scripts the documentation asks for "the same file
+name as the training image" in another folder; whether a `.png` mask is accepted for a `.jpg` image has not
+been checked here.
 
 ### Backups
 

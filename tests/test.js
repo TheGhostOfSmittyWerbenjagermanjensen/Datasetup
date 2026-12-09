@@ -261,15 +261,27 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const files = () => page.evaluate(async () => { const o = []; for await (const [n, h] of window.__ds.entries()) if (h.kind === 'file') o.push(n); return o.sort().join(); });
     const press = async (label) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.locator('#dlgBtns button', { hasText: label }).first().click(); await page.waitForFunction(() => document.getElementById('dlg').hidden && document.getElementById('busy').style.display === 'none' && Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(200); };
     const was = await files(), n = was.split(',').filter(x => x.includes('-masklabel')).length;
-    await page.evaluate(() => Datasetup.setSetting('maskSuffix', '_m')); await press('Rename');
+    await page.evaluate(() => Datasetup.setSetting('maskSuffix', '_m')); await press('Move');
     const now = await files(), paired = await page.evaluate(() => Datasetup.state.entries.filter(e => e.hasMask).map(e => e.maskName).join());
     ok(n > 0 && now === was.replace(/-masklabel/g, '_m').split(',').sort().join() && paired.split(',').length === n && !paired.includes('masklabel'), 'changing the ending of mask names renames the folder’s masks there too, and they stay paired', [was, now]);
     await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => !e.hasMask)); }); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp && !Datasetup.doc.entry.hasMask);
     const stem = await page.evaluate(() => Datasetup.doc.entry.stem);
     await page.click('#bFillAll'); await page.keyboard.press('Control+s'); await page.waitForFunction(() => Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
     ok((await files()).split(',').includes(stem + '_m.png'), 'and a new mask is written under the new ending', await files());
-    await page.evaluate(() => Datasetup.setSetting('maskSuffix', '-masklabel')); await press('Rename');
+    await page.evaluate(() => Datasetup.setSetting('maskSuffix', '-masklabel')); await press('Move');
     ok((await files()).split(',').includes(stem + '-masklabel.png') && !(await files()).includes('_m.png'), 'changing it back renames them back');
+    // and masks in a folder of their own
+    const inDir = (d) => page.evaluate(async (d) => { let h = window.__ds; try { for (const part of d.split('/')) h = await h.getDirectoryHandle(part); } catch (e) { return ''; } const o = []; for await (const [n, x] of h.entries()) if (x.kind === 'file') o.push(n); return o.sort().join(); }, d);
+    const masksWere = (await files()).split(',').filter(x => x.includes('-masklabel')).map(x => x.replace('-masklabel', '')).sort().join();
+    await page.evaluate(() => Datasetup.setSetting('maskWhere', 'folder')); await press('Move');
+    ok(await inDir('masks') === masksWere && !(await files()).includes('masklabel') && await page.evaluate(() => Datasetup.state.entries.filter(e => e.hasMask).length) === masksWere.split(',').length, 'masks can be kept in a folder under the images’ own names there too', await inDir('masks'));
+    await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.hasMask)); }); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp && Datasetup.doc.entry.hasMask);
+    const sum = await page.evaluate(() => { let s = 0; for (const v of Datasetup.doc.mask) s += v; return s; }), nm = await page.evaluate(() => Datasetup.doc.entry.maskName);
+    await page.click('#bInvert'); await page.keyboard.press('Control+s'); await page.waitForTimeout(500);
+    ok(sum > 0 && (await inDir('backups/masks')).split(',').includes(nm), 'a mask there is read, saved, and backed up into the same folder inside the backups', [sum, await inDir('backups/masks')]);
+    await page.click('#bInvert'); await page.keyboard.press('Control+s'); await page.waitForTimeout(400);
+    await page.evaluate(() => Datasetup.setSetting('maskWhere', 'beside')); await press('Move');
+    ok(await inDir('masks') === '' && (await files()).split(',').filter(x => x.includes('-masklabel')).length === masksWere.split(',').length, 'and moved back beside the images');
   }
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

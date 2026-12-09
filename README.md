@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.4.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.5.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -8,7 +8,8 @@ mask all of them without loading files one at a time. It runs in your browser, o
 
 Tags and captions are kept beside each image as text files (`name.txt` and `name.caption` by default), and masks as
 `name-masklabel.png`: the naming that OneTrainer, Fizgig and other LoRA trainers read (the ending can be
-changed in Settings for trainers that want another). In a mask, white is
+changed in Settings, and masks can instead be kept in a folder under the image's own name, as ai-toolkit and
+kohya's scripts read them). In a mask, white is
 trained, black is not, and grey levels count for part.
 
 ![The Tags and captions workspace: the image list, the image, and its tags and caption at the right, with tags coloured by group](docs/images/tags.png)

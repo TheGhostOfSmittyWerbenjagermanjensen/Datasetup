@@ -71,6 +71,33 @@ def mask_suffix_ok(s):
 def msuf():
     """The ending that marks a mask file, lower-case: the page's setting for this request, else the usual one."""
     return getattr(_req, "suffix", MASK_SUFFIX)
+
+
+def mdir():
+    """The folder of masks inside each picture's folder, or "" when masks are kept beside their pictures."""
+    return getattr(_req, "mdir", "")
+
+
+def is_mask_stem(stem):
+    """Whether a file with this name (without its ending) is a mask and not a picture of the dataset. Only beside
+    the pictures can a mask be told by its name; in a folder of masks every file is one."""
+    return not mdir() and stem.lower().endswith(msuf())
+
+
+def mask_name(stem):
+    """The name a new mask of the picture `stem` gets."""
+    return stem + ("" if mdir() else getattr(_req, "suffix_as_typed", MASK_SUFFIX)) + ".png"
+
+
+def mask_find(folder, stem):
+    """(the folder that holds the masks of the pictures in `folder`, the name of this picture's mask or None)."""
+    where = os.path.join(folder, mdir()) if mdir() else folder
+    try:
+        files = {n.lower(): n for n in os.listdir(where) if os.path.isfile(os.path.join(where, n))}
+    except OSError:
+        files = {}
+    tail = "" if mdir() else msuf()
+    return where, next((files[(stem + tail + e).lower()] for e in MASK_EXT if (stem + tail + e).lower() in files), None)
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
 MODEL_URL = "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/" + MODEL_NAME
@@ -181,7 +208,7 @@ def text_path(rel, ext):
     letter case, or the one a new file would get."""
     image = inside(rel)
     stem, iext = os.path.splitext(os.path.basename(image))
-    if iext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if iext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     ext, folder = text_ext(ext), os.path.dirname(image)
     want = (stem + ext).lower()
@@ -225,7 +252,13 @@ def read_all_texts(recursive, exts, skip=""):
     return out
 
 
-def keep_copy(path, sub="", move=False):
+def _mask_backups(folder, sub):
+    """Where the copy of a mask kept in a folder of masks goes when backups have a folder too: the same folder
+    inside the backups, since the mask shares its name with its picture. None: the usual place."""
+    return os.path.join(folder, str(sub).strip(), mdir()) if mdir() and str(sub or "").strip() else None
+
+
+def keep_copy(path, sub="", move=False, into=None):
     """Keep the file at `path` as it is now, once: in the folder `sub` beside it under its own name, or, with no
     folder named, beside it as <name>.bak. A copy that is already there is never replaced: it is the file as it was
     before this tool first changed it. With `move` the file itself becomes the copy. -> whether a copy was made."""
@@ -233,8 +266,9 @@ def keep_copy(path, sub="", move=False):
     if sub and not re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', sub):
         raise ValueError("That is not a usable name for the folder of backups.")
     if sub:
-        os.makedirs(os.path.join(os.path.dirname(path), sub), exist_ok=True)
-        dst = os.path.join(os.path.dirname(path), sub, os.path.basename(path))
+        there = into or os.path.join(os.path.dirname(path), sub)
+        os.makedirs(there, exist_ok=True)
+        dst = os.path.join(there, os.path.basename(path))
     else:
         dst = path + ".bak"
     if os.path.exists(dst):
@@ -351,10 +385,9 @@ def list_folder(recursive, texts=(), skip=""):
         files = {n.lower(): n for n in names if os.path.isfile(os.path.join(folder, n))}
         for n in files.values():
             stem, ext = os.path.splitext(n)
-            if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()):
+            if ext.lower() not in IMG_EXT or is_mask_stem(stem):
                 continue
-            mask = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
-                         if (stem + msuf() + e).lower() in files), None)
+            mask = mask_find(folder, stem)[1]
             out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask,
                         "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
@@ -369,19 +402,17 @@ def write_mask(rel, body, backup, sub=""):
     """Save `body` (a PNG) as the mask of the picture `rel`. Returns the mask's file name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     if not body.startswith(PNG_SIG):
         raise ValueError("The mask must be a PNG.")
     folder = os.path.dirname(image)
-    name = stem + getattr(_req, "suffix_as_typed", MASK_SUFFIX) + ".png"
-    out = os.path.join(folder, name)
-    if backup:                                    # once: the mask as it was before this tool first replaced it
-        files = {n.lower(): n for n in os.listdir(folder)}
-        old = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
-                    if (stem + msuf() + e).lower() in files), None)
-        if old:
-            keep_copy(os.path.join(folder, old), sub)
+    where, old = mask_find(folder, stem)
+    name = mask_name(stem)
+    os.makedirs(where, exist_ok=True)
+    out = os.path.join(where, name)
+    if backup and old:                            # once: the mask as it was before this tool first replaced it
+        keep_copy(os.path.join(where, old), sub, into=_mask_backups(folder, sub))
     tmp = out + ".part"
     with open(tmp, "wb") as f:
         f.write(body)
@@ -394,16 +425,14 @@ def delete_mask(rel, backup, sub=""):
     already. Returns whether a copy was kept."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     folder = os.path.dirname(image)
-    files = {n.lower(): n for n in os.listdir(folder)}
-    old = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
-                if (stem + msuf() + e).lower() in files), None)
+    where, old = mask_find(folder, stem)
     if not old:
         raise ValueError("That picture has no mask file.")
-    path = os.path.join(folder, old)
-    if backup and keep_copy(path, sub, move=True):
+    path = os.path.join(where, old)
+    if backup and keep_copy(path, sub, move=True, into=_mask_backups(folder, sub)):
         return True
     os.remove(path)
     return False
@@ -1698,7 +1727,7 @@ def replace_image(rel, body, backup, sub=""):
     a copy is there already; without `backup` it is simply replaced. -> the new file's name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     if not body.startswith(PNG_SIG):
         raise ValueError("The new picture must be a PNG.")
@@ -2936,6 +2965,8 @@ class Handler(BaseHTTPRequestHandler):
         typed = unquote(self.headers.get("X-Mask-Suffix", ""))
         typed = typed if mask_suffix_ok(typed) else MASK_SUFFIX
         _req.suffix, _req.suffix_as_typed = typed.lower(), typed
+        folder = unquote(self.headers.get("X-Mask-Dir", "")).strip()
+        _req.mdir = folder if re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', folder) else ""
 
     def _body(self):
         n = int(self.headers.get("Content-Length", "0") or 0)

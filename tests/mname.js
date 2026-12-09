@@ -23,8 +23,8 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
 
   // ---------------- a new ending, with the folder's masks renamed to it
   await typeEnding('_mask'); r = await dlg();
-  ok(/9 masks in this folder have the ending “-masklabel”/.test(r) && /a_gray8-masklabel\.png → a_gray8_mask\.png/.test(r) && /listed as images/.test(r), 'changing the ending with a folder open offers to rename its masks, with an example, and says what leaving them means', r.slice(0, 70));
-  await page.locator('#dlgBtns button', { hasText: 'Rename 9 masks' }).click(); await idle(); await page.keyboard.press('Escape');
+  ok(/9 masks in this folder are kept the earlier way/.test(r) && /a_gray8-masklabel\.png → a_gray8_mask\.png/.test(r) && /listed as images/.test(r), 'changing the ending with a folder open offers to rename its masks, with an example, and says what leaving them means', r.slice(0, 70));
+  await page.locator('#dlgBtns button', { hasText: 'Move 9 masks' }).click(); await idle(); await page.keyboard.press('Escape');
   r = await st();
   ok(r.n === 10 && r.names === first.names && r.masks === first.masks.replace(/-masklabel/g, '_mask') && has('a_gray8_mask.png') && has('h_webp_mask.webp') && !ls().some(n => n.includes('-masklabel')), 'renamed, every image has its mask under the new ending, whatever kind of file the mask is', r.masks);
   ok(has('sub/k_sub-masklabel.png'), 'a folder that is not listed is left alone');
@@ -60,8 +60,8 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   // ---------------- leaving the masks as they are; a rename that cannot be finished
   fs.mkdirSync(D + 'j_halfsize-masklabel.png');             // in the way of the last rename back to "-masklabel"
   const mid = ls();
-  await typeEnding('-masklabel'); await dlg('Rename 9 masks'); r = await dlg();
-  ok(/could not be renamed/.test(r) && /taken back/.test(r) && /“_mask” again/.test(r), 'if a rename fails half way, those already made are taken back and you are told', r.slice(0, 80));
+  await typeEnding('-masklabel'); await dlg('Move 9 masks'); r = await dlg();
+  ok(/could not be moved/.test(r) && /taken back/.test(r) && /kept as before/.test(r), 'if a rename fails half way, those already made are taken back and you are told', r.slice(0, 80));
   await page.locator('#dlgBtns button').first().click(); await idle(); await page.keyboard.press('Escape');
   ok(ls().join() === mid.join() && await page.evaluate(() => Datasetup.S.maskSuffix) === '_mask' && (await st()).masks.split(',').length === 9, 'the folder and the ending are as they were');
   fs.rmdirSync(D + 'j_halfsize-masklabel.png');
@@ -70,10 +70,54 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   ok(r.n === 19 && r.masks === '' && r.names.includes('a_gray8_mask.png') && ls().join() === mid.join(), '“Leave them” renames nothing: the old masks are then images like any other', [r.n, r.masks]);
   await typeEnding('_mask'); await idle(); await page.keyboard.press('Escape');
   r = await st(); ok(r.n === 10 && r.masks.split(',').length === 9, 'going back to the old ending pairs them again, with nothing to rename', [r.n, r.masks]);
-  await typeEnding('-masklabel'); await dlg('Rename 9 masks'); await idle(); await page.keyboard.press('Escape');
+  await typeEnding('-masklabel'); await dlg('Move 9 masks'); await idle(); await page.keyboard.press('Escape');
   ok(ls().join() === before.join() && (await st()).masks === first.masks, 'renaming back to “-masklabel” gives the folder it started as');
-  r = await page.evaluate(() => { document.getElementById('bSettings').click(); const el = document.querySelector('[data-k="maskSuffix"]'); return !!(el.title || el.closest('.c').title); });
-  ok(r, 'the setting has a description');
+
+  // ---------------- masks in a folder of their own, under the image's name
+  const pick = async (v) => { await page.click('#bSettings'); await page.selectOption('[data-k="maskWhere"]', v); };
+  const lsIn = (d) => fs.existsSync(D + d) ? fs.readdirSync(D + d).filter(n => fs.statSync(D + d + '/' + n).isFile()).sort().join() : '';
+  await pick('folder'); r = await dlg();
+  ok(/a_gray8-masklabel\.png → masks\/a_gray8\.png/.test(r), 'choosing a folder for the masks offers to move them there, under the images’ own names', r.slice(60, 160));
+  await page.locator('#dlgBtns button', { hasText: 'Move 9 masks' }).click(); await idle();
+  r = await page.evaluate(() => [...document.querySelectorAll('[data-k="maskSuffix"], [data-k="maskDir"]')].map(el => el.closest('label').style.display).join('|')); await page.keyboard.press('Escape');
+  ok(r === 'none|', 'Settings then asks for the folder’s name in place of the ending', r);
+  r = await st();
+  ok(r.n === 10 && r.names === first.names && r.masks === 'a_gray8.png,b_gray16.png,c_rgb.png,d_rgba.png,e_la.png,f_1bit.png,g_palette.png,h_webp.webp,j_halfsize.png' && lsIn('masks') === r.masks && !ls().some(n => n.includes('masklabel')), 'the masks are in “masks”, each named as its image, and still paired', lsIn('masks'));
+  r = await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'c_rgb.png')); const d = Datasetup.doc; let s = 0; for (const v of d.mask) s += v; return s; });
+  ok(r > 0, 'a mask in the folder is read as its image’s mask', r);
+  await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'i_nomask.jpg')); }); await idle();
+  await page.click('#bFillAll'); await page.keyboard.press('Control+s'); await page.waitForFunction(() => Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
+  ok(has('masks/i_nomask.png') && !has('i_nomask-masklabel.png') && !has('i_nomask.png'), 'a new mask is written into the folder, as a PNG under the image’s name');
+  await page.click('#bDelete'); await dlg('Delete'); await page.waitForFunction(() => !Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
+  ok(!has('masks/i_nomask.png') && has('backups/masks/i_nomask.png') && !has('backups/i_nomask.png'), 'deleting a mask takes it out of the folder; its backup goes to the same folder inside the backups, apart from any backup of the image', lsIn('backups/masks'));
+  await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'c_rgb.png')); }); await idle();
+  await page.click('#bCrop'); await page.fill('#cropW', String(Math.floor(size[0] / 2))); await page.locator('#cropW').blur(); await page.click('#bCropGo'); await dlg('Crop'); await idle(); await page.waitForFunction(() => Datasetup.doc.entry.rel === 'c_rgb-crop.png');
+  ok(has('masks/c_rgb-crop.png') && has('originals/masks/c_rgb.png') && has('originals/c_rgb.png') && !has('masks/c_rgb.png') && await page.evaluate(() => Datasetup.doc.entry.hasMask && Datasetup.doc.w) === Math.floor(size[0] / 2), 'cropping writes the crop’s mask into the folder and moves the original’s to the same folder inside the originals', lsIn('originals/masks'));
+  await page.click('#bCrop'); await page.click('#bCropRestore'); await dlg('Restore original'); await idle(); await page.waitForFunction(() => Datasetup.doc.entry.rel === 'c_rgb.png');
+  ok(has('masks/c_rgb.png') && !has('masks/c_rgb-crop.png') && has('originals/masks/c_rgb-crop.png') && await page.evaluate(() => Datasetup.doc.entry.hasMask), 'Restore brings the original’s mask back and puts the crop’s away');
+  fs.copyFileSync(D + 'c_rgb.png', D + 'c_rgb_twin.png'); fs.copyFileSync(D + 'masks/c_rgb.png', D + 'masks/c_rgb_twin.png');
+  await page.click('#bWsTags'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 11);
+  await page.selectOption('#fKind', 'dupes'); await page.waitForFunction(() => Datasetup.dup.sets.length === 1 && !Datasetup.dup.busy);
+  await page.click('#list .dgrp'); await page.waitForFunction(() => document.querySelectorAll('#selGrid .tile').length === 2);
+  const goes = await page.evaluate(() => Datasetup.dup.sets[0].members.find(e => e !== Datasetup.dup.sets[0].best).stem);
+  await page.click('#bDupAway'); await dlg('Put it away'); await idle(); await page.waitForFunction(() => Datasetup.state.entries.length === 10);
+  ok(has('duplicates/' + goes + '.png') && has('duplicates/masks/' + goes + '.png') && !has('masks/' + goes + '.png'), 'putting a duplicate away takes its mask along, into the same folder inside the duplicates', lsIn('duplicates/masks'));
+  if (goes === 'c_rgb') { fs.renameSync(D + 'c_rgb_twin.png', D + 'c_rgb.png'); fs.renameSync(D + 'masks/c_rgb_twin.png', D + 'masks/c_rgb.png'); }
+  for (const d of ['duplicates/masks', 'duplicates', 'originals/masks', 'originals', 'backups/masks', 'backups']) fs.rmSync(D + d, { recursive: true, force: true });
+  await page.selectOption('#fKind', 'all'); await page.click('#bWsMasks'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
+  await page.click('#bSettings'); await page.fill('[data-k="maskDir"]', 'originals'); await page.locator('[data-k="maskDir"]').blur(); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => Datasetup.S.maskDir) === 'masks' && /already holds something else/.test(await toast()), 'the folder of masks cannot be one that holds originals, backups or duplicates', await toast());
+  await page.fill('[data-k="maskDir"]', 'conditioning'); await page.locator('[data-k="maskDir"]').blur(); await dlg('Move 9 masks'); await idle(); await page.keyboard.press('Escape');
+  ok(lsIn('conditioning').split(',').length === 9 && lsIn('masks') === '' && (await st()).masks.split(',').length === 9, 'renaming the folder moves the masks to the new one');
+  await page.evaluate(() => Datasetup.setSetting('subfolders', true)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 12);
+  r = await st(); ok(!r.names.includes('conditioning/') && r.names.includes('sub/k_sub.png') && r.names.includes('sub/k_sub-masklabel.png'), 'with sub-folders included, the folder of masks is not listed as images', r.names.slice(-80));
+  await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10);
+  await pick('beside'); r = await dlg();
+  ok(/conditioning\/a_gray8\.png → a_gray8-masklabel\.png/.test(r) && !/listed as images/.test(r), 'going back to masks beside the images offers the move the other way', r.slice(60, 170));
+  await page.locator('#dlgBtns button', { hasText: 'Move 9 masks' }).click(); await idle(); await page.keyboard.press('Escape');
+  ok(ls().join() === before.join() && (await st()).masks === first.masks && lsIn('conditioning') === '', 'and gives the folder it started as');
+  r = await page.evaluate(() => { document.getElementById('bSettings').click(); return [...document.querySelectorAll('[data-k="maskSuffix"], [data-k="maskWhere"], [data-k="maskDir"]')].every(el => !!(el.title || el.closest('.c').title)); });
+  ok(r, 'the settings have descriptions');
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
