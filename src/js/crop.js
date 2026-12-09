@@ -148,16 +148,23 @@ async function cropImage(e, blob, r, noisy) {
   return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('sRGB', new Uint8Array([0])), pngChunk('IDAT', await pngPack(rows, r.w * bpp, bpp, r.h)), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
 function dirOf(e) { return e.rel.slice(0, e.rel.length - e.name.length); }
+/* How the server is told of a file that goes with the image `e`: `sub` is a folder inside the image's own ('' for
+   that folder itself), or begins with "@ending" for the folder of masks beside the open folder, inside which the
+   image's own folder is repeated: "@_masks/originals" for set/sub/dog.jpg is set_masks/sub/originals. */
+function relOf(e, sub, name) {
+  if (sub && sub[0] === '@') { const parts = sub.split('/'), rest = parts.slice(1).join('/'); return parts[0] + '/' + dirOf(e) + (rest ? rest + '/' : '') + name; }
+  return dirOf(e) + (sub ? sub + '/' : '') + name;
+}
 /* The places in the folder a crop touches, the same for both ways of reaching it: names inside the image's folder. */
 const cropFs = {
   async names(e, sub) {
-    if (backend.kind === 'http') return (await (await api('/api/ls?dir=' + encodeURIComponent(dirOf(e) + (sub || '')))).json()).names;
+    if (backend.kind === 'http') return (await (await api('/api/ls?dir=' + encodeURIComponent(relOf(e, sub || '', '')))).json()).names;
     let d = e.dir; if (sub) { try { d = await subHandle(e, sub, false); } catch (err) { return []; } }
     const out = []; for await (const [name, h] of d.entries()) if (h.kind === 'file') out.push(name); return out;
   },
   /* `sub`: the folder inside the image's own to write into, '' for that folder itself. */
   async write(e, name, blob, sub) {
-    if (backend.kind === 'http') { await api('/api/new?rel=' + encodeURIComponent(dirOf(e) + (sub ? sub + '/' : '') + name), { method: 'POST', body: blob }); return; }
+    if (backend.kind === 'http') { await api('/api/new?rel=' + encodeURIComponent(relOf(e, sub, name)), { method: 'POST', body: blob }); return; }
     const d = await subHandle(e, sub, true);
     let there = true; try { await d.getFileHandle(name); } catch (err) { there = false; }
     if (there) throw new Error(name + ' is already there.');
@@ -165,7 +172,7 @@ const cropFs = {
   },
   /* from / to: [sub-folder or '', name] */
   async move(e, from, to) {
-    if (backend.kind === 'http') { const path = ([s, n]) => dirOf(e) + (s ? s + '/' : '') + n; await api('/api/move?from=' + encodeURIComponent(path(from)) + '&to=' + encodeURIComponent(path(to)), { method: 'POST' }); return; }
+    if (backend.kind === 'http') { const path = ([s, n]) => relOf(e, s, n); await api('/api/move?from=' + encodeURIComponent(path(from)) + '&to=' + encodeURIComponent(path(to)), { method: 'POST' }); return; }
     const dir = ([s], make) => subHandle(e, s, make), a = await dir(from, false), b = await dir(to, true);
     let there = true; try { await b.getFileHandle(to[1]); } catch (err) { there = false; }
     if (there) throw new Error(to[1] + ' is already there.');
@@ -174,7 +181,7 @@ const cropFs = {
   },
   /* Take back a file write() made, when the work it was part of could not be finished. */
   async discard(e, name, sub) {
-    if (backend.kind === 'http') { await api('/api/discard?rel=' + encodeURIComponent(dirOf(e) + (sub ? sub + '/' : '') + name), { method: 'POST' }); return; }
+    if (backend.kind === 'http') { await api('/api/discard?rel=' + encodeURIComponent(relOf(e, sub, name)), { method: 'POST' }); return; }
     await (await subHandle(e, sub, false)).removeEntry(name);
   },
 };
@@ -185,12 +192,12 @@ function freeName(name, taken) {
 /* An image's files lie in one or two "lanes": the image's own folder ('') and, when masks are kept in a folder, that
    folder. Whatever moves an image somewhere (the originals, the duplicates) moves each lane's files to the same lane
    there: masks/cat.png goes to originals/masks/cat.png. That keeps a mask apart from the image it shares a name with. */
-function fileLanes() { return maskDir() ? ['', maskDir()] : ['']; }
-function laneIn(place, lane) { return [place, lane].filter(Boolean).join('/'); }
+function fileLanes() { return maskLane() ? ['', maskLane()] : ['']; }
+function laneIn(place, lane) { return lane && lane[0] === '@' ? [lane, place].filter(Boolean).join('/') : [place, lane].filter(Boolean).join('/'); }
 /* The files that belong to an image stem in a list of names of one lane: the image, its text files and (beside the
    image) its mask; or, in the lane of masks, its mask. */
 function filesOf(stem, names, lane) {
-  const mine = lane ? MASK_EXT.map(x => stem + x) : [...IMG_EXT.map(x => stem + x), ...(maskDir() ? [] : MASK_EXT.map(x => stem + maskSuffix() + x)), ...textExts().map(x => stem + x)];
+  const mine = lane ? MASK_EXT.map(x => stem + x) : [...IMG_EXT.map(x => stem + x), ...(maskLane() ? [] : MASK_EXT.map(x => stem + maskSuffix() + x)), ...textExts().map(x => stem + x)];
   const want = new Set(mine.map(n => n.toLowerCase()));
   return names.filter(n => want.has(n.toLowerCase()) || (/\.bak$/i.test(n) && want.has(n.slice(0, -4).toLowerCase())));       // a .bak goes with its file
 }
@@ -241,7 +248,7 @@ async function cropApply() {
     for (const j of jobs) {
       $('busy').textContent = `Cropping ${++n} of ${jobs.length}…`; await nextFrame();
       const e = j.e; j.out = [[j.newStem + '.png', await cropImage(e, j.blob, j.r, j.noisy)]]; j.blob = null;
-      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([maskNameFor(j.newStem), await encodeGrayPng(cut, j.r.w, j.r.h), maskDir()]); }
+      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([maskNameFor(j.newStem), await encodeGrayPng(cut, j.r.w, j.r.h), maskLane()]); }
       for (const kind in TEXT_KINDS) { const t = await backend.readText(e, extOf(kind)); if (t.exists) j.out.push([j.newStem + extOf(kind), new Blob([t.text])]); }
     }
     // ---- 3. move and write, keeping note of each step so that it can be taken back

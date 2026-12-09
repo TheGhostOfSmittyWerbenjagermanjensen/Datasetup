@@ -389,9 +389,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
   <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
   <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder, under the image’s name</option></select></label>
+  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
   <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
+  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>

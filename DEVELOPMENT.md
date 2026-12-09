@@ -30,8 +30,9 @@ Done:
 Agreed with the owner but not built yet, in the order discussed:
 
 1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); a way to write a dataset out for a
-   trainer (masks beside the image folder, or as transparency), since ai-toolkit reads every folder inside the
-   image folder as images.
+   trainer (a copy without the originals, backups and duplicates, with masks where the trainer wants them), which
+   the owner asked for after the mask folders; it is also the only way out of the image folder for a page opened
+   as a file.
 
 Small things left open: none recorded. The owner once reported `name-crop.caption` left behind after Restore and
 later thought it a misreading; the crop suite checks that nothing of a crop stays beside a restored image.
@@ -160,9 +161,14 @@ Things that are easy to get wrong:
   the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
   loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
   With the real lists (370,000 tags) a search takes under 50 ms.
-- **Where masks are kept.** `maskDir()` is the folder of masks (settings `maskWhere`, `maskDir`) or '' when masks
-  are beside their images; `maskSuffix()` the ending used then; `maskNameFor(stem)` the name of a new mask. Every
-  request to the server carries both (`X-Mask-Suffix`, `X-Mask-Dir`); the handler notes them in a thread-local
+- **Where masks are kept.** `maskLane()` says where (setting `maskWhere`): '' beside the image, the name of a
+  folder inside the image's folder (`maskDir()`, which may begin with a dot), or `@` and an ending for the folder
+  beside the open one (`maskOut()`; server only, `outsideOk()`). A path that begins with `@ending/` is resolved by
+  the server's `inside(rel, masks=True)` inside that folder (`mask_root`), where the open folder's sub-folders are
+  repeated; only reading, listing, writing a new file, moving and taking back accept such a path. `relOf(e, sub,
+  name)` builds the page's side of it. `maskDir()` is the folder of masks or '' when masks
+  are not in one; `maskSuffix()` the ending used then; `maskNameFor(stem)` the name of a new mask. Every
+  request to the server carries both (`X-Mask-Suffix`, `X-Mask-Dir`, `X-Mask-Out`); the handler notes them in a thread-local
   (`_suffix`, read by `msuf()` and `mdir()`), and `mask_find`, `mask_name` and `is_mask_stem` answer from them, so
   the listing, saving and deleting of masks follow the page that asked. In a folder a mask shares its name with
   its image, so files are handled in **lanes** (`fileLanes`, `laneIn`, `filesOf(stem, names, lane)` in `crop.js`):

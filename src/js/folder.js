@@ -2,37 +2,49 @@
 /* ============================================================ folder scan */
 const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.avif', '.gif'];
 const MASK_EXT = ['.png', '.webp', '.jpg', '.jpeg', '.bmp'];
-/* Where an image's mask is kept. Beside the image, its name with an ending added (S.maskSuffix, "-masklabel"
-   unless changed): cat.jpg has cat-masklabel.png. Or in a folder inside the image's folder, under the image's own
-   name (S.maskWhere 'folder', S.maskDir): cat.jpg has masks/cat.png, which is how ai-toolkit and kohya's scripts
-   look for a mask. */
+/* Where an image's mask is kept (S.maskWhere).
+   'beside': next to the image, its name with an ending added (S.maskSuffix): cat.jpg has cat-masklabel.png.
+   'folder': in a folder inside the image's folder (S.maskDir), under the image's own name: masks/cat.png. This is
+             how ai-toolkit and kohya's scripts look for a mask. The name may begin with a dot (.masks), which
+             ai-toolkit then does not read as images.
+   'outside': in a folder beside the open folder, named as it with an ending added (S.maskOut): for the folder
+             "set", set_masks/cat.png, and set_masks/sub/dog.png for set/sub/dog.jpg. Only through the server: a
+             folder the browser opened itself gives no way out of it, so 'beside' is used there. */
 function maskSuffixOk(s) { return /^[^\\/:*?"<>|\u0000-\u001f]{1,40}$/.test(s) && !/[ .]$/.test(s) && s.trim() === s; }
 function maskSuffix() { const s = String(S.maskSuffix || ''); return maskSuffixOk(s) ? s : '-masklabel'; }
 function subNameOk(s) { return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(s) && s.trim() === s; }
-/* The folder of masks, or '' when masks are kept beside their images. */
-function maskDir() { if (S.maskWhere !== 'folder') return ''; const n = String(S.maskDir || '').trim(); return subNameOk(n) ? n : 'masks'; }
-/* The name a new mask of the image `stem` gets, in maskDir() or beside the image. */
-function maskNameFor(stem, ext) { return stem + (maskDir() ? '' : maskSuffix()) + (ext || '.png'); }
-function maskPlace() { return { where: maskDir() ? 'folder' : 'beside', dir: maskDir(), suffix: maskSuffix() }; }
-function maskWords(p, stem, ext) { return (p.dir ? p.dir + '/' + stem : stem + p.suffix) + ext; }
+function maskDirOk(s) { return /^(?!\.+$)[^\\/:*?"<>|]{1,40}$/.test(s) && s.trim() === s && !/[ .]$/.test(s); }       // may begin with a dot
+function outsideOk() { return !!MS && (!backend || backend.kind === 'http'); }
+/* The folder of masks inside each image's folder, or '' when masks are kept another way. */
+function maskDir() { if (S.maskWhere !== 'folder') return ''; const n = String(S.maskDir || '').trim(); return maskDirOk(n) ? n : 'masks'; }
+function maskOut() { const n = String(S.maskOut || '').trim(); return subNameOk(n) ? n : '_masks'; }
+/* The lane a mask lies in (see fileLanes in crop.js): '' beside its image, a folder's name, or "@" and the ending
+   of the folder beside the open one. Anything but '' means that the mask has its image's own name. */
+function maskLane() { return S.maskWhere === 'folder' ? maskDir() : S.maskWhere === 'outside' && outsideOk() ? '@' + maskOut() : ''; }
+/* The name a new mask of the image `stem` gets. */
+function maskNameFor(stem, ext) { return stem + (maskLane() ? '' : maskSuffix()) + (ext || '.png'); }
+function maskPlace() { const lane = maskLane(); return { where: lane ? S.maskWhere : 'beside', dir: maskDir(), out: maskOut(), suffix: maskSuffix(), lane }; }
+function maskWords(p, stem, ext) { return p.lane[0] === '@' ? String(MS && MS.folder || 'folder').split(/[\\/]/).filter(Boolean).pop() + p.lane.slice(1) + '/' + stem + ext : (p.lane ? p.lane + '/' + stem : stem + p.suffix) + ext; }
 let maskWas = null;
 /* One of the three settings was changed. The masks of the open folder are still where they were, so offer to move
    them; then list the folder again, since which file is a mask has changed. */
 async function maskPlaceChanged() {
-  const was = maskWas || { where: 'beside', dir: '', suffix: '-masklabel' };
-  const back = () => { maskWas = was; S.maskWhere = was.where; if (was.dir) S.maskDir = was.dir; S.maskSuffix = was.suffix; saveSettings(); for (const k of ['maskWhere', 'maskDir', 'maskSuffix']) showValue(k); maskShow(); };
+  const was = maskWas || { where: 'beside', dir: '', out: '_masks', suffix: '-masklabel', lane: '' };
+  const back = () => { maskWas = was; S.maskWhere = was.where; if (was.dir) S.maskDir = was.dir; S.maskOut = was.out; S.maskSuffix = was.suffix; saveSettings(); for (const k of ['maskWhere', 'maskDir', 'maskOut', 'maskSuffix']) showValue(k); maskShow(); };
   if (!maskSuffixOk(String(S.maskSuffix || ''))) { back(); toast('That cannot be part of a file name, so “' + was.suffix + '” stays in use.', true); return; }
   const typed = String(S.maskDir || '').trim(), others = [cropSub(), dupSub(), bakSub()].map(x => x.toLowerCase());
-  if (S.maskWhere === 'folder' && (!subNameOk(typed) || others.includes(typed.toLowerCase()))) { back(); toast(others.includes(typed.toLowerCase()) ? 'That folder already holds something else, so pick another name.' : 'That cannot be a folder’s name.', true); return; }
+  if (S.maskWhere === 'folder' && (!maskDirOk(typed) || others.includes(typed.toLowerCase()))) { back(); toast(others.includes(typed.toLowerCase()) ? 'That folder already holds something else, so pick another name.' : 'That cannot be a folder’s name.', true); return; }
+  if (S.maskWhere === 'outside' && !outsideOk()) { back(); toast('A folder beside the one you opened can only be reached through Datasetup’s server.', true); return; }
+  if (S.maskWhere === 'outside' && !subNameOk(String(S.maskOut || '').trim())) { back(); toast('That cannot be part of a folder’s name.', true); return; }
   const now = maskPlace(); maskShow();
-  if (now.where === was.where && now.dir === was.dir && (now.where === 'folder' || now.suffix === was.suffix)) { maskWas = now; return; }
+  if (now.lane === was.lane && (now.lane || now.suffix === was.suffix)) { maskWas = now; return; }
   if (!backend || !state.entries.length) { maskWas = now; return; }
   if (anyDirty()) { back(); toast('Save or discard the unsaved changes first, then change how masks are kept.', true); return; }
   const masks = state.entries.filter(e => e.hasMask && e.maskName), to = (e) => maskNameFor(e.stem, splitExt(e.maskName)[1]);
   let move = false;
   if (masks.length) {
     const one = masks.length === 1, e0 = masks[0], ext0 = splitExt(e0.maskName)[1];
-    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.dir ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.'),
+    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.lane ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.'),
       [['move', one ? 'Move it' : `Move ${masks.length} masks`, true], ['leave', 'Leave them'], ['cancel', 'Cancel']]);
     if (a === 'cancel' || !a) { back(); return; }
     move = a === 'move';
@@ -41,7 +53,7 @@ async function maskPlaceChanged() {
   await withBusy(move ? 'Moving the masks…' : 'Reading the folder…', async () => {
     if (move) {
       const done = [];
-      try { for (const e of masks) { const from = [was.dir, e.maskName], dest = [now.dir, to(e)]; await cropFs.move(e, from, dest); done.push([e, from, dest]); } }
+      try { for (const e of masks) { const from = [was.lane, e.maskName], dest = [now.lane, to(e)]; await cropFs.move(e, from, dest); done.push([e, from, dest]); } }
       catch (err) {
         let undone = true;
         for (const [e, from, dest] of done.reverse()) { try { await cropFs.move(e, dest, from); } catch (e2) { undone = false; console.error(e2); } }
@@ -53,13 +65,14 @@ async function maskPlaceChanged() {
     const cur = curEntry() && curEntry().rel;
     await loadListing(backend);
     const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i);
-    toast(move ? `${masks.length} mask${masks.length === 1 ? '' : 's'} moved.` : now.dir ? 'Masks are now kept in “' + now.dir + '”.' : 'Masks now end in “' + now.suffix + '”.');
+    toast(move ? `${masks.length} mask${masks.length === 1 ? '' : 's'} moved.` : now.lane ? 'Masks are now kept in a folder of their own.' : 'Masks now end in “' + now.suffix + '”.');
   });
 }
-/* Only the box that applies is shown: the ending, or the folder's name. */
+/* Only the box that applies is shown: the ending, the folder's name, or what the folder beside adds to the name. */
 function maskShow() {
-  const folder = S.maskWhere === 'folder', a = document.querySelector('[data-k="maskSuffix"]'), b = document.querySelector('[data-k="maskDir"]');
-  if (a) a.closest('label').style.display = folder ? 'none' : ''; if (b) b.closest('label').style.display = folder ? '' : 'none';
+  const w = S.maskWhere, row = (k, on) => { const el = document.querySelector(`[data-k="${k}"]`); if (el) el.closest('label').style.display = on ? '' : 'none'; };
+  row('maskSuffix', w !== 'folder' && w !== 'outside'); row('maskDir', w === 'folder'); row('maskOut', w === 'outside');
+  const o = document.querySelector('[data-k="maskWhere"] option[value="outside"]'); if (o) o.disabled = !MS;
 }
 /* A folder inside the image's own, by its path ("" is the image's folder; "originals/masks" is two deep). */
 async function subHandle(e, sub, make) { let d = e.dir; for (const part of String(sub || '').split('/').filter(Boolean)) d = await d.getDirectoryHandle(part, { create: !!make }); return d; }
@@ -163,7 +176,7 @@ const fsBackend = {
   },
 };
 async function api(path, opts) {
-  const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token, 'X-Mask-Suffix': encodeURIComponent(maskSuffix()), 'X-Mask-Dir': encodeURIComponent(maskDir()) }, opts && opts.headers) }));
+  const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token, 'X-Mask-Suffix': encodeURIComponent(maskSuffix()), 'X-Mask-Dir': encodeURIComponent(maskDir()), 'X-Mask-Out': encodeURIComponent(maskLane()[0] === '@' ? maskOut() : '') }, opts && opts.headers) }));
   if (!r.ok) throw new Error((await r.text()).slice(0, 300) || ('The server answered ' + r.status));
   return r;
 }
@@ -179,7 +192,7 @@ const httpBackend = {
   async readMask(e) {
     if (!e.maskName) return null;
     const dir = e.rel.slice(0, e.rel.length - e.name.length);
-    return (await api('/api/file?rel=' + encodeURIComponent(dir + (maskDir() ? maskDir() + '/' : '') + e.maskName))).blob();
+    return (await api('/api/file?rel=' + encodeURIComponent(relOf(e, maskLane(), e.maskName)))).blob();
   },
   async writeMask(e, blob, backup) {
     const j = await (await api('/api/mask?rel=' + encodeURIComponent(e.rel) + '&bakdir=' + encodeURIComponent(bakSub()) + '&backup=' + (backup && !e.backedUp ? 1 : 0),

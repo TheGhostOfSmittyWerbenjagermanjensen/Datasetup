@@ -112,11 +112,46 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   await page.evaluate(() => Datasetup.setSetting('subfolders', true)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 12);
   r = await st(); ok(!r.names.includes('conditioning/') && r.names.includes('sub/k_sub.png') && r.names.includes('sub/k_sub-masklabel.png'), 'with sub-folders included, the folder of masks is not listed as images', r.names.slice(-80));
   await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10);
+
+  // ---------------- a folder whose name begins with a dot, which ai-toolkit does not read as images
+  await page.click('#bSettings'); await page.fill('[data-k="maskDir"]', '.masks'); await page.locator('[data-k="maskDir"]').blur(); await dlg('Move 9 masks'); await idle(); await page.keyboard.press('Escape');
+  ok(lsIn('.masks').split(',').length === 9 && lsIn('conditioning') === '' && (await st()).masks.split(',').length === 9 && await page.evaluate(() => Datasetup.S.maskDir) === '.masks', 'the folder of masks may be named with a dot in front');
+
+  // ---------------- a folder beside the open one, through the server
+  const OUT = 'data_masks/', hasOut = (n) => fs.existsSync(OUT + n), lsOut = (d = '') => fs.existsSync(OUT + d) ? fs.readdirSync(OUT + d).filter(n => fs.statSync(OUT + d + '/' + n).isFile()).sort().join() : '';
+  fs.rmSync(OUT, { recursive: true, force: true });
+  await pick('outside'); r = await dlg();
+  ok(/\.masks\/a_gray8\.png → data_masks\/a_gray8\.png/.test(r), 'choosing a folder beside the image folder offers to move the masks there; it is named as the open folder with “_masks” added', r.slice(60, 170));
+  await page.locator('#dlgBtns button', { hasText: 'Move 9 masks' }).click(); await idle();
+  r = await page.evaluate(() => ['maskSuffix', 'maskDir', 'maskOut'].map(k => document.querySelector(`[data-k="${k}"]`).closest('label').style.display).join('|')); await page.keyboard.press('Escape');
+  ok(r === 'none|none|' && lsOut().split(',').length === 9 && lsIn('.masks') === '' && (await st()).masks === 'a_gray8.png,b_gray16.png,c_rgb.png,d_rgba.png,e_la.png,f_1bit.png,g_palette.png,h_webp.webp,j_halfsize.png', 'the masks are in that folder under the images’ names, still paired, and Settings asks for what the name adds', lsOut());
+  r = await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'd_rgba.png')); const d = Datasetup.doc; let s = 0; for (const v of d.mask) s += v; return s; });
+  ok(r > 0, 'a mask there is read as its image’s mask', r);
+  await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'i_nomask.jpg')); }); await idle();
+  await page.click('#bFillAll'); await page.keyboard.press('Control+s'); await page.waitForFunction(() => Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
+  ok(hasOut('i_nomask.png') && !has('i_nomask.png') && !has('.masks/i_nomask.png'), 'a new mask is written there and nothing is added to the image folder');
+  await page.click('#bDelete'); await dlg('Delete'); await page.waitForFunction(() => !Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
+  ok(!hasOut('i_nomask.png') && hasOut('backups/i_nomask.png') && !has('backups/i_nomask.png'), 'a deleted mask’s backup stays on that side too, in a folder of backups there', lsOut('backups'));
+  await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'c_rgb.png')); }); await idle();
+  await page.click('#bCrop'); await page.fill('#cropW', String(Math.floor(size[0] / 2))); await page.locator('#cropW').blur(); await page.click('#bCropGo'); await dlg('Crop'); await idle(); await page.waitForFunction(() => Datasetup.doc.entry.rel === 'c_rgb-crop.png');
+  ok(hasOut('c_rgb-crop.png') && hasOut('originals/c_rgb.png') && has('originals/c_rgb.png') && !hasOut('c_rgb.png') && await page.evaluate(() => Datasetup.doc.entry.hasMask), 'cropping keeps the two sides in step: the original’s mask goes to “originals” on the masks’ side', lsOut('originals'));
+  await page.click('#bCrop'); await page.click('#bCropRestore'); await dlg('Restore original'); await idle(); await page.waitForFunction(() => Datasetup.doc.entry.rel === 'c_rgb.png');
+  ok(hasOut('c_rgb.png') && !hasOut('c_rgb-crop.png') && hasOut('originals/c_rgb-crop.png') && await page.evaluate(() => Datasetup.doc.entry.hasMask), 'and Restore brings it back');
+  await page.evaluate(() => Datasetup.setSetting('subfolders', true)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png'));
+  await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'sub/k_sub.png')); }); await idle();
+  await page.click('#bFillAll'); await page.keyboard.press('Control+s'); await page.waitForFunction(() => Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
+  ok(hasOut('sub/k_sub.png'), 'an image in a sub-folder has its mask in the same sub-folder on the masks’ side', lsOut('sub'));
+  r = await page.evaluate(async () => { const get = async (rel) => (await fetch('/api/file?rel=' + encodeURIComponent(rel), { headers: { 'X-MS-Token': window.MS_SERVER.token } })).status; return [await get('@_masks/../../etc/hostname'), await get('@../../etc/hostname'), await get('@_masks/a_gray8.png')]; });
+  ok(r[0] !== 200 && r[1] !== 200 && r[2] === 200, 'the server gives nothing from outside the two folders', r);
+  fs.rmSync(OUT + 'sub', { recursive: true, force: true });
+  await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
+  for (const d of ['originals', 'backups']) fs.rmSync(D + d, { recursive: true, force: true });
   await pick('beside'); r = await dlg();
-  ok(/conditioning\/a_gray8\.png → a_gray8-masklabel\.png/.test(r) && !/listed as images/.test(r), 'going back to masks beside the images offers the move the other way', r.slice(60, 170));
+  ok(/data_masks\/a_gray8\.png → a_gray8-masklabel\.png/.test(r) && !/listed as images/.test(r), 'going back to masks beside the images offers the move the other way', r.slice(60, 170));
   await page.locator('#dlgBtns button', { hasText: 'Move 9 masks' }).click(); await idle(); await page.keyboard.press('Escape');
-  ok(ls().join() === before.join() && (await st()).masks === first.masks && lsIn('conditioning') === '', 'and gives the folder it started as');
-  r = await page.evaluate(() => { document.getElementById('bSettings').click(); return [...document.querySelectorAll('[data-k="maskSuffix"], [data-k="maskWhere"], [data-k="maskDir"]')].every(el => !!(el.title || el.closest('.c').title)); });
+  ok(ls().join() === before.join() && (await st()).masks === first.masks && lsOut() === '', 'and gives the folder it started as');
+  fs.rmSync(OUT, { recursive: true, force: true }); for (const d of ['.masks', 'masks', 'conditioning']) fs.rmSync(D + d, { recursive: true, force: true });
+  r = await page.evaluate(() => { document.getElementById('bSettings').click(); return [...document.querySelectorAll('[data-k="maskSuffix"], [data-k="maskWhere"], [data-k="maskDir"], [data-k="maskOut"]')].every(el => !!(el.title || el.closest('.c').title)); });
   ok(r, 'the settings have descriptions');
 
   await browser.close();

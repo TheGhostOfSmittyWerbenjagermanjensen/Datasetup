@@ -78,25 +78,58 @@ def mdir():
     return getattr(_req, "mdir", "")
 
 
+def mout():
+    """What the name of the folder of masks beside the open folder adds to that folder's name, or "" when masks are
+    not kept there."""
+    return getattr(_req, "mout", "")
+
+
+def mask_root(ending):
+    """The folder of masks beside the open folder: its name is the open folder's with `ending` added. Inside it
+    the masks lie as their pictures lie in the open folder."""
+    root = _state["folder"]
+    if not root:
+        raise ValueError("No folder is open.")
+    if not re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', ending or "") or ending.strip() != ending:
+        raise ValueError("That cannot be part of a folder's name.")
+    parent, name = os.path.split(root.rstrip("\\/"))
+    if not name or not parent or os.path.realpath(parent) == os.path.realpath(root):
+        raise ValueError("The open folder has no folder around it to put the masks beside it.")
+    return os.path.join(parent, name + ending)
+
+
+def mask_home(folder):
+    """The folder that holds the masks of the pictures in `folder`."""
+    if mout():
+        return os.path.normpath(os.path.join(mask_root(mout()), os.path.relpath(folder, _state["folder"])))
+    return os.path.join(folder, mdir()) if mdir() else folder
+
+
 def is_mask_stem(stem):
     """Whether a file with this name (without its ending) is a mask and not a picture of the dataset. Only beside
     the pictures can a mask be told by its name; in a folder of masks every file is one."""
-    return not mdir() and stem.lower().endswith(msuf())
+    return not mdir() and not mout() and stem.lower().endswith(msuf())
 
 
 def mask_name(stem):
     """The name a new mask of the picture `stem` gets."""
-    return stem + ("" if mdir() else getattr(_req, "suffix_as_typed", MASK_SUFFIX)) + ".png"
+    return stem + ("" if mdir() or mout() else getattr(_req, "suffix_as_typed", MASK_SUFFIX)) + ".png"
 
 
-def mask_find(folder, stem):
-    """(the folder that holds the masks of the pictures in `folder`, the name of this picture's mask or None)."""
-    where = os.path.join(folder, mdir()) if mdir() else folder
+def mask_files(folder):
+    """(the folder that holds the masks of the pictures in `folder`, its files by lower-case name)."""
+    where = mask_home(folder)
     try:
-        files = {n.lower(): n for n in os.listdir(where) if os.path.isfile(os.path.join(where, n))}
+        return where, {n.lower(): n for n in os.listdir(where) if os.path.isfile(os.path.join(where, n))}
     except OSError:
-        files = {}
-    tail = "" if mdir() else msuf()
+        return where, {}
+
+
+def mask_find(folder, stem, known=None):
+    """(the folder that holds the masks of the pictures in `folder`, the name of this picture's mask or None).
+    `known` is what mask_files gave for the folder, when many pictures of it are asked about."""
+    where, files = known or mask_files(folder)
+    tail = "" if mdir() or mout() else msuf()
     return where, next((files[(stem + tail + e).lower()] for e in MASK_EXT if (stem + tail + e).lower() in files), None)
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
@@ -180,13 +213,20 @@ def set_folder(path):
     return path
 
 
-def inside(rel):
-    """The full path of `rel` (as the page names files, with / between folders), only if it is inside the folder."""
+def inside(rel, masks=False, itself=False):
+    """The full path of `rel` (as the page names files, with / between folders), only if it is inside the folder.
+    With `masks`, a path that begins with "@<ending>/" is taken inside the folder of masks beside the open folder
+    (see mask_root) instead; `itself` lets that folder itself be named, for listing it."""
     root = _state["folder"]
     if not root:
         raise ValueError("No folder is open.")
-    full = os.path.realpath(os.path.join(root, *[p for p in str(rel).split("/") if p not in ("", ".")]))
-    if os.path.commonpath([full, root]) != root or full == root:
+    parts = [p for p in str(rel).split("/") if p not in ("", ".")]
+    if parts and parts[0].startswith("@"):
+        if not masks:
+            raise ValueError("That file is outside the open folder.")
+        root, parts = os.path.realpath(mask_root(parts[0][1:])), parts[1:]
+    full = os.path.realpath(os.path.join(root, *parts))
+    if os.path.commonpath([full, root]) != root or (full == root and not itself):
         raise ValueError("That file is outside the open folder.")
     return full
 
@@ -255,7 +295,12 @@ def read_all_texts(recursive, exts, skip=""):
 def _mask_backups(folder, sub):
     """Where the copy of a mask kept in a folder of masks goes when backups have a folder too: the same folder
     inside the backups, since the mask shares its name with its picture. None: the usual place."""
-    return os.path.join(folder, str(sub).strip(), mdir()) if mdir() and str(sub or "").strip() else None
+    sub = str(sub or "").strip()
+    if not sub:
+        return None
+    if mout():
+        return os.path.join(mask_home(folder), sub)
+    return os.path.join(folder, sub, mdir()) if mdir() else None
 
 
 def keep_copy(path, sub="", move=False, into=None):
@@ -318,7 +363,7 @@ def _movable(path):
 
 def list_names(rel):
     """The names of the files in a sub-folder of the open folder (none if it is not there)."""
-    full = inside(rel) if str(rel).strip("/") else _state["folder"]          # "" is the open folder itself
+    full = inside(rel, masks=True, itself=True) if str(rel).strip("/") else _state["folder"]          # "" is the open folder itself
     if not full:
         raise ValueError("No folder is open.")
     return sorted(n for n in os.listdir(full) if os.path.isfile(os.path.join(full, n))) if os.path.isdir(full) else []
@@ -326,7 +371,7 @@ def list_names(rel):
 
 def new_file(rel, body):
     """Write a new picture or text file. A file already there is never replaced."""
-    full = inside(rel)
+    full = inside(rel, masks=True)
     if not _movable(full):
         raise ValueError("Only pictures and text files can be written.")
     if os.path.exists(full):
@@ -346,7 +391,7 @@ _created = set()        # files written by new_file since the server started: th
 def discard_file(rel):
     """Take back a file new_file wrote, when the work it was part of could not be finished. Nothing else can be
     removed this way."""
-    full = inside(rel)
+    full = inside(rel, masks=True)
     if full not in _created:
         raise ValueError("Only a file just written here can be taken back.")
     _created.discard(full)
@@ -357,7 +402,7 @@ def discard_file(rel):
 
 def move_file(src, dst):
     """Move a picture or text file to another place inside the open folder. Nothing already there is replaced."""
-    a, b = inside(src), inside(dst)
+    a, b = inside(src, masks=True), inside(dst, masks=True)
     if not os.path.isfile(a):
         raise ValueError(f"{os.path.basename(a)} is not there.")
     if not _movable(a) or not _movable(b):
@@ -383,11 +428,12 @@ def list_folder(recursive, texts=(), skip=""):
         except OSError:
             return
         files = {n.lower(): n for n in names if os.path.isfile(os.path.join(folder, n))}
+        known = mask_files(folder)
         for n in files.values():
             stem, ext = os.path.splitext(n)
             if ext.lower() not in IMG_EXT or is_mask_stem(stem):
                 continue
-            mask = mask_find(folder, stem)[1]
+            mask = mask_find(folder, stem, known)[1]
             out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask,
                         "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
@@ -2966,7 +3012,9 @@ class Handler(BaseHTTPRequestHandler):
         typed = typed if mask_suffix_ok(typed) else MASK_SUFFIX
         _req.suffix, _req.suffix_as_typed = typed.lower(), typed
         folder = unquote(self.headers.get("X-Mask-Dir", "")).strip()
-        _req.mdir = folder if re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', folder) else ""
+        _req.mdir = folder if re.match(r'^(?!\.+$)[^\\/:*?"<>|]{1,40}$', folder) else ""     # may begin with a dot
+        out = unquote(self.headers.get("X-Mask-Out", "")).strip()
+        _req.mout = out if not _req.mdir and re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', out) else ""
 
     def _body(self):
         n = int(self.headers.get("Content-Length", "0") or 0)
@@ -3045,7 +3093,7 @@ class Handler(BaseHTTPRequestHandler):
                     texts = [text_ext(t) for t in q.get("exts", "").split(",") if t][:8]
                     return self._json({"texts": read_all_texts(q.get("sub") == "1", texts, q.get("skip", ""))})
                 if url.path == "/api/file":
-                    full = inside(q.get("rel", ""))
+                    full = inside(q.get("rel", ""), masks=True)
                     ext = os.path.splitext(full)[1].lower()
                     if ext not in TYPES or not os.path.isfile(full):
                         return self._text(404, "Not a picture in the open folder.")
