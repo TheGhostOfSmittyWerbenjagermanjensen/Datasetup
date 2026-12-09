@@ -42,6 +42,20 @@ function clipCount(T, text) {
   return n;
 }
 
+/* Where in `text` each further run of 75 tokens begins: the places a trainer that joins runs cuts the text. A run
+   may begin inside a long word; the place given is then the start of that word. Nothing when the words found in
+   the text as it stands do not add up to the count (a rare text that normalising changes). */
+function clipRuns(T, text) {
+  const out = []; let n = 0;
+  for (const m of String(text).matchAll(new RegExp(CLIP_SPLIT.source, 'giu'))) {
+    const k = clipWord(T, m[0].normalize('NFC').toLowerCase());
+    if (n > 0 && Math.floor((n + k - 1) / 75) > Math.floor((n - 1) / 75)) out.push(m.index);
+    n += k;
+  }
+  return n === clipCount(T, text) ? out : [];
+}
+function tokRuns(text) { return tokKind() === 'clip' && tok.clip ? clipRuns(tok.clip, text) : []; }
+
 /* ---- T5: a unigram model. Every piece of the vocabulary has a score; the text (spaces written as "▁") is cut into
    the pieces whose scores add up highest. A character no piece covers counts as unknown, and unknowns in a row
    count as one. */
@@ -84,13 +98,16 @@ async function tokFetch(k) {
     const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
     if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
   } catch (e) { tok.asked[k] = false; }
-  tokShow(); textInfo('tags'); textInfo('caption');
+  tokShow(); renderBacks(); textInfo('tags'); textInfo('caption');
 }
 /* " · 31 tokens", and the limit when it is passed. */
 function tokNote(text) {
   const n = tokCount(text); if (n === null) return '';
-  const max = S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5, over = max > 0 && n > max;
-  return ` · <span class="tok${over ? ' over' : ''}" title="${S.tokKind === 'clip' ? 'CLIP' : 'T5'} tokens, without the start and end markers a trainer adds.${over ? ' More than the ' + max + ' set in Settings.' : ''}">${n} token${n === 1 ? '' : 's'}${over ? ' (over ' + max + ')' : ''}</span>`;
+  const clip = S.tokKind === 'clip', max = clip ? S.tokMaxClip : S.tokMaxT5, over = max > 0 && n > max;
+  const runs = clip && n > 75 ? Math.ceil(n / 75) : 0, of = max > 0 ? Math.ceil(max / 75) : 0;      // CLIP reads 75 at a time
+  const tail = over ? ` (over ${max})` : runs ? ` · ${runs}${of >= runs ? ' of ' + of : ''} runs` : '';
+  const tip = `${clip ? 'CLIP' : 'T5'} tokens, without the start and end markers a trainer adds.` + (runs ? ' CLIP reads 75 tokens at a time; a trainer that joins runs cuts the text where the orange marks are.' : '') + (over ? ` More than the ${max} set in Settings.` : '');
+  return ` · <span class="tok${over ? ' over' : ''}" title="${tip}">${n} token${n === 1 ? '' : 's'}${tail}</span>`;
 }
 function tokShow() {
   const k = S.tokKind, row = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
@@ -108,4 +125,4 @@ async function tokGet() {
   catch (e) { toast(e.message || String(e), true); }
 }
 function wireTokens() { $('bTokGet').onclick = tokGet; tokShow(); if (tokKind()) tokFetch(tokKind()); }
-if (typeof module !== 'undefined') module.exports = { clipLoad, clipCount, t5Load, t5Count };
+if (typeof module !== 'undefined') module.exports = { clipLoad, clipCount, clipRuns, t5Load, t5Count };

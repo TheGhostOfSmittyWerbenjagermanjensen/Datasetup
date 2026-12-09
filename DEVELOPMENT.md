@@ -163,7 +163,8 @@ Things that are easy to get wrong:
   (`sam_engine/clip_tokenizer/merges.txt`, served by `/api/tokens?kind=clip`); `t5Count` is a best-path search
   over the pieces of T5's SentencePiece model, which the server downloads on request (`/api/tokens/get`, checked
   against a pinned SHA-256, kept in `tokenizers`) and reads with `spiece_pieces` into "piece, tab, score" lines.
-  `tokNote` adds the count to the info lines of the two boxes. Both functions were compared with the reference
+  `tokNote` adds the count to the info lines of the two boxes, and `clipRuns` gives the places where a further
+  run of 75 CLIP tokens begins, which `renderBackEl` draws as zero-width marks (`.trun`). Both functions were compared with the reference
   libraries (transformers' CLIPTokenizer, sentencepiece) on 418 texts with no difference; the suite `tok.js`
   holds ten of the CLIP texts with their reference counts, and a small made-up model for T5, since the real one
   is not in the repository. The file ends with a `module.exports` line so that it can be loaded in node for such

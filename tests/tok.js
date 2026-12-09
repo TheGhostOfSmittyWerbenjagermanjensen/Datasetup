@@ -37,10 +37,24 @@ fs.writeFileSync('taglists/t5_spiece.model', sp([['<unk>', 0, 2], ['</s>', 0, 3]
   await set('tokMaxClip', 20);
   ok(/24 tokens \(over 20\)/.test(await info('tagInfo')) && await page.evaluate(() => !!document.querySelector('#tagInfo .tok.over') && !!document.querySelector('#capInfo .tok.over')), 'a count above the limit set is marked, with the limit', await info('tagInfo'));
   await set('tokMaxClip', 0); ok(await page.evaluate(() => !document.querySelector('#tagInfo .tok.over')), 'a limit of 0 never marks');
-  await set('tokMaxClip', 75);
+  await set('tokMaxClip', 225);
+  // runs of 75: the count says how many, and the text shows where each new one begins
+  ok(await page.evaluate(() => Datasetup.FACTORY.tokMaxClip) === 225 && await page.evaluate(() => document.querySelectorAll('.tback .trun').length) === 0, 'the limit starts at 225, three runs of 75; a text within one run has no marks');
+  const LONG = Array.from({ length: 40 }, () => 'red hat').join(', ');        // 40 tags of 2 tokens and 39 commas: 119 tokens
+  await type('tagText', LONG);
+  r = await page.evaluate(() => { const back = document.querySelector('#tagBox .tback'), ta = document.getElementById('tagText'), marks = Datasetup.tokRuns(ta.value), i = back.querySelector('.trun');
+    const r0 = document.createRange(); r0.selectNodeContents(back); const w0 = back.scrollHeight; i.remove(); const w1 = back.scrollHeight;
+    return { n: Datasetup.tokCount(ta.value), marks, drawn: back.querySelectorAll('.trun').length + 1, same: back.textContent === ta.value, before: Datasetup.tokCount(ta.value.slice(0, marks[0])), next: ta.value.slice(marks[0], marks[0] + 4), layout: w0 === w1 }; });
+  ok(r.n === 119 && r.marks.length === 1 && r.drawn === 1 && r.before === 75 && r.next === 'red ' && r.same && r.layout, 'past 75 tokens a mark is drawn where the second run begins, exactly 75 tokens in, without moving the text', r);
+  ok(/· 40 tags · 119 tokens · 2 of 3 runs/.test(await info('tagInfo')), 'and the count says how many runs of the three it takes', await info('tagInfo'));
+  await type('tagText', LONG + ', ' + LONG);
+  ok(/239 tokens \(over 225\)/.test(await info('tagInfo')) && await page.evaluate(() => document.querySelectorAll('#tagBox .tback .trun').length) === 3, 'past the limit it says so, and every run’s start is still marked', await info('tagInfo'));
+  await set('tokMaxClip', 0); ok(/239 tokens · 4 runs/.test(await info('tagInfo')), 'with no limit set it just counts the runs', await info('tagInfo')); await set('tokMaxClip', 225);
+  await type('tagText', REF[0][0]);
 
   // ---------------- T5: fetched on request
-  await set('tokKind', 't5'); await page.waitForTimeout(300);
+  await type('tagText', LONG); await set('tokKind', 't5'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelectorAll('.tback .trun').length) === 0, 'T5 has no runs, so no marks');
   ok(!/token/.test(await info('tagInfo')), 'with T5 chosen and its vocabulary not fetched, no count is shown', await info('tagInfo'));
   await page.click('#bSettings');
   r = await page.evaluate(() => ({ btn: document.getElementById('bTokGet').style.display !== 'none', note: document.getElementById('tokState').textContent, clip: document.getElementById('tokMaxClipRow').style.display, t5: document.getElementById('tokMaxT5Row').style.display }));

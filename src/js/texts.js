@@ -93,12 +93,14 @@ function renderBackEl(ta) {
     }
   }
   if (ta.id === 'tagText' && S.redunMark) { const spans = tagSpans(text), marks = redundancy(spans.map(t => t.text), curEntry()); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
-  const edges = [...new Set([0, text.length, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
+  const runs = new Set(ta.id === 'tagText' || ta.id === 'capText' ? tokRuns(text) : []);      // where a further run of 75 tokens begins
+  const edges = [...new Set([0, text.length, ...runs, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
   let out = '';
   for (let i = 0; i < edges.length - 1; i++) {
     const p = edges[i], q = edges[i + 1], piece = escHtml(text.slice(p, q));
     let col = '', cls = '';
     for (const c of cuts) if (c[0] <= p && c[1] >= q) { if (c[2]) col = c[2]; if (c[3]) cls = c[3]; }
+    if (runs.has(p)) out += '<i class="trun"></i>';
     out += col || cls ? `<span${cls ? ` class="rd ${cls}"` : ''}${col ? ` style="color:${col}"` : ''}>${piece}</span>` : piece;
   }
   back.innerHTML = out + (text.endsWith('\n') ? ' ' : '');

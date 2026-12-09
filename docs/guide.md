@@ -382,14 +382,15 @@ Beside the number of tags and the number of words, each box shows how many **tok
 encoder of the model you train. Choose which in Settings, under Tags and captions:
 
 - **CLIP**, for Stable Diffusion 1.5, SDXL and the models built on them (Illustrious, Pony, NoobAI). It works
-  straight away. CLIP reads 75 tokens at a time; many trainers join several such runs, so a longer text is often
-  still used in full.
+  straight away. CLIP reads 75 tokens at a time, and many trainers join up to three such runs (225 tokens). Past
+  75 the count says how many runs the text takes, such as `119 tokens · 2 of 3 runs`, and a thin orange mark in
+  the text shows where each new run begins: a tag cut by a mark is split between two runs.
 - **T5**, for Flux, SD3, Chroma and others. Its vocabulary is one file of 0.8 MB that Settings offers to download
   (Google's T5 v1.1 from Hugging Face, Apache License 2.0), kept in `tokenizers` beside the server.
 - **Off**.
 
-**Mark counts above** sets the number past which a count turns orange, separately for each (75 and 512 at first;
-0 never marks). The counts leave out the start and end markers that a trainer adds. They are exact: checked
+**Mark counts above** sets the number past which a count turns orange, separately for each (225 and 512 at
+first; 0 never marks). Set 75 for CLIP if your trainer cuts there instead of joining runs. The counts leave out the start and end markers that a trainer adds. They are exact: checked
 against the tokenizers trainers use, on tags, sentences, signs and other scripts. Tokens are counted only when
 Datasetup runs through its server, which hands the page the vocabulary.
 

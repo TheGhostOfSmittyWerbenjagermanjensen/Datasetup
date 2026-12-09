@@ -296,7 +296,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
-.tok.over{color:#ffb454}
+.tok.over{color:#ffb454} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
@@ -919,7 +919,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, tokKind: 'clip', tokMaxClip: 75, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1009,7 +1009,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
-  if (k.startsWith('tok')) { tokShow(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
+  if (k.startsWith('tok')) { tokShow(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
@@ -3192,12 +3192,14 @@ function renderBackEl(ta) {
     }
   }
   if (ta.id === 'tagText' && S.redunMark) { const spans = tagSpans(text), marks = redundancy(spans.map(t => t.text), curEntry()); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
-  const edges = [...new Set([0, text.length, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
+  const runs = new Set(ta.id === 'tagText' || ta.id === 'capText' ? tokRuns(text) : []);      // where a further run of 75 tokens begins
+  const edges = [...new Set([0, text.length, ...runs, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
   let out = '';
   for (let i = 0; i < edges.length - 1; i++) {
     const p = edges[i], q = edges[i + 1], piece = escHtml(text.slice(p, q));
     let col = '', cls = '';
     for (const c of cuts) if (c[0] <= p && c[1] >= q) { if (c[2]) col = c[2]; if (c[3]) cls = c[3]; }
+    if (runs.has(p)) out += '<i class="trun"></i>';
     out += col || cls ? `<span${cls ? ` class="rd ${cls}"` : ''}${col ? ` style="color:${col}"` : ''}>${piece}</span>` : piece;
   }
   back.innerHTML = out + (text.endsWith('\n') ? ' ' : '');
@@ -4560,6 +4562,20 @@ function clipCount(T, text) {
   return n;
 }
 
+/* Where in `text` each further run of 75 tokens begins: the places a trainer that joins runs cuts the text. A run
+   may begin inside a long word; the place given is then the start of that word. Nothing when the words found in
+   the text as it stands do not add up to the count (a rare text that normalising changes). */
+function clipRuns(T, text) {
+  const out = []; let n = 0;
+  for (const m of String(text).matchAll(new RegExp(CLIP_SPLIT.source, 'giu'))) {
+    const k = clipWord(T, m[0].normalize('NFC').toLowerCase());
+    if (n > 0 && Math.floor((n + k - 1) / 75) > Math.floor((n - 1) / 75)) out.push(m.index);
+    n += k;
+  }
+  return n === clipCount(T, text) ? out : [];
+}
+function tokRuns(text) { return tokKind() === 'clip' && tok.clip ? clipRuns(tok.clip, text) : []; }
+
 /* ---- T5: a unigram model. Every piece of the vocabulary has a score; the text (spaces written as "▁") is cut into
    the pieces whose scores add up highest. A character no piece covers counts as unknown, and unknowns in a row
    count as one. */
@@ -4602,13 +4618,16 @@ async function tokFetch(k) {
     const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
     if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
   } catch (e) { tok.asked[k] = false; }
-  tokShow(); textInfo('tags'); textInfo('caption');
+  tokShow(); renderBacks(); textInfo('tags'); textInfo('caption');
 }
 /* " · 31 tokens", and the limit when it is passed. */
 function tokNote(text) {
   const n = tokCount(text); if (n === null) return '';
-  const max = S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5, over = max > 0 && n > max;
-  return ` · <span class="tok${over ? ' over' : ''}" title="${S.tokKind === 'clip' ? 'CLIP' : 'T5'} tokens, without the start and end markers a trainer adds.${over ? ' More than the ' + max + ' set in Settings.' : ''}">${n} token${n === 1 ? '' : 's'}${over ? ' (over ' + max + ')' : ''}</span>`;
+  const clip = S.tokKind === 'clip', max = clip ? S.tokMaxClip : S.tokMaxT5, over = max > 0 && n > max;
+  const runs = clip && n > 75 ? Math.ceil(n / 75) : 0, of = max > 0 ? Math.ceil(max / 75) : 0;      // CLIP reads 75 at a time
+  const tail = over ? ` (over ${max})` : runs ? ` · ${runs}${of >= runs ? ' of ' + of : ''} runs` : '';
+  const tip = `${clip ? 'CLIP' : 'T5'} tokens, without the start and end markers a trainer adds.` + (runs ? ' CLIP reads 75 tokens at a time; a trainer that joins runs cuts the text where the orange marks are.' : '') + (over ? ` More than the ${max} set in Settings.` : '');
+  return ` · <span class="tok${over ? ' over' : ''}" title="${tip}">${n} token${n === 1 ? '' : 's'}${tail}</span>`;
 }
 function tokShow() {
   const k = S.tokKind, row = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
@@ -4626,7 +4645,7 @@ async function tokGet() {
   catch (e) { toast(e.message || String(e), true); }
 }
 function wireTokens() { $('bTokGet').onclick = tokGet; tokShow(); if (tokKind()) tokFetch(tokKind()); }
-if (typeof module !== 'undefined') module.exports = { clipLoad, clipCount, t5Load, t5Count };
+if (typeof module !== 'undefined') module.exports = { clipLoad, clipCount, clipRuns, t5Load, t5Count };
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
    Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
@@ -5762,7 +5781,7 @@ const TIPS = {
   cropSub: 'The name of the folder, inside the image’s own folder, that the original of a cropped image is moved to. Datasetup does not list the images in it. A trainer that reads sub-folders would: move the folder away before training if yours does.',
   redunMark: 'In the Tags box, a red wavy line marks a tag that a longer tag already says (“dress” beside “red dress”), and an orange one marks two tags that may say the same thing (“medium hair” beside “long hair”). Right-click a marked tag to remove one of the two, to say both are right in that image, or never to underline the pair anywhere.',
   tokKind: 'Show beside the tag and word counts how many tokens the text is to the model you train. CLIP is the text encoder of Stable Diffusion 1.5, SDXL and the models built on them; T5 that of Flux, SD3 and others. The count leaves out the start and end markers a trainer adds. It needs Datasetup’s server.',
-  tokMaxClip: 'A count above this is shown in orange. CLIP reads 75 tokens at a time; many trainers join several such runs, so a longer text is often still used. 0 never marks.',
+  tokMaxClip: 'A count above this is shown in orange. CLIP reads 75 tokens at a time, and many trainers join up to three such runs, which is the 225 this starts at. Set 75 if your trainer cuts there. Past 75 the count also says how many runs the text takes, and orange marks in the text show where each new run begins. 0 never marks.',
   tokMaxT5: 'A count above this is shown in orange. Set it to the length your trainer uses for T5, often 256 or 512. 0 never marks.',
   bTokGet: 'Download the one file T5’s counting needs, from Google’s T5 v1.1 on Hugging Face, into the folder “tokenizers” beside the server.',
   redunScales: 'Each line is a scale: words of which one image usually has only one, such as lengths or sizes. Two tags that end the same and begin with different words of one scale get an orange underline. Change, add or remove lines freely.',
@@ -5875,7 +5894,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>
