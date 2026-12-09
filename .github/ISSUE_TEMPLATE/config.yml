@@ -2,5 +2,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a security problem privately
-    url: https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Mask-Studio/security/advisories/new
+    url: https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup/security/advisories/new
     about: Please do not open a public issue for a security problem. See SECURITY.md.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ settings */
-const MS = window.MS_SERVER || null;       // set when mask_studio_server.py served this page
+const MS = window.MS_SERVER || null;       // set when datasetup_server.py served this page
 /* The original values. The user's own defaults (USER) sit on top of these, and the current values (S) on top of both. */
 const FACTORY = {
   size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
@@ -32,14 +32,14 @@ let USER = {};
   let cur = null, def = null;
   try {
     if (MS && MS.settings && MS.settings.current) { cur = MS.settings.current; def = MS.settings.defaults; }
-    else { cur = JSON.parse(localStorage.getItem('maskStudio.settings') || 'null'); def = JSON.parse(localStorage.getItem('maskStudio.userDefaults') || 'null'); }
+    else { cur = JSON.parse(localStorage.getItem('datasetup.settings') || 'null'); def = JSON.parse(localStorage.getItem('datasetup.userDefaults') || 'null'); }
   } catch (e) {}
   if (def && typeof def === 'object') USER = def;
   for (const src of [USER, cur || {}]) for (const k of Object.keys(FACTORY)) if (k in src && typeof src[k] === typeof FACTORY[k]) S[k] = JSON.parse(JSON.stringify(src[k]));
 })();
 let saveTimer = 0;
 function saveSettings() {
-  try { localStorage.setItem('maskStudio.settings', JSON.stringify(S)); localStorage.setItem('maskStudio.userDefaults', JSON.stringify(USER)); } catch (e) {}
+  try { localStorage.setItem('datasetup.settings', JSON.stringify(S)); localStorage.setItem('datasetup.userDefaults', JSON.stringify(USER)); } catch (e) {}
   if (MS) {                                 // the server keeps them too, so they survive a browser that clears its storage
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }, 400);

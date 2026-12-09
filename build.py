@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Builds mask-studio.html, the one file that is Mask Studio's page, from its parts in src/.
+"""Builds datasetup.html, the one file that is Datasetup's page, from its parts in src/.
 
-    python build.py            write mask-studio.html
-    python build.py --check    change nothing; exit with 1 if mask-studio.html is not what the parts would give
+    python build.py            write datasetup.html
+    python build.py --check    change nothing; exit with 1 if datasetup.html is not what the parts would give
 
 The page is kept as one file so that it opens straight from disk and can be passed on by itself. Its source is
 kept in parts so that it can be read: src/page.html holds the markup, src/style.css the styles, and src/js/ one
 file for each part of the program. The build only joins them, in the order below: nothing is changed or
 shortened, except that the licence line each part starts with is left out (the page has one at its top). All the script files end up in one <script>, so they share their names exactly as before.
 
-Edit the parts, never mask-studio.html itself, then run this and commit both. Needs only Python 3.8 or newer.
+Edit the parts, never datasetup.html itself, then run this and commit both. Needs only Python 3.8 or newer.
 """
 import os
 import re
@@ -18,7 +18,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "src")
-OUT = os.path.join(HERE, "mask-studio.html")
+OUT = os.path.join(HERE, "datasetup.html")
 # The script files, in the order they are joined. The order matters where one part uses, as it loads, something
 # another part makes: add a new file after what it needs, and before wiring.js, which starts everything.
 PARTS = [
@@ -82,16 +82,16 @@ def main():
         old = None
     if "--check" in sys.argv[1:]:
         if page != old:
-            sys.exit("mask-studio.html is not what src/ builds. Run  python build.py  and commit the result. "
-                     "(If mask-studio.html was edited by hand, move that change into src/ first.)")
-        print("mask-studio.html matches src/.")
+            sys.exit("datasetup.html is not what src/ builds. Run  python build.py  and commit the result. "
+                     "(If datasetup.html was edited by hand, move that change into src/ first.)")
+        print("datasetup.html matches src/.")
         return
     if page == old:
-        print("mask-studio.html is already up to date.")
+        print("datasetup.html is already up to date.")
         return
     with open(OUT, "w", encoding="utf-8", newline="") as f:
         f.write(page)
-    print(f"Wrote mask-studio.html ({len(page.splitlines())} lines from {len(PARTS) + 2} parts).")
+    print(f"Wrote datasetup.html ({len(page.splitlines())} lines from {len(PARTS) + 2} parts).")
 
 
 if __name__ == "__main__":

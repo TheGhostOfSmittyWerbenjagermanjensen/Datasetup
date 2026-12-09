@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Mask Studio's caption worker: the process that holds a vision-language model for writing captions.
+"""Datasetup's caption worker: the process that holds a vision-language model for writing captions.
 
-Mask Studio's server starts this file with the Python of a program that has llama-cpp-python (for example a
+Datasetup's server starts this file with the Python of a program that has llama-cpp-python (for example a
 ComfyUI that runs GGUF language models), and sends it one picture and its instructions at a time. Keeping the model
 in a process of its own means the server itself needs nothing installed.
 
@@ -23,13 +23,13 @@ along is never run (trust_remote_code stays off), so models that need their own 
 
 It is started by the server, not by hand:
 
-    python mask_studio_caption_worker.py --model model.gguf --mmproj mmproj.gguf [--handler Name] [--ctx 8192]
+    python datasetup_caption_worker.py --model model.gguf --mmproj mmproj.gguf [--handler Name] [--ctx 8192]
                                          [--think on|off] [--opts '{"n_batch": 1024, "flash": "on", ...}']
-    python mask_studio_caption_worker.py --hf model_folder [--device cuda|cpu|mps] [--dtype float16|bfloat16|float32]
-    python mask_studio_caption_worker.py --mock
+    python datasetup_caption_worker.py --hf model_folder [--device cuda|cpu|mps] [--dtype float16|bfloat16|float32]
+    python datasetup_caption_worker.py --mock
 
 It prints one line, "READY <port>", and then answers on 127.0.0.1:<port> only, and only requests that carry the
-token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
+token the server gave it (environment variable DATASETUP_WORKER_TOKEN):
 
     GET  /info                    what is loaded, what it is doing now, and the chat handlers this Python offers
     GET  /v1/models               the one model, in the form OpenAI-style servers use
@@ -48,7 +48,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 MAX_BODY = 96 * 1024 * 1024
-TOKEN = os.environ.get("MASK_STUDIO_WORKER_TOKEN", "")
+TOKEN = os.environ.get("DATASETUP_WORKER_TOKEN", "")
 QUIET = 60                               # seconds without a word from the server before this worker stops
 _lock = threading.Lock()                 # one request on the model at a time
 _state = {"llm": None, "args": None, "stage": "waiting", "since": time.time(), "heard": time.monotonic(), "busy": 0,
@@ -101,7 +101,7 @@ def handlers():
 
 
 def find_nvidia():
-    """Let llama.cpp find NVIDIA's libraries where pip puts them (site-packages/nvidia/...), as Mask Studio's own
+    """Let llama.cpp find NVIDIA's libraries where pip puts them (site-packages/nvidia/...), as Datasetup's own
     set-up installs them. Harmless when there are none."""
     import glob
     import site
@@ -363,7 +363,7 @@ def answer(req):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MaskStudioCaptionWorker/1.0"
+    server_version = "DatasetupCaptionWorker/1.0"
 
     def log_message(self, fmt, *a):
         pass
@@ -437,7 +437,7 @@ def watch_parent():
 
 
 def main():
-    p = argparse.ArgumentParser(description="Mask Studio's caption worker (started by mask_studio_server.py).")
+    p = argparse.ArgumentParser(description="Datasetup's caption worker (started by datasetup_server.py).")
     p.add_argument("--model", default="", help="path to the model's .gguf file")
     p.add_argument("--mmproj", default="", help="path to its projector (mmproj) .gguf file")
     p.add_argument("--handler", default="", help="the name of a llama-cpp-python chat handler, when one must be named")
@@ -478,7 +478,7 @@ def main():
         print("PROBE " + json.dumps(out))
         return
     if not TOKEN:
-        sys.exit("This worker is started by mask_studio_server.py, not by hand.")
+        sys.exit("This worker is started by datasetup_server.py, not by hand.")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=watch_parent, daemon=True).start()
     print(f"READY {httpd.server_address[1]}", flush=True)

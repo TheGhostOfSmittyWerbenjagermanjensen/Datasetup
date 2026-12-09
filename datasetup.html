@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mask Studio</title>
-<!-- This file is built by build.py from the parts in src/. To change Mask Studio, change those and build again. -->
+<title>Datasetup</title>
+<!-- This file is built by build.py from the parts in src/. To change Datasetup, change those and build again. -->
 <!--
 SPDX-License-Identifier: MIT
-Mask Studio. MIT License, Copyright (c) 2026 TheGhostOfSmittyWerbenjagermanjensen. See LICENSE.
+Datasetup. MIT License, Copyright (c) 2026 TheGhostOfSmittyWerbenjagermanjensen. See LICENSE.
 
 The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, and stay under their own licences:
 
@@ -473,7 +473,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 <main id="stage">
   <canvas id="view"></canvas>
   <div id="empty"><div>
-    <h1>Mask Studio</h1>
+    <h1>Datasetup</h1>
     <p id="emptyHow">Press <b>Open folder…</b> and choose your dataset folder. Each image is paired with its
     <code>name-masklabel.png</code> mask, which is edited in place.</p>
     <p>Edits and undo history stay in memory for every image you visit until you save or close the page.</p>
@@ -713,7 +713,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bRedunReset">Underline again the pairs I dismissed for single images</button></div>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
-  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
+  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
@@ -730,10 +730,10 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 <div id="popSam" class="pop" hidden>
   <h3>SAM 3.1</h3>
   <div id="samSetupState" class="note"><span class="dot"></span>Checking…</div>
-  <div id="samNoServer" class="note" hidden>SAM is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="samNoServer" class="note" hidden>SAM is set up through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> (or <code>python datasetup_server.py --open</code>) and open this panel there.</div>
   <div id="samSetupBody">
   <h3>Use an existing installation</h3>
-  <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Mask Studio runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
+  <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Datasetup runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
   <div class="lbl">Program folder</div>
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
@@ -741,20 +741,20 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
-  <h3>Or let Mask Studio set it up</h3>
-  <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
-  <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
-  <div class="btns"><button id="bSamRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <h3>Or let Datasetup set it up</h3>
+  <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
+  <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
+  <div class="btns"><button id="bSamRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="samJob" class="note" hidden></div>
   </div>
 </div>
 <div id="popTag" class="pop" hidden>
   <h3>Auto-tagging</h3>
   <div id="tgState" class="note"><span class="dot"></span>Checking…</div>
-  <div id="tgNoServer" class="note" hidden>The tagger is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="tgNoServer" class="note" hidden>The tagger is set up through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> (or <code>python datasetup_server.py --open</code>) and open this panel there.</div>
   <div id="tgBody">
   <h3>Use what is already on this computer</h3>
-  <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Mask Studio uses it where it is and changes nothing there. Leave a box empty to use Mask Studio's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
+  <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Datasetup uses it where it is and changes nothing there. Leave a box empty to use Datasetup's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
   <div class="lbl">Program folder (its Python must have onnxruntime)</div>
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
@@ -762,24 +762,24 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bTgUse" class="primary">Use these</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
-  <h3>Or let Mask Studio fetch them</h3>
-  <div class="note">Choose a model. Mask Studio downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
+  <h3>Or let Datasetup fetch them</h3>
+  <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
   <div id="tgAbout" class="note"></div>
-  <div class="btns"><button id="bTgOwn">Set up inside Mask Studio</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
-  <div class="btns"><button id="bTgRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div class="btns"><button id="bTgOwn">Set up inside Datasetup</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
+  <div class="btns"><button id="bTgRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="tgJob" class="note" hidden></div>
   </div>
 </div>
 <div id="popCap" class="pop" hidden>
   <h3>Auto-captioning</h3>
   <div id="cnState" class="note"><span class="dot"></span>Checking…</div>
-  <div id="cnNoServer" class="note" hidden>The captioner is reached through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="cnNoServer" class="note" hidden>The captioner is reached through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> (or <code>python datasetup_server.py --open</code>) and open this panel there.</div>
   <div id="cnBody">
-  <div class="note">Captions are written by a vision-language model: one that can look at a picture. Mask Studio does not include one. Choose how to reach yours.</div>
+  <div class="note">Captions are written by a vision-language model: one that can look at a picture. Datasetup does not include one. Choose how to reach yours.</div>
   <div class="btns"><span class="seg"><button id="bCnServer" class="on">A program’s server</button><button id="bCnLlama">A GGUF file</button><button id="bCnHf">A safetensors model</button></span></div>
   <div id="cnServer">
-  <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Mask Studio sends each image and its instructions to that address.</div>
+  <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.</div>
   <div class="lbl">Address</div>
   <div class="row"><input type="text" id="cnUrl" spellcheck="false" placeholder="http://127.0.0.1:1234"></div>
   <div class="lbl">Model (leave empty to use the one the server has loaded)</div>
@@ -789,7 +789,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="cnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your images, their tags and your instructions will be sent to it.</div>
   </div>
   <div id="cnLlama" hidden>
-  <div class="note">For a model you have as files. Mask Studio runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
+  <div class="note">For a model you have as files. Datasetup runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
   <div class="lbl">Program folder (its Python must have llama-cpp-python)</div>
   <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse…</button></div>
   <div class="lbl">Model file (.gguf)</div>
@@ -810,13 +810,13 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
     </div>
   </details>
-  <div class="note" style="margin-top:6px">No program with llama-cpp-python? Mask Studio can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
+  <div class="note" style="margin-top:6px">No program with llama-cpp-python? Datasetup can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
   <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Look for newer</button></div>
-  <div class="btns"><button id="bCnOwn">Set up inside Mask Studio</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div class="btns"><button id="bCnOwn">Set up inside Datasetup</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="cnJob" class="note" hidden></div>
   </div>
   <div id="cnHf" hidden>
-  <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Mask Studio runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Mask Studio's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
+  <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Datasetup runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Datasetup's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
   <div class="lbl">Program folder (its Python must have PyTorch and transformers)</div>
   <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse…</button></div>
   <div class="lbl">Model folder (the one that holds config.json)</div>
@@ -833,9 +833,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 </div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>
-  <div id="gnNoServer" class="note" hidden>Generating runs through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> and open this panel there.</div>
+  <div id="gnNoServer" class="note" hidden>Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.</div>
   <div id="gnBody">
-  <div class="note">For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Mask Studio sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.</div>
+  <div class="note">For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Datasetup sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.</div>
   <div class="lbl">Prompt: what should be in the marked place</div>
   <textarea id="gnPrompt" rows="3" spellcheck="false" aria-label="Prompt"></textarea>
   <div class="lbl">Negative prompt (used only if the workflow has a node for it)</div>
@@ -854,7 +854,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <details><summary class="note" style="cursor:pointer">How to prepare the workflow</summary>
   <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br>
   <b>MS image</b>: the Load Image node for the picture.<br>
-  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Mask Studio's mask is white, and see-through, where to fill.<br>
+  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>
   <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br>
   <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br>
   <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br>
@@ -881,7 +881,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
-<div id="closed" hidden><div><h1>Mask Studio has closed</h1><p id="closedText">You can close this tab.</p></div></div>
+<div id="closed" hidden><div><h1>Datasetup has closed</h1><p id="closedText">You can close this tab.</p></div></div>
 <div id="cp" hidden>
   <div id="cpSV"><div class="cpKnob"></div></div>
   <div id="cpHue"><div class="cpKnob"></div></div>
@@ -895,7 +895,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 <script>
 'use strict';
 /* ============================================================ settings */
-const MS = window.MS_SERVER || null;       // set when mask_studio_server.py served this page
+const MS = window.MS_SERVER || null;       // set when datasetup_server.py served this page
 /* The original values. The user's own defaults (USER) sit on top of these, and the current values (S) on top of both. */
 const FACTORY = {
   size: 60, soft: 30, strength: 100, grey: 255, blend: 'normal',
@@ -927,14 +927,14 @@ let USER = {};
   let cur = null, def = null;
   try {
     if (MS && MS.settings && MS.settings.current) { cur = MS.settings.current; def = MS.settings.defaults; }
-    else { cur = JSON.parse(localStorage.getItem('maskStudio.settings') || 'null'); def = JSON.parse(localStorage.getItem('maskStudio.userDefaults') || 'null'); }
+    else { cur = JSON.parse(localStorage.getItem('datasetup.settings') || 'null'); def = JSON.parse(localStorage.getItem('datasetup.userDefaults') || 'null'); }
   } catch (e) {}
   if (def && typeof def === 'object') USER = def;
   for (const src of [USER, cur || {}]) for (const k of Object.keys(FACTORY)) if (k in src && typeof src[k] === typeof FACTORY[k]) S[k] = JSON.parse(JSON.stringify(src[k]));
 })();
 let saveTimer = 0;
 function saveSettings() {
-  try { localStorage.setItem('maskStudio.settings', JSON.stringify(S)); localStorage.setItem('maskStudio.userDefaults', JSON.stringify(USER)); } catch (e) {}
+  try { localStorage.setItem('datasetup.settings', JSON.stringify(S)); localStorage.setItem('datasetup.userDefaults', JSON.stringify(USER)); } catch (e) {}
   if (MS) {                                 // the server keeps them too, so they survive a browser that clears its storage
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }, 400);
@@ -1033,7 +1033,7 @@ let useCounter = 0;
 
 function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name, ''] : [name.slice(0, i), name.slice(i).toLowerCase()]; }
 
-/* Where the copy of a file is kept before Mask Studio first changes it: the name of a folder beside the file, in
+/* Where the copy of a file is kept before Datasetup first changes it: the name of a folder beside the file, in
    which the copy keeps the file's own name; or '' to keep it beside the file as name.bak. */
 function bakSub() {
   if (S.bakWhere !== 'folder') return '';
@@ -1071,7 +1071,7 @@ async function scanDir(dir, prefix, recursive, out) {
 }
 
 /* Two ways to reach the folder. "fs": the browser opens it itself (Chrome, Edge, Brave with its flag on).
-   "http": mask_studio_server.py reads and writes it, for browsers that cannot (Firefox). */
+   "http": datasetup_server.py reads and writes it, for browsers that cannot (Firefox). */
 const fsBackend = {
   kind: 'fs',
   async list() { const out = []; await scanDir(state.dir, '', !!S.subfolders, out); return out; },
@@ -2548,7 +2548,7 @@ async function bakGather() {
       for (const name of await cropFs.names(e, '')) {
         if (!/\.bak$/i.test(name)) continue;
         const to = name.slice(0, -4), ext = splitExt(to)[1];
-        if (!(IMG_EXT.includes(ext) || MASK_EXT.includes(ext) || textExts().includes(ext))) continue;       // only backups Mask Studio could have made
+        if (!(IMG_EXT.includes(ext) || MASK_EXT.includes(ext) || textExts().includes(ext))) continue;       // only backups Datasetup could have made
         if (there.has(to.toLowerCase())) { left++; continue; }
         await cropFs.move(e, ['', name], [sub, to]); there.add(to.toLowerCase()); moved++;
       }
@@ -2612,7 +2612,7 @@ function inpTick() { const d = doc, k = [d ? d.entry.rel : '', inpAny(d), !!(d &
 function inpShow() {
   const j = erInfo, job = (j && j.job) || {}, st = $('erState'); if (!st) return;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : ''}"></span>`;
-  st.append(!MS ? 'Erasing runs through Mask Studio’s server.' : !j ? 'Checking…' : job.running ? (job.step || 'Working') + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
+  st.append(!MS ? 'Erasing runs through Datasetup’s server.' : !j ? 'Checking…' : job.running ? (job.step || 'Working') + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
     : j.ready ? 'Ready (LaMa).' : !j.python && !j.model ? 'Not set up yet.' : !j.model ? 'The model is not downloaded yet.' : 'No Python with onnxruntime yet.');
   $('bErSetup').style.display = MS && j && !j.ready && !job.running && !j.fixed ? '' : 'none'; $('bErCancel').style.display = job.running ? '' : 'none';
   $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
@@ -2625,12 +2625,12 @@ function inpShow() {
 async function erSetup() {
   if (!MS) return; const j = erInfo || {};
   const what = [j.python ? '' : 'make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms)', j.model ? '' : `download the LaMa model (${j.mb || 208} MB)`].filter(Boolean).join(' and ');
-  if (await ask('Mask Studio will ' + what + ', into its own folder.' + (j.model ? '' : ' LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.') + ' This needs an internet connection.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask('Datasetup will ' + what + ', into its own folder.' + (j.model ? '' : ' LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.') + ' This needs an internet connection.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
 async function inpErase() {
   const d = doc; if (!d) return;
-  if (!MS) { toast('Erasing runs through Mask Studio’s server. Start Mask Studio with its launcher.', true); return; }
+  if (!MS) { toast('Erasing runs through Datasetup’s server. Start Datasetup with its launcher.', true); return; }
   if (!erInfo) await erRefresh();
   if (!erInfo || !erInfo.ready) { if (erInfo && erInfo.job && erInfo.job.running) toast('The set-up is still running.'); else erSetup(); return; }
   const area = inpArea(d); if (!area) { toast('Mark what to erase first: paint over it with the Inpaint brush, or make a selection.', true); return; }
@@ -2676,7 +2676,7 @@ function gnShow(j) {
   if (!gnTyped && !$('popGen').contains(document.activeElement)) { $('gnUrl').value = j.url || ''; $('gnFile').value = j.workflow || ''; }
   const prob = $('gnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
-  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = 'Erasing or tagging is not set up, so Mask Studio cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'; prob.append(d); }
+  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = 'Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'; prob.append(d); }
   $('gnRemote').hidden = !j.remote;
   $('bGnGo').disabled = !!gnRun;
 }
@@ -2686,7 +2686,7 @@ async function gnUse() {
 }
 async function inpGenerate() {
   const d = doc; if (!d || gnRun) return;
-  if (!MS) { toast('Generating runs through Mask Studio’s server.', true); return; }
+  if (!MS) { toast('Generating runs through Datasetup’s server.', true); return; }
   if (gnTyped || !gnInfo) await gnUse();
   if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || 'ComfyUI is not set up yet.', true); return; }
   const area = inpArea(d); if (!area) { toast('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.', true); return; }
@@ -2764,11 +2764,11 @@ async function samCheck() {
     el.innerHTML = '<span class="dot ok"></span>'; el.append(`Connected: ${j.model || 'model'}${j.loaded ? ' on ' + j.device : ' (loads on first use)'}`);
     return true;
   } catch (e) {
-    el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is mask_studio_server.py running?');
+    el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is datasetup_server.py running?');
     return false;
   }
 }
-/* ----- setting SAM up (server mode): an existing installation's folder, or Mask Studio's own environment */
+/* ----- setting SAM up (server mode): an existing installation's folder, or Datasetup's own environment */
 let samInfo = null, samPoll = 0, samTyped = false, samAsked = false;
 function openSam() { closePops(); $('popSam').hidden = false; samTyped = false; samRefresh(true); }
 async function samApi(path, method) { return (await api(path, { method: method || 'GET' })).json(); }
@@ -2785,7 +2785,7 @@ function samShow(j) {
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
   const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
   if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
-  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Mask Studio’s own' : short(j.python)}. Model: ${short(j.model)}.`);
+  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Datasetup’s own' : short(j.python)}. Model: ${short(j.model)}.`);
   else state.append((j.notes || [])[0] || 'Not ready yet.');
   $('samSetupBody').style.display = fixed ? 'none' : '';
   if (!samTyped && document.activeElement !== $('samFolder') && document.activeElement !== $('samModel')) { $('samFolder').value = j.folder || ''; $('samModel').value = j.model_setting || ''; }
@@ -2800,10 +2800,10 @@ function samShow(j) {
   if (!job.error) jb.style.color = '';
   $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
   const ownWhole = j.own_python && (j.own_model || j.model_setting);
-  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
+  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Datasetup’s own set-up is in use' : 'Use Datasetup’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Datasetup';
   $('bSamOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
   $('bSamRemove').style.display = j.own_exists && !job.running ? '' : 'none';
-  $('bSamRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
+  $('bSamRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
   clearTimeout(samPoll);
   if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
   else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
@@ -2819,12 +2819,12 @@ async function samUse() {
 }
 async function samOwn() {
   if (!MS) return;
-  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Mask Studio’s own set-up instead of ' + j.folder + '.' : '';
+  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Datasetup’s own set-up instead of ' + j.folder + '.' : '';
   const hasModel = j.own_model || model, whole = j.own_python && hasModel;
   const what = whole ? '' : !j.own_python && hasModel ? 'make a Python environment with PyTorch (about 3 GB with an NVIDIA card)' : j.own_python ? 'download the model (1.75 GB)' : 'make a Python environment and download the model (about 5 GB with an NVIDIA card)';
   const terms = hasModel ? '' : '\n\nThe model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.';
-  const text = whole ? 'Switch SAM to Mask Studio’s own set-up?' + from
-    : 'Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + terms + (terms ? '' : ' Go ahead?');
+  const text = whole ? 'Switch SAM to Datasetup’s own set-up?' + from
+    : 'Datasetup will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + terms + (terms ? '' : ' Go ahead?');
   if (await ask(text, [['yes', whole ? 'Switch' : terms ? 'Accept and set it up' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
   try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
@@ -2832,12 +2832,12 @@ async function samOwn() {
 async function samRemove() {
   if (!MS) return;
   const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
-  const text = 'Delete the Python environment and model that Mask Studio set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+  const text = 'Delete the Python environment and model that Datasetup set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
     + (inUse ? 'SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.' : 'The installation you named above is not touched, and SAM keeps working from it.');
   if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSam').hidden = false;
   await withBusy('Deleting…', async () => {
-    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Mask Studio’s own set-up was deleted.'); }
+    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Datasetup’s own set-up was deleted.'); }
     catch (e) { await samRefresh(true); throw e; }
   });
 }
@@ -2880,7 +2880,7 @@ async function samCall(d, a, path, params) {
       if ($('busy').style.display !== 'none') $('busy').textContent = 'SAM: ' + (h.stage && !/^ready/.test(h.stage) ? h.stage.replace(/, from .*/, '') : 'looking') + '… ' + secs + ' s' + (secs > 90 ? ' (open Settings > Set up SAM to see what it says)' : ''); } catch (e) {}
   }, 1500);
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
-  catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
+  catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start datasetup_server.py first.'); }
   finally { clearInterval(watch); }
   if (r.status === 503 && MS) { openSam(); throw new Error((await r.text()).slice(0, 300)); }
   if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
@@ -3906,7 +3906,7 @@ function drawAuto() {
   for (const [id, k, word] of [['bAtImage', 'image', 'This image'], ['bAtSelected', 'selected', 'Selected'], ['bAtFiltered', 'filtered', 'Filtered'], ['bAtAll', 'all', 'All']]) { $(id).classList.toggle('on', S.atScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
   const st = $('atState'), j = tgInfo;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(!MS ? 'Auto-tagging runs through Mask Studio’s server. Start Mask Studio with its launcher and open this page there.'
+  st.append(!MS ? 'Auto-tagging runs through Datasetup’s server. Start Datasetup with its launcher and open this page there.'
     : !j ? 'Checking the tagger…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? `${j.model_name || 'Tagger'}${j.loaded && j.device ? ' on ' + deviceWords(j.device) : ' (loads on first use)'}` : (j.problems || [])[0] || 'The tagger is not set up yet.');
   st.title = st.textContent; $('bAtSetup').hidden = !MS;
   const targets = atTargets(), done = targets.filter(e => sugg.has(e.rel)), todo = targets.length - done.length;
@@ -3983,7 +3983,7 @@ async function tagOne(e) {
 }
 async function atGo() {
   if (atRun) return;
-  if (!MS) { toast('Auto-tagging runs through Mask Studio’s server.', true); return; }
+  if (!MS) { toast('Auto-tagging runs through Datasetup’s server.', true); return; }
   if (!tgInfo) await tgRefresh(false);
   if (!tgInfo || !tgInfo.ready) { openTagger(); return; }
   const list = atTargets(); if (!list.length) { toast('There are no images to tag.', true); return; }
@@ -4001,7 +4001,7 @@ async function atGo() {
   if (fatal) { toast('The tagger stopped: ' + fatal, true); tgRefresh(false); }
   else toast(`${run.stop ? 'Stopped. ' : ''}The tagger looked at ${ok} image${ok === 1 ? '' : 's'}.` + (run.failed ? ` ${run.failed} could not be read (${last}).` : ' Nothing is changed until you press Add or Replace.'), !!run.failed);
 }
-/* ----- setting the tagger up: a Python that has onnxruntime and a model, or Mask Studio's own of both */
+/* ----- setting the tagger up: a Python that has onnxruntime and a model, or Datasetup's own of both */
 function openTagger() { closePops(); $('popTag').hidden = false; tgTyped = false; tgRefresh(true); }
 async function tgRefresh(probe) {
   const state = $('tgState');
@@ -4017,7 +4017,7 @@ function tgShow(j) {
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
   const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
   if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
-  else if (j.ready) state.append(`Ready${j.device ? ', and can use ' + deviceWords(j.device) : ''}. Python: ${j.uses_own_python ? 'Mask Studio’s own' : short(j.python)}. Model: ${short(j.model)}.`);
+  else if (j.ready) state.append(`Ready${j.device ? ', and can use ' + deviceWords(j.device) : ''}. Python: ${j.uses_own_python ? 'Datasetup’s own' : short(j.python)}. Model: ${short(j.model)}.`);
   else state.append((j.notes || [])[0] || 'Not ready yet.');
   $('tgBody').style.display = fixed ? 'none' : '';
   if (!tgTyped && document.activeElement !== $('tgFolder') && document.activeElement !== $('tgModel')) { $('tgFolder').value = j.folder || ''; $('tgModel').value = j.model_setting || ''; }
@@ -4039,7 +4039,7 @@ function tgShow(j) {
   }
   tgPickShow();
   $('bTgRemove').style.display = j.own_exists && !job.running ? '' : 'none';
-  $('bTgRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
+  $('bTgRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
   clearTimeout(tgPoll);
   if (job.running) tgPoll = setTimeout(() => tgRefresh(false), 700);
   else if (tgWas) { tgWas = false; if (job.done) toast('The tagger’s set-up finished.'); else if (job.error) toast('The tagger’s set-up stopped: ' + job.error, true); tgRefresh(true); return; }
@@ -4059,7 +4059,7 @@ function tgPickShow() {
   const j = tgInfo || {}, m = tgChosen(), job = j.job || {}, about = $('tgAbout'); about.textContent = '';
   if (m) { about.append(m.about + ' From '); const a = document.createElement('a'); a.href = 'https://huggingface.co/' + m.repo; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.repo; about.append(a, `, under the ${licenceWords(m.licence)}.`); }
   const inUse = m && m.have && j.pick === m.id && !j.model_setting && j.ready;
-  $('bTgOwn').textContent = !m ? 'Set up inside Mask Studio' : inUse ? 'This model is in use' : m.have && j.python ? 'Use this model' : j.python ? 'Download this model' : m.have ? 'Set up inside Mask Studio' : 'Set up inside Mask Studio';
+  $('bTgOwn').textContent = !m ? 'Set up inside Datasetup' : inUse ? 'This model is in use' : m.have && j.python ? 'Use this model' : j.python ? 'Download this model' : m.have ? 'Set up inside Datasetup' : 'Set up inside Datasetup';
   $('bTgOwn').disabled = !!job.running || !m || !!inUse;
   $('bTgRemoveOne').style.display = m && m.have && !job.running ? '' : 'none';
 }
@@ -4071,7 +4071,7 @@ async function tgOwn() {
   const what = [j.python ? '' : 'make a Python environment with onnxruntime (with an NVIDIA card: the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries with it, about 1 GB to download)', m.have ? '' : `download the model ${m.id} (${m.gb} GB)`].filter(Boolean).join(' and ');
   const terms = (m.have ? '' : `\n\nThe model comes from ${m.repo} on Hugging Face, under the ${licenceWords(m.licence)}. ${m.about}`)
     + (j.python ? '' : '\n\nonnxruntime is Microsoft’s, under the MIT License. NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.');
-  if (await ask('Mask Studio will ' + what + ', into its own folder. This needs an internet connection and can take several minutes.' + (j.model_setting ? ' The tagger will then use this model instead of the one you named.' : '') + terms, [['yes', j.python ? 'Download it' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask('Datasetup will ' + what + ', into its own folder. This needs an internet connection and can take several minutes.' + (j.model_setting ? ' The tagger will then use this model instead of the one you named.' : '') + terms, [['yes', j.python ? 'Download it' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popTag').hidden = false; tgTyped = false;
   try { tgShow(await samApi('/api/tagger/setup?' + new URLSearchParams({ get: m.id }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
@@ -4084,12 +4084,12 @@ async function tgRemoveOne() {
 async function tgRemove() {
   if (!MS) return;
   const j = tgInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
-  const text = 'Delete the Python environment and every model that Mask Studio fetched for the tagger' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+  const text = 'Delete the Python environment and every model that Datasetup fetched for the tagger' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
     + (inUse ? 'The tagger is running from it now, so auto-tagging will stop working until you set it up again.' : 'What you named above is not touched, and the tagger keeps working from it.');
   if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popTag').hidden = false;
   await withBusy('Deleting…', async () => {
-    try { tgShow(await samApi('/api/tagger/remove', 'POST')); toast('Mask Studio’s own set-up for the tagger was deleted.'); }
+    try { tgShow(await samApi('/api/tagger/remove', 'POST')); toast('Datasetup’s own set-up for the tagger was deleted.'); }
     catch (e) { await tgRefresh(true); throw e; }
   });
 }
@@ -4114,7 +4114,7 @@ function wireAuto() {
 /* ============================================================ auto-captioning */
 /* The fifth face of the right panel. A vision-language model writes a caption for each picture from your
    instructions, in which {tags} stands for the image's tags: they anchor the caption to what is known about the
-   picture. The model is reached through the server (see mask_studio_server.py, "the captioner"). A caption either
+   picture. The model is reached through the server (see datasetup_server.py, "the captioner"). A caption either
    goes straight into the image's caption text, or is held here for review; either way it is only text in memory
    until Save, and taking it into the caption is a step for Undo. */
 const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
@@ -4168,7 +4168,7 @@ function acSet(e, text, items) {
 }
 async function acGo() {
   if (acRun) return;
-  if (!MS) { toast('Captions are written through Mask Studio’s server.', true); return; }
+  if (!MS) { toast('Captions are written through Datasetup’s server.', true); return; }
   if (!cnInfo) await cnRefresh(true);
   if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
   if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
@@ -4211,7 +4211,7 @@ function drawCap() {
   for (const [id, k, word] of [['bAcImage', 'image', 'This image'], ['bAcSelected', 'selected', 'Selected'], ['bAcFiltered', 'filtered', 'Filtered'], ['bAcAll', 'all', 'All']]) { $(id).classList.toggle('on', S.acScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
   const st = $('acState'), j = cnInfo;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(!MS ? 'Captions are written through Mask Studio’s server. Start Mask Studio with its launcher and open this page there.'
+  st.append(!MS ? 'Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.'
     : !j ? 'Checking the captioner…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? j.using + (j.remote ? ' (not on this computer)' : '') : (j.problems || [])[0] || 'The captioner is not set up yet.');
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
@@ -4271,13 +4271,13 @@ function cnShow(j) {
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
   const job = j.job || {}, jb = $('cnJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
   if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
-  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Mask Studio’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
+  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Datasetup’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
   jb.style.color = job.error && !job.running ? 'var(--warn)' : '';
   $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
   const vs = $('cnVersion'), had = vs.value, list = [''].concat((cnVersions || []).filter(v => v !== j.llama_version));
-  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? v + (v === (cnVersions || [])[0] ? ' (the newest)' : '') : `${j.llama_version} (tested with Mask Studio)`, v)); vs.value = list.includes(had) ? had : ''; }
+  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? v + (v === (cnVersions || [])[0] ? ' (the newest)' : '') : `${j.llama_version} (tested with Datasetup)`, v)); vs.value = list.includes(had) ? had : ''; }
   cnOwnShow();
-  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
+  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
   $('bCnUnload').hidden = !(j.mode !== 'server' && j.loaded);
   clearTimeout(cnPoll);
   if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
@@ -4299,7 +4299,7 @@ async function cnUse(extra) {
 /* What the own set-up's button would do, given the version chosen beside it. */
 function cnOwnShow() {
   const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
-  $('bCnOwn').textContent = !j.own_ready ? 'Set up inside Mask Studio' : other ? `Change from ${j.own_version} to ${want}` : j.uses_own ? `Mask Studio’s own set-up is in use (${j.own_version || want})` : 'Use Mask Studio’s own set-up';
+  $('bCnOwn').textContent = !j.own_ready ? 'Set up inside Datasetup' : other ? `Change from ${j.own_version} to ${want}` : j.uses_own ? `Datasetup’s own set-up is in use (${j.own_version || want})` : 'Use Datasetup’s own set-up';
   $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
 }
 async function cnLook() {
@@ -4311,16 +4311,16 @@ async function cnOwn() {
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
-    if (await ask(`Replace llama-cpp-python ${j.own_version} in Mask Studio’s own set-up with ${want}?` + (version ? ' That version has not been tried with Mask Studio; you can change back afterwards.' : ''), [['yes', 'Change it', true], ['no', 'Cancel']]) !== 'yes') return;
-  } else if (await ask('Mask Studio will make a Python environment in its own folder and install llama-cpp-python ' + want + (version ? ' (not the version tested with Mask Studio)' : '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+    if (await ask(`Replace llama-cpp-python ${j.own_version} in Datasetup’s own set-up with ${want}?` + (version ? ' That version has not been tried with Datasetup; you can change back afterwards.' : ''), [['yes', 'Change it', true], ['no', 'Cancel']]) !== 'yes') return;
+  } else if (await ask('Datasetup will make a Python environment in its own folder and install llama-cpp-python ' + want + (version ? ' (not the version tested with Datasetup)' : '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
   try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
-  if (await ask('Delete the Python environment that Mask Studio set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask('Delete the Python environment that Datasetup set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popCap').hidden = false;
-  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Mask Studio’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
+  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Datasetup’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
@@ -4480,7 +4480,7 @@ function tcShowSettings() {
   const have = want.filter(id => tcLists.get(id)).map(id => `${tcLists.get(id).names.length.toLocaleString('en')} tags` + (want.length > 1 ? ` (${id})` : ''));
   line.textContent = !S.tcOn ? '' : S.tcList === 'none' ? 'Suggestions come from the tags your dataset already uses.'
     : S.tcList === 'file' ? (tcLists.get('file') ? 'Your list is in use: ' + have[0] + '.' : MS ? (String(S.tcFile).trim() ? 'That file could not be read.' : 'Choose your file.') : 'Choose your file; it is kept until this page is closed.')
-    : !MS ? 'The Danbooru and e621 lists are fetched by Mask Studio’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.'
+    : !MS ? 'The Danbooru and e621 lists are fetched by Datasetup’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.'
     : missing.length ? 'Not downloaded yet. Until then, suggestions come from your dataset’s tags.' : 'In use: ' + have.join(', ') + '.';
   $('bTcGet').style.display = MS && missing.length ? '' : 'none';
   $('bTcGet').textContent = 'Download ' + (missing.length > 1 ? 'the lists' : 'the list') + ' (' + missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1) + ' MB)';
@@ -4488,7 +4488,7 @@ function tcShowSettings() {
 async function tcGet() {
   const missing = tcWanted().filter(id => id !== 'file' && !tcLists.get(id)), lists = (tcInfo && tcInfo.lists) || {}; if (!MS || !missing.length) return;
   const mb = missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1);
-  if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Mask Studio’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Datasetup’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSettings').hidden = false;
   await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
   toast('The tag list is ready.');
@@ -5308,7 +5308,7 @@ function updateUi() {
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
   $('sMem').innerHTML = docs.size ? `memory <b>${fmtMB(memoryUsed())}</b>` : '';
-  document.title = (dirtyCount ? '● ' : '') + 'Mask Studio';
+  document.title = (dirtyCount ? '● ' : '') + 'Datasetup';
 }
 
 /* The top bar shows each button's word and key beside its icon while they fit on one row. When they would wrap,
@@ -5326,7 +5326,7 @@ function fitHeader() {
 function showEye() { const off = S.viewMode === 'image'; $('eyeOn').hidden = off; $('eyeOff').hidden = !off; }
 
 /* ============================================================ closing */
-/* The server stops itself once no Mask Studio page is open. Each page says it is here every 20 seconds and says
+/* The server stops itself once no Datasetup page is open. Each page says it is here every 20 seconds and says
    goodbye when it closes; a reload says hello again before the server's short wait is over. */
 const CLIENT = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let serverSeen = !!MS, exiting = false, presenceTimer = 0;
@@ -5365,7 +5365,7 @@ async function exitApp() {
   if (n && S.warnUnsaved) {
     const a = await ask(`${n} image${n === 1 ? ' has' : 's have'} unsaved changes.`, [['save', 'Save all and exit', true], ['discard', 'Exit without saving'], ['cancel', 'Cancel']]);
     if (a === 'cancel') return;
-    if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Mask Studio is still open.', true); return; } }
+    if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Datasetup is still open.', true); return; } }
   }
   exiting = true;
   const b = serverBase(), stops = b !== null && S.stopServer;
@@ -5395,7 +5395,7 @@ const TIPS = {
   pasteMode: 'How a pasted mask combines with the one already here.',
   blurPx: 'Blur radius, in pixels.',
   thrLevel: 'Values at or above this become white, the rest black, when you press B & W.',
-  samUrl: 'Where mask_studio_server.py is listening. Leave as it is unless you changed its port.',
+  samUrl: 'Where datasetup_server.py is listening. Leave as it is unless you changed its port.',
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
   samThr: 'How sure SAM must be before it keeps a match from words. Lower finds more, with more mistakes.',
@@ -5427,9 +5427,9 @@ const TIPS = {
   bGenStop: 'Tell ComfyUI to stop. Nothing is changed.',
   bErSetup: 'Fetch what erasing needs: the LaMa model, and a Python environment with onnxruntime if there is none yet. You are asked first.', bErCancel: 'Stop the set-up.', bErRemove: 'Delete the downloaded LaMa model to free disk space. You are asked first.',
   bInpKeep: 'Write the erased picture as name.png in the image’s place. The image as it was is kept with the backups.', bInpDiscard: 'Throw the erased picture away. Nothing was written.', bInpPeek: 'While held, shows the image as it is on disk.',
-  backup: 'Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it was. A copy that exists is never replaced, so it stays the original.',
+  backup: 'Before Datasetup first changes a mask, tag or caption file that was already there, it keeps the file as it was. A copy that exists is never replaced, so it stays the original.',
   bakWhere: 'A folder keeps the image folder tidy: each copy sits in it under the file’s own name. Beside each file, the copy is named name.bak, which trainers ignore. Choose that if your trainer reads sub-folders and you do not want to move the backups folder away before training.',
-  bakDir: 'The name of the folder, inside the image’s own folder, that the copies go to. Mask Studio does not list the images in it. It cannot be the folder of crop originals.',
+  bakDir: 'The name of the folder, inside the image’s own folder, that the copies go to. Datasetup does not list the images in it. It cannot be the folder of crop originals.',
   bBakGather: 'For a folder that still has name.bak files from before: move each into the backups folder under its file’s own name. One that already has a copy there is left where it is.',
   subfolders: 'Also list images in folders inside the one you open.',
   bOpen: 'Choose the dataset folder to edit.',
@@ -5438,7 +5438,7 @@ const TIPS = {
   bTagCopy: 'Copy this image’s tags.',
   bTagLines: 'Show the tags one per line, each with a grip to drag it by, or back as one box of text. In the box, hold Alt and drag a tag to move it; with text selected, every tag the selection touches moves.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
-  sysPicker: 'Choose colours in the operating system’s own colour picker instead of Mask Studio’s. It is also used by itself if Mask Studio’s picker cannot be shown.',
+  sysPicker: 'Choose colours in the operating system’s own colour picker instead of Datasetup’s. It is also used by itself if Datasetup’s picker cannot be shown.',
   bHlOpen: 'Open every group’s words in full.', bHlShut: 'Shut every group’s words to one line. A group still opens while you type in it.',
   cpCopy: 'Copy this colour as #rrggbb.', cpPaste: 'Use the colour on the clipboard (#rrggbb or r, g, b).', cpDone: 'Close the colour picker.',
   tagExt: 'The ending of the file that holds an image’s tags, such as .txt. The file has the image’s name with this ending.',
@@ -5472,30 +5472,30 @@ const TIPS = {
   bWheelReset: 'Put the wheel and its two layer keys back to your defaults.',
   bWheelPrev: 'The key that moves to the previous layer while the wheel is open. Click, then press the new key. Backspace removes it.',
   bWheelNext: 'The key that moves to the next layer while the wheel is open. Click, then press the new key. Backspace removes it.',
-  bSamSetup: 'Choose where SAM 3.1 comes from: a program that already runs it (ComfyUI, Fizgig), or Mask Studio’s own set-up.',
+  bSamSetup: 'Choose where SAM 3.1 comes from: a program that already runs it (ComfyUI, Fizgig), or Datasetup’s own set-up.',
   samFolder: 'The top folder of a program that already runs SAM 3.1: the one holding its Python environment and its models.',
   samModel: 'The SAM 3.1 model file itself. Only needed when it is not somewhere inside the program folder.',
   bTgBrowse: 'Choose the program folder in a window.', bTgModelBrowse: 'Choose the model’s .onnx file in a window.',
   bTgUse: 'Remember this folder and model, and check that the tagger can run with them.',
   bTgOwn: 'Fetch what is missing for the model chosen beside this: the model itself, and a Python environment with onnxruntime when no Python is named above. A model already downloaded is switched to at once.',
-  tgPick: 'The models Mask Studio can download, each with its size and licence.', atModel: 'Which of your tagging models to use. Results are dropped when it changes, because they belong to the model that gave them.',
+  tgPick: 'The models Datasetup can download, each with its size and licence.', atModel: 'Which of your tagging models to use. Results are dropped when it changes, because they belong to the model that gave them.',
   bTgRemoveOne: 'Delete this one downloaded model to free disk space.',
   bAtHereReset: 'Forget every “Not for this image”, so that those tags are suggested there again.',
   bTgCancel: 'Stop the set-up. What was downloaded so far is kept.',
-  bTgRemove: 'Delete the Python environment and every model that Mask Studio fetched for the tagger, finished or not, to free disk space. What you named above is never touched.',
+  bTgRemove: 'Delete the Python environment and every model that Datasetup fetched for the tagger, finished or not, to free disk space. What you named above is never touched.',
   bSamBrowse: 'Choose the program folder in a window.',
   bSamModelBrowse: 'Choose the model file in a window.',
   bSamUse: 'Remember this folder and model file, and check that SAM can run with them.',
-  bSamOwn: 'Make a Python environment and download the model into Mask Studio’s own folder, then run SAM from there instead of from another program. Only what is missing is fetched; with a model file named above, no model is downloaded.',
+  bSamOwn: 'Make a Python environment and download the model into Datasetup’s own folder, then run SAM from there instead of from another program. Only what is missing is fetched; with a model file named above, no model is downloaded.',
   bSamCancel: 'Stop the set-up. What was downloaded so far is kept.',
-  bSamRemove: 'Delete the Python environment and model that Mask Studio set up for itself, finished or not, to free disk space. Another program’s folder is never touched.',
+  bSamRemove: 'Delete the Python environment and model that Datasetup set up for itself, finished or not, to free disk space. Another program’s folder is never touched.',
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
   bSettings: 'Defaults, memory, backups and SAM set-up.',
   bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
   bResetUser: 'Put every setting back to the defaults you saved (or the original ones if you saved none).',
-  bResetFactory: 'Forget your saved defaults and put every setting back to how Mask Studio shipped.',
+  bResetFactory: 'Forget your saved defaults and put every setting back to how Datasetup shipped.',
   bResetKeys: 'Put every keyboard shortcut back to its default.',
   bEye: 'Show or hide the mask, to see the image underneath.',
   selMode: 'How to select: drag a box, draw an outline, or click whole mask areas. The panel’s actions and SAM then apply only to what is selected.',
@@ -5510,7 +5510,7 @@ const TIPS = {
   samStop: 'A wall SAM click will not cross. Mask I painted: only what you drew with the brush, lasso or fill this session, so earlier SAM results do not block later clicks. Any existing mask: everything already masked.',
   fillStop: 'When sampling image colours, the fill will not run through areas that are already masked.',
   fillSolid: 'The fill meets the mask around it with no faint seam: it runs up the faded edge of a brushed border, and takes in stray holes and pixels along a rough edge (up to the Clean up width). Feather then softens the fill outward only. Does not apply to a right-click (black) fill.',
-  bExit: 'Close Mask Studio: offers to save unsaved masks, then stops the server and its window.',
+  bExit: 'Close Datasetup: offers to save unsaved masks, then stops the server and its window.',
   lassoMode: 'Freehand: drag around an area. Straight lines or Smooth curve: click points, then Enter or double-click to close.',
   lassoAA: 'On: the outline’s edge pixels are partly filled, for a smooth edge. Off: every pixel is fully in or out.',
   lassoFeather: 'Softens the edge of the filled shape by this many pixels.',
@@ -5518,7 +5518,7 @@ const TIPS = {
   samGap: 'With “one connected area”: pieces closer than this many pixels still count as joined. 0 is strictest.',
   samHoles: 'Fill enclosed holes in what SAM finds, for clicks and for words.',
   warnUnsaved: 'When there are unsaved masks: Exit offers to save them, and the browser asks before closing the tab.',
-  stopServer: 'When the last Mask Studio tab closes, the local server and its window close too.',
+  stopServer: 'When the last Datasetup tab closes, the local server and its window close too.',
   fText: 'Show only images whose name contains this text.',
   bPmImage: 'The tags and caption of the image on screen.',
   bPmSel: 'What the selected images have in common and where they differ. Needs more than one image selected.',
@@ -5528,7 +5528,7 @@ const TIPS = {
   bAcImage: 'Caption the image on screen.', bAcSelected: 'Caption the selected images.', bAcFiltered: 'Caption every image the list is showing now.', bAcAll: 'Caption every image in the folder.',
   acHave: 'What happens to an image that already has a caption: it is left alone and not sent to the model, or the new caption takes the old one’s place, or follows it.',
   acSystem: 'What the model is told before it sees the image. Write {tags} where the image’s tags should go.', acUser: 'The short request that goes with each image.',
-  bAcSysReset: 'Put the instructions and the request back to the ones Mask Studio starts with.',
+  bAcSysReset: 'Put the instructions and the request back to the ones Datasetup starts with.',
   acTopP: 'Top P (nucleus sampling): only the likeliest words that together reach this probability are considered. 0 to 1.', acTopK: 'Top K: only this many of the likeliest words are considered at each step.',
   acMinP: 'Min P: words less likely than this share of the likeliest word are dropped. 0 to 1.', acTypP: 'Typical P (locally typical sampling). 1 turns it off.',
   acRepeat: 'Repeat penalty: above 1 makes the model less willing to repeat recent words. 1 turns it off.', acPresence: 'Presence penalty: makes words that have appeared at all less likely.', acFrequency: 'Frequency penalty: makes words less likely the more often they have appeared.',
@@ -5538,13 +5538,13 @@ const TIPS = {
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
-  cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Mask Studio’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
+  cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
   cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',
   cnDevice: 'Where the model runs. Automatic uses the graphics card when PyTorch can.', cnDtype: 'The precision the model is loaded in. Automatic is bfloat16 on a graphics card and float32 on the processor.',
   cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps the default.', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
   cnFlash: 'Flash attention: quicker and lighter on memory where the build supports it.', cnMmap: 'Read the model file through the system’s file cache instead of loading it whole.', cnMlock: 'Keep the model in memory so the system cannot swap it out.', cnKqv: 'Keep the attention cache on the graphics card. Turn off only to save its memory.',
-  cnVersion: 'Which version of llama-cpp-python to install. The first is the one Mask Studio was tested with; newer ones may be needed for newer models, and have not been tried with Mask Studio.', bCnVersions: 'Ask GitHub which versions have a ready-made build for this computer and this Python.',
-  bCnOwn: 'Install llama-cpp-python into a folder of Mask Studio’s own, for computers with no program that has it. No model is downloaded.', bCnCancel: 'Stop the set-up.', bCnRemove: 'Delete the environment Mask Studio made for GGUF models. Model files are never touched.',
+  cnVersion: 'Which version of llama-cpp-python to install. The first is the one Datasetup was tested with; newer ones may be needed for newer models, and have not been tried with Datasetup.', bCnVersions: 'Ask GitHub which versions have a ready-made build for this computer and this Python.',
+  bCnOwn: 'Install llama-cpp-python into a folder of Datasetup’s own, for computers with no program that has it. No model is downloaded.', bCnCancel: 'Stop the set-up.', bCnRemove: 'Delete the environment Datasetup made for GGUF models. Model files are never touched.',
   bCnUnload: 'Stop the helper that holds the model, to free the graphics card’s memory, for example before training. The next caption loads it again.',
   acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). A model that thinks before answering needs room for that too.',
   acTemp: 'How freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
@@ -5556,14 +5556,14 @@ const TIPS = {
   bAcUse: 'Make this the image’s caption.', bAcAdd: 'Put this after the caption the image already has.', bAcDrop: 'Throw this new caption away.', bAcAllUse: 'Apply every caption that is waiting, in the chosen images. You are asked first.',
   bCnServer: 'Reach a model through a program that is already running it, at an address.', bCnLlama: 'Run a model you have as GGUF files, with a Python that has llama-cpp-python.',
   cnUrl: 'Where the program’s server listens. LM Studio usually uses http://127.0.0.1:1234.', cnModel: 'The model’s name as the server lists it. Empty uses the first it lists.',
-  cnKey: 'Sent with each request, for servers that ask for one. It is kept beside Mask Studio’s server and never shown again.', bCnKeyClear: 'Remove the saved key.',
+  cnKey: 'Sent with each request, for servers that ask for one. It is kept beside Datasetup’s server and never shown again.', bCnKeyClear: 'Remove the saved key.',
   cnFolder: 'The top folder of a program whose Python has llama-cpp-python.', bCnFolder: 'Choose the program folder in a window.',
   cnGguf: 'The model’s .gguf file.', bCnGguf: 'Choose the model file in a window.', cnMmproj: 'The projector file that belongs to that model: it is what lets the model see pictures.', bCnMmproj: 'Choose the projector file in a window.',
   cnHandler: 'How pictures and instructions are put to the model. Automatic suits most; choose one by name if the captions come out as nonsense.',
   cnCtx: 'How much the model can hold at once, in tokens. A picture takes a good part of it.', cnGpu: 'How many of the model’s layers go on the graphics card. -1 puts all of them there; 0 uses the processor only.',
   bCnUse: 'Remember these choices and check that the model can be reached.',
   bPmAuto: 'Let a tagging model suggest tags for images, and compare them with what the tag files have.',
-  bAtSetup: 'Choose the Python and the model the tagger runs with, or let Mask Studio set them up.', bTagSetup: 'Choose the Python and the model the tagger runs with, or let Mask Studio set them up.',
+  bAtSetup: 'Choose the Python and the model the tagger runs with, or let Datasetup set them up.', bTagSetup: 'Choose the Python and the model the tagger runs with, or let Datasetup set them up.',
   bAtImage: 'Tag, and apply to, the image on screen.', bAtSelected: 'Tag, and apply to, the selected images.', bAtFiltered: 'Tag, and apply to, every image the list is showing now.', bAtAll: 'Tag, and apply to, every image in the folder.',
   atGen: 'How sure the tagger must be of an ordinary tag before it is suggested. Lower gives more tags and more mistakes. Changing it re-sorts the results at once; the tagger does not run again.',
   atChar: 'How sure the tagger must be of a character’s name before it is suggested. Kept high because a wrong name does more harm than a missing one.',
@@ -5586,8 +5586,8 @@ const TIPS = {
   bCrop: 'Crop this image, or all the selected images with one rectangle. The crop becomes name-crop.png with its mask, tags and caption; the image it came from is moved, unchanged, into a folder of originals.',
   bCropGo: 'Crop to the rectangle [Enter]. You are shown the sizes and asked first.', bCropCancel: 'Leave without cropping [Esc].',
   bCropRestore: 'Bring back the image this crop was made from, with its mask. The crop moves into the originals folder; the tags and caption stay as they are now.',
-  pngLevel: 'How hard a cropped image is packed, from 1 (fastest, largest file) to 9 (slowest, smallest). The picture is identical at every level. The level applies when Mask Studio runs through its server (the launcher); a browser that opened the folder by itself packs at its own fixed level, about 6.',
-  cropSub: 'The name of the folder, inside the image’s own folder, that the original of a cropped image is moved to. Mask Studio does not list the images in it. A trainer that reads sub-folders would: move the folder away before training if yours does.',
+  pngLevel: 'How hard a cropped image is packed, from 1 (fastest, largest file) to 9 (slowest, smallest). The picture is identical at every level. The level applies when Datasetup runs through its server (the launcher); a browser that opened the folder by itself packs at its own fixed level, about 6.',
+  cropSub: 'The name of the folder, inside the image’s own folder, that the original of a cropped image is moved to. Datasetup does not list the images in it. A trainer that reads sub-folders would: move the folder away before training if yours does.',
   redunMark: 'In the Tags box, a red wavy line marks a tag that a longer tag already says (“dress” beside “red dress”), and an orange one marks two tags that may say the same thing (“medium hair” beside “long hair”). Right-click a marked tag to remove one of the two, to say both are right in that image, or never to underline the pair anywhere.',
   bRedunReset: 'Forget every “both are right in this image”, so that those pairs are underlined again there.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
@@ -5683,17 +5683,17 @@ new ResizeObserver(fitHeader).observe(document.querySelector('header')); documen
 { const want = new URLSearchParams(location.search).get('ws'); if (want === 'masks' || want === 'tags') S.workspace = want; }      // a link may name the workspace to open in
 resize(); fitHeader(); setTool('brush'); setWorkspace(S.workspace === 'masks' ? 'masks' : 'tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
-  $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Mask Studio server on this computer reads and saves the masks.';
+  $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Datasetup server on this computer reads and saves the masks.';
   if (MS.folder) withBusy('Reading folder…', () => openServerFolder(''));
 } else if (!window.showDirectoryPicker) {
   $('emptyHow').innerHTML = '<b>This browser cannot open a folder by itself.</b><br><br>' +
-    '<b>Firefox:</b> start <code>Start Mask Studio.bat</code> (or <code>python mask_studio_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br>' +
+    '<b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br>' +
     '<b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>' +
     'Chrome and Edge work as they are.';
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.MaskStudio = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

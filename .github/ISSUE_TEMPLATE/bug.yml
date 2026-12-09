@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 name: Something is not working
-description: A fault in Mask Studio, the server, or SAM.
+description: A fault in Datasetup, the server, or SAM.
 labels: [bug]
 body:
   - type: markdown
@@ -22,7 +22,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Mask Studio version
+      label: Datasetup version
       description: The number on the badge at the top of the README, or of the release zip you downloaded.
       placeholder: "1.1.0"
     validations:
@@ -46,7 +46,7 @@ body:
     attributes:
       label: How do you run it?
       options:
-        - Through the server (Start Mask Studio.bat, start-mask-studio.sh, or mask_studio_server.py)
+        - Through the server (Start Datasetup.bat, start-datasetup.sh, or datasetup_server.py)
         - The page opened directly from disk
     validations:
       required: true
@@ -59,14 +59,14 @@ body:
         - An existing ComfyUI folder
         - An existing Fizgig folder
         - Another existing installation
-        - Mask Studio's own set-up
+        - Datasetup's own set-up
         - SAM is not set up
   - type: textarea
     id: output
     attributes:
       label: Messages
       description: |
-        Anything Mask Studio showed, and the last lines in the server's window.
+        Anything Datasetup showed, and the last lines in the server's window.
         For SAM, also what "What SAM's helper last said" shows under Settings > Set up SAM.
         Please remove personal folder names if you would rather not share them.
       render: text

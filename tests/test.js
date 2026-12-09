@@ -28,15 +28,15 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     await put('img3.png', await mk(200, 200, g => { g.fillStyle = '#0a0'; g.fillRect(100, 0, 100, 200); }).convertToBlob());
     await put('notes.txt', new Blob(['tag one, tag two']));
     window.__ds = ds;
-    await MaskStudio.setDirectory(ds);
+    await Datasetup.setDirectory(ds);
   });
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
 
-  const st = () => page.evaluate(() => { const d = MaskStudio.doc; return { n: MaskStudio.state.entries.length, names: MaskStudio.state.entries.map(e => e.rel), w: d.w, h: d.h, undo: d.undo.length, redo: d.redo.length, dirty: d.stateId !== d.savedId, name: d.entry.rel }; });
-  const px = (x, y) => page.evaluate(([x, y]) => { const d = MaskStudio.doc; return d.mask[y * d.w + x]; }, [x, y]);
-  const toScreen = async (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
+  const st = () => page.evaluate(() => { const d = Datasetup.doc; return { n: Datasetup.state.entries.length, names: Datasetup.state.entries.map(e => e.rel), w: d.w, h: d.h, undo: d.undo.length, redo: d.redo.length, dirty: d.stateId !== d.savedId, name: d.entry.rel }; });
+  const px = (x, y) => page.evaluate(([x, y]) => { const d = Datasetup.doc; return d.mask[y * d.w + x]; }, [x, y]);
+  const toScreen = async (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = Datasetup.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
   const drag = async (pts, opts = {}) => { let [sx, sy] = await toScreen(...pts[0]); await page.mouse.move(sx, sy); await page.mouse.down(opts); for (const p of pts.slice(1)) { [sx, sy] = await toScreen(...p); await page.mouse.move(sx, sy, { steps: 6 }); } await page.mouse.up(opts); };
-  const set = (k, v) => page.evaluate(([k, v]) => MaskStudio.setSetting(k, v), [k, v]);
+  const set = (k, v) => page.evaluate(([k, v]) => Datasetup.setSetting(k, v), [k, v]);
 
   let s = await st();
   ok(s.n === 3 && s.names.join() === 'img1.png,img2.jpg,img3.png', 'lists 3 images, skips the mask and the .txt', s.names);
@@ -113,7 +113,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const g = [await px(96, 130), await px(92, 130), await px(90, 130), await px(88, 130), await px(84, 130)];
   ok(g[0] === 255 && g[1] > g[2] && g[2] > g[3] && g[3] > 0 && g[4] === 0 && Math.abs(g[2] - 128) < 12, 'soft grow: full inside, half-way at 10 px, gone by 15 px', g);
   // grey levels survive a grow
-  await page.evaluate(() => { const d = MaskStudio.doc; d.mask.fill(0); for (let y = 100; y < 140; y++) for (let x = 100; x < 140; x++) d.mask[y * d.w + x] = 90; });
+  await page.evaluate(() => { const d = Datasetup.doc; d.mask.fill(0); for (let y = 100; y < 140; y++) for (let x = 100; x < 140; x++) d.mask[y * d.w + x] = 90; });
   await set('growPx', 3); await set('growSoft', 0);
   await page.click('#bGrow'); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   ok(await px(120, 120) === 90 && await px(98, 120) === 90 && await px(96, 120) === 0, 'growing a grey area keeps its grey level', [await px(120, 120), await px(98, 120), await px(96, 120)]);
@@ -121,43 +121,43 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
 
   // ---- blur, threshold, invert
   await page.evaluate(() => { for (const el of document.querySelectorAll('details')) el.open = true; });
-  await page.evaluate(() => { const d = MaskStudio.doc; d.mask.fill(0); for (let y = 100; y < 200; y++) for (let x = 100; x < 200; x++) d.mask[y * d.w + x] = 255; });
+  await page.evaluate(() => { const d = Datasetup.doc; d.mask.fill(0); for (let y = 100; y < 200; y++) for (let x = 100; x < 200; x++) d.mask[y * d.w + x] = 255; });
   await set('blurPx', 8); await page.click('#bBlur'); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const b = [await px(150, 150), await px(100, 150), await px(90, 150)];
   ok(b[0] === 255 && b[1] > 90 && b[1] < 165 && b[2] < b[1], 'blur softens the edge (about half at the old edge)', b);
   await set('thrLevel', 128); await page.click('#bThr'); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
-  const vals = await page.evaluate(() => [...new Set(MaskStudio.doc.mask)].sort());
+  const vals = await page.evaluate(() => [...new Set(Datasetup.doc.mask)].sort());
   ok(vals.join() === '0,255', 'threshold leaves only black and white', vals);
   await page.click('#bInvert'); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   ok(await px(150, 150) === 0 && await px(10, 10) === 255, 'invert', [await px(150, 150), await px(10, 10)]);
   await page.keyboard.press('Control+z');
 
   // ---- switching images keeps unsaved edits and history
-  const before1 = await page.evaluate(() => ({ undo: MaskStudio.doc.undo.length, sum: MaskStudio.doc.mask.reduce((a, v) => a + v, 0) }));
+  const before1 = await page.evaluate(() => ({ undo: Datasetup.doc.undo.length, sum: Datasetup.doc.mask.reduce((a, v) => a + v, 0) }));
   await page.keyboard.press('PageDown');
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === 'img2.jpg' && MaskStudio.doc.bmp);
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'img2.jpg' && Datasetup.doc.bmp);
   s = await st(); ok(s.w === 640 && s.undo === 0 && !s.dirty, 'image 2 opens with an empty mask and no history', s);
   await set('size', 50); await set('soft', 0); await set('grey', 255);
   await drag([[100, 100.5], [200, 100.5]]);
   await page.keyboard.press('PageUp');
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === 'img1.png' && MaskStudio.doc.bmp);
-  const after1 = await page.evaluate(() => ({ undo: MaskStudio.doc.undo.length, sum: MaskStudio.doc.mask.reduce((a, v) => a + v, 0), dirty: MaskStudio.doc.stateId !== MaskStudio.doc.savedId }));
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'img1.png' && Datasetup.doc.bmp);
+  const after1 = await page.evaluate(() => ({ undo: Datasetup.doc.undo.length, sum: Datasetup.doc.mask.reduce((a, v) => a + v, 0), dirty: Datasetup.doc.stateId !== Datasetup.doc.savedId }));
   ok(after1.undo === before1.undo && after1.sum === before1.sum && after1.dirty, 'back on image 1: unsaved edits and all undo steps are still there', [before1, after1]);
   const u1 = after1.undo; await page.keyboard.press('Control+z');
   ok((await st()).undo === u1 - 1, 'undo still works on image 1 after switching away and back');
   await page.keyboard.press('Control+y');
-  const tags = await page.evaluate(() => MaskStudio.state.entries.map(e => [...e.row.querySelectorAll('.tag')].map(t => t.textContent).join('+')));
+  const tags = await page.evaluate(() => Datasetup.state.entries.map(e => [...e.row.querySelectorAll('.tag')].map(t => t.textContent).join('+')));
   ok(tags[0] === '• mask' && tags[1] === '• mask' && tags[2] === '', 'file list shows which images are unsaved', tags);
 
   // ---- many undo steps
   await page.keyboard.press('PageDown'); await page.keyboard.press('PageDown');
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === 'img3.png' && MaskStudio.doc.bmp);
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'img3.png' && Datasetup.doc.bmp);
   await set('size', 6);
   for (let i = 0; i < 60; i++) { const [sx, sy] = await toScreen(10 + i * 3 + 0.5, 20.5); await page.mouse.click(sx, sy); }
   ok((await st()).undo === 60, '60 separate strokes give 60 undo steps', (await st()).undo);
   for (let i = 0; i < 60; i++) await page.keyboard.press('Control+z');
   s = await st();
-  ok(s.undo === 0 && s.redo === 60 && !s.dirty && await page.evaluate(() => MaskStudio.doc.mask.every(v => v === 0)), 'undoing all 60 returns to the untouched mask (no longer unsaved)', s);
+  ok(s.undo === 0 && s.redo === 60 && !s.dirty && await page.evaluate(() => Datasetup.doc.mask.every(v => v === 0)), 'undoing all 60 returns to the untouched mask (no longer unsaved)', s);
   for (let i = 0; i < 60; i++) await page.keyboard.press('Control+y');
   ok((await st()).undo === 60 && await px(10, 20) === 255, 'redoing all 60 restores them');
   // fill transparent areas (image-colour sampling on img3: left half is see-through)
@@ -174,7 +174,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.evaluate(() => document.getElementById('bSamCheck').click());
   await page.waitForFunction(() => document.getElementById('samState').textContent.includes('Connected'));
   ok(true, 'page reaches the SAM helper', await page.evaluate(() => document.getElementById('samState').textContent));
-  await page.evaluate(() => { const d = MaskStudio.doc; const b = d.mask.slice(); d.mask.fill(0); });
+  await page.evaluate(() => { const d = Datasetup.doc; const b = d.mask.slice(); d.mask.fill(0); });
   await set('samInc', 'thing'); await set('samExc', ''); await set('samMode', 'replace'); await set('grey', 255);
   await page.evaluate(() => document.getElementById('bSamText').click()); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   ok(await px(100, 100) === 255 && await px(52, 52) === 255 && await px(40, 100) === 0 && await px(152, 100) === 0, 'detect-from-words result lands at the right place and size', [await px(100, 100), await px(52, 52), await px(40, 100), await px(152, 100)]);
@@ -185,11 +185,11 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
 
   // ---- save, and read the files back
   await page.keyboard.press('PageUp'); await page.keyboard.press('PageUp');
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === 'img1.png' && MaskStudio.doc.bmp);
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'img1.png' && Datasetup.doc.bmp);
   await page.keyboard.press('b'); await set('size', 40); await set('soft', 60); await set('grey', 180);
   await drag([[60, 60.5], [300, 200.5]]);
   await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && MaskStudio.doc.stateId === MaskStudio.doc.savedId);
+  await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && Datasetup.doc.stateId === Datasetup.doc.savedId);
   const saved = await page.evaluate(async () => {
     const ds = window.__ds, names = []; for await (const [n] of ds.entries()) names.push(n);
     try { for await (const [n] of (await ds.getDirectoryHandle('backups')).entries()) names.push('backups/' + n); } catch (e) {}
@@ -197,7 +197,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const bytes = new Uint8Array(await f.arrayBuffer());
     const bmp = await createImageBitmap(f, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
-    const px = g.getImageData(0, 0, bmp.width, bmp.height).data, d = MaskStudio.doc; let diff = 0;
+    const px = g.getImageData(0, 0, bmp.width, bmp.height).data, d = Datasetup.doc; let diff = 0;
     for (let i = 0; i < d.mask.length; i++) if (px[i * 4] !== d.mask[i] || px[i * 4 + 3] !== 255) diff++;
     return { names: names.sort(), w: bmp.width, h: bmp.height, diff, bytes: Array.from(bytes), mask: Array.from(d.mask) };
   });
@@ -206,21 +206,21 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   fs.writeFileSync('saved.png', Buffer.from(saved.bytes)); fs.writeFileSync('mask.json', JSON.stringify(saved.mask));
   s = await st(); ok(!s.dirty && s.undo > 0, 'after saving: not unsaved, history still available', s);
   await page.click('#bSaveAll');
-  await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && [...MaskStudio.docs.values()].every(d => d.stateId === d.savedId));
+  await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && [...Datasetup.docs.values()].every(d => d.stateId === d.savedId));
   const names2 = await page.evaluate(async () => { const n = []; for await (const [k] of window.__ds.entries()) n.push(k); return n.sort(); });
   ok(names2.includes('img2-masklabel.png') && names2.includes('img3-masklabel.png'), 'Save all writes the other two masks', names2);
 
   // ---- reopening the folder reads the saved masks back
-  await page.evaluate(async () => { await MaskStudio.setDirectory(window.__ds); });
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp && MaskStudio.doc.entry.rel === 'img1.png');
-  const re = await page.evaluate((m) => { const d = MaskStudio.doc; let diff = 0; for (let i = 0; i < m.length; i++) if (d.mask[i] !== m[i]) diff++; return diff; }, saved.mask);
+  await page.evaluate(async () => { await Datasetup.setDirectory(window.__ds); });
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp && Datasetup.doc.entry.rel === 'img1.png');
+  const re = await page.evaluate((m) => { const d = Datasetup.doc; let diff = 0; for (let i = 0; i < m.length; i++) if (d.mask[i] !== m[i]) diff++; return diff; }, saved.mask);
   ok(re === 0, 'reopened mask is identical to what was saved', re);
 
   // ---------------- an empty mask is never saved as a file
   {
     const i = 0, w = (ms) => page.waitForTimeout(ms), press = async (id) => { await page.evaluate(id => document.getElementById(id).click(), id); await w(250); };
-    const state = () => page.evaluate(i => { const e = MaskStudio.state.entries[i], d = MaskStudio.doc; return { has: e.hasMask, dirty: d.stateId !== d.savedId }; }, i);
-    await page.evaluate(i => MaskStudio.gotoIndex(i), i); await w(300);
+    const state = () => page.evaluate(i => { const e = Datasetup.state.entries[i], d = Datasetup.doc; return { has: e.hasMask, dirty: d.stateId !== d.savedId }; }, i);
+    await page.evaluate(i => Datasetup.gotoIndex(i), i); await w(300);
     await press('bFillAll'); await page.keyboard.press('Control+s'); await w(500);
     const has1 = (await state()).has;
     await press('bClear'); await page.keyboard.press('Control+s'); await w(500);
@@ -236,19 +236,19 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
 
   // ---------------- Delete file: the mask file goes, the image has no mask; undo + save brings it back
   {
-    const info = await page.evaluate(async () => { const i = MaskStudio.state.entries.findIndex(e => e.hasMask); await MaskStudio.gotoIndex(i); return { i, name: MaskStudio.state.entries[i].maskName }; });
+    const info = await page.evaluate(async () => { const i = Datasetup.state.entries.findIndex(e => e.hasMask); await Datasetup.gotoIndex(i); return { i, name: Datasetup.state.entries[i].maskName }; });
     await page.waitForTimeout(300);
     const off0 = await page.evaluate(() => document.getElementById('bDelete').disabled);
     await page.click('#bDelete'); await page.click('#dlgBtns button[data-value="no"]'); await page.waitForTimeout(200);
-    const kept = await page.evaluate(i => MaskStudio.state.entries[i].hasMask, info.i);
+    const kept = await page.evaluate(i => Datasetup.state.entries[i].hasMask, info.i);
     await page.click('#bDelete'); await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForTimeout(500);
-    const after = await page.evaluate(i => { const e = MaskStudio.state.entries[i], d = MaskStudio.doc; return { has: e.hasMask, sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId, off: document.getElementById('bDelete').disabled }; }, info.i);
+    const after = await page.evaluate(i => { const e = Datasetup.state.entries[i], d = Datasetup.doc; return { has: e.hasMask, sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId, off: document.getElementById('bDelete').disabled }; }, info.i);
     ok(!off0 && kept, 'Delete file asks first, and Cancel keeps the mask', [off0, kept]);
     ok(!after.has && after.sum === 0 && !after.dirty && after.off, 'Delete file: the image has no mask, nothing is unsaved, the button goes grey', after);
     await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
-    const un = await page.evaluate(() => { const d = MaskStudio.doc; return { sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId }; });
+    const un = await page.evaluate(() => { const d = Datasetup.doc; return { sum: d.mask.reduce((a, v) => a + v, 0), dirty: d.stateId !== d.savedId }; });
     await page.keyboard.press('Control+s'); await page.waitForTimeout(600);
-    const back = await page.evaluate(i => MaskStudio.state.entries[i].hasMask, info.i);
+    const back = await page.evaluate(i => Datasetup.state.entries[i].hasMask, info.i);
     ok(un.sum > 0 && un.dirty && back, 'Undo brings the mask back as unsaved, and Save writes the file again', [un, back]);
   }
   await page.evaluate(() => { for (const el of document.querySelectorAll('details')) el.open = el.querySelector('summary').textContent.match(/Brush|Fill|Grow|View/) ? true : false; });

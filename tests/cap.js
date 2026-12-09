@@ -14,7 +14,7 @@ const py = cp.execSync('python3 -c "import sys; print(sys.executable)"').toStrin
 const prog = mk('Prog'); mk('Prog', 'venv', 'bin'); fs.symlinkSync(py, path.join(prog, 'venv', 'bin', 'python'));
 const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA, 'llm', 'mmproj-test.gguf'); fs.writeFileSync(gguf, ''); fs.writeFileSync(mmproj, '');
 (async () => {
-  const fake = cp.spawn('python3', [path.join(__dirname, '..', 'mask_studio_caption_worker.py'), '--mock'], { env: Object.assign({}, process.env, { MASK_STUDIO_WORKER_TOKEN: 'sekret' }), stdio: ['ignore', 'pipe', 'ignore'] });
+  const fake = cp.spawn('python3', [path.join(__dirname, '..', 'datasetup_caption_worker.py'), '--mock'], { env: Object.assign({}, process.env, { DATASETUP_WORKER_TOKEN: 'sekret' }), stdio: ['ignore', 'pipe', 'ignore'] });
   const port = await new Promise(f => fake.stdout.once('data', d => f(String(d).trim().split(' ')[1])));
   const beat = setInterval(() => fetch(`http://127.0.0.1:${port}/info`, { headers: { 'X-Worker-Token': 'sekret' } }).catch(() => {}), 20000);
   fs.writeFileSync(D + '01_jagged.txt', 'mychar, red dress'); fs.writeFileSync(D + '02_same_shape.caption', 'Old caption.');
@@ -22,26 +22,26 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1100 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   let calls = 0; page.on('request', q => { if (q.url().endsWith('/api/caption')) calls++; });
-  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
   const settle = () => page.waitForTimeout(200);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
   const text = (id) => page.evaluate(i => document.getElementById(i).textContent, id);
-  const capOf = (n) => page.evaluate(n => { const e = MaskStudio.state.entries.find(e => e.rel.startsWith(n)), t = MaskStudio.texts.get(e.rel); return t ? t.caption.text : null; }, n);
+  const capOf = (n) => page.evaluate(n => { const e = Datasetup.state.entries.find(e => e.rel.startsWith(n)), t = Datasetup.texts.get(e.rel); return t ? t.caption.text : null; }, n);
   const yes = async () => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); const t = await page.evaluate(() => document.getElementById('dlgText').textContent); await page.click('#dlgBtns .primary'); await settle(); return t; };
-  const set = (k, v) => page.evaluate(([k, v]) => MaskStudio.setSetting(k, v), [k, v]).then(settle);
+  const set = (k, v) => page.evaluate(([k, v]) => Datasetup.setSetting(k, v), [k, v]).then(settle);
   const panel = () => page.evaluate(() => ({ open: !document.getElementById('popCap').hidden, state: document.getElementById('cnState').textContent, ok: !!document.querySelector('#cnState .dot.ok'), problems: document.getElementById('cnProblems').textContent }));
   const use = async (fields) => { for (const [id, v] of Object.entries(fields)) await page.fill('#' + id, String(v)); await page.click('#bCnUse'); await idle(); await page.waitForTimeout(250); return panel(); };
   const done = () => page.waitForFunction(() => !document.getElementById('bAcRun').hidden && document.getElementById('busy').style.display === 'none');
   const run = async () => { await page.click('#bAcRun'); await page.waitForTimeout(120); await done(); await settle(); };
-  const goto = async (n) => { await page.locator('#list .row').nth(n - 1).click(); await page.waitForFunction(n => MaskStudio.doc && MaskStudio.doc.entry.rel.startsWith(n) && MaskStudio.doc.bmp, ['01_', '02_', '03_'][n - 1]); await settle(); };
+  const goto = async (n) => { await page.locator('#list .row').nth(n - 1).click(); await page.waitForFunction(n => Datasetup.doc && Datasetup.doc.entry.rel.startsWith(n) && Datasetup.doc.bmp, ['01_', '02_', '03_'][n - 1]); await settle(); };
   const cfg = () => JSON.parse(fs.readFileSync(path.join(DATA, 'local_caption.json'), 'utf8'));
   const STAND = 'A stand-in caption. System: ';
   let r, p;
 
   // ---------------- nothing reachable yet
-  await page.evaluate(() => MaskStudio.setWorkspace('tags')); await settle();
+  await page.evaluate(() => Datasetup.setWorkspace('tags')); await settle();
   await page.click('#bPmCap'); await page.waitForTimeout(600);
-  ok(await page.evaluate(() => MaskStudio.panelMode === 'caption' && !document.getElementById('pmCap').hidden && document.getElementById('pmAuto').hidden), 'Auto-caption is a fifth face of the right panel');
+  ok(await page.evaluate(() => Datasetup.panelMode === 'caption' && !document.getElementById('pmCap').hidden && document.getElementById('pmAuto').hidden), 'Auto-caption is a fifth face of the right panel');
   ok(/could not be reached/.test(await text('acState')), 'with no model’s server running, the face says it cannot be reached', await text('acState'));
   await page.click('#bAcRun'); await page.waitForTimeout(500); p = await panel();
   ok(p.open && calls === 0 && /could not be reached/.test(p.problems), 'and Write a caption opens the set-up panel instead', p.problems);
@@ -83,8 +83,8 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
   ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
-  ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => MaskStudio.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
-  await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => MaskStudio.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
+  ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
+  await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => Datasetup.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
 
   // ---------------- an image that already has a caption
   await goto(2); let before = calls; await page.click('#bAcRun'); await page.waitForTimeout(500);
@@ -100,35 +100,35 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await page.evaluate(() => [!document.getElementById('acNewSec').hidden, document.getElementById('acNew').value.slice(0, 20), document.getElementById('bAcUse').textContent, document.getElementById('bAcAdd').hidden, document.getElementById('acSaveBox').hidden]);
   ok(await capOf('01_') === '' && r[0] && r[1] === 'A stand-in caption. ' && r[2] === 'Use as caption' && r[3] && r[4], 'with Review ticked the caption is held in a box of its own and the image is unchanged', r);
   await page.fill('#acNew', 'A woman in a red dress.'); await page.click('#bAcUse'); await settle();
-  ok(await capOf('01_') === 'A woman in a red dress.' && await page.evaluate(() => document.getElementById('acNewSec').hidden && MaskStudio.capNew.size === 0), 'it can be edited there and then used');
+  ok(await capOf('01_') === 'A woman in a red dress.' && await page.evaluate(() => document.getElementById('acNewSec').hidden && Datasetup.capNew.size === 0), 'it can be edited there and then used');
   await run(); await page.click('#bAcAdd'); await settle(); r = await capOf('01_');
   ok(r.startsWith('A woman in a red dress. ' + STAND), 'or added to the caption the image has', r.slice(0, 50));
   await page.keyboard.press('Control+z'); await settle(); await run(); await page.click('#bAcDrop'); await settle();
-  ok(await capOf('01_') === 'A woman in a red dress.' && await page.evaluate(() => MaskStudio.capNew.size) === 0, 'or thrown away');
+  ok(await capOf('01_') === 'A woman in a red dress.' && await page.evaluate(() => Datasetup.capNew.size) === 0, 'or thrown away');
 
   // ---------------- many images
-  const N = await page.evaluate(() => MaskStudio.state.entries.length);
+  const N = await page.evaluate(() => Datasetup.state.entries.length);
   await page.click('#bAcAll'); await settle(); ok(await text('bAcRun') === `Write captions (${N})`, 'with All chosen the button counts the images', await text('bAcRun'));
   await page.route('**/api/caption', async (route) => { await new Promise(f => setTimeout(f, 150)); route.continue(); });
   before = calls; await page.click('#bAcRun'); await page.waitForFunction(() => /^[1-9]\d* of /.test(document.getElementById('acProg').textContent));
   ok(await page.evaluate(() => !!document.querySelector('#acProg progress') && document.getElementById('bAcRun').hidden), 'a run shows its progress and a Stop button');
-  await page.click('#bAcStop'); await done(); await settle(); r = await page.evaluate(() => MaskStudio.capNew.size);
+  await page.click('#bAcStop'); await done(); await settle(); r = await page.evaluate(() => Datasetup.capNew.size);
   ok(r >= 1 && r < N && /Stopped/.test(await text('toast')), 'Stop ends it after the caption in hand and keeps what was written', r);
   await page.unroute('**/api/caption'); before = calls; await run();
-  ok(await page.evaluate(() => MaskStudio.capNew.size) === N && calls - before === N - r, 'running again writes only for the images still without one', [calls - before, N - r]);
+  ok(await page.evaluate(() => Datasetup.capNew.size) === N && calls - before === N - r, 'running again writes only for the images still without one', [calls - before, N - r]);
   ok(await text('bAcAllUse') === `Apply all ${N}` && await capOf('02_') === 'Old caption.', 'they wait until applied', await text('bAcAllUse'));
   await page.click('#bAcAllUse'); r = await yes();
-  ok(new RegExp(`change ${N} images`).test(r) && (await capOf('02_')).startsWith(STAND) && (await capOf('03_')).startsWith(STAND) && await page.evaluate(() => MaskStudio.capNew.size) === 0, 'Apply all asks first and then fills every image', r.slice(0, 80));
+  ok(new RegExp(`change ${N} images`).test(r) && (await capOf('02_')).startsWith(STAND) && (await capOf('03_')).startsWith(STAND) && await page.evaluate(() => Datasetup.capNew.size) === 0, 'Apply all asks first and then fills every image', r.slice(0, 80));
   await page.keyboard.press('Control+z'); await settle(); ok(await capOf('02_') === 'Old caption.' && await capOf('03_') === '', 'one Undo takes the whole run back');
   await set('acReview', false); await set('acSave', true); await set('acHave', 'skip'); before = calls; await run();
   ok(calls - before === N - 2 && read('03_bigger.caption').startsWith(STAND) && read('02_same_shape.caption') === 'Old caption.' && read('01_jagged.caption') === null, 'without Review, and with “Save each”, every caption is written to disk as it arrives; captioned images are passed over', calls - before);
-  ok(/saved/.test(await text('toast')) && await page.evaluate(() => MaskStudio.state.entries.filter(e => e.rel.startsWith('03_')).every(e => { const t = MaskStudio.texts.get(e.rel).caption; return t.text === t.saved; })), 'and those images are no longer unsaved');
+  ok(/saved/.test(await text('toast')) && await page.evaluate(() => Datasetup.state.entries.filter(e => e.rel.startsWith('03_')).every(e => { const t = Datasetup.texts.get(e.rel).caption; return t.text === t.saved; })), 'and those images are no longer unsaved');
   await set('acSave', false);
 
   // ---------------- somewhere that is not this computer
   await page.click('#bAcSetup'); await page.waitForTimeout(400); p = await use({ cnUrl: 'http://captions.example.invalid:9' });
   ok(await page.evaluate(() => !document.getElementById('cnRemote').hidden) && /images, their tags and your instructions will be sent/.test(await text('cnRemote')), 'an address elsewhere is marked as such in the panel');
-  await page.evaluate(() => { MaskStudio.cnForce({ ready: true }); }); await page.keyboard.press('Escape'); await settle(); await page.click('#bAcImage'); await settle(); await set('acHave', 'replace');
+  await page.evaluate(() => { Datasetup.cnForce({ ready: true }); }); await page.keyboard.press('Escape'); await settle(); await page.click('#bAcImage'); await settle(); await set('acHave', 'replace');
   before = calls; await page.click('#bAcRun'); await page.waitForFunction(() => !document.getElementById('dlg').hidden); r = await text('dlgText');
   await page.locator('#dlgBtns button', { hasText: 'Cancel' }).click(); await settle();
   ok(/not this computer or your local network/.test(r) && /captions\.example\.invalid/.test(r) && calls === before, 'and the first run asks before anything is sent there', r.slice(0, 90));
@@ -152,16 +152,16 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');
   await page.click('#bCnUnload'); await page.waitForTimeout(500); ok(await page.evaluate(() => document.getElementById('bCnUnload').hidden) && /unloaded/.test(await text('toast')), 'which stops the helper', await text('toast'));
 
-  // Mask Studio's own llama-cpp-python
-  p = await use({ cnFolder: '' }); ok(!p.ok && /or let Mask Studio set up its own/.test(p.problems), 'without a program’s folder, Mask Studio offers its own set-up', p.problems);
+  // Datasetup's own llama-cpp-python
+  p = await use({ cnFolder: '' }); ok(!p.ok && /or let Datasetup set up its own/.test(p.problems), 'without a program’s folder, Datasetup offers its own set-up', p.problems);
   await page.click('#bCnOwn'); r = await yes();
   ok(/JamePeng/.test(r) && /MIT License/.test(r) && /NVIDIA’s own licence/.test(r) && /No model is downloaded/.test(r), 'which says what would be installed and under which licences', r.slice(0, 120));
   await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500); p = await panel();
-  ok(p.ok && fs.existsSync(path.join(DATA, 'cap_env', 'ready.txt')) && cfg().folder === '' && cfg().gguf === gguf && /^Mask Studio’s own set-up is in use \(/.test(await text('bCnOwn')), 'after it the model’s files are run with Mask Studio’s own Python', p.state);
+  ok(p.ok && fs.existsSync(path.join(DATA, 'cap_env', 'ready.txt')) && cfg().folder === '' && cfg().gguf === gguf && /^Datasetup’s own set-up is in use \(/.test(await text('bCnOwn')), 'after it the model’s files are run with Datasetup’s own Python', p.state);
   await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND), 'and captions are written'); await page.keyboard.press('Control+z'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(400);
   const T = await page.evaluate(async () => (await (await fetch('/api/captioner', { headers: { 'X-MS-Token': MS_SERVER.token } })).json()).llama_version);
-  ok(fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === T && await page.evaluate(() => document.getElementById('cnVersion').options.length === 1 && /tested with Mask Studio/.test(document.getElementById('cnVersion').textContent)), 'the version installed is the one tested with Mask Studio, unless another is chosen', T);
+  ok(fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === T && await page.evaluate(() => document.getElementById('cnVersion').options.length === 1 && /tested with Datasetup/.test(document.getElementById('cnVersion').textContent)), 'the version installed is the one tested with Datasetup, unless another is chosen', T);
   const sysTag = process.platform === 'darwin' ? ['Metal', 'macos', 'macosx_11_0_arm64', ''] : ['cu128', 'linux', 'linux_x86_64', '+cu128'], pyTag = cp.execSync('python3 -c "import sys; print(\'cp%d%d\' % sys.version_info[:2])"').toString().trim();
   const tagOf = (v) => `v${v}-${sysTag[0]}-${sysTag[1]}-20270101`, whl = (v) => `https://github.com/JamePeng/llama-cpp-python/releases/download/${tagOf(v)}/llama_cpp_python-${v}${sysTag[3]}-${pyTag}-${pyTag}-${sysTag[2]}.whl`;
   fs.writeFileSync('releases.json', JSON.stringify({ tags: [tagOf(T), tagOf('9.1.0'), tagOf('9.2.0'), tagOf('9.9.0'), 'v9.5.0-cu999-other-20270101', 'v9.6.0-cu128-Basic-win-20270101'], wheels: [whl(T), whl('9.1.0'), whl('9.2.0')] }));
@@ -170,7 +170,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(r.length === 3 && /tested/.test(r[0]) && r[1] === '9.2.0 (the newest)' && r[2] === '9.1.0' && /newest is 9\.2\.0/.test(await text('toast')), 'Look for newer lists the versions that have a build for this computer and this Python, and no others', r);
   await page.selectOption('#cnVersion', '9.2.0'); await settle(); ok(await text('bCnOwn') === `Change from ${T} to 9.2.0`, 'choosing one offers to change to it', await text('bCnOwn'));
   await page.click('#bCnOwn'); r = await yes(); await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500);
-  ok(/has not been tried with Mask Studio/.test(r) && fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === '9.2.0' && /in use \(9\.2\.0\)/.test(await text('bCnOwn')), 'which says it is untried, and installs it', await text('bCnOwn'));
+  ok(/has not been tried with Datasetup/.test(r) && fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === '9.2.0' && /in use \(9\.2\.0\)/.test(await text('bCnOwn')), 'which says it is untried, and installs it', await text('bCnOwn'));
   await page.selectOption('#cnVersion', ''); await settle(); ok(await text('bCnOwn') === `Change from 9.2.0 to ${T}`, 'and the tested version can be gone back to', await text('bCnOwn'));
   await page.click('#bCnRemove'); r = await yes(); await idle(); await page.waitForTimeout(300); p = await panel();
   ok(/model files are not touched/.test(r) && !p.ok && !fs.existsSync(path.join(DATA, 'cap_env')) && fs.existsSync(gguf), 'removing the own set-up deletes its folder and nothing else', p.problems);
@@ -187,7 +187,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND) && /my-vlm/.test(await text('acState')), 'and captions come from it', await text('acState')); await page.keyboard.press('Control+z'); await settle();
   mk('sam_env', 'bin'); fs.symlinkSync(py, path.join(DATA, 'sam_env', 'bin', 'python')); fs.writeFileSync(path.join(DATA, 'sam_env', 'ready.txt'), '');
   await page.click('#bAcSetup'); await page.waitForTimeout(400); p = await use({ cnHfFolder: '' });
-  ok(p.ok && /environment Mask Studio made for SAM/.test(p.problems), 'with no folder given, the environment made for SAM is used when there is one', p.problems);
+  ok(p.ok && /environment Datasetup made for SAM/.test(p.problems), 'with no folder given, the environment made for SAM is used when there is one', p.problems);
   await page.keyboard.press('Escape'); await settle();
 
   // ---------------- descriptions and layout

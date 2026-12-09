@@ -55,7 +55,7 @@ function inpTick() { const d = doc, k = [d ? d.entry.rel : '', inpAny(d), !!(d &
 function inpShow() {
   const j = erInfo, job = (j && j.job) || {}, st = $('erState'); if (!st) return;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : ''}"></span>`;
-  st.append(!MS ? 'Erasing runs through Mask Studio’s server.' : !j ? 'Checking…' : job.running ? (job.step || 'Working') + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
+  st.append(!MS ? 'Erasing runs through Datasetup’s server.' : !j ? 'Checking…' : job.running ? (job.step || 'Working') + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
     : j.ready ? 'Ready (LaMa).' : !j.python && !j.model ? 'Not set up yet.' : !j.model ? 'The model is not downloaded yet.' : 'No Python with onnxruntime yet.');
   $('bErSetup').style.display = MS && j && !j.ready && !job.running && !j.fixed ? '' : 'none'; $('bErCancel').style.display = job.running ? '' : 'none';
   $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
@@ -68,12 +68,12 @@ function inpShow() {
 async function erSetup() {
   if (!MS) return; const j = erInfo || {};
   const what = [j.python ? '' : 'make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms)', j.model ? '' : `download the LaMa model (${j.mb || 208} MB)`].filter(Boolean).join(' and ');
-  if (await ask('Mask Studio will ' + what + ', into its own folder.' + (j.model ? '' : ' LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.') + ' This needs an internet connection.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask('Datasetup will ' + what + ', into its own folder.' + (j.model ? '' : ' LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.') + ' This needs an internet connection.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
 async function inpErase() {
   const d = doc; if (!d) return;
-  if (!MS) { toast('Erasing runs through Mask Studio’s server. Start Mask Studio with its launcher.', true); return; }
+  if (!MS) { toast('Erasing runs through Datasetup’s server. Start Datasetup with its launcher.', true); return; }
   if (!erInfo) await erRefresh();
   if (!erInfo || !erInfo.ready) { if (erInfo && erInfo.job && erInfo.job.running) toast('The set-up is still running.'); else erSetup(); return; }
   const area = inpArea(d); if (!area) { toast('Mark what to erase first: paint over it with the Inpaint brush, or make a selection.', true); return; }
@@ -119,7 +119,7 @@ function gnShow(j) {
   if (!gnTyped && !$('popGen').contains(document.activeElement)) { $('gnUrl').value = j.url || ''; $('gnFile').value = j.workflow || ''; }
   const prob = $('gnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
-  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = 'Erasing or tagging is not set up, so Mask Studio cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'; prob.append(d); }
+  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = 'Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'; prob.append(d); }
   $('gnRemote').hidden = !j.remote;
   $('bGnGo').disabled = !!gnRun;
 }
@@ -129,7 +129,7 @@ async function gnUse() {
 }
 async function inpGenerate() {
   const d = doc; if (!d || gnRun) return;
-  if (!MS) { toast('Generating runs through Mask Studio’s server.', true); return; }
+  if (!MS) { toast('Generating runs through Datasetup’s server.', true); return; }
   if (gnTyped || !gnInfo) await gnUse();
   if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || 'ComfyUI is not set up yet.', true); return; }
   const area = inpArea(d); if (!area) { toast('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.', true); return; }

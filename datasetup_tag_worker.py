@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Mask Studio's tagger worker: the process that holds an image-tagging model.
+"""Datasetup's tagger worker: the process that holds an image-tagging model.
 
-Mask Studio's server starts this file with a Python that has onnxruntime (an existing installation's, or the one
-Mask Studio set up for itself) and sends it pictures over a local connection. Keeping the model in a process of its
+Datasetup's server starts this file with a Python that has onnxruntime (an existing installation's, or the one
+Datasetup set up for itself) and sends it pictures over a local connection. Keeping the model in a process of its
 own means the server itself needs nothing installed.
 
 It runs tagging models in ONNX form. Which kind a model is, is told from the list of tags beside it, and how each
@@ -21,11 +21,11 @@ kind wants its picture was taken from the model's own card or documentation and 
 
 It is started by the server, not by hand:
 
-    python mask_studio_tag_worker.py --model model.onnx --labels selected_tags.csv
-    python mask_studio_tag_worker.py --mock
+    python datasetup_tag_worker.py --model model.onnx --labels selected_tags.csv
+    python datasetup_tag_worker.py --mock
 
 It prints one line, "READY <port>", and then answers on 127.0.0.1:<port> only, and only requests that carry the
-token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
+token the server gave it (environment variable DATASETUP_WORKER_TOKEN):
 
     GET  /info                 what is loaded, on what, and what it is doing now
     POST /erase?model=<lama.onnx>&grow=6&level=6
@@ -55,7 +55,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 MAX_BODY = 96 * 1024 * 1024
-TOKEN = os.environ.get("MASK_STUDIO_WORKER_TOKEN", "")
+TOKEN = os.environ.get("DATASETUP_WORKER_TOKEN", "")
 DANBOORU = {"0": "g", "1": "artist", "3": "copyright", "4": "c", "5": "meta", "9": "r"}     # selected_tags.csv
 E621 = {"0": "g", "1": "artist", "3": "copyright", "4": "c", "5": "g", "7": "meta", "8": "lore"}    # 5 is species
 CLIP_MEAN, CLIP_STD = (0.48145466, 0.4578275, 0.40821073), (0.26862954, 0.26130258, 0.27577711)
@@ -133,7 +133,7 @@ def read_model(labels):
                 elif st.get("type") == "normalize":
                     spec.update(mean=tuple(st["mean"]), std=tuple(st["std"]))
                 elif st.get("type") not in ("to_tensor", "convert_rgb"):
-                    raise ValueError(f"preprocess.json asks for a step Mask Studio does not know: {st.get('type')}.")
+                    raise ValueError(f"preprocess.json asks for a step Datasetup does not know: {st.get('type')}.")
     if not spec.get("names"):
         raise ValueError(f"No tags were found in {labels}.")
     return spec
@@ -146,7 +146,7 @@ class MockTagger:
     def tag(self, image):
         w, h = image.size
         return [("general", 0.91, "r"), ("sensitive", 0.07, "r"), ("questionable", 0.01, "r"), ("explicit", 0.01, "r"),
-                ("1girl", 0.99, "g"), ("solo", 0.95, "g"), ("test_character_(mask_studio)", 0.92, "c"),
+                ("1girl", 0.99, "g"), ("solo", 0.95, "g"), ("test_character_(datasetup)", 0.92, "c"),
                 ("wide_image" if w >= h else "tall_image", 0.80, "g"), ("long_hair", 0.62, "g"), ("^_^", 0.55, "g"),
                 ("outdoors", 0.40, "g"), ("smile", 0.30, "g"), ("other_character", 0.50, "c"), ("blue_sky", 0.12, "g"),
                 ("test_series", 0.97, "copyright"), ("test_artist", 0.45, "artist")]
@@ -189,10 +189,10 @@ class OnnxTagger:
         elif len(shape) == 4 and shape[1] == 3:
             self.channels_last, side = False, shape[2]
             if spec["mean"] is None:              # a list of tags in the WD form, but not a WD model
-                raise ValueError("This model takes its picture in a form Mask Studio has no description of "
+                raise ValueError("This model takes its picture in a form Datasetup has no description of "
                                  f"(input {shape}, and no preprocess.json beside it).")
         else:
-            raise ValueError(f"This model does not take a picture (its input is {shape}), so Mask Studio cannot run it.")
+            raise ValueError(f"This model does not take a picture (its input is {shape}), so Datasetup cannot run it.")
         self.size = side if isinstance(side, int) and side > 0 else spec["size"] or 448
         outs = self.session.get_outputs()
         out = next((o for o in outs if o.name == spec["output"]), None)
@@ -404,7 +404,7 @@ def tagger():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MaskStudioTagWorker/1.0"
+    server_version = "DatasetupTagWorker/1.0"
 
     def log_message(self, fmt, *a):
         pass
@@ -505,14 +505,14 @@ def watch_parent():
 
 
 def main():
-    p = argparse.ArgumentParser(description="Mask Studio's tagger worker (started by mask_studio_server.py).")
+    p = argparse.ArgumentParser(description="Datasetup's tagger worker (started by datasetup_server.py).")
     p.add_argument("--model", default="", help="path to the tagger's .onnx file")
     p.add_argument("--labels", default="", help="path to its list of tags (selected_tags.csv)")
     p.add_argument("--mock", action="store_true", help="no model: return fixed tags, for testing")
     args = p.parse_args()
     _state["args"] = args
     if not TOKEN:
-        sys.exit("This worker is started by mask_studio_server.py, not by hand.")
+        sys.exit("This worker is started by datasetup_server.py, not by hand.")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=watch_parent, daemon=True).start()
     print(f"READY {httpd.server_address[1]}", flush=True)

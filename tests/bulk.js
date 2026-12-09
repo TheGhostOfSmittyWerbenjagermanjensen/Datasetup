@@ -12,12 +12,12 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
   await page.setViewportSize({ width: 2100, height: 950 }); await page.waitForTimeout(250);
-  const waitShown = (n) => page.waitForFunction(n => MaskStudio.doc && MaskStudio.doc.entry.rel.startsWith(n) && MaskStudio.doc.bmp, n);
+  const waitShown = (n) => page.waitForFunction(n => Datasetup.doc && Datasetup.doc.entry.rel.startsWith(n) && Datasetup.doc.bmp, n);
   const row = (n) => page.locator('#list .row').nth(n - 1);
-  const tagsOf = (n) => page.evaluate(n => { const e = MaskStudio.state.entries.find(e => e.rel.startsWith(n)), t = MaskStudio.texts.get(e.rel); return t ? t.tags.text : null; }, n);
-  const capOf = (n) => page.evaluate(n => { const e = MaskStudio.state.entries.find(e => e.rel.startsWith(n)), t = MaskStudio.texts.get(e.rel); return t ? t.caption.text : null; }, n);
+  const tagsOf = (n) => page.evaluate(n => { const e = Datasetup.state.entries.find(e => e.rel.startsWith(n)), t = Datasetup.texts.get(e.rel); return t ? t.tags.text : null; }, n);
+  const capOf = (n) => page.evaluate(n => { const e = Datasetup.state.entries.find(e => e.rel.startsWith(n)), t = Datasetup.texts.get(e.rel); return t ? t.caption.text : null; }, n);
   const settle = () => page.waitForTimeout(160);
   const chips = (id) => page.evaluate(i => [...document.querySelectorAll('#' + i + ' .chip')].map(c => c.textContent), id);
   const chip = (id, label) => page.locator('#' + id + ' .chip').filter({ hasText: label }).first();
@@ -53,21 +53,21 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   r = await page.evaluate(() => { const n = document.getElementById('cpNative'); return { own: document.getElementById('cp').hidden, native: !!n && n.type === 'color', val: n && n.value, opened: window.__opened }; });
   ok(r.own && r.native && r.val === '#ff3b6b' && r.opened === 1, 'with the option on, a swatch opens the operating system’s picker instead', r);
   await page.evaluate(() => { const n = document.getElementById('cpNative'); n.value = '#00aa55'; n.dispatchEvent(new Event('input', { bubbles: true })); });
-  ok(await page.evaluate(() => MaskStudio.S.viewColor) === '#00aa55', 'and its choice is applied');
+  ok(await page.evaluate(() => Datasetup.S.viewColor) === '#00aa55', 'and its choice is applied');
   await page.keyboard.press('Escape'); await page.click('#bSettings'); await page.locator('[data-k="sysPicker"]').uncheck();
   const st = await page.addStyleTag({ content: '#cp{display:none !important}' });
   await page.locator('[data-color="selColor"]').click();
-  r = await page.evaluate(() => { const n = document.getElementById('cpNative'); n.value = '#112233'; n.dispatchEvent(new Event('input', { bubbles: true })); return [MaskStudio.S.selColor, window.__opened]; });
-  ok(r[0] === '#112233' && r[1] === 2, 'if Mask Studio’s own picker cannot be shown, the system one is used by itself', r);
+  r = await page.evaluate(() => { const n = document.getElementById('cpNative'); n.value = '#112233'; n.dispatchEvent(new Event('input', { bubbles: true })); return [Datasetup.S.selColor, window.__opened]; });
+  ok(r[0] === '#112233' && r[1] === 2, 'if Datasetup’s own picker cannot be shown, the system one is used by itself', r);
   await st.evaluate(n => n.remove()); await page.keyboard.press('Escape');
-  await page.evaluate(() => { MaskStudio.setSetting('viewColor', '#ff3b6b'); MaskStudio.setSetting('selColor', '#28d2ff'); });
+  await page.evaluate(() => { Datasetup.setSetting('viewColor', '#ff3b6b'); Datasetup.setSetting('selColor', '#28d2ff'); });
 
   // ---------------- Selected
   await page.click('#bWsTags'); await row(1).click(); await waitShown('01'); await settle();
-  r = await page.evaluate(() => [MaskStudio.panelMode, document.getElementById('bPmSel').disabled, document.getElementById('pmImage').hidden]);
+  r = await page.evaluate(() => [Datasetup.panelMode, document.getElementById('bPmSel').disabled, document.getElementById('pmImage').hidden]);
   ok(r[0] === 'image' && r[1] && !r[2], 'with one image the panel shows its text boxes, and “Selected” is not available', r);
   await page.keyboard.down('Shift'); await row(3).click(); await page.keyboard.up('Shift'); await waitShown('03'); await page.waitForFunction(() => /type here/.test(document.getElementById('allInfo').textContent));
-  r = await page.evaluate(() => ({ mode: MaskStudio.panelMode, sel: !document.getElementById('pmSel').hidden, img: document.getElementById('pmImage').hidden, all: document.getElementById('allText').value }));
+  r = await page.evaluate(() => ({ mode: Datasetup.panelMode, sel: !document.getElementById('pmSel').hidden, img: document.getElementById('pmImage').hidden, all: document.getElementById('allText').value }));
   ok(r.mode === 'selected' && r.sel && r.img && r.all === 'mychar', 'with several selected the panel turns to “Selected”, and “Tags in all” lists what they share', r);
   r = await chips('someChips');
   ok(r.length === 6 && r[0] === 'red dress2/3' && r.includes('hat1/3') && r.includes('Blue Dress1/3'), '“Tags in some” shows the rest as chips with their counts; red dress and red_dress count as one', r);
@@ -90,7 +90,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await act('someAct', 'Add to 2').click(); await settle();
   ok(await tagsOf('02') === 'mychar, red_dress, short hair, hat' && await tagsOf('03') === 'mychar, Blue Dress, that thing, hat' && await tagsOf('01') === before[0], '“Add to the other 2” adds the tag at the end of the two that lacked it', [await tagsOf('02'), await tagsOf('03')]);
   ok(await page.evaluate(() => document.getElementById('allText').value) === 'mychar, hat' && !(await chips('someChips')).some(c => c.startsWith('hat')), 'and the tag moves to “Tags in all”');
-  ok(read('02_same_shape.txt') === 'mychar, red_dress, short hair' && await page.evaluate(() => [...MaskStudio.state.entries[1].row.querySelectorAll('.tag')].map(t => t.textContent).join()) === '• tags,caption', 'nothing is written: the images are marked unsaved');
+  ok(read('02_same_shape.txt') === 'mychar, red_dress, short hair' && await page.evaluate(() => [...Datasetup.state.entries[1].row.querySelectorAll('.tag')].map(t => t.textContent).join()) === '• tags,caption', 'nothing is written: the images are marked unsaved');
   await page.click('#bUndo'); await settle();
   ok([await tagsOf('01'), await tagsOf('02'), await tagsOf('03')].join('|') === before.join('|'), 'Undo takes the whole action back in one step');
   await page.click('#bRedo'); await settle(); ok(await tagsOf('03') === 'mychar, Blue Dress, that thing, hat', 'and Redo does it again');
@@ -98,7 +98,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await tagsOf('01') === 'mychar, long hair, hat' && await tagsOf('02') === 'mychar, short hair, hat', '“Remove from 2” removes the tag whatever its spelling', [await tagsOf('01'), await tagsOf('02')]);
   const typeAnswer = async (text) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden && !document.getElementById('dlgInput').hidden); const had = await page.evaluate(() => [document.getElementById('dlgInput').value, document.activeElement.id]); await page.keyboard.type(text); await page.keyboard.press('Enter'); await settle(); return had; };
   await chip('someChips', 'that thing').click(); await settle(); await act('someAct', 'Rename').click(); r = await typeAnswer('thing, object');
-  ok(r[0] === 'that thing' && r[1] === 'dlgInput', 'Rename asks in Mask Studio’s own box, with the present name ready to be typed over', r);
+  ok(r[0] === 'that thing' && r[1] === 'dlgInput', 'Rename asks in Datasetup’s own box, with the present name ready to be typed over', r);
   ok(await tagsOf('03') === 'mychar, Blue Dress, thing, object, hat', 'Rename can turn one tag into several, in its place', await tagsOf('03'));
 
   // ---------------- typing in "Tags in all"
@@ -126,7 +126,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.fill('#bulkFront', 'mychar'); await page.click('#bBulkFront'); await yes();
   ok(await tagsOf('04') === 'mychar, trigger' && await tagsOf('03') === 'mychar, trigger, dress, blue, thing', '“To front” moves a tag to the front of every image that has it');
   await page.click('#bBulkFront'); await settle(); ok(await page.evaluate(() => /Nothing to change/.test(document.getElementById('toast').textContent)), 'an action with nothing to do says so and changes nothing');
-  r = await page.evaluate(() => [MaskStudio.tagFns.dedupe()('a, B, a, b , c'), MaskStudio.tagFns.dedupe()('a,  b'), MaskStudio.capFns.remove('a hat')('She wears a hat, smiling.'), MaskStudio.capFns.add('In daylight.', 'end')('A street.')]);
+  r = await page.evaluate(() => [Datasetup.tagFns.dedupe()('a, B, a, b , c'), Datasetup.tagFns.dedupe()('a,  b'), Datasetup.capFns.remove('a hat')('She wears a hat, smiling.'), Datasetup.capFns.add('In daylight.', 'end')('A street.')]);
   ok(r[0] === 'a, B, c' && r[1] === 'a,  b' && r[2] === 'She wears, smiling.' && r[3] === 'A street. In daylight.', 'duplicates are removed in any spelling; a file with nothing to fix is left exactly as it is', r);
   await page.click('#bInCap'); await settle(); await page.fill('#bulkFrom', 'RED dress'); await page.fill('#bulkTo', 'gown'); await page.click('#bBulkReplace'); await settle();
   ok(await capOf('01') === 'A woman in a gown wears a hat.' && await page.evaluate(() => document.getElementById('bulkFront').offsetParent === null), 'in captions, words are replaced whole in any letter case; the tag-only rows are hidden', await capOf('01'));
@@ -147,15 +147,15 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await chip('dataChips', 'mychar').click(); await settle(); await act('dataAct', 'Rename').click(); await typeAnswer('character'); await yes();
   ok(await tagsOf('03') === 'character, Blue Dress, thing, object, long hair', 'and so does renaming one everywhere', await tagsOf('03'));
   await chip('dataChips', 'short hair').click(); await settle(); await act('dataAct', 'Filter by').click(); await settle();
-  ok(await page.evaluate(() => document.getElementById('tFilter').value) === 'short hair' && await page.evaluate(() => MaskStudio.state.entries.filter(e => !e.hide).length) === 1, '“Filter by” puts the tag in the list’s filter');
+  ok(await page.evaluate(() => document.getElementById('tFilter').value) === 'short hair' && await page.evaluate(() => Datasetup.state.entries.filter(e => !e.hide).length) === 1, '“Filter by” puts the tag in the list’s filter');
   await page.fill('#tFilter', ''); await settle();
 
   // ---------------- "This image" while several are selected; saving
   await page.click('#bPmImage'); await settle();
-  ok(await page.evaluate(() => MaskStudio.panelMode === 'image' && !document.getElementById('pmImage').hidden && document.getElementById('tagText').value.startsWith('character')), '“This image” shows the boxes of the image on screen even with several selected');
-  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400); ok(await page.evaluate(() => MaskStudio.panelMode) === 'image', 'and stays while stepping through them');
+  ok(await page.evaluate(() => Datasetup.panelMode === 'image' && !document.getElementById('pmImage').hidden && document.getElementById('tagText').value.startsWith('character')), '“This image” shows the boxes of the image on screen even with several selected');
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400); ok(await page.evaluate(() => Datasetup.panelMode) === 'image', 'and stays while stepping through them');
   await page.keyboard.press('Escape'); await settle(); await page.keyboard.down('Control'); await row(1).click(); await page.keyboard.up('Control'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => MaskStudio.panelMode) === 'selected', 'a new selection of several turns the panel to “Selected” again');
+  ok(await page.evaluate(() => Datasetup.panelMode) === 'selected', 'a new selection of several turns the panel to “Selected” again');
   await page.keyboard.press('Control+Shift+s'); await page.waitForFunction(() => document.getElementById('busy').style.display === 'none'); await settle();
   ok(read('01_jagged.txt') === 'character, long hair' && read('03_bigger.txt') === 'character, Blue Dress, thing, object, long hair' && read('04_wide.txt') === null && read('backups/01_jagged.txt') === 'mychar, red dress, long hair, hat', 'Save all writes the changed files, with the originals kept in the backups folder', [read('01_jagged.txt'), read('03_bigger.txt')]);
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });

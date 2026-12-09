@@ -132,7 +132,7 @@ function tcShowSettings() {
   const have = want.filter(id => tcLists.get(id)).map(id => `${tcLists.get(id).names.length.toLocaleString('en')} tags` + (want.length > 1 ? ` (${id})` : ''));
   line.textContent = !S.tcOn ? '' : S.tcList === 'none' ? 'Suggestions come from the tags your dataset already uses.'
     : S.tcList === 'file' ? (tcLists.get('file') ? 'Your list is in use: ' + have[0] + '.' : MS ? (String(S.tcFile).trim() ? 'That file could not be read.' : 'Choose your file.') : 'Choose your file; it is kept until this page is closed.')
-    : !MS ? 'The Danbooru and e621 lists are fetched by Mask Studio’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.'
+    : !MS ? 'The Danbooru and e621 lists are fetched by Datasetup’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.'
     : missing.length ? 'Not downloaded yet. Until then, suggestions come from your dataset’s tags.' : 'In use: ' + have.join(', ') + '.';
   $('bTcGet').style.display = MS && missing.length ? '' : 'none';
   $('bTcGet').textContent = 'Download ' + (missing.length > 1 ? 'the lists' : 'the list') + ' (' + missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1) + ' MB)';
@@ -140,7 +140,7 @@ function tcShowSettings() {
 async function tcGet() {
   const missing = tcWanted().filter(id => id !== 'file' && !tcLists.get(id)), lists = (tcInfo && tcInfo.lists) || {}; if (!MS || !missing.length) return;
   const mb = missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1);
-  if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Mask Studio’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Datasetup’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSettings').hidden = false;
   await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
   toast('The tag list is ready.');

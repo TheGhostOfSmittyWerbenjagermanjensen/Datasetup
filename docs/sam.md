@@ -1,10 +1,10 @@
-# Mask Studio: SAM 3.1
+# Datasetup: SAM 3.1
 
 The [README](../README.md#sam-31-optional) has the short version. This page has the rest.
 
 - [What SAM needs](#what-sam-needs)
 - [Use an existing installation](#use-an-existing-installation-the-usual-way)
-- [Let Mask Studio set it up](#let-mask-studio-set-it-up)
+- [Let Datasetup set it up](#let-datasetup-set-it-up)
 - [Using SAM](#using-sam)
 - [Limiting SAM to a selection](#limiting-sam-to-a-selection)
 - [Keeping SAM click to one area](#keeping-sam-click-to-one-area)
@@ -13,23 +13,23 @@ The [README](../README.md#sam-31-optional) has the short version. This page has 
 
 ## What SAM needs
 
-A web page cannot run the model, so Mask Studio's server does, in a helper process of its own. SAM needs two
+A web page cannot run the model, so Datasetup's server does, in a helper process of its own. SAM needs two
 things on your computer: a Python that has PyTorch, and the SAM 3.1 model file
 (`sam3.1_multiplex_fp16.safetensors`, the same file ComfyUI and Fizgig use). The server itself still needs
 nothing installed.
 
-Start Mask Studio through its server, then open **Settings → Set up SAM…**. The panel also opens by itself the
+Start Datasetup through its server, then open **Settings → Set up SAM…**. The panel also opens by itself the
 first time you pick the SAM click tool. There are two ways to give SAM what it needs.
 
-<img src="images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Mask Studio's own set-up" width="440">
+<img src="images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Datasetup's own set-up" width="440">
 
 ## Use an existing installation (the usual way)
 
-If a program on this computer already runs SAM 3.1, point Mask Studio at it and nothing has to be downloaded.
+If a program on this computer already runs SAM 3.1, point Datasetup at it and nothing has to be downloaded.
 
 Give the **top folder of that program**: the folder that holds both its Python environment and its models.
 
-| Program | Folder to give | What Mask Studio finds in it |
+| Program | Folder to give | What Datasetup finds in it |
 |---|---|---|
 | ComfyUI, portable build | The folder that contains `python_embeded` and `ComfyUI` | `python_embeded\python.exe`, and the model under `ComfyUI\models` |
 | ComfyUI, installed by hand or with `comfy-cli` | The `ComfyUI` folder, with its `venv` or `.venv` inside | That environment's Python, and the model under `models` |
@@ -40,7 +40,7 @@ Give the **top folder of that program**: the folder that holds both its Python e
 
 On macOS and Linux the same folders apply; the Python is found at `venv/bin/python` and so on.
 
-Mask Studio starts SAM with that program's Python and reads its model file. It installs nothing there and
+Datasetup starts SAM with that program's Python and reads its model file. It installs nothing there and
 changes nothing there. The panel then says what it found, or what is missing:
 
 - **No Python was found:** the folder is not the program's top folder. Go up a level, or pick the folder that
@@ -48,14 +48,14 @@ changes nothing there. The panel then says what it found, or what is missing:
 - **No model file was found:** the model is kept somewhere else (a shared models folder, for example). Put the
   file's own path in **Model file**.
 - **That Python is missing what SAM needs:** the program does not have PyTorch, torchvision, transformers,
-  safetensors, numpy, Pillow and SciPy (or OpenCV). Choose another program, or use Mask Studio's own set-up.
+  safetensors, numpy, Pillow and SciPy (or OpenCV). Choose another program, or use Datasetup's own set-up.
 
 The choice is remembered in `local_sam.json` beside the server (Git ignores it). From the command line,
 `--sam "C:\ComfyUI"` gives the same folder; it applies until a choice has been saved from the page.
 
-## Let Mask Studio set it up
+## Let Datasetup set it up
 
-For a computer with no such program. **Set up inside Mask Studio** makes a Python environment in a folder named
+For a computer with no such program. **Set up inside Datasetup** makes a Python environment in a folder named
 `sam_env` beside the server, installs PyTorch and a few packages into it, and downloads the model into
 `models`. It fetches only what is still missing.
 
@@ -66,24 +66,24 @@ For a computer with no such program. **Set up inside Mask Studio** makes a Pytho
   similar, not one embedded in another program).
 - **Progress** is shown in the panel. It can be cancelled, and an interrupted model download carries on from
   where it stopped.
-- **To remove it,** press **Remove Mask Studio's own set-up** in the same panel. It appears whenever any of
+- **To remove it,** press **Remove Datasetup's own set-up** in the same panel. It appears whenever any of
   the set-up is on disk, finished or not, and says how much space it frees. Another program's folder is never
   touched.
 
 ### The model's licence
 
-The model is downloaded from Comfy-Org on Hugging Face. It is Meta's and is not part of Mask Studio. It comes
+The model is downloaded from Comfy-Org on Hugging Face. It is Meta's and is not part of Datasetup. It comes
 under Meta's [SAM License](https://github.com/facebookresearch/sam3/blob/main/LICENSE), which is not an open-source
 licence. Among other things it forbids military, weapons, nuclear and espionage uses, and requires that copies be
-passed on only under the same licence. Mask Studio shows this before it downloads the model.
+passed on only under the same licence. Datasetup shows this before it downloads the model.
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) has a fuller summary.
 
 ### Switching between the two
 
-- Pressing **Set up inside Mask Studio** switches SAM to Mask Studio's own set-up once it is complete, even if
+- Pressing **Set up inside Datasetup** switches SAM to Datasetup's own set-up once it is complete, even if
   another program's folder was in use. Until then, and if you cancel, that program stays in use.
 - With a model file named in **Model file**, only the Python environment is made and no model is downloaded.
-- Once the own set-up exists, the same button reads **Use Mask Studio's own set-up** and switches at once.
+- Once the own set-up exists, the same button reads **Use Datasetup's own set-up** and switches at once.
 - To go back to another program, put its folder in **Program folder** and press **Use these**.
 
 ## Using SAM
@@ -158,11 +158,11 @@ every point so far, which usually gives one fuller result.
 
 ## Other SAM installations
 
-For a model other than SAM 3.1, or an installation Mask Studio cannot use as above, give the server an
+For a model other than SAM 3.1, or an installation Datasetup cannot use as above, give the server an
 adapter: one Python file that knows how to load and call your installation.
 
 ```bat
-python mask_studio_server.py --sam-module my_adapter.py --model "C:\models\my_sam_file"
+python datasetup_server.py --sam-module my_adapter.py --model "C:\models\my_sam_file"
 ```
 
 Run that with the Python environment your SAM installation uses. The adapter defines one function:

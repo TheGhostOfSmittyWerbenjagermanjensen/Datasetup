@@ -44,9 +44,9 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
   const settle = () => page.waitForTimeout(220), idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
-  const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
+  const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = Datasetup.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
   const drag = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 8 }); await page.mouse.up(); await settle(); };
   const text = (id) => page.evaluate(i => document.getElementById(i).textContent, id);
   const check = async (url, file) => { await page.fill('#gnUrl', url); await page.fill('#gnFile', file); await page.click('#bGnUse'); await idle(); await settle(); return [await text('gnState'), await text('gnProblems')]; };
@@ -66,30 +66,30 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   r = await page.evaluate(() => { const p = document.getElementById('popGen'), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('button, input, textarea, div, h3')) { if (!el.offsetParent) continue; if (el.getBoundingClientRect().right > pr.right + 1 || (!/INPUT|TEXTAREA/.test(el.tagName) && el.scrollWidth > el.clientWidth + 1)) out.push(el.id || el.textContent.slice(0, 30)); } return out; }); ok(r.length === 0, 'nothing in the panel overflows it', r);
 
   // ---------------- generating
-  await page.keyboard.press('Escape'); await settle(); await page.evaluate(() => MaskStudio.setSetting('inpSize', 30)); await drag([120, 120], [220, 120]);
+  await page.keyboard.press('Escape'); await settle(); await page.evaluate(() => Datasetup.setSetting('inpSize', 30)); await drag([120, 120], [220, 120]);
   await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'a plain wall'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change')));
   await page.click('#bGnGo'); await page.waitForFunction(() => !document.getElementById('genBar').hidden); ok(await page.evaluate(() => document.getElementById('popGen').hidden && !document.getElementById('bGenStop').hidden), 'Generate closes the panel and shows a bar with a Stop button while ComfyUI works');
   await finished(); await settle();
-  const names = Object.keys(SEEN.uploads), img = names.find(n => /maskstudio_image_/.test(n)), msk = names.find(n => /maskstudio_mask_/.test(n));
+  const names = Object.keys(SEEN.uploads), img = names.find(n => /datasetup_image_/.test(n)), msk = names.find(n => /datasetup_mask_/.test(n));
   ok(names.length === 2 && /\.png$/.test(img) && SEEN.uploads[img].equals(fs.readFileSync('gen_before.png')) && /name="type"\r\n\r\ninput/.test(SEEN.form), 'the image file itself was uploaded to ComfyUI’s input folder', names);
   fs.writeFileSync('gen_mask.png', SEEN.uploads[msk]); r = JSON.parse(cp.execSync(`python3 -c "import json; from PIL import Image; m = Image.open('gen_mask.png'); print(json.dumps([m.mode, list(m.size), list(m.getpixel((170, 120))), list(m.getpixel((10, 10)))]))"`).toString());
   ok(r[0] === 'RGBA' && r[1].join() === '600,600' && r[2].join() === '255,255,255,0' && r[3].join() === '0,0,0,255', 'the mask is white and see-through where to fill, black and solid elsewhere', r);
   const sent = SEEN.prompts[0].prompt;
   ok(sent[1].inputs.image === img && sent[2].inputs.image === msk && sent[2].inputs.channel === 'red' && sent[6].inputs.text === 'a plain wall' && sent[7].inputs.text === 'old negative' && sent[3].inputs.seed !== 7 && sent[3].inputs.steps === 20 && !!SEEN.prompts[0].client_id, 'the workflow went out with the picture, the mask, the prompt and a new seed in the titled nodes, and nothing else changed', [sent[6].inputs, sent[3].inputs.seed]);
-  ok(SEEN.view === 'out.png' && await page.evaluate(() => !document.getElementById('inpBar').hidden && MaskStudio.inpPending.n === 1) && fs.readFileSync(D + '01_jagged.png').equals(fs.readFileSync('gen_before.png')), 'the picture of the node titled MS result came back and waits to be kept; nothing is written');
+  ok(SEEN.view === 'out.png' && await page.evaluate(() => !document.getElementById('inpBar').hidden && Datasetup.inpPending.n === 1) && fs.readFileSync(D + '01_jagged.png').equals(fs.readFileSync('gen_before.png')), 'the picture of the node titled MS result came back and waits to be kept; nothing is written');
   await page.click('#bInpKeep'); await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.click('#dlgBtns .primary'); await idle(); await settle();
   r = [px(D + '01_jagged.png', 170, 120), px(D + '01_jagged.png', 400, 400), px('gen_before.png', 400, 400)];
   ok(r[0][0] === 'PNG' && r[0][1].join() === '600,600' && r[0][2].join() === '255,0,255' && r[1][2].join() === r[2][2].join() && has('backups/01_jagged.png'), 'kept: the marked place is ComfyUI’s, brought to the image’s size, and the rest is the image as it was', r);
 
   // ---------------- the whole picture, errors, stopping
-  await page.evaluate(() => MaskStudio.setSetting('gnBlend', false)); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
-  ok(/is 300 x 300 and the image is 600 x 600/.test(await text('toast')) && await page.evaluate(() => MaskStudio.inpPending === null), 'with “only the marked place” unticked, a picture of another size is refused with the reason', await text('toast'));
-  await page.evaluate(() => MaskStudio.setSetting('gnBlend', true)); await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'fail'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change'))); await page.click('#bGnGo'); await finished(); await settle();
+  await page.evaluate(() => Datasetup.setSetting('gnBlend', false)); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
+  ok(/is 300 x 300 and the image is 600 x 600/.test(await text('toast')) && await page.evaluate(() => Datasetup.inpPending === null), 'with “only the marked place” unticked, a picture of another size is refused with the reason', await text('toast'));
+  await page.evaluate(() => Datasetup.setSetting('gnBlend', true)); await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'fail'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change'))); await page.click('#bGnGo'); await finished(); await settle();
   ok(/ComfyUI answered 400/.test(await text('toast')) && /node 3 \(KSampler\): Value not in list sampler_name/.test(await text('toast')), 'what ComfyUI objects to in the workflow is passed on', await text('toast'));
   SEEN.slow = true; await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'a wall'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change'))); await page.click('#bGnGo');
   await page.waitForFunction(() => /working|queued/i.test(document.getElementById('genSay').textContent), null, { timeout: 15000 }); r = await text('genSay');
   await page.click('#bGenStop'); await finished(); await settle(); SEEN.slow = false;
-  ok(/\d+ s$/.test(r) && SEEN.interrupts === 1 && /Stopped\. Nothing was changed/.test(await text('toast')) && await page.evaluate(() => MaskStudio.inpPending === null), 'the bar says what ComfyUI is doing and for how long; Stop interrupts it and changes nothing', r);
+  ok(/\d+ s$/.test(r) && SEEN.interrupts === 1 && /Stopped\. Nothing was changed/.test(await text('toast')) && await page.evaluate(() => Datasetup.inpPending === null), 'the bar says what ComfyUI is doing and for how long; Stop interrupts it and changes nothing', r);
   await page.click('#bInpGen'); await settle(); r = await check('http://comfy.example.invalid:8188', wfGood); ok(await page.evaluate(() => !document.getElementById('gnRemote').hidden), 'an address elsewhere is marked as such');
   r = await page.evaluate(() => ['bInpGen', 'bGnGo', 'bGnUse', 'bGnFile', 'bGenStop', 'gnUrl', 'gnFile', 'gnPrompt', 'gnNeg'].filter(id => !document.getElementById(id).title).concat([...document.querySelectorAll('#popGen [data-k]')].filter(el => !(el.title || el.closest('label').title)).map(el => el.dataset.k))); ok(r.length === 0, 'every control has a description', r);
 

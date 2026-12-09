@@ -1,17 +1,22 @@
-# Mask Studio
+# Datasetup
 
-![Version](https://img.shields.io/badge/version-1.3.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.0.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-**A mask editor for image datasets.** Point it at a folder of images and paint, fill, clean up and detect masks
-for all of them without loading files one at a time. It runs in your browser, on your own computer.
+**Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
+mask all of them without loading files one at a time. It runs in your browser, on your own computer.
 
-Masks are saved beside their images as `name-masklabel.png`, the naming that OneTrainer, Fizgig and other LoRA
-trainers read. White is trained, black is not, and grey levels count for part.
+Tags and captions are kept beside each image as text files (`name.txt` and `name.caption` by default), and masks as
+`name-masklabel.png`: the naming that OneTrainer, Fizgig and other LoRA trainers read. In a mask, white is
+trained, black is not, and grey levels count for part.
 
-![The editor: the image list, the tools, and a mask being painted in red over a figure's yellow coat, inside a selection box](docs/images/editor.png)
+![The Tags and captions workspace: the image list, the image, and its tags and caption at the right, with tags coloured by group](docs/images/tags.png)
 
-*A mask half made: the head is masked already, and the brush is painting the coat. Masked areas are tinted red.*
+*Tags and captions: each image's tags and caption beside it, with the words of your own groups coloured.*
+
+![The Masks workspace: the tools, and a mask being painted in red over a figure's yellow coat, inside a selection box](docs/images/editor.png)
+
+*Masks: the head is masked already, and the brush is painting the coat. Masked areas are tinted red.*
 
 ## Contents
 
@@ -29,8 +34,13 @@ trainers read. White is trained, black is not, and grey levels count for part.
 
 ## What it does
 
-- **Works through a whole folder.** Every image is listed with its mask; move between them with A and D. Each
-  image keeps its unsaved edits and its own undo history while you work on the others.
+- **Works through a whole folder.** Every image is listed with its tags, caption and mask; move between them
+  with A and D. Each image keeps its unsaved edits and its own undo history while you work on the others.
+- **Tags and captions:** the workspace it opens in, for each image's tag file and caption file, with
+  words coloured by groups you define, edits across many images, tag autocomplete, optional auto-tagging with a
+  tagger model, and captions written by a vision-language model you run yourself (LM Studio and the like, or a
+  GGUF file). See [the guide](docs/guide.md#tags-and-captions).
+- **Masks:** the second workspace, with everything below.
 - **Painting tools:** brush and eraser with size, softness, strength and grey level; fill by mask value or by
   image colour; lasso with freehand, straight-line and curved outlines.
 - **Actions on the mask:** grow, shrink, smooth edges, fill holes, remove specks, blur, threshold, invert, and
@@ -38,23 +48,20 @@ trainers read. White is trained, black is not, and grey levels count for part.
 - **Selections:** limit those actions, and SAM, to a box, an outline, or mask areas you click.
 - **Erase from the image (optional):** paint over a watermark or signature and have it filled in by the LaMa
   model. See [the guide](docs/guide.md#erasing-from-the-image-inpainting).
-- **Tags and captions:** a second workspace for each image's tag file and caption file, with
-  words coloured by groups you define, edits across many images, optional auto-tagging with a tagger model,
-  and captions written by a vision-language model you run yourself (LM Studio and the like, or a GGUF file). See [the guide](docs/guide.md#tags-and-captions).
 - **An action wheel** at the pointer for the actions you use most, with your own layout.
-- **SAM 3.1 detection (optional):** click an object, or describe it in words. Mask Studio can use a SAM 3.1
+- **SAM 3.1 detection (optional):** click an object, or describe it in words. Datasetup can use a SAM 3.1
   that is already on your computer, or set one up itself.
 - **Your keys and defaults:** every key can be changed, and every setting is remembered.
 
 ## Get it
 
-- **Download:** take `Mask-Studio-v<version>.zip` from the
-  [latest release](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Mask-Studio/releases/latest) and
+- **Download:** take `Datasetup-v<version>.zip` from the
+  [latest release](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup/releases/latest) and
   unpack it anywhere.
-- **Or with Git:** `git clone https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Mask-Studio.git`, and
+- **Or with Git:** `git clone https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup.git`, and
   `git pull` later to update.
 
-Nothing is installed. To remove Mask Studio, delete its folder.
+Nothing is installed. To remove Datasetup, delete its folder.
 
 ## Start it
 
@@ -62,7 +69,7 @@ There are two ways to run it. Both edit the same files in the same way.
 
 | | Open the page directly | Use the local server |
 |---|---|---|
-| What you do | Open `mask-studio.html` in the browser | Run the launcher for your system (below) |
+| What you do | Open `datasetup.html` in the browser | Run the launcher for your system (below) |
 | Needs | A browser that can open folders (below) | [Python](https://www.python.org/downloads/) 3.8 or newer |
 | Works in | Chrome, Edge, Opera and most Chromium browsers | Every browser |
 | SAM | Only by connecting to a server you started separately | Yes |
@@ -83,7 +90,7 @@ Listed roughly by how widely each is used on desktop computers.
 | Brave | After one setting | Go to `brave://flags/#file-system-access-api`, set it to Enabled and relaunch. Or use the server. |
 | Vivaldi, Arc and other Chromium browsers | Usually | If **Open folder…** says the browser cannot do it, use the server. |
 
-Mask Studio has been used most in Chrome, Edge, Firefox and Brave. Safari, Opera and the others should behave
+Datasetup has been used most in Chrome, Edge, Firefox and Brave. Safari, Opera and the others should behave
 as the table says but have had less testing; if one does not, the server is the fallback.
 
 The first time a page opens a folder directly, the browser asks for permission to view and then to edit the
@@ -91,15 +98,15 @@ files in it. Both are needed.
 
 ### By operating system
 
-**Windows.** Double-click `Start Mask Studio.bat`. It starts the server and opens
+**Windows.** Double-click `Start Datasetup.bat`. It starts the server and opens
 `http://127.0.0.1:8765/` in your default browser. Dragging a dataset folder onto the `.bat` opens that folder
 straight away. If no Python is found, it asks once for the path of a `python.exe` you already have (one inside
 a ComfyUI folder will do) and remembers it in `local_settings.bat`.
 
-**macOS.** In Terminal, from the Mask Studio folder:
+**macOS.** In Terminal, from the Datasetup folder:
 
 ```bash
-./start-mask-studio.sh
+./start-datasetup.sh
 ```
 
 macOS has no Python until you install one: from [python.org](https://www.python.org/downloads/), or with
@@ -108,7 +115,7 @@ macOS has no Python until you install one: from [python.org](https://www.python.
 **Linux.** The same script:
 
 ```bash
-./start-mask-studio.sh
+./start-datasetup.sh
 ```
 
 Most distributions come with Python 3. The folder window that **Open folder…** shows needs `python3-tk`,
@@ -117,22 +124,25 @@ Most distributions come with Python 3. The folder window that **Open folder…**
 **Any system, by hand:**
 
 ```bash
-python mask_studio_server.py --open
+python datasetup_server.py --open
 ```
 
 Add `--folder "path/to/your/set"` to open a folder straight away, `--port 9000` to use another port, and
 `--help` for the rest. Use `python3` where `python` is not found.
 
-The server listens on your own computer only (`127.0.0.1`) and stops by itself when you close Mask Studio.
+The server listens on your own computer only (`127.0.0.1`) and stops by itself when you close Datasetup.
 
 ## First steps
 
 1. Press **Open folder…** and choose the folder with your images. Sub-folders can be included under Settings.
-2. Pick an image in the list. Its mask, if it has one, is shown in red over the picture.
-3. Paint with the **Brush** (B); right-click erases. **Fill** (G) floods an area. The wheel zooms, and holding
+2. Pick an image in the list. Datasetup opens in **Tags & captions**: the image's tags and caption are at the
+   right, to write or change. The tabs above them reach edits across many images, auto-tagging and
+   auto-captioning.
+3. For masks, press **Masks** at the top left. The image's mask, if it has one, is shown in red over the picture.
+4. Paint with the **Brush** (B); right-click erases. **Fill** (G) floods an area. The wheel zooms, and holding
    Space while dragging moves the view.
-4. Tidy the result with the panel on the right: **Grow**, **Smooth**, **Fill holes** and so on.
-5. Press **Ctrl+S** to save, or **Save all** for every changed mask. Then **D** for the next image.
+5. Tidy the mask with the panel on the right: **Grow**, **Smooth**, **Fill holes** and so on.
+6. Press **Ctrl+S** to save, or **Save all** for everything changed. Then **D** for the next image.
 
 Masks are written as 8-bit greyscale PNG beside their images. Rest the pointer on any control for a one-line
 description of what it does.
@@ -223,18 +233,18 @@ The [full list](docs/guide.md#keys) has the rest.
 ## SAM 3.1 (optional)
 
 SAM masks an object from a click, or from a few words describing it. It needs a Python with PyTorch and the
-SAM 3.1 model file on your computer. Start Mask Studio through its server and open **Settings → Set up SAM…**.
+SAM 3.1 model file on your computer. Start Datasetup through its server and open **Settings → Set up SAM…**.
 
-<img src="docs/images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Mask Studio's own set-up" width="440">
+<img src="docs/images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Datasetup's own set-up" width="440">
 
 There are two ways to give SAM what it needs:
 
 1. **Use an existing installation.** If ComfyUI, Fizgig or another program on this computer already runs
    SAM 3.1, give its top folder: the one holding both its Python environment and its models. Nothing is
    downloaded, and nothing there is changed.
-2. **Let Mask Studio set it up.** One button makes a Python environment and downloads the model into Mask
-   Studio's own folder. With an NVIDIA card this is about 5 GB. The model is Meta's and comes under Meta's SAM
-   License, which restricts some uses; Mask Studio shows its terms before downloading.
+2. **Let Datasetup set it up.** One button makes a Python environment and downloads the model into
+   Datasetup's own folder. With an NVIDIA card this is about 5 GB. The model is Meta's and comes under Meta's SAM
+   License, which restricts some uses; Datasetup shows its terms before downloading.
 
 The panel says what it found, or what is missing. [The SAM page](docs/sam.md) covers which folder to give for
 each program, what the messages mean, and how to get better results from SAM click.
@@ -249,24 +259,24 @@ each program, what the messages mean, and how to get better results from SAM cli
 
 ## Credits
 
-Mask Studio was designed, directed and tested by
+Datasetup was designed, directed and tested by
 [TheGhostOfSmittyWerbenjagermanjensen](https://github.com/TheGhostOfSmittyWerbenjagermanjensen), and written by
 [Claude](https://claude.com/claude-code), Anthropic's AI model, working to that direction.
 
 ## License
 
-Mask Studio is released under the [MIT License](LICENSE).
+Datasetup is released under the [MIT License](LICENSE).
 
 The `sam_engine` folder is the exception. It holds the code that runs SAM 3.1, taken from Fizgig's port of
 ComfyUI's SAM 3 support, and is under the **GNU General Public License v3.0** (see
 [`sam_engine/LICENSE`](sam_engine/LICENSE) and [`sam_engine/README.md`](sam_engine/README.md)). It runs in a
-process of its own. If you pass on a copy of Mask Studio that includes that folder, the GPL's terms apply to it.
+process of its own. If you pass on a copy of Datasetup that includes that folder, the GPL's terms apply to it.
 
-Auto-tagging and SAM use models and Python packages that are not part of Mask Studio. Your computer fetches them
+Auto-tagging and SAM use models and Python packages that are not part of Datasetup. Your computer fetches them
 only when you ask, and each keeps its owner's licence; [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists
 them.
 
 The toolbar icons are from [Lucide](https://lucide.dev) and keep their own licences: the ISC License, and the MIT
 License for the icons that derive from Feather. Both are reproduced in full in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and at the top of `mask-studio.html`, so the page can be
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and at the top of `datasetup.html`, so the page can be
 passed on by itself.

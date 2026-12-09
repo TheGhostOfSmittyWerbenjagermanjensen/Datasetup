@@ -1,7 +1,7 @@
 # Derived from ComfyUI (https://github.com/comfyanonymous/ComfyUI), Copyright (C) comfyanonymous and the ComfyUI
 # contributors, GNU General Public License v3.0. This file stays under GPL-3.0 and is not covered by Fizgig's Apache-2.0
 # licence. See docs/THIRD_PARTY_NOTICES.md (ComfyUI) and LICENSES/GPL-3.0.txt.
-# Changes for Mask Studio (2026-11-30): imports are relative to this package. Taken from Fizgig
+# Changes for Datasetup (2026-11-30): imports are relative to this package. Taken from Fizgig
 # (https://github.com/shootthesound/Fizgig at e0c55f4), src/fizgig/sam3/_comfy.py. See LICENSE and README.md in this folder.
 """The few ComfyUI pieces the SAM 3 port uses, in plain PyTorch: layer classes (comfy.ops' disable_weight_init),
 attention (comfy.ldm.modules.attention.attention_pytorch), cast_to_input, the FLUX rope helpers (comfy.ldm.flux),

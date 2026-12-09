@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mask Studio</title>
-<!-- This file is built by build.py from the parts in src/. To change Mask Studio, change those and build again. -->
+<title>Datasetup</title>
+<!-- This file is built by build.py from the parts in src/. To change Datasetup, change those and build again. -->
 <!--
 SPDX-License-Identifier: MIT
-Mask Studio. MIT License, Copyright (c) 2026 TheGhostOfSmittyWerbenjagermanjensen. See LICENSE.
+Datasetup. MIT License, Copyright (c) 2026 TheGhostOfSmittyWerbenjagermanjensen. See LICENSE.
 
 The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, and stay under their own licences:
 
@@ -166,7 +166,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 <main id="stage">
   <canvas id="view"></canvas>
   <div id="empty"><div>
-    <h1>Mask Studio</h1>
+    <h1>Datasetup</h1>
     <p id="emptyHow">Press <b>Open folder…</b> and choose your dataset folder. Each image is paired with its
     <code>name-masklabel.png</code> mask, which is edited in place.</p>
     <p>Edits and undo history stay in memory for every image you visit until you save or close the page.</p>
@@ -406,7 +406,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bRedunReset">Underline again the pairs I dismissed for single images</button></div>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
-  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Mask Studio closes</span></label>
+  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
@@ -423,10 +423,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 <div id="popSam" class="pop" hidden>
   <h3>SAM 3.1</h3>
   <div id="samSetupState" class="note"><span class="dot"></span>Checking…</div>
-  <div id="samNoServer" class="note" hidden>SAM is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="samNoServer" class="note" hidden>SAM is set up through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> (or <code>python datasetup_server.py --open</code>) and open this panel there.</div>
   <div id="samSetupBody">
   <h3>Use an existing installation</h3>
-  <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Mask Studio runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
+  <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Datasetup runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
   <div class="lbl">Program folder</div>
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
@@ -434,20 +434,20 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
-  <h3>Or let Mask Studio set it up</h3>
-  <div class="note">For a computer with no such program. Mask Studio makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
-  <div class="btns"><button id="bSamOwn">Set up inside Mask Studio</button><button id="bSamCancel" style="display:none">Cancel</button></div>
-  <div class="btns"><button id="bSamRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <h3>Or let Datasetup set it up</h3>
+  <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
+  <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
+  <div class="btns"><button id="bSamRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="samJob" class="note" hidden></div>
   </div>
 </div>
 <div id="popTag" class="pop" hidden>
   <h3>Auto-tagging</h3>
   <div id="tgState" class="note"><span class="dot"></span>Checking…</div>
-  <div id="tgNoServer" class="note" hidden>The tagger is set up through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="tgNoServer" class="note" hidden>The tagger is set up through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> (or <code>python datasetup_server.py --open</code>) and open this panel there.</div>
   <div id="tgBody">
   <h3>Use what is already on this computer</h3>
-  <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Mask Studio uses it where it is and changes nothing there. Leave a box empty to use Mask Studio's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
+  <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Datasetup uses it where it is and changes nothing there. Leave a box empty to use Datasetup's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
   <div class="lbl">Program folder (its Python must have onnxruntime)</div>
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
@@ -455,24 +455,24 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bTgUse" class="primary">Use these</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
-  <h3>Or let Mask Studio fetch them</h3>
-  <div class="note">Choose a model. Mask Studio downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
+  <h3>Or let Datasetup fetch them</h3>
+  <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
   <div id="tgAbout" class="note"></div>
-  <div class="btns"><button id="bTgOwn">Set up inside Mask Studio</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
-  <div class="btns"><button id="bTgRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div class="btns"><button id="bTgOwn">Set up inside Datasetup</button><button id="bTgCancel" style="display:none">Cancel</button><button id="bTgRemoveOne" style="display:none">Delete this model</button></div>
+  <div class="btns"><button id="bTgRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="tgJob" class="note" hidden></div>
   </div>
 </div>
 <div id="popCap" class="pop" hidden>
   <h3>Auto-captioning</h3>
   <div id="cnState" class="note"><span class="dot"></span>Checking…</div>
-  <div id="cnNoServer" class="note" hidden>The captioner is reached through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> (or <code>python mask_studio_server.py --open</code>) and open this panel there.</div>
+  <div id="cnNoServer" class="note" hidden>The captioner is reached through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> (or <code>python datasetup_server.py --open</code>) and open this panel there.</div>
   <div id="cnBody">
-  <div class="note">Captions are written by a vision-language model: one that can look at a picture. Mask Studio does not include one. Choose how to reach yours.</div>
+  <div class="note">Captions are written by a vision-language model: one that can look at a picture. Datasetup does not include one. Choose how to reach yours.</div>
   <div class="btns"><span class="seg"><button id="bCnServer" class="on">A program’s server</button><button id="bCnLlama">A GGUF file</button><button id="bCnHf">A safetensors model</button></span></div>
   <div id="cnServer">
-  <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Mask Studio sends each image and its instructions to that address.</div>
+  <div class="note">For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.</div>
   <div class="lbl">Address</div>
   <div class="row"><input type="text" id="cnUrl" spellcheck="false" placeholder="http://127.0.0.1:1234"></div>
   <div class="lbl">Model (leave empty to use the one the server has loaded)</div>
@@ -482,7 +482,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="cnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your images, their tags and your instructions will be sent to it.</div>
   </div>
   <div id="cnLlama" hidden>
-  <div class="note">For a model you have as files. Mask Studio runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
+  <div class="note">For a model you have as files. Datasetup runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
   <div class="lbl">Program folder (its Python must have llama-cpp-python)</div>
   <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse…</button></div>
   <div class="lbl">Model file (.gguf)</div>
@@ -503,13 +503,13 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
     </div>
   </details>
-  <div class="note" style="margin-top:6px">No program with llama-cpp-python? Mask Studio can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
+  <div class="note" style="margin-top:6px">No program with llama-cpp-python? Datasetup can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
   <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Look for newer</button></div>
-  <div class="btns"><button id="bCnOwn">Set up inside Mask Studio</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Mask Studio's own set-up</button></div>
+  <div class="btns"><button id="bCnOwn">Set up inside Datasetup</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="cnJob" class="note" hidden></div>
   </div>
   <div id="cnHf" hidden>
-  <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Mask Studio runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Mask Studio's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
+  <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Datasetup runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Datasetup's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
   <div class="lbl">Program folder (its Python must have PyTorch and transformers)</div>
   <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse…</button></div>
   <div class="lbl">Model folder (the one that holds config.json)</div>
@@ -526,9 +526,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 </div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>
-  <div id="gnNoServer" class="note" hidden>Generating runs through Mask Studio's server. Start Mask Studio with <b>Start Mask Studio.bat</b> and open this panel there.</div>
+  <div id="gnNoServer" class="note" hidden>Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.</div>
   <div id="gnBody">
-  <div class="note">For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Mask Studio sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.</div>
+  <div class="note">For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Datasetup sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.</div>
   <div class="lbl">Prompt: what should be in the marked place</div>
   <textarea id="gnPrompt" rows="3" spellcheck="false" aria-label="Prompt"></textarea>
   <div class="lbl">Negative prompt (used only if the workflow has a node for it)</div>
@@ -547,7 +547,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <details><summary class="note" style="cursor:pointer">How to prepare the workflow</summary>
   <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br>
   <b>MS image</b>: the Load Image node for the picture.<br>
-  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Mask Studio's mask is white, and see-through, where to fill.<br>
+  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>
   <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br>
   <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br>
   <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br>
@@ -574,7 +574,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
-<div id="closed" hidden><div><h1>Mask Studio has closed</h1><p id="closedText">You can close this tab.</p></div></div>
+<div id="closed" hidden><div><h1>Datasetup has closed</h1><p id="closedText">You can close this tab.</p></div></div>
 <div id="cp" hidden>
   <div id="cpSV"><div class="cpKnob"></div></div>
   <div id="cpHue"><div class="cpKnob"></div></div>

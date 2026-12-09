@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ closing */
-/* The server stops itself once no Mask Studio page is open. Each page says it is here every 20 seconds and says
+/* The server stops itself once no Datasetup page is open. Each page says it is here every 20 seconds and says
    goodbye when it closes; a reload says hello again before the server's short wait is over. */
 const CLIENT = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let serverSeen = !!MS, exiting = false, presenceTimer = 0;
@@ -39,7 +39,7 @@ async function exitApp() {
   if (n && S.warnUnsaved) {
     const a = await ask(`${n} image${n === 1 ? ' has' : 's have'} unsaved changes.`, [['save', 'Save all and exit', true], ['discard', 'Exit without saving'], ['cancel', 'Cancel']]);
     if (a === 'cancel') return;
-    if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Mask Studio is still open.', true); return; } }
+    if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Datasetup is still open.', true); return; } }
   }
   exiting = true;
   const b = serverBase(), stops = b !== null && S.stopServer;

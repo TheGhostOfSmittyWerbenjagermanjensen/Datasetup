@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Tag autocomplete: suggestions from the dataset and from a tag list, taking one with a key, the boxes it works in,
-// and fetching or choosing a list. The server "downloads" lists from tests/taglists (MASK_STUDIO_TEST_TAGLISTS).
+// and fetching or choosing a list. The server "downloads" lists from tests/taglists (DATASETUP_TEST_TAGLISTS).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 let fails = 0;
@@ -15,18 +15,18 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
   const settle = () => page.waitForTimeout(220), idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
-  const set = (k, v) => page.evaluate(([k, v]) => MaskStudio.setSetting(k, v), [k, v]).then(() => page.waitForTimeout(350));
+  const set = (k, v) => page.evaluate(([k, v]) => Datasetup.setSetting(k, v), [k, v]).then(() => page.waitForTimeout(350));
   const rows = () => page.evaluate(() => document.getElementById('tc').hidden ? null : [...document.querySelectorAll('#tc .tcrow')].map(r => r.textContent));
   const val = (id) => page.evaluate(i => document.getElementById(i).value, id);
   const yes = async () => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); const t = await page.evaluate(() => document.getElementById('dlgText').textContent); await page.click('#dlgBtns .primary'); await settle(); return t; };
   const tagsEnd = async (t) => { await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type(t, { delay: 15 }); await settle(); };
   let r;
-  await page.evaluate(() => MaskStudio.setWorkspace('tags')); await settle(); await page.evaluate(() => MaskStudio.loadAllTexts()); await settle();
+  await page.evaluate(() => Datasetup.setWorkspace('tags')); await settle(); await page.evaluate(() => Datasetup.loadAllTexts()); await settle();
 
   // ---------------- the dataset's own tags, with no list yet
-  ok(await page.evaluate(() => MaskStudio.S.tcList === 'danbooru' && MaskStudio.S.tcKey === 'Tab' && MaskStudio.S.tcOn === true), 'autocomplete is on, wants Danbooru’s list and takes suggestions with Tab');
+  ok(await page.evaluate(() => Datasetup.S.tcList === 'danbooru' && Datasetup.S.tcKey === 'Tab' && Datasetup.S.tcOn === true), 'autocomplete is on, wants Danbooru’s list and takes suggestions with Tab');
   await tagsEnd(', l'); ok(await rows() === null, 'one letter is not enough to suggest anything');
   await page.keyboard.type('o', { delay: 15 }); await settle(); r = await rows();
   ok(r && r.length === 2 && r[0] === 'long coatin 2 here' && r[1] === 'lonely roadin 1 here', 'from two letters on, the tags the dataset already uses are suggested, the most used first', r);
@@ -93,10 +93,10 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   ok(/Download the list \(3\.8 MB\)/.test(await page.evaluate(() => document.getElementById('bTcGet').textContent)), 'choosing both lists asks only for the one still missing');
   await page.click('#bTcGet'); r = await yes(); await idle(); await settle(); ok(/e621/.test(r) && /In use: 9 tags \(danbooru\), 4 tags \(e621\)/.test(await page.evaluate(() => document.getElementById('tcState').textContent)), 'and both are then in use', await page.evaluate(() => document.getElementById('tcState').textContent));
   await page.keyboard.press('Escape'); await settle();
-  const sugg = (q) => page.evaluate(q => MaskStudio.tcFind(q, 8).map(o => o.write + '|' + o.kind), q);
+  const sugg = (q) => page.evaluate(q => Datasetup.tcFind(q, 8).map(o => o.write + '|' + o.kind), q);
   r = await sugg('long'); ok(r.join() === 'long coat|here,long hair|,long sleeves|,long ears|,longma|species,longcat|character', 'with both lists the tags are merged by how common they are, each with its own site’s kinds', r);
   await set('tcList', 'e621'); r = await sugg('lo'); ok(r.join() === 'long coat|here,lonely road|here,long ears|,longma|species,lore thing|lore', 'e621’s list can be used alone', r);
-  await set('tcList', 'file'); await page.evaluate(p => MaskStudio.setSetting('tcFile', p), own); await page.waitForTimeout(500); r = await sugg('ze');
+  await set('tcList', 'file'); await page.evaluate(p => Datasetup.setSetting('tcFile', p), own); await page.waitForTimeout(500); r = await sugg('ze');
   ok(r.join() === 'zebra stripes|,zeppelin|', 'a file of one’s own, one tag a line, works as a list', r);
   await page.click('#bSettings'); await settle(); ok(await page.evaluate(() => document.getElementById('tcFileRow').offsetParent !== null && /Your list is in use: 2 tags/.test(document.getElementById('tcState').textContent)), 'and Settings shows where it is');
   r = await page.evaluate(() => [...document.querySelectorAll('#popSettings [data-k^=tc], #bTcGet, #bTcFile')].filter(el => !(el.title || (el.closest('label') || el.closest('.c') || el).title)).map(el => el.dataset.k || el.id)); ok(r.length === 0, 'every control has a description', r);
