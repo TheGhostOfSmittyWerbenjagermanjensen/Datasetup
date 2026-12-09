@@ -806,6 +806,24 @@ looks for a mask by the image's name with any of `.jpg`, `.jpeg`, `.png` or `.we
 **For kohya's scripts** the documentation asks for "the same file name as the training image" in another
 folder; whether a `.png` mask is accepted for a `.jpg` image has not been checked here.
 
+### Exporting for training
+
+The small arrow on the right edge of **Save all** opens a menu with **Export for training…**. It copies the
+dataset into another folder as a trainer wants it, and changes nothing in the folder you have open.
+
+- **What is copied:** every listed image, its tags and caption, and its mask. Sub-folders are copied when they are
+  included in the listing. The folders `originals`, `backups` and `duplicates` are left out, which matters for
+  trainers such as ai-toolkit that read every folder inside the image folder.
+- **Into the folder:** type a path or press **Choose…**. It cannot be the open folder or a folder inside it.
+- **Masks:** where they go in the copy, whatever way they are kept in the open folder: beside each image with an
+  ending, in a folder inside the copy (`.masks` is proposed), or in a folder beside the copy.
+- **A destination that already holds files** is not written to at once. You are told, and can choose **Export
+  anyway**, which replaces files of the same names and leaves everything else there as it is, or cancel.
+- **Unsaved changes** are saved first if you agree, so that the copy holds them.
+
+Opened as a file, without the server, the page asks the browser for the destination folder; the folder beside
+the copy is then not on offer, since the browser gives access to the chosen folder only.
+
 ### Backups
 
 Before Datasetup first changes a mask, tag or caption file that was already there, it keeps the file as it

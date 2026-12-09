@@ -12,6 +12,7 @@ BAD=0
 run data  test.js        "original mode (browser folder)"   --keep-running
 run data  server_test.js "server mode"                      --keep-running
 run data  mname.js       "mask file names"                  --keep-running
+run data  exp.js         "export for training"              --keep-running
 run data2 feat.js        "smooth, copy, tooltips"           --keep-running
 run data2 ui.js          "layout, keys, defaults"           --keep-running
 run data2 sel.js         "selection, clean-up, SAM area"    --keep-running

@@ -39,7 +39,7 @@ trained, black is not, and grey levels count for part.
 - **Works through a whole folder.** Every image is listed with its tags, caption and mask; move between them
   with A and D. Each image keeps its unsaved edits and its own undo history while you work on the others.
 - **Tags and captions:** the workspace it opens in, for each image's tag file and caption file, with
-  words coloured by groups you define, edits across many images, tag autocomplete, token counts (CLIP or T5), finding duplicate images, optional auto-tagging with a
+  words coloured by groups you define, edits across many images, tag autocomplete, token counts (CLIP or T5), finding duplicate images, export for training, optional auto-tagging with a
   tagger model, and captions written by a vision-language model you run yourself (LM Studio and the like, or a
   GGUF file). See [the guide](docs/guide.md#tags-and-captions).
 - **Masks:** the second workspace, with everything below.

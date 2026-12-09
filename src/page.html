@@ -44,7 +44,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <span class="sep"></span>
   <button id="bOpen" class="primary"><svg viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Open</span></button>
   <button id="bSave" disabled><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="lbl">Save</span></button>
-  <button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button>
+  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training…</span></button></span></span>
   <span class="sep"></span>
   <button id="bUndo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
   <button id="bRedo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
@@ -545,6 +545,16 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
+</div>
+<div id="popExport" class="pop" hidden>
+  <h3>Export for training</h3>
+  <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
+  <label class="c two"><span>Into the folder</span><input type="text" id="exDest" spellcheck="false"></label>
+  <div class="btns"><button id="bExChoose">Choose…</button></div>
+  <label class="c two"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
+  <div class="note" id="exNote"></div>
+  <div class="btns"><button id="bExCancel">Cancel</button><button id="bExGo" class="primary">Export</button></div>
 </div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>

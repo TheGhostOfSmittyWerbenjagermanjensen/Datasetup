@@ -29,10 +29,8 @@ Done:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); a way to write a dataset out for a
-   trainer (a copy without the originals, backups and duplicates, with masks where the trainer wants them), which
-   the owner asked for after the mask folders; it is also the only way out of the image folder for a page opened
-   as a file.
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); writing masks into images as
+   transparency (both ai-toolkit and kohya accept `alpha_mask`), should a separate mask file prove awkward.
 
 Small things left open: none recorded. The owner once reported `name-crop.caption` left behind after Restore and
 later thought it a misreading; the crop suite checks that nothing of a crop stays beside a restored image.
@@ -180,6 +178,12 @@ Things that are easy to get wrong:
   loader was read to learn its lookup (`toolkit/dataloader_mixins.py`, MIT: `mask_path` + the image's name +
   .jpg/.jpeg/.png/.webp, and `os.walk` over the image folder skipping dot-folders); kohya's was not found, so
   only its documentation was used. **Neither trainer has been run against a folder made here.**
+- **Export** (`src/js/export.js`, `export_dataset` in the server). The arrow joined to Save all (`#saveSplit`,
+  `#bSaveMore`, `#saveMenu`) opens a menu with one item. Through the server the copying is the server's: it lists
+  the folder as the page does, plans every copy, reports a destination that holds something unless `force`, and
+  then copies file by file (progress at `GET /api/export`). In a folder the browser opened, `exRunHere` copies
+  through file handles into a folder from `showDirectoryPicker`. The place for masks is the dialog's own and need
+  not be the setting's. Suite `exp.js`.
 - **Duplicates** (`src/js/dupes.js`). The filter value `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
@@ -398,7 +402,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-three; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-four; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

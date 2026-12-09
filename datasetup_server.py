@@ -444,6 +444,77 @@ def list_folder(recursive, texts=(), skip=""):
     return out
 
 
+_export = {"busy": False, "done": 0, "total": 0}
+
+
+def export_dataset(dest, where, name, recursive, texts, skip, force):
+    """Copy the open folder's pictures, with their text files and masks, into `dest` as a trainer wants them. The
+    masks go `where` this export asks: "beside" each picture with the ending `name`, in a "folder" called `name`
+    inside each folder of pictures, or "outside", in a folder beside `dest` whose name is dest's with `name` added.
+    Nothing in the open folder is changed. Without `force`, a destination that already holds something is only
+    reported. -> what was copied."""
+    root = _state["folder"]
+    if not root:
+        raise ValueError("No folder is open.")
+    dest = clean_path(dest)
+    if not dest:
+        raise ValueError("Name the folder to export into.")
+    real, rroot = os.path.realpath(dest), os.path.realpath(root)
+    if real == rroot or os.path.commonpath([real, rroot]) == rroot:
+        raise ValueError("The destination is the open folder or inside it. Choose a folder elsewhere.")
+    name = str(name or "").strip()
+    folder_ok = lambda n, dot: bool(re.match(r'^(?!\.+$)[^\\/:*?"<>|]{1,40}$' if dot else r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', n))
+    if where == "beside":
+        if not mask_suffix_ok(name):
+            raise ValueError("That cannot be the ending of a file name.")
+    elif where == "folder":
+        if not folder_ok(name, True):
+            raise ValueError("That cannot be a folder's name.")
+    elif where == "outside":
+        if not folder_ok(name, False):
+            raise ValueError("That cannot be part of a folder's name.")
+    else:
+        raise ValueError("That is not a way to keep masks.")
+    mroot = dest.rstrip("\\/") + name if where == "outside" else None
+    if mroot and os.path.commonpath([os.path.realpath(mroot), rroot]) == rroot:
+        raise ValueError("The folder of masks would land inside the open folder. Choose another destination.")
+    plan, counts = [], {"images": 0, "texts": 0, "masks": 0}
+    for e in list_folder(recursive, texts, skip):
+        src = inside(e["rel"])
+        folder, sub = os.path.dirname(src), os.path.dirname(e["rel"].replace("/", os.sep))
+        plan.append((src, os.path.join(dest, sub, e["name"])))
+        counts["images"] += 1
+        for t in e["texts"]:
+            tfolder, tname, there = text_path(e["rel"], t)
+            if there:
+                plan.append((os.path.join(tfolder, tname), os.path.join(dest, sub, tname)))
+                counts["texts"] += 1
+        if e["mask"]:
+            mext = os.path.splitext(e["mask"])[1]
+            to = (os.path.join(dest, sub, e["stem"] + name + mext) if where == "beside"
+                  else os.path.join(dest, sub, name, e["stem"] + mext) if where == "folder"
+                  else os.path.join(mroot, sub, e["stem"] + mext))
+            plan.append((os.path.join(mask_home(folder), e["mask"]), to))
+            counts["masks"] += 1
+    holds = lambda p: os.path.isdir(p) and any(True for _ in os.scandir(p))
+    if not force and (holds(dest) or (mroot and holds(mroot))):
+        return {"nonempty": True, "dest": dest}
+    if _export["busy"]:
+        raise ValueError("An export is already running.")
+    _export.update(busy=True, done=0, total=len(plan))
+    try:
+        for src, dst in plan:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst + ".part")
+            os.replace(dst + ".part", dst)
+            _export["done"] += 1
+    except OSError as err:
+        raise ValueError(f"{os.path.basename(src)} could not be copied ({err.strerror or err}).")
+    finally:
+        _export["busy"] = False
+    return dict(counts, dest=dest, masks_in=mroot or "")
+
+
 def write_mask(rel, body, backup, sub=""):
     """Save `body` (a PNG) as the mask of the picture `rel`. Returns the mask's file name."""
     image = inside(rel)
@@ -531,7 +602,7 @@ _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
             "if ($args[0]) { $d.SelectedPath = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) } }")
-PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder of a program that runs SAM 3.1",
+PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the folder to export into", "sam": "Choose the folder of a program that runs SAM 3.1",
                "model": "Choose the SAM 3.1 model file",
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
                "tagmodel": "Choose the tagger's model file (model.onnx)",
@@ -3070,6 +3141,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],
                                            "seconds": round(time.time() - _comfy["since"]) if _comfy["busy"] else 0})
                     return self._json(comfy_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/export":
+                    return self._json(dict(_export))
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
                 if url.path == "/api/tokens":
@@ -3186,6 +3259,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.wfile.write(out)
                 if url.path == "/api/replace":
                     return self._json({"name": replace_image(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
+                if url.path == "/api/export":
+                    want = json.loads(self._body().decode("utf-8") or "{}")
+                    return self._json(export_dataset(want.get("dest", ""), want.get("where", ""), want.get("name", ""), bool(want.get("sub")),
+                                                     [text_ext(t) for t in want.get("texts", [])], str(want.get("skip", "")), q.get("force") == "1"))
                 if url.path == "/api/tokens/get":
                     self._body()
                     return self._json(tokens_get())

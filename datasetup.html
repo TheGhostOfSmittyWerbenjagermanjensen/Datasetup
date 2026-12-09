@@ -305,6 +305,9 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #selGrid .tile .facts{position:absolute;left:6px;top:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 #selGrid .tile .keepBtn{position:absolute;right:6px;bottom:5px;font-size:12px;padding:2px 8px;background:#101216e0} #selGrid .tile .keepBtn.on{color:#6fcf97;border-color:#6fcf97}
 #selGrid .tile:has(.keepBtn) span{max-width:calc(100% - 130px)}
+#saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
+#saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
+#saveMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;padding:5px 8px} #saveMenu button:hover{background:#2f3645}
 .tok.over{color:#ffb454} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
@@ -361,7 +364,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <span class="sep"></span>
   <button id="bOpen" class="primary"><svg viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Open</span></button>
   <button id="bSave" disabled><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="lbl">Save</span></button>
-  <button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button>
+  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training…</span></button></span></span>
   <span class="sep"></span>
   <button id="bUndo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
   <button id="bRedo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
@@ -863,6 +866,16 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
+<div id="popExport" class="pop" hidden>
+  <h3>Export for training</h3>
+  <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
+  <label class="c two"><span>Into the folder</span><input type="text" id="exDest" spellcheck="false"></label>
+  <div class="btns"><button id="bExChoose">Choose…</button></div>
+  <label class="c two"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
+  <div class="note" id="exNote"></div>
+  <div class="btns"><button id="bExCancel">Cancel</button><button id="bExGo" class="primary">Export</button></div>
+</div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>
   <div id="gnNoServer" class="note" hidden>Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.</div>
@@ -940,7 +953,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', exDest: '', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -4963,6 +4976,103 @@ function wireDupes() {
   $('bDupAgain').onclick = () => { dupForget(); applyFilter(); };
   $('bDupOkReset').onclick = () => { const n = (S.dupOk || []).length; setSetting('dupOk', []); toast(n ? 'They are listed as duplicates again.' : 'There were none.'); };
 }
+/* ============================================================ exporting for training */
+/* The arrow on the Save all button opens a short menu; "Export for training" there copies the dataset into another
+   folder as a trainer wants it: every listed image with its tags and caption, and its mask in the place chosen for
+   this export. The folders of originals, backups and duplicates are not part of the listing and so are left out.
+   Nothing in the open folder is changed. Through the server the server copies (and can put the masks in a folder
+   beside the destination); opened as a file, the page asks the browser for the destination and copies itself. */
+const ex = { handle: null, busy: false };
+const EX_NAME = { beside: ['Mask files end in', () => maskSuffix()], folder: ['Masks go to the folder', () => S.maskWhere === 'folder' ? maskDir() : '.masks'], outside: ['Its name adds', () => maskOut()] };
+function exServer() { return !!backend && backend.kind === 'http'; }
+function exMenu(open) { $('saveMenu').hidden = !open; $('bSaveMore').classList.toggle('on', !!open); }
+function exOpen() {
+  exMenu(false);
+  if (!backend || !state.entries.length) { toast('Open a folder first.', true); return; }
+  closePops(); $('popExport').hidden = false;
+  const sel = $('exMasks'); sel.querySelector('option[value="outside"]').disabled = !exServer();
+  sel.value = S.maskWhere === 'outside' && !exServer() ? 'beside' : S.maskWhere;
+  $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
+  $('exDest').placeholder = exServer() ? 'the folder to copy into' : 'press Choose…';
+  exKind(true);
+}
+function exKind(fresh) {
+  const k = $('exMasks').value; $('exNameLbl').textContent = EX_NAME[k][0]; if (fresh !== false) $('exName').value = EX_NAME[k][1]();
+  const n = state.entries.length, c = (f) => state.entries.filter(f).length, tags = c(e => e.has && e.has.tags), caps = c(e => e.has && e.has.caption), masks = c(e => e.hasMask);
+  const many = (x, one, more) => `${x} ${x === 1 ? one : more}`;
+  $('exNote').textContent = `${many(n, 'image', 'images')}, ${many(tags, 'tag file', 'tag files')}, ${many(caps, 'caption', 'captions')} and ${many(masks, 'mask', 'masks')} will be copied. The folders “${cropSub()}”, “${dupSub()}”${bakSub() ? ' and “' + bakSub() + '”' : ''} are left out. Nothing in the open folder is changed.`;
+}
+function exNameOk(kind, name) { return kind === 'beside' ? maskSuffixOk(name) : kind === 'folder' ? maskDirOk(name) : subNameOk(name); }
+async function exChoose() {
+  if (exServer()) {
+    try { const j = await samApi('/api/pick?what=export&start=' + encodeURIComponent($('exDest').value.trim()), 'POST'); if (j.path) $('exDest').value = j.path; else if (j.unavailable) toast('No folder window could be shown here. Type or paste the path instead.'); }
+    catch (e) { toast(e.message || String(e), true); }
+    return;
+  }
+  try { ex.handle = await window.showDirectoryPicker({ mode: 'readwrite' }); $('exDest').value = ex.handle.name; } catch (e) { if (e.name !== 'AbortError') toast('The browser did not give a folder: ' + (e.message || e), true); }
+}
+async function exGo() {
+  if (ex.busy) return;
+  const kind = $('exMasks').value, name = $('exName').value.trim(), dest = $('exDest').value.trim();
+  if (!exNameOk(kind, name)) { toast('“' + name + '” cannot be used as ' + (kind === 'beside' ? 'the ending of a file name.' : 'part of a folder’s name.'), true); return; }
+  if (exServer() ? !dest : !ex.handle) { toast(exServer() ? 'Name the folder to export into.' : 'Choose the folder to export into.', true); return; }
+  if (anyDirty()) { const a = await ask('There are unsaved changes. Save them first, so that the export holds them?', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  ex.busy = true;
+  try {
+    const run = exServer() ? exRunServer : exRunHere;
+    let r = await run(dest, kind, name, false);
+    if (r.nonempty) {
+      const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
+      if (a !== 'go') return;
+      r = await run(dest, kind, name, true);
+    }
+    if (exServer()) setSetting('exDest', dest);
+    $('popExport').hidden = true;
+    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.dest ? ' to ' + r.dest : '') + '.');
+  } catch (e) { $('busy').style.display = 'none'; await ask('The export stopped: ' + (e.message || e) + '\n\nWhat was copied before that is in the destination folder. The open folder is unchanged.', [['ok', 'OK', true]]); }
+  finally { ex.busy = false; }
+}
+async function exRunServer(dest, kind, name, force) {
+  let out = null, failed = null;
+  await withBusy('Exporting…', async () => {
+    const tick = setInterval(async () => { try { const p = await samApi('/api/export'); if (p.busy && p.total) $('busy').textContent = `Exporting: ${p.done} of ${p.total} files`; } catch (e) {} }, 700);
+    try {
+      out = await (await api('/api/export?force=' + (force ? 1 : 0), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts() }) })).json();
+    } catch (e) { failed = e; } finally { clearInterval(tick); }
+  });
+  if (failed) throw failed;
+  return out;
+}
+/* The same in a folder the browser gave: read each file through its handle and write it into the destination. */
+async function exRunHere(dest, kind, name, force) {
+  const to = ex.handle;
+  if (await to.isSameEntry(state.dir) || await state.dir.resolve(to)) throw new Error('The destination is the open folder or inside it. Choose a folder elsewhere.');
+  if (!force) { for await (const _ of to.entries()) return { nonempty: true }; }      // eslint-disable-line no-unused-vars
+  const out = { images: 0, texts: 0, masks: 0, dest: '' }; let failed = null;
+  await withBusy('Exporting…', async () => { try {
+    const dirs = new Map(), dirFor = async (path) => { if (!dirs.has(path)) { let d = to; for (const part of path.split('/').filter(Boolean)) d = await d.getDirectoryHandle(part, { create: true }); dirs.set(path, d); } return dirs.get(path); };
+    const put = async (path, fileName, file) => { const w = await (await (await dirFor(path)).getFileHandle(fileName, { create: true })).createWritable(); await w.write(file); await w.close(); };
+    let n = 0;
+    for (const e of state.entries) {
+      if (++n % 5 === 0) { $('busy').textContent = `Exporting: ${n} of ${state.entries.length} images`; await nextFrame(); }
+      const dir = dirOf(e);
+      await put(dir, e.name, await e.imgHandle.getFile()); out.images++;
+      for (const k in TEXT_KINDS) { const ext = extOf(k), nm = e.textNames && e.textNames[ext]; if (nm) { await put(dir, nm, await (await e.dir.getFileHandle(nm)).getFile()); out.texts++; } }
+      if (e.hasMask && e.maskHandle) { const mext = splitExt(e.maskName)[1]; await put(kind === 'folder' ? dir + name : dir, kind === 'folder' ? e.stem + mext : e.stem + name + mext, await e.maskHandle.getFile()); out.masks++; }
+    }
+  } catch (e) { failed = e; } });
+  if (failed) throw failed;
+  return out;
+}
+function wireExport() {
+  $('bSaveMore').onclick = (e) => { e.stopPropagation(); exMenu($('saveMenu').hidden); };
+  $('bExport').onclick = exOpen;
+  document.addEventListener('pointerdown', (e) => { if (!$('saveMenu').hidden && !e.target.closest('#saveSplit')) exMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('saveMenu').hidden) exMenu(false); });
+  $('exMasks').onchange = () => exKind(true);
+  $('bExChoose').onclick = exChoose; $('bExGo').onclick = exGo; $('bExCancel').onclick = () => { $('popExport').hidden = true; };
+}
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
    Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
@@ -5982,6 +6092,14 @@ const TIPS = {
   txtDedupe: 'When a tag file is saved, a tag that appears more than once is kept only where it first appears.',
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
   bSave: 'Save this image: its mask as a PNG beside it (name-masklabel.png unless the ending was changed in Settings), and its tags and caption if they have changed.',
+  bSaveMore: 'More: export the dataset for training.',
+  bExport: 'Copy the dataset into another folder as a trainer wants it: the images, their tags and captions, and the masks where you choose. The folders of originals, backups and duplicates are left out.',
+  exDest: 'The folder the copy goes into. It is made if it is not there. It cannot be the open folder or a folder inside it.',
+  bExChoose: 'Choose the folder with a folder window.',
+  exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
+  exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',
+  bExGo: 'Copy now. If the destination already holds files, you are asked first.',
+  bExCancel: 'Close this without copying anything.',
   bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
   bUndo: 'Undo the last change to this image’s mask.',
   bRedo: 'Redo the change just undone.',
@@ -6176,11 +6294,11 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); readScales(); wireTexts(); wireTokens(); wireDupes(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
