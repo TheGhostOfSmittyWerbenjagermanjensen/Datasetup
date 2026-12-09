@@ -2,7 +2,46 @@
 /* ============================================================ folder scan */
 const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.avif', '.gif'];
 const MASK_EXT = ['.png', '.webp', '.jpg', '.jpeg', '.bmp'];
-const MASK_SUFFIX = '-masklabel';
+/* What a mask's name adds to its image's: "-masklabel" unless changed in Settings (S.maskSuffix). */
+function maskSuffixOk(s) { return /^[^\\/:*?"<>|\u0000-\u001f]{1,40}$/.test(s) && !/[ .]$/.test(s) && s.trim() === s; }
+function maskSuffix() { const s = String(S.maskSuffix || ''); return maskSuffixOk(s) ? s : '-masklabel'; }
+let maskSuffixWas = null;
+/* The ending was changed in Settings. The masks of the open folder still have the old one, so offer to rename
+   them; then list the folder again, since which file is a mask has changed. */
+async function maskSuffixChanged() {
+  const was = maskSuffixWas === null ? '-masklabel' : maskSuffixWas, back = () => { maskSuffixWas = was; S.maskSuffix = was; saveSettings(); showValue('maskSuffix'); };
+  if (!maskSuffixOk(String(S.maskSuffix || ''))) { back(); toast('That cannot be part of a file name, so “' + was + '” stays in use.', true); return; }
+  const now = maskSuffix();
+  if (now === was) return;
+  if (!backend || !state.entries.length) { maskSuffixWas = now; return; }
+  if (anyDirty()) { back(); toast('Save or discard the unsaved changes first, then change the ending.', true); return; }
+  const masks = state.entries.filter(e => e.hasMask && e.maskName), sample = (e) => e.stem + now + splitExt(e.maskName)[1];
+  let rename = false;
+  if (masks.length) {
+    const a = await ask(`${masks.length === 1 ? 'One mask' : masks.length + ' masks'} in this folder ${masks.length === 1 ? 'has' : 'have'} the ending “${was}”.\n\nRename ${masks.length === 1 ? 'it' : 'them'} to the new ending, for example ${masks[0].maskName} → ${sample(masks[0])}? Left as they are, they no longer count as masks, and are listed as images.`,
+      [['rename', masks.length === 1 ? 'Rename it' : `Rename ${masks.length} masks`, true], ['leave', 'Leave them'], ['cancel', 'Cancel']]);
+    if (a === 'cancel' || !a) { back(); return; }
+    rename = a === 'rename';
+  }
+  maskSuffixWas = now;
+  await withBusy(rename ? 'Renaming…' : 'Reading the folder…', async () => {
+    if (rename) {
+      const done = [];
+      try { for (const e of masks) { const to = sample(e); await cropFs.move(e, ['', e.maskName], ['', to]); done.push([e, e.maskName, to]); } }
+      catch (err) {
+        let undone = true;
+        for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, ['', to], ['', from]); } catch (e2) { undone = false; console.error(e2); } }
+        back(); await loadListing(backend);
+        await ask(`The masks could not be renamed: ${err.message || err}\n\n` + (undone ? 'Every rename already made has been taken back, and the ending is “' + was + '” again.' : 'Some renames could not be taken back. Look in the folder for masks with either ending.'), [['ok', 'OK', true]]);
+        return;
+      }
+    }
+    const cur = curEntry() && curEntry().rel;
+    await loadListing(backend);
+    const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i);
+    toast(rename ? `${masks.length} mask${masks.length === 1 ? '' : 's'} renamed.` : 'Masks now end in “' + now + '”.');
+  });
+}
 const state = { dir: null, entries: [], cur: -1 };
 const docs = new Map();            // rel -> doc (masks + history kept while the page is open)
 let doc = null;                    // the doc on screen
@@ -34,10 +73,10 @@ async function scanDir(dir, prefix, recursive, out) {
   }
   for (const { name, h } of files.values()) {
     const [stem, ext] = splitExt(name);
-    if (!IMG_EXT.includes(ext) || stem.toLowerCase().endsWith(MASK_SUFFIX)) continue;
+    if (!IMG_EXT.includes(ext) || stem.toLowerCase().endsWith(maskSuffix().toLowerCase())) continue;
     let mh = null, mn = null;
     for (const me of MASK_EXT) {
-      const f = files.get((stem + MASK_SUFFIX + me).toLowerCase());
+      const f = files.get((stem + maskSuffix() + me).toLowerCase());
       if (f) { mh = f.h; mn = f.name; break; }
     }
     const has = {}, textNames = {};
@@ -57,7 +96,7 @@ const fsBackend = {
   async writeMask(e, blob, backup) {
     if (backup && e.maskHandle && !e.backedUp) { await keepCopy(e, e.maskName, e.maskHandle); e.backedUp = true; }
     let fh = e.maskHandle;
-    if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(e.stem + MASK_SUFFIX + '.png', { create: true });
+    if (!fh || !e.maskName.toLowerCase().endsWith('.png')) fh = await e.dir.getFileHandle(e.stem + maskSuffix() + '.png', { create: true });
     const ws = await fh.createWritable();
     await ws.write(blob); await ws.close();
     e.maskHandle = fh; e.maskName = fh.name;
@@ -99,7 +138,7 @@ const fsBackend = {
   },
 };
 async function api(path, opts) {
-  const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token }, opts && opts.headers) }));
+  const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token, 'X-Mask-Suffix': encodeURIComponent(maskSuffix()) }, opts && opts.headers) }));
   if (!r.ok) throw new Error((await r.text()).slice(0, 300) || ('The server answered ' + r.status));
   return r;
 }

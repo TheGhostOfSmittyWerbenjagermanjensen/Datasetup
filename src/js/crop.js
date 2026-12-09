@@ -182,7 +182,7 @@ function freeName(name, taken) {
 }
 /* The files that belong to an image stem in a list of names: the image, its mask, its text files. */
 function filesOf(stem, names) {
-  const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + MASK_SUFFIX + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
+  const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + maskSuffix() + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
   return names.filter(n => want.has(n.toLowerCase()) || (/\.bak$/i.test(n) && want.has(n.slice(0, -4).toLowerCase())));       // a .bak goes with its file
 }
 /* Cropping is all or nothing. First every image is checked and anything in the way is listed, before a file is
@@ -231,7 +231,7 @@ async function cropApply() {
     for (const j of jobs) {
       $('busy').textContent = `Cropping ${++n} of ${jobs.length}…`; await nextFrame();
       const e = j.e; j.out = [[j.newStem + '.png', await cropImage(e, j.blob, j.r, j.noisy)]]; j.blob = null;
-      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([j.newStem + MASK_SUFFIX + '.png', await encodeGrayPng(cut, j.r.w, j.r.h)]); }
+      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([j.newStem + maskSuffix() + '.png', await encodeGrayPng(cut, j.r.w, j.r.h)]); }
       for (const kind in TEXT_KINDS) { const t = await backend.readText(e, extOf(kind)); if (t.exists) j.out.push([j.newStem + extOf(kind), new Blob([t.text])]); }
     }
     // ---- 3. move and write, keeping note of each step so that it can be taken back

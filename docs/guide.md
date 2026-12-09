@@ -757,7 +757,11 @@ so and the first run asks first: each image, its tags and your instructions are 
 
 ## Files it writes
 
-- `name-masklabel.png` beside `name.jpg` (or whatever the image is).
+- `name-masklabel.png` beside `name.jpg` (or whatever the image is). **Mask files end in**, under Settings →
+  Masks and memory, changes the `-masklabel` part, for a trainer that wants another name such as `name_mask.png`.
+  Masks are always PNG files beside their images. When you change the ending with a folder open, Datasetup
+  offers to rename that folder's masks to it; left as they are, the old masks no longer count as masks and are
+  listed as images. Choose an ending that no image's name ends with, since a file with it is taken as a mask.
 - `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
   workspace.
 - `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.

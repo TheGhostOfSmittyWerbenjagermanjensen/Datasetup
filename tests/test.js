@@ -254,6 +254,23 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.evaluate(() => { for (const el of document.querySelectorAll('details')) el.open = el.querySelector('summary').textContent.match(/Brush|Fill|Grow|View/) ? true : false; });
   const [mx, my] = await toScreen(230, 150); await page.mouse.move(mx, my);
   await page.screenshot({ path: 'shot.png' });
+
+  // The ending of mask file names, in a folder the browser opened itself.
+  {
+    await page.keyboard.press('Control+s'); await page.waitForTimeout(500);
+    const files = () => page.evaluate(async () => { const o = []; for await (const [n, h] of window.__ds.entries()) if (h.kind === 'file') o.push(n); return o.sort().join(); });
+    const press = async (label) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.locator('#dlgBtns button', { hasText: label }).first().click(); await page.waitForFunction(() => document.getElementById('dlg').hidden && document.getElementById('busy').style.display === 'none' && Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(200); };
+    const was = await files(), n = was.split(',').filter(x => x.includes('-masklabel')).length;
+    await page.evaluate(() => Datasetup.setSetting('maskSuffix', '_m')); await press('Rename');
+    const now = await files(), paired = await page.evaluate(() => Datasetup.state.entries.filter(e => e.hasMask).map(e => e.maskName).join());
+    ok(n > 0 && now === was.replace(/-masklabel/g, '_m').split(',').sort().join() && paired.split(',').length === n && !paired.includes('masklabel'), 'changing the ending of mask names renames the folder’s masks there too, and they stay paired', [was, now]);
+    await page.evaluate(async () => { await Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => !e.hasMask)); }); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp && !Datasetup.doc.entry.hasMask);
+    const stem = await page.evaluate(() => Datasetup.doc.entry.stem);
+    await page.click('#bFillAll'); await page.keyboard.press('Control+s'); await page.waitForFunction(() => Datasetup.doc.entry.hasMask); await page.waitForTimeout(300);
+    ok((await files()).split(',').includes(stem + '_m.png'), 'and a new mask is written under the new ending', await files());
+    await page.evaluate(() => Datasetup.setSetting('maskSuffix', '-masklabel')); await press('Rename');
+    ok((await files()).split(',').includes(stem + '-masklabel.png') && !(await files()).includes('_m.png'), 'changing it back renames them back');
+  }
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

@@ -28,7 +28,7 @@ It does two separate jobs, and you can use either without the other:
    in the OpenAI chat form (LM Studio and the like, at an address the user gives), or a GGUF model run by a third
    helper process (datasetup_caption_worker.py) under a Python that has llama-cpp-python.
 
-It listens on this computer only (127.0.0.1). It reads pictures and writes only `name-masklabel.png` files (and a
+It listens on this computer only (127.0.0.1). It reads pictures and writes only mask files (`name-masklabel.png` unless the page is set otherwise) (and a
 one-time `.bak` of a mask it is about to replace) inside the folder you give it. Setting up SAM writes only to
 `sam_env`, `models` and `local_sam.json` beside this file; setting up the tagger, only to `tag_env`, `models` and
 `local_tagger.json`.
@@ -52,7 +52,7 @@ import urllib.error
 import urllib.request
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
 MODEL_NAME = "sam3.1_multiplex_fp16.safetensors"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,6 +60,17 @@ MAX_BODY = 96 * 1024 * 1024
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".avif", ".gif")
 MASK_EXT = (".png", ".webp", ".jpg", ".jpeg", ".bmp")
 MASK_SUFFIX = "-masklabel"
+_req = threading.local()             # what the request being answered asked for
+
+
+def mask_suffix_ok(s):
+    """Is `s` usable as the ending of a mask's name (before ".png")? Nothing that could leave the folder."""
+    return bool(re.fullmatch(r'[^\\/:*?"<>|\x00-\x1f]{1,40}', s or "")) and not s.endswith((" ", ".")) and s.strip() == s
+
+
+def msuf():
+    """The ending that marks a mask file, lower-case: the page's setting for this request, else the usual one."""
+    return getattr(_req, "suffix", MASK_SUFFIX)
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
 MODEL_URL = "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/" + MODEL_NAME
@@ -170,7 +181,7 @@ def text_path(rel, ext):
     letter case, or the one a new file would get."""
     image = inside(rel)
     stem, iext = os.path.splitext(os.path.basename(image))
-    if iext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+    if iext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     ext, folder = text_ext(ext), os.path.dirname(image)
     want = (stem + ext).lower()
@@ -340,10 +351,10 @@ def list_folder(recursive, texts=(), skip=""):
         files = {n.lower(): n for n in names if os.path.isfile(os.path.join(folder, n))}
         for n in files.values():
             stem, ext = os.path.splitext(n)
-            if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX):
+            if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()):
                 continue
-            mask = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
-                         if (stem + MASK_SUFFIX + e).lower() in files), None)
+            mask = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
+                         if (stem + msuf() + e).lower() in files), None)
             out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask,
                         "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
@@ -358,17 +369,17 @@ def write_mask(rel, body, backup, sub=""):
     """Save `body` (a PNG) as the mask of the picture `rel`. Returns the mask's file name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     if not body.startswith(PNG_SIG):
         raise ValueError("The mask must be a PNG.")
     folder = os.path.dirname(image)
-    name = stem + MASK_SUFFIX + ".png"
+    name = stem + getattr(_req, "suffix_as_typed", MASK_SUFFIX) + ".png"
     out = os.path.join(folder, name)
     if backup:                                    # once: the mask as it was before this tool first replaced it
         files = {n.lower(): n for n in os.listdir(folder)}
-        old = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
-                    if (stem + MASK_SUFFIX + e).lower() in files), None)
+        old = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
+                    if (stem + msuf() + e).lower() in files), None)
         if old:
             keep_copy(os.path.join(folder, old), sub)
     tmp = out + ".part"
@@ -383,12 +394,12 @@ def delete_mask(rel, backup, sub=""):
     already. Returns whether a copy was kept."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     folder = os.path.dirname(image)
     files = {n.lower(): n for n in os.listdir(folder)}
-    old = next((files[(stem + MASK_SUFFIX + e).lower()] for e in MASK_EXT
-                if (stem + MASK_SUFFIX + e).lower() in files), None)
+    old = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
+                if (stem + msuf() + e).lower() in files), None)
     if not old:
         raise ValueError("That picture has no mask file.")
     path = os.path.join(folder, old)
@@ -1687,7 +1698,7 @@ def replace_image(rel, body, backup, sub=""):
     a copy is there already; without `backup` it is simply replaced. -> the new file's name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(MASK_SUFFIX) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     if not body.startswith(PNG_SIG):
         raise ValueError("The new picture must be a PNG.")
@@ -2920,6 +2931,12 @@ class Handler(BaseHTTPRequestHandler):
         """Folder calls must carry the token this server put into the page it served: no other page can learn it."""
         return secrets.compare_digest(self.headers.get("X-MS-Token", ""), _state["token"])
 
+    def _suffix(self):
+        """Note the mask ending this page uses (the header X-Mask-Suffix, percent-encoded), if it is a usable one."""
+        typed = unquote(self.headers.get("X-Mask-Suffix", ""))
+        typed = typed if mask_suffix_ok(typed) else MASK_SUFFIX
+        _req.suffix, _req.suffix_as_typed = typed.lower(), typed
+
     def _body(self):
         n = int(self.headers.get("Content-Length", "0") or 0)
         if n < 0 or n > MAX_BODY:
@@ -2935,6 +2952,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        self._suffix()
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         try:
             if url.path == "/health":
@@ -3010,6 +3028,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlparse(self.path)
+        self._suffix()
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         sam_call = url.path in ("/text", "/point")
         try:

@@ -29,8 +29,8 @@ Done:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); duplicate finding, a token count,
-   configurable mask file naming.
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); masks kept in a
+   folder of their own under the image's name, which some trainers read (only the ending can be changed so far).
 
 Small things left open: none recorded. The owner once reported `name-crop.caption` left behind after Restore and
 later thought it a misreading; the crop suite checks that nothing of a crop stays beside a restored image.
@@ -159,6 +159,11 @@ Things that are easy to get wrong:
   the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
   loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
   With the real lists (370,000 tags) a search takes under 50 ms.
+- **Mask file names.** `maskSuffix()` (page) is the setting `maskSuffix`, `-masklabel` unless changed and valid
+  (`maskSuffixOk`). Every request to the server carries it in the header `X-Mask-Suffix`; the handler notes it in
+  a thread-local (`_suffix`, read by `msuf()`), so the listing, saving and deleting of masks follow the page that
+  asked. `maskSuffixChanged()` runs when the setting changes: it refuses with unsaved changes, offers to rename
+  the open folder's masks (taken back if one fails), and lists the folder again. Suite `mname.js`.
 - **Duplicates** (`src/js/dupes.js`). The filter value `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
@@ -377,7 +382,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-two; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-three; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
