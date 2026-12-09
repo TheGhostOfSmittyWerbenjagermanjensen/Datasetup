@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Makes a GitHub release (and its tag, v<version>) for the version in the badge at the top of README.md, with a
-# ready-to-use zip of Mask Studio attached.
+# ready-to-use zip of Datasetup attached.
 # By itself: after a merge to main that touches README.md, when no release of that version exists yet. So the merge
 # that raises the version badge also makes the release; no tag has to be pushed by hand.
 # By hand: Actions > Release > Run workflow (on main). It does nothing when the release is already there.
@@ -42,21 +42,21 @@ jobs:
 
       - name: Check the server script
         if: steps.v.outputs.needed == 'yes'
-        run: python3 build.py --check && python3 -m py_compile mask_studio_server.py mask_studio_sam_worker.py mask_studio_tag_worker.py mask_studio_caption_worker.py sam_engine/*.py && rm -rf __pycache__ sam_engine/__pycache__
+        run: python3 build.py --check && python3 -m py_compile datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py sam_engine/*.py && rm -rf __pycache__ sam_engine/__pycache__
 
       - name: Build the zip
         if: steps.v.outputs.needed == 'yes'
         env:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
-          dir="Mask-Studio-$TAG"
+          dir="Datasetup-$TAG"
           mkdir "$dir"
-          cp mask-studio.html mask_studio_server.py mask_studio_sam_worker.py mask_studio_tag_worker.py mask_studio_caption_worker.py "Start Mask Studio.bat" start-mask-studio.sh README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
+          cp datasetup.html datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py "Start Datasetup.bat" start-datasetup.sh README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
           mkdir -p "$dir/docs" && cp -r docs/images docs/guide.md docs/sam.md "$dir/docs/"   # what the README links to and shows
-          chmod +x "$dir/start-mask-studio.sh"
+          chmod +x "$dir/start-datasetup.sh"
           cp -r sam_engine "$dir/"      # the SAM 3.1 engine, GPL-3.0, with its own LICENSE and README
           # The .bat must have Windows line endings to run reliably.
-          if ! grep -q $'\r$' "$dir/Start Mask Studio.bat"; then sed -i 's/$/\r/' "$dir/Start Mask Studio.bat"; fi
+          if ! grep -q $'\r$' "$dir/Start Datasetup.bat"; then sed -i 's/$/\r/' "$dir/Start Datasetup.bat"; fi
           zip -r "$dir.zip" "$dir"
           sha256sum "$dir.zip" > "$dir.zip.sha256"
 
@@ -66,6 +66,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
-          gh release create "$TAG" "Mask-Studio-$TAG.zip" "Mask-Studio-$TAG.zip.sha256" \
-            --target "$GITHUB_SHA" --title "Mask Studio ${TAG#v}" --generate-notes
+          gh release create "$TAG" "Datasetup-$TAG.zip" "Datasetup-$TAG.zip.sha256" \
+            --target "$GITHUB_SHA" --title "Datasetup ${TAG#v}" --generate-notes
           echo "Made release $TAG"

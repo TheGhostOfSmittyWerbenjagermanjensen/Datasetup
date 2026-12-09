@@ -100,7 +100,7 @@ the table, or widening what one covers, is the user's decision, never Claude's.
 
 | Component | License | Source | Started by | Approved |
 |---|---|---|---|---|
-| `sam_engine/` | GPL-3.0 | Fizgig's port of ComfyUI's SAM 3 code (see `sam_engine/README.md`) | `mask_studio_sam_worker.py` | 2026-12-01 |
+| `sam_engine/` | GPL-3.0 | Fizgig's port of ComfyUI's SAM 3 code (see `sam_engine/README.md`) | `datasetup_sam_worker.py` | 2026-12-01 |
 
 If this project is **GPL**:
 
@@ -128,7 +128,7 @@ When third-party code is included:
   directly into a page that is meant to work as one file, provided that file
   itself carries their copyright and license notices in full and
   `THIRD_PARTY_NOTICES.md` lists them. (Here: the Lucide icons in
-  `mask-studio.html`.)
+  `datasetup.html`.)
 - Add an SPDX identifier (`SPDX-License-Identifier: ...`) to new source files.
 - Mention any third-party origin in the commit message.
 
@@ -171,7 +171,7 @@ SmilingWolf's other WD v3 taggers and the WD 1.4 v2 series (Apache-2.0); `fancyf
 `deepghs/pixai-tagger-v0.9-onnx` (Apache-2.0); deepghs's two IdolSankaku taggers (Apache-2.0); and
 `Camais03/camie-tagger-v2` (GPL-3.0: the model is only ever downloaded by the user's computer, and none of its
 project's code is used). `Z3D-E621-Convnext` has no licence, so it is not offered for download; by the user's
-decision Mask Studio may run a copy the user already has.
+decision Datasetup may run a copy the user already has.
 
 Approved by the user for the captioner's own set-up (2026-12-08), under the same conditions: installing
 JamePeng's pre-built `llama-cpp-python` wheel (MIT), one fixed version, from his GitHub releases; and, on a
@@ -183,7 +183,7 @@ pages were read.
 
 Asked for by the user (2026-12-08): tag lists for autocomplete, downloaded on request from
 `DraconicDragon/dbr-e621-lists-archive` on GitHub (the Unlicense: public domain), the Danbooru list and the e621
-list. They are never stored in this repository. Mask Studio's reading and searching of them is its own code.
+list. They are never stored in this repository. Datasetup's reading and searching of them is its own code.
 
 Approved by the user (2026-12-08): the LaMa inpainting model (Apache-2.0), downloaded on request as
 `lama_fp32.onnx` from `Carve/LaMa-ONNX` on Hugging Face. MI-GAN was considered and left out by the user's choice.

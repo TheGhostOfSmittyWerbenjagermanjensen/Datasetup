@@ -13,23 +13,23 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 } }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const page = await ctx.newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
-  ok(await page.evaluate(() => MaskStudio.ws === 'tags' && document.querySelector('#wsSwitch button').id === 'bWsTags'), 'Tags & captions is the workspace Mask Studio opens in, and comes first in the switch');
-  await page.evaluate(() => MaskStudio.setWorkspace('masks')); await page.waitForTimeout(200);
+  await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
+  ok(await page.evaluate(() => Datasetup.ws === 'tags' && document.querySelector('#wsSwitch button').id === 'bWsTags'), 'Tags & captions is the workspace Datasetup opens in, and comes first in the switch');
+  await page.evaluate(() => Datasetup.setWorkspace('masks')); await page.waitForTimeout(200);
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
-  const set = (o) => page.evaluate(o => { for (const k in o) MaskStudio.setSetting(k, o[k]); }, o);
+  const set = (o) => page.evaluate(o => { for (const k in o) Datasetup.setSetting(k, o[k]); }, o);
   const ready = (kind = 'tagText') => page.waitForFunction(k => !document.getElementById(k).readOnly, kind);
-  const go = async (rel) => { await page.evaluate(r => MaskStudio.gotoIndex(MaskStudio.state.entries.findIndex(e => e.rel === r)), rel); await page.waitForFunction(r => MaskStudio.doc && MaskStudio.doc.entry.rel === r && MaskStudio.doc.bmp, rel); await page.waitForFunction(r => { const t = MaskStudio.texts.get(r); return t && t.tags.loaded && t.caption.loaded && !document.getElementById('tagText').readOnly; }, rel); };
+  const go = async (rel) => { await page.evaluate(r => Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === r)), rel); await page.waitForFunction(r => Datasetup.doc && Datasetup.doc.entry.rel === r && Datasetup.doc.bmp, rel); await page.waitForFunction(r => { const t = Datasetup.texts.get(r); return t && t.tags.loaded && t.caption.loaded && !document.getElementById('tagText').readOnly; }, rel); };
   const val = (id) => page.evaluate(i => document.getElementById(i).value, id);
   const txt = (id) => page.evaluate(i => document.getElementById(i).textContent, id);
-  const badges = (rel) => page.evaluate(r => [...MaskStudio.state.entries.find(e => e.rel === r).row.querySelectorAll('.tag')].map(t => t.textContent).join(','), rel);
+  const badges = (rel) => page.evaluate(r => [...Datasetup.state.entries.find(e => e.rel === r).row.querySelectorAll('.tag')].map(t => t.textContent).join(','), rel);
   const save = async () => { await page.keyboard.press('Control+s'); await idle(); };
   let r;
 
   // ---------------- the switch
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('tpanel')).display) === 'none', 'the text panel is hidden in the Masks workspace');
   await page.click('#bWsTags'); await ready();
-  r = await page.evaluate(() => ({ panel: getComputedStyle(document.getElementById('tpanel')).display, masks: getComputedStyle(document.getElementById('panel')).display, tools: getComputedStyle(document.querySelector('button.tool')).display, opts: getComputedStyle(document.getElementById('opts')).display, tool: MaskStudio.tool, ws: MaskStudio.ws, stage: document.getElementById('stage').getBoundingClientRect().height > 500 }));
+  r = await page.evaluate(() => ({ panel: getComputedStyle(document.getElementById('tpanel')).display, masks: getComputedStyle(document.getElementById('panel')).display, tools: getComputedStyle(document.querySelector('button.tool')).display, opts: getComputedStyle(document.getElementById('opts')).display, tool: Datasetup.tool, ws: Datasetup.ws, stage: document.getElementById('stage').getBoundingClientRect().height > 500 }));
   ok(r.panel === 'flex' && r.masks === 'none' && r.tools === 'none' && r.opts === 'none' && r.tool === 'pan' && r.ws === 'tags' && r.stage, '“Tags & captions” swaps the mask tools and panel for the text panel, and the image keeps its place', r);
   ok(await val('tagText') === RAW && await val('capText') === '  A woman in a red dress.  \n', 'the image’s tag and caption files are shown exactly as they are on disk');
   ok(/01_jagged\.txt · 4 tags/.test(await txt('tagInfo')) && /01_jagged\.caption · 6 words/.test(await txt('capInfo')), 'each box names its file and counts its tags or words', [await txt('tagInfo'), await txt('capInfo')]);
@@ -97,11 +97,11 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.locator('#hlList .hl input[type=checkbox]').first().uncheck();
   r = await spans('tagBox'); ok(r.length === 1 && r[0].startsWith('mychar:'), 'a group can be switched off', r);
   for (let i = 0; i < 20; i++) await page.click('#bHlAdd');
-  r = await page.evaluate(() => { const g = MaskStudio.S.hlGroups; return [g.length, new Set(g.slice(0, 16).map(x => x.color)).size, document.getElementById('hlList').scrollHeight > document.getElementById('hlList').clientHeight, document.documentElement.scrollHeight <= window.innerHeight]; });
+  r = await page.evaluate(() => { const g = Datasetup.S.hlGroups; return [g.length, new Set(g.slice(0, 16).map(x => x.color)).size, document.getElementById('hlList').scrollHeight > document.getElementById('hlList').clientHeight, document.documentElement.scrollHeight <= window.innerHeight]; });
   ok(r[0] === 22 && r[1] === 16 && r[2] && r[3], 'groups are not limited in number: 22 groups, 16 different starting colours, and a long list scrolls inside its own area', r);
-  await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); await ready();
-  ok(await page.evaluate(() => MaskStudio.ws === 'tags' && MaskStudio.S.hlGroups.length === 22 && MaskStudio.S.hlGroups[0].name === 'Hair'), 'the workspace and the highlight groups are remembered after a reload');
-  await page.evaluate(() => MaskStudio.setSetting('hlGroups', MaskStudio.S.hlGroups.slice(0, 2)));
+  await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await ready();
+  ok(await page.evaluate(() => Datasetup.ws === 'tags' && Datasetup.S.hlGroups.length === 22 && Datasetup.S.hlGroups[0].name === 'Hair'), 'the workspace and the highlight groups are remembered after a reload');
+  await page.evaluate(() => Datasetup.setSetting('hlGroups', Datasetup.S.hlGroups.slice(0, 2)));
 
   // ---------------- highlight rows: one line until used, a height of your own, open and shut all
   const many = Array.from({ length: 60 }, (_, i) => 'word number ' + i).join(', ');
@@ -117,32 +117,32 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.click('#bHlShut'); ok(await hOf() === 27, '“shut all” puts them back to one line');
   await page.evaluate(() => { const t = document.querySelector('#hlList .hl textarea'); t.focus(); t.style.height = '64px'; t.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
   await page.click('#tagText');
-  ok(await hOf() === 64 && await page.evaluate(() => MaskStudio.S.hlGroups[0].h) === 64, 'a height set by dragging the corner is kept after the caret leaves', await hOf());
-  await page.locator('#hlList .hl button.tog').first().click(); ok(await hOf() === 27 && await page.evaluate(() => MaskStudio.S.hlGroups[0].h) === undefined, 'until the group is shut with its own button', await hOf());
+  ok(await hOf() === 64 && await page.evaluate(() => Datasetup.S.hlGroups[0].h) === 64, 'a height set by dragging the corner is kept after the caret leaves', await hOf());
+  await page.locator('#hlList .hl button.tog').first().click(); ok(await hOf() === 27 && await page.evaluate(() => Datasetup.S.hlGroups[0].h) === undefined, 'until the group is shut with its own button', await hOf());
   await wordsBox.fill('long hair, smile'); await page.click('#tagText');
 
   // ---------------- the colour picker
   await go('02_same_shape.png'); await page.locator('#hlList .hl input[type=checkbox]').first().check();
   const sw = page.locator('#hlList .hl .swatch').first(); await sw.click();
   r = await page.evaluate(() => { const c = document.getElementById('cp').getBoundingClientRect(), a = document.querySelector('#hlList .hl .swatch').getBoundingClientRect(); return { open: !document.getElementById('cp').hidden, near: Math.min(Math.abs(c.left - a.right), Math.abs(a.left - c.right)) < 12, inside: c.left >= 0 && c.right <= innerWidth && c.bottom <= innerHeight, native: document.querySelectorAll('input[type=color]').length }; });
-  ok(r.open && r.near && r.inside && r.native === 0, 'a colour swatch opens Mask Studio’s own picker beside it; the system picker is not used anywhere', r);
+  ok(r.open && r.near && r.inside && r.native === 0, 'a colour swatch opens Datasetup’s own picker beside it; the system picker is not used anywhere', r);
   await page.fill('#cpHex', '#00ff80');
-  ok(await page.evaluate(() => MaskStudio.S.hlGroups[0].color) === '#00ff80' && (await spans('tagBox')).some(x => x.includes('rgb(0, 255, 128)')), 'typing a hex value recolours the group’s words at once', await spans('tagBox'));
+  ok(await page.evaluate(() => Datasetup.S.hlGroups[0].color) === '#00ff80' && (await spans('tagBox')).some(x => x.includes('rgb(0, 255, 128)')), 'typing a hex value recolours the group’s words at once', await spans('tagBox'));
   r = await page.evaluate(() => ['cpR', 'cpG', 'cpB'].map(i => document.getElementById(i).value).join()); ok(r === '0,255,128', 'the R, G and B fields follow', r);
   let box = await page.locator('#cpSV').boundingBox(); await page.mouse.click(box.x + box.width - 1, box.y + 1);
-  r = await page.evaluate(() => MaskStudio.S.hlGroups[0].color); ok(/^#0[0-3]f[c-f]8[0-3]$/.test(r), 'the top right corner of the square is the pure colour of the hue', r);
+  r = await page.evaluate(() => Datasetup.S.hlGroups[0].color); ok(/^#0[0-3]f[c-f]8[0-3]$/.test(r), 'the top right corner of the square is the pure colour of the hue', r);
   box = await page.locator('#cpHue').boundingBox(); await page.mouse.click(box.x + box.width * 2 / 3, box.y + box.height / 2);
-  r = await page.evaluate(() => MaskStudio.S.hlGroups[0].color); ok(/^#0[0-6]0[0-6]f[c-f]$/.test(r), 'the hue bar changes the hue (two thirds along is blue)', r);
-  await page.locator('#cpSw button').nth(1).click(); ok(await page.evaluate(() => MaskStudio.S.hlGroups[0].color) === '#ffb454', 'a ready-made colour can be picked');
-  await page.click('#cpCopy'); await page.evaluate(() => navigator.clipboard.writeText('12, 34, 56')); await page.click('#cpPaste'); await page.waitForFunction(() => MaskStudio.S.hlGroups[0].color !== '#ffb454', null, { timeout: 3000 }).catch(() => {});
-  ok(await page.evaluate(() => MaskStudio.S.hlGroups[0].color) === '#0c2238', 'a colour can be pasted as r, g, b');
+  r = await page.evaluate(() => Datasetup.S.hlGroups[0].color); ok(/^#0[0-6]0[0-6]f[c-f]$/.test(r), 'the hue bar changes the hue (two thirds along is blue)', r);
+  await page.locator('#cpSw button').nth(1).click(); ok(await page.evaluate(() => Datasetup.S.hlGroups[0].color) === '#ffb454', 'a ready-made colour can be picked');
+  await page.click('#cpCopy'); await page.evaluate(() => navigator.clipboard.writeText('12, 34, 56')); await page.click('#cpPaste'); await page.waitForFunction(() => Datasetup.S.hlGroups[0].color !== '#ffb454', null, { timeout: 3000 }).catch(() => {});
+  ok(await page.evaluate(() => Datasetup.S.hlGroups[0].color) === '#0c2238', 'a colour can be pasted as r, g, b');
   await page.keyboard.press('Escape'); ok(await page.evaluate(() => document.getElementById('cp').hidden), 'Esc closes the picker');
   await page.click('#bSettings'); await page.locator('[data-color="viewColor"]').click(); await page.fill('#cpHex', '#123456');
-  ok(await page.evaluate(() => MaskStudio.S.viewColor === '#123456' && !document.getElementById('popSettings').hidden), 'the same picker sets the mask colour in Settings, which stays open meanwhile');
-  await page.click('#cpDone'); await page.keyboard.press('Escape'); await page.evaluate(() => MaskStudio.setSetting('viewColor', '#ff3b6b'));
+  ok(await page.evaluate(() => Datasetup.S.viewColor === '#123456' && !document.getElementById('popSettings').hidden), 'the same picker sets the mask colour in Settings, which stays open meanwhile');
+  await page.click('#cpDone'); await page.keyboard.press('Escape'); await page.evaluate(() => Datasetup.setSetting('viewColor', '#ff3b6b'));
 
   // ---------------- the image keeps its place when the window changes size
-  const seat = () => page.evaluate(() => { const v = MaskStudio.view, d = MaskStudio.doc, s = document.getElementById('stage').getBoundingClientRect(); return [Math.round(v.ox + d.w * v.scale / 2 - s.width / 2), Math.round(v.oy + d.h * v.scale / 2 - s.height / 2), v.scale, d.h * v.scale <= s.height && d.w * v.scale <= s.width]; });
+  const seat = () => page.evaluate(() => { const v = Datasetup.view, d = Datasetup.doc, s = document.getElementById('stage').getBoundingClientRect(); return [Math.round(v.ox + d.w * v.scale / 2 - s.width / 2), Math.round(v.oy + d.h * v.scale / 2 - s.height / 2), v.scale, d.h * v.scale <= s.height && d.w * v.scale <= s.width]; });
   r = await seat(); await page.setViewportSize({ width: 1100, height: 560 }); await page.waitForTimeout(250);
   let r2 = await seat();
   ok(r2[0] === 0 && r2[1] === 0 && r2[2] < r[2] && r2[3], 'a fitted image is fitted again when the window gets smaller', [r, r2]);
@@ -153,10 +153,10 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
 
   // ---------------- keys while typing, copy, layout
   await go('02_same_shape.png'); await page.click('#tagText'); await page.keyboard.press('PageDown');
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === '03_bigger.jpg');
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === '03_bigger.jpg');
   ok(await page.evaluate(() => document.activeElement.id) === 'tagText', 'Page Down moves to the next image while the caret stays in the box');
-  await page.keyboard.press('PageUp'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === '02_same_shape.png' && MaskStudio.doc.bmp); await ready();
-  await page.keyboard.type('b'); ok((await val('tagText')).includes('b') && await page.evaluate(() => MaskStudio.tool) === 'pan', 'letters typed in a box are text, not tool keys');
+  await page.keyboard.press('PageUp'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === '02_same_shape.png' && Datasetup.doc.bmp); await ready();
+  await page.keyboard.type('b'); ok((await val('tagText')).includes('b') && await page.evaluate(() => Datasetup.tool) === 'pan', 'letters typed in a box are text, not tool keys');
   await page.keyboard.press('Control+z');
   await page.click('#bTagCopy'); ok(await page.evaluate(() => navigator.clipboard.readText()) === await val('tagText'), 'Copy puts the tags on the clipboard');
   const drag = async (id, dx, dy) => { const b = await page.locator('#' + id).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy, { steps: 5 }); await page.mouse.up(); };
@@ -172,22 +172,22 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await val('tagText') === '' && await badges('02_same_shape.png') === 'caption', 'changing the tag file ending looks for files with the new ending', [await val('tagText'), await badges('02_same_shape.png')]);
   await page.click('#tagText'); await page.keyboard.type('alt'); await save();
   ok(read('02_same_shape.tags') === 'alt' && read('02_same_shape.txt') === 'mychar, long hair, smile', 'and saves under it, leaving the other file alone');
-  await set({ tagExt: 'png' }); ok(await page.evaluate(() => MaskStudio.extOf('tags')) === '.txt', 'an ending that would collide with pictures is refused');
+  await set({ tagExt: 'png' }); ok(await page.evaluate(() => Datasetup.extOf('tags')) === '.txt', 'an ending that would collide with pictures is refused');
   await set({ tagExt: '.txt' }); await page.waitForFunction(() => document.getElementById('tagInfo').textContent.includes('.txt ')); await ready();
-  await page.selectOption('#fKind', 'nocap'); r = await page.evaluate(() => MaskStudio.state.entries.filter(e => e.row.style.display !== 'none').map(e => e.rel));
+  await page.selectOption('#fKind', 'nocap'); r = await page.evaluate(() => Datasetup.state.entries.filter(e => e.row.style.display !== 'none').map(e => e.rel));
   ok(r.join() === '03_bigger.jpg,04_wide.jpg', 'the list can show only the images with no caption file', r);
   await page.selectOption('#fKind', 'all');
 
   // ---------------- back to masks
   await page.click('#capText'); await page.keyboard.type(' More.');
   await page.click('#bWsMasks');
-  r = await page.evaluate(() => ({ tool: MaskStudio.tool, panel: getComputedStyle(document.getElementById('panel')).display, t: getComputedStyle(document.getElementById('tpanel')).display, kinds: [...document.getElementById('fKind').options].map(o => o.value).join() }));
+  r = await page.evaluate(() => ({ tool: Datasetup.tool, panel: getComputedStyle(document.getElementById('panel')).display, t: getComputedStyle(document.getElementById('tpanel')).display, kinds: [...document.getElementById('fKind').options].map(o => o.value).join() }));
   ok(r.tool === 'brush' && r.panel !== 'none' && r.t === 'none' && r.kinds === 'all,mask,nomask,dirty', 'switching back restores the mask tools, with the tool that was in use', r);
   ok(await badges('02_same_shape.png') === '• caption' && await page.evaluate(() => document.getElementById('bSaveAll').textContent.replace(/\s+/g, ' ').trim()) === 'Save all (1)', 'unsaved text still counts while in the Masks workspace, and its badge says what is unsaved', await badges('02_same_shape.png'));
-  await page.evaluate(() => { const d = MaskStudio.doc; d.stateId = 12345; MaskStudio.setWorkspace('tags'); });
+  await page.evaluate(() => { const d = Datasetup.doc; d.stateId = 12345; Datasetup.setWorkspace('tags'); });
   ok(await badges('02_same_shape.png') === '• mask,tags,• caption', 'in Tags & captions an unsaved mask is named as such beside the text badges', await badges('02_same_shape.png'));
-  await page.evaluate(() => { const d = MaskStudio.doc; d.stateId = d.savedId; MaskStudio.setWorkspace('masks'); });
-  await page.keyboard.press('e'); ok(await page.evaluate(() => MaskStudio.tool) === 'eraser', 'and the mask keys work again');
+  await page.evaluate(() => { const d = Datasetup.doc; d.stateId = d.savedId; Datasetup.setWorkspace('masks'); });
+  await page.keyboard.press('e'); ok(await page.evaluate(() => Datasetup.tool) === 'eraser', 'and the mask keys work again');
   await page.keyboard.press('Control+Shift+s'); await idle();
   ok(read('02_same_shape.caption') === 'A person smiles. More.', 'Save all writes unsaved text as well', read('02_same_shape.caption'));
 
@@ -198,9 +198,9 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
     const put = async (name, blob) => { const w = await (await ds.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close(); };
     const c = new OffscreenCanvas(64, 64); c.getContext('2d').fillRect(0, 0, 64, 64);
     await put('p1.png', await c.convertToBlob()); await put('p2.png', await c.convertToBlob()); await put('p1.txt', new Blob(['a ,b,a']));
-    window.__tds = ds; await MaskStudio.setDirectory(ds, true); return true;
+    window.__tds = ds; await Datasetup.setDirectory(ds, true); return true;
   });
-  await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.entry.rel === 'p1.png' && MaskStudio.doc.bmp);
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'p1.png' && Datasetup.doc.bmp);
   await page.click('#bWsTags'); await ready();
   ok(await val('tagText') === 'a ,b,a' && await badges('p1.png') === 'tags', 'with a folder opened by the browser itself, text files are read the same way', await val('tagText'));
   await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type(',c'); await save();

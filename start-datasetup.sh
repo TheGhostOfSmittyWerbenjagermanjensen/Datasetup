@@ -1,9 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# Starts Mask Studio's local server and opens the page in your default browser (macOS and Linux).
-#   ./start-mask-studio.sh                 choose the dataset folder in the page
-#   ./start-mask-studio.sh /path/to/set    open that folder straight away
-# Set PYTHON to use a particular Python:   PYTHON=/path/to/python3 ./start-mask-studio.sh
+# Starts Datasetup's local server and opens the page in your default browser (macOS and Linux).
+#   ./start-datasetup.sh                 choose the dataset folder in the page
+#   ./start-datasetup.sh /path/to/set    open that folder straight away
+# Set PYTHON to use a particular Python:   PYTHON=/path/to/python3 ./start-datasetup.sh
 cd "$(dirname "$0")" || exit 1
 PY="${PYTHON:-}"
 if [ -z "$PY" ]; then
@@ -15,5 +15,5 @@ if [ -z "$PY" ]; then
   fi
 fi
 echo "The page opens in your default browser. If no tab appears, go to http://127.0.0.1:8765/ yourself."
-if [ -n "$1" ]; then exec "$PY" mask_studio_server.py --open --folder "$1"; fi
-exec "$PY" mask_studio_server.py --open
+if [ -n "$1" ]; then exec "$PY" datasetup_server.py --open --folder "$1"; fi
+exec "$PY" datasetup_server.py --open

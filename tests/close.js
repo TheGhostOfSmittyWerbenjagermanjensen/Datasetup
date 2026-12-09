@@ -6,10 +6,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const browser = await chromium.launch(); const ctx = await browser.newContext();
   const mode = process.argv[2];
-  const a = await ctx.newPage(); await a.goto('http://127.0.0.1:8765/?ws=masks'); await a.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
-  if (mode === 'off') { await a.evaluate(() => MaskStudio.setSetting('stopServer', false)); await sleep(800); await a.close(); await sleep(9000); console.log(alive() ? 'PASS' : 'FAIL', 'with "Stop the server" turned off, closing the tab leaves the server running'); }
+  const a = await ctx.newPage(); await a.goto('http://127.0.0.1:8765/?ws=masks'); await a.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
+  if (mode === 'off') { await a.evaluate(() => Datasetup.setSetting('stopServer', false)); await sleep(800); await a.close(); await sleep(9000); console.log(alive() ? 'PASS' : 'FAIL', 'with "Stop the server" turned off, closing the tab leaves the server running'); }
   else {
-    const b = await ctx.newPage(); await b.goto('http://127.0.0.1:8765/?ws=masks'); await b.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+    const b = await ctx.newPage(); await b.goto('http://127.0.0.1:8765/?ws=masks'); await b.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
     await a.close(); await sleep(9000);
     console.log(alive() ? 'PASS' : 'FAIL', 'with two tabs open, closing one leaves the server running');
     await b.close(); await sleep(9000);

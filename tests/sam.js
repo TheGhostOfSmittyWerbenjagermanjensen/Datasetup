@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// SAM set-up: an existing installation's folder, a model file given by itself, and Mask Studio's own set-up.
+// SAM set-up: an existing installation's folder, a model file given by itself, and Datasetup's own set-up.
 // The server runs with --test-sam: no PyTorch is needed, the worker answers with fixed shapes, and the "own set-up"
-// only goes through the motions. Its files live in tests/samdata (MASK_STUDIO_DATA), not in the repository folder.
+// only goes through the motions. Its files live in tests/samdata (DATASETUP_DATA), not in the repository folder.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 let fails = 0;
@@ -20,11 +20,11 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  const load = async () => { await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp); };
+  const load = async () => { await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); };
   await load();
   const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none');
-  const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = MaskStudio.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
-  const count = () => page.evaluate(() => MaskStudio.doc.mask.reduce((a, v) => a + (v >= 128 ? 1 : 0), 0));
+  const scr = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), v = Datasetup.view; return [r.left + v.ox + x * v.scale, r.top + v.oy + y * v.scale]; }, [x, y]);
+  const count = () => page.evaluate(() => Datasetup.doc.mask.reduce((a, v) => a + (v >= 128 ? 1 : 0), 0));
   const click = async (x, y) => { const [sx, sy] = await scr(x, y); await page.mouse.click(sx, sy); await idle(); await page.waitForTimeout(150); };
   const panel = () => page.evaluate(() => ({ open: !document.getElementById('popSam').hidden, state: document.getElementById('samSetupState').textContent, ok: !!document.querySelector('#samSetupState .dot.ok'),
     problems: document.getElementById('samProblems').textContent, job: document.getElementById('samJob').hidden ? '' : document.getElementById('samJob').textContent, own: document.getElementById('bSamOwn').textContent, folder: document.getElementById('samFolder').value }));
@@ -37,7 +37,7 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   let p = await panel();
   ok(p.open && /not set up/i.test(p.state), 'choosing the SAM tool for the first time opens the set-up panel', p.state);
   const words = await page.evaluate(() => document.getElementById('popSam').textContent);
-  ok(/top folder of a program that already runs SAM 3\.1/.test(words) && /venv/.test(words) && /python_embeded/.test(words) && /Or let Mask Studio set it up/.test(words), 'the panel explains which folder to give, and offers its own set-up second');
+  ok(/top folder of a program that already runs SAM 3\.1/.test(words) && /venv/.test(words) && /python_embeded/.test(words) && /Or let Datasetup set it up/.test(words), 'the panel explains which folder to give, and offers its own set-up second');
   await page.keyboard.press('Escape');
   const before = await count();
   await click(60, 60); await page.waitForTimeout(300);
@@ -68,7 +68,7 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   p = await panel();
   ok(p.open && p.ok && p.folder === comfy, 'Settings > Set up SAM shows the remembered folder', p.folder);
 
-  // ---------------- Mask Studio's own set-up
+  // ---------------- Datasetup's own set-up
   p = await use('', '');
   ok(!p.ok && await ready() === false, 'clearing the folder turns SAM off again', p.state);
   p = await use(comfy);                                   // an installation is in use when the own set-up is asked for
@@ -86,21 +86,21 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   await page.waitForFunction(() => /Done/.test(document.getElementById('samJob').textContent), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(400);
   p = await panel();
-  ok(/Installing|Downloading|Making/.test(mid.job) && /Done/.test(p.job) && p.ok && /Mask Studio’s own/.test(p.state) && p.folder === '' && await ready() === true, 'the own set-up shows its progress, and SAM then runs from it although an installation had been in use', [mid.job, p.state, p.folder]);
+  ok(/Installing|Downloading|Making/.test(mid.job) && /Done/.test(p.job) && p.ok && /Datasetup’s own/.test(p.state) && p.folder === '' && await ready() === true, 'the own set-up shows its progress, and SAM then runs from it although an installation had been in use', [mid.job, p.state, p.folder]);
   ok(/in use/.test(p.own) && await page.evaluate(() => document.getElementById('bSamOwn').disabled), 'the button then says the own set-up is in use', p.own);
   await page.keyboard.press('Escape'); await page.keyboard.press('s');
   const b2 = await count(); await click(60, 60);
-  ok(await count() > b2, 'SAM click works with Mask Studio’s own set-up');
+  ok(await count() > b2, 'SAM click works with Datasetup’s own set-up');
   await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(400);
   p = await use(comfy);
-  ok(p.ok && !/Mask Studio’s own/.test(p.state), 'an existing installation, once given, is used in preference to the own set-up', p.state);
+  ok(p.ok && !/Datasetup’s own/.test(p.state), 'an existing installation, once given, is used in preference to the own set-up', p.state);
   await page.click('#bSamOwn'); const q2 = await page.evaluate(() => document.getElementById('dlgText').textContent);
-  await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForFunction(() => /Mask Studio’s own/.test(document.getElementById('samSetupState').textContent), null, { timeout: 8000 }).catch(() => {});
+  await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForFunction(() => /Datasetup’s own/.test(document.getElementById('samSetupState').textContent), null, { timeout: 8000 }).catch(() => {});
   p = await panel();
-  ok(/^Switch SAM/.test(q2) && /Use Mask Studio/.test((await use(comfy)).own) , 'with the own set-up already made, its button offers to switch back to it', q2);
-  await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForFunction(() => /Mask Studio’s own/.test(document.getElementById('samSetupState').textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/^Switch SAM/.test(q2) && /Use Datasetup/.test((await use(comfy)).own) , 'with the own set-up already made, its button offers to switch back to it', q2);
+  await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]'); await page.waitForFunction(() => /Datasetup’s own/.test(document.getElementById('samSetupState').textContent), null, { timeout: 8000 }).catch(() => {});
   p = await panel();
-  ok(p.ok && /Mask Studio’s own/.test(p.state) && p.folder === '', 'and switching needs no download: SAM runs from the own set-up at once', p.state);
+  ok(p.ok && /Datasetup’s own/.test(p.state) && p.folder === '', 'and switching needs no download: SAM runs from the own set-up at once', p.state);
   p = await use(comfy);
 
   // ---------------- removing the own set-up frees the disk and leaves a named installation alone
@@ -111,8 +111,8 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   await page.click('#bSamRemove'); await page.click('#dlgBtns button[data-value="yes"]'); await idle(); await page.waitForTimeout(300);
   p = await panel();
   const rm1 = await page.evaluate(() => [document.getElementById('bSamRemove').style.display, document.getElementById('bSamOwn').textContent]);
-  ok(rm0[0] && /Remove Mask Studio/.test(rm0[1]) && /not touched/.test(q3) && kept.join() === 'true,true', 'with an own set-up on disk the panel offers to remove it, says the named installation is not touched, and Cancel keeps it', [rm0, q3]);
-  ok(own().join() === 'false,false' && p.ok && p.folder === comfy && rm1[0] === 'none' && rm1[1] === 'Set up inside Mask Studio', 'removing it deletes the environment and the model; SAM keeps working from the named installation', [own(), p.state, rm1]);
+  ok(rm0[0] && /Remove Datasetup/.test(rm0[1]) && /not touched/.test(q3) && kept.join() === 'true,true', 'with an own set-up on disk the panel offers to remove it, says the named installation is not touched, and Cancel keeps it', [rm0, q3]);
+  ok(own().join() === 'false,false' && p.ok && p.folder === comfy && rm1[0] === 'none' && rm1[1] === 'Set up inside Datasetup', 'removing it deletes the environment and the model; SAM keeps working from the named installation', [own(), p.state, rm1]);
   await page.keyboard.press('Escape'); await page.keyboard.press('s'); { const b3 = await count(); await click(200, 60); ok(await count() > b3, 'SAM click still works afterwards'); }
   await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(400);
   await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]');

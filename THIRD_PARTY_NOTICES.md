@@ -1,6 +1,6 @@
 # Third-party notices
 
-Mask Studio itself is under the MIT License (see `LICENSE`). The parts below come from other projects and keep
+Datasetup itself is under the MIT License (see `LICENSE`). The parts below come from other projects and keep
 their own licences.
 
 ## SAM 3.1 engine (`sam_engine/`): GPL-3.0
@@ -8,7 +8,7 @@ their own licences.
 The code in `sam_engine/` runs the SAM 3.1 model. It is taken from [Fizgig](https://github.com/shootthesound/Fizgig)
 (commit `e0c55f4`, `src/fizgig/sam3/`), which ported it from [ComfyUI](https://github.com/comfyanonymous/ComfyUI)'s
 SAM 3 support (commit `2035799`). Copyright (C) comfyanonymous and the ComfyUI contributors. It is under the GNU
-General Public License v3.0, not Mask Studio's MIT licence; the full text is in `sam_engine/LICENSE`, and
+General Public License v3.0, not Datasetup's MIT licence; the full text is in `sam_engine/LICENSE`, and
 `sam_engine/README.md` lists where each file comes from and what was changed.
 
 `sam_engine/clip_tokenizer/` is the tokenizer of OpenAI's CLIP ViT-L/14. Copyright (c) 2021 OpenAI, MIT License
@@ -17,14 +17,14 @@ General Public License v3.0, not Mask Studio's MIT licence; the full text is in 
 **An open question about where this code comes from.** ComfyUI publishes its SAM 3 code under the GPL-3.0 and the
 files carry no notice from Meta. Meta's own SAM 3 code is under the SAM License, which says that works derived from
 it may be distributed only under that licence. Whether ComfyUI's code is an independent implementation or derives
-from Meta's has not been established here. Mask Studio relies on ComfyUI's GPL-3.0 declaration, as Fizgig does.
+from Meta's has not been established here. Datasetup relies on ComfyUI's GPL-3.0 declaration, as Fizgig does.
 Anyone for whom this matters should check it for themselves.
 
-## SAM 3.1 model (not distributed with Mask Studio)
+## SAM 3.1 model (not distributed with Datasetup)
 
 The model file (`sam3.1_multiplex_fp16.safetensors`) is Meta's. It is not in this repository or in any release.
-When a user asks Mask Studio to set SAM up, their computer downloads it from Comfy-Org on Hugging Face, or Mask
-Studio reads the copy another program already has.
+When a user asks Datasetup to set SAM up, their computer downloads it from Comfy-Org on Hugging Face, or
+Datasetup reads the copy another program already has.
 
 It is under Meta's **SAM License** (last updated 19 November 2025), which is not an open-source licence. Its full
 text is at https://github.com/facebookresearch/sam3/blob/main/LICENSE. In summary, and not as a substitute
@@ -39,13 +39,13 @@ for reading it:
 - Published research that used it must acknowledge it.
 - Meta may end the licence for a breach, and may amend its terms.
 
-## The tagger: its models and what runs them (not distributed with Mask Studio)
+## The tagger: its models and what runs them (not distributed with Datasetup)
 
 Auto-tagging runs a model with a Python package. Neither is in this repository or in any release. A user's
 computer downloads them only when the user asks for one in the tagger's panel, which names the model, its source
-and its licence first; or Mask Studio uses copies another program already has.
+and its licence first; or Datasetup uses copies another program already has.
 
-The models Mask Studio offers to download, all from Hugging Face, with the licence each model card declares:
+The models Datasetup offers to download, all from Hugging Face, with the licence each model card declares:
 
 | Model | Publisher | Licence |
 |---|---|---|
@@ -56,7 +56,7 @@ The models Mask Studio offers to download, all from Hugging Face, with the licen
 | `idolsankaku-eva02-large-tagger-v1`, `idolsankaku-swinv2-tagger-v1` | deepghs | Apache-2.0 |
 | `camie-tagger-v2` | Camais03 | GPL-3.0 |
 
-Most were trained on Danbooru images and their tags; the IdolSankaku models on photographs. Mask Studio can also
+Most were trained on Danbooru images and their tags; the IdolSankaku models on photographs. Datasetup can also
 run a copy of `Z3D-E621-Convnext` that a user already has, but does not offer to download it: it was published
 without a licence.
 
@@ -69,18 +69,18 @@ What runs them:
   licence terms**, which are not open-source licences. The PyTorch build that the SAM set-up installs on such a
   computer brings NVIDIA libraries of the same kind.
 
-`mask_studio_tag_worker.py`, which loads the model, is Mask Studio's own code under the MIT License. What the
+`datasetup_tag_worker.py`, which loads the model, is Datasetup's own code under the MIT License. What the
 model of each kind expects of a picture was taken from its model card or its publisher's documentation and
 checked against the real model; no code of any of those projects is included.
 
-## The captioner: models and what runs them (not distributed with Mask Studio)
+## The captioner: models and what runs them (not distributed with Datasetup)
 
 Captions are written by a vision-language model that the user provides and runs: through a program of their own
-that has a server (LM Studio and the like), or as GGUF files run with **llama-cpp-python** (MIT License). Mask
-Studio never downloads a model for this, and each model keeps its own licence.
+that has a server (LM Studio and the like), or as GGUF files run with **llama-cpp-python** (MIT License). Datasetup
+never downloads a model for this, and each model keeps its own licence.
 
 llama-cpp-python is either the one another program on the computer already has, or, only when the user presses
-**Set up inside Mask Studio** in the captioner's panel, which names what follows first:
+**Set up inside Datasetup** in the captioner's panel, which names what follows first:
 
 - **llama-cpp-python**, JamePeng's ready-made build (version 0.4.10), from
   https://github.com/JamePeng/llama-cpp-python/releases : **MIT License**. It contains llama.cpp (MIT License).
@@ -93,27 +93,27 @@ llama-cpp-python is either the one another program on the computer already has, 
 None of these is in this repository or in any release.
 
 A model kept as safetensors files is run with the **PyTorch** and **transformers** that another program on the
-user's computer already has, or that Mask Studio's SAM set-up installed. Nothing further is installed for it. `mask_studio_caption_worker.py`, which loads a GGUF model, is Mask Studio's own code under the
+user's computer already has, or that Datasetup's SAM set-up installed. Nothing further is installed for it. `datasetup_caption_worker.py`, which loads a GGUF model, is Datasetup's own code under the
 MIT License; how it calls llama-cpp-python follows that project's README.
 
-## The erasing model (not distributed with Mask Studio)
+## The erasing model (not distributed with Datasetup)
 
 Erasing something from an image uses **LaMa** ("Resolution-robust Large Mask Inpainting with Fourier
 Convolutions", by Suvorov and others at Samsung AI Center and partners; https://github.com/advimman/lama), which
-is under the **Apache License 2.0**. Mask Studio uses the ONNX form of its big-lama model published by Carve,
+is under the **Apache License 2.0**. Datasetup uses the ONNX form of its big-lama model published by Carve,
 https://huggingface.co/Carve/LaMa-ONNX (`lama_fp32.onnx`), also declared Apache-2.0. The file is not in this
 repository or in any release: a user's computer downloads it when the user asks, after being told what it is. It
 runs with the onnxruntime described under the tagger. How the model is given a picture follows that model card;
-cutting a large picture into pieces around the marked places and putting them back is Mask Studio's own code.
+cutting a large picture into pieces around the marked places and putting them back is Datasetup's own code.
 
-## ComfyUI (not distributed with Mask Studio, and not required)
+## ComfyUI (not distributed with Datasetup, and not required)
 
 **Generate** sends a picture, a mask and a prompt to a ComfyUI that the user runs, over ComfyUI's documented HTTP
 routes, with a workflow the user made there. ComfyUI (GPL-3.0), its custom nodes such as LanPaint (GPL-3.0) and
 the models they load are separate programs and files on the user's computer; nothing of them is in this
-repository, and Mask Studio contains no code from them.
+repository, and Datasetup contains no code from them.
 
-## Tag lists for autocomplete (not distributed with Mask Studio)
+## Tag lists for autocomplete (not distributed with Datasetup)
 
 Tag autocomplete can use a list of Danbooru's or e621's tags. The lists are not in this repository or in any
 release. A user's computer downloads one only when the user asks for it in Settings, which says first what it is.
@@ -124,7 +124,7 @@ gathered by that project from Danbooru and e621.
 
 ## Lucide icons
 
-The icons in `mask-studio.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is
+The icons in `datasetup.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is
 under the ISC License; some of its icons, including eight used here (chevron-down, chevron-left, chevron-right, maximize, move, plus, power, x),
 derive from the Feather project and are under the MIT License. Lucide's licence file, in full:
 

@@ -129,7 +129,7 @@ async function bakGather() {
       for (const name of await cropFs.names(e, '')) {
         if (!/\.bak$/i.test(name)) continue;
         const to = name.slice(0, -4), ext = splitExt(to)[1];
-        if (!(IMG_EXT.includes(ext) || MASK_EXT.includes(ext) || textExts().includes(ext))) continue;       // only backups Mask Studio could have made
+        if (!(IMG_EXT.includes(ext) || MASK_EXT.includes(ext) || textExts().includes(ext))) continue;       // only backups Datasetup could have made
         if (there.has(to.toLowerCase())) { left++; continue; }
         await cropFs.move(e, ['', name], [sub, to]); there.add(to.toLowerCase()); moved++;
       }

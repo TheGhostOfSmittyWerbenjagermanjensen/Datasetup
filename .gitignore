@@ -1,4 +1,4 @@
-# Your own settings for this computer (written by Start Mask Studio.bat)
+# Your own settings for this computer (written by Start Datasetup.bat)
 local_settings.bat
 local_settings.json
 
@@ -6,7 +6,7 @@ local_settings.json
 __pycache__/
 *.pyc
 
-# Mask Studio's own leftovers, in case a dataset folder sits inside this one
+# Datasetup's own leftovers, in case a dataset folder sits inside this one
 *.bak
 *.part
 
@@ -28,14 +28,14 @@ tests/*.json
 node_modules/
 package-lock.json
 
-# SAM: the chosen installation, Mask Studio's own Python environment and the downloaded model
+# SAM: the chosen installation, Datasetup's own Python environment and the downloaded model
 local_sam.json
 sam_env/
 models/
 tests/samdata/
 tests/taglists/
 
-# The tagger: the chosen Python and model, and Mask Studio's own environment for it (its model goes in models/)
+# The tagger: the chosen Python and model, and Datasetup's own environment for it (its model goes in models/)
 local_tagger.json
 tag_env/
 

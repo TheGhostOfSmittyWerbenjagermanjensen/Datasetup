@@ -1,4 +1,4 @@
-# Mask Studio: the full guide
+# Datasetup: the full guide
 
 Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
@@ -73,7 +73,7 @@ mask there or is combined with it. **From prev** pastes the previous image's mas
 
 Everything above changes the mask. This changes the picture itself: something you mark, such as a watermark, a
 signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
-filling. It needs Mask Studio to be started through its server.
+filling. It needs Datasetup to be started through its server.
 
 - **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
   on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
@@ -100,25 +100,25 @@ filling. It needs Mask Studio to be started through its server.
 ### Generating in the marked area (through ComfyUI)
 
 For what Erase cannot rebuild, such as a watermark across a face or a detailed pattern, the marked place can be
-filled by a diffusion model instead. Mask Studio runs no such model. It hands the job to **your own ComfyUI**, with
+filled by a diffusion model instead. Datasetup runs no such model. It hands the job to **your own ComfyUI**, with
 a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
 
 **Once: prepare a workflow in ComfyUI.**
 
 1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
-2. Give these nodes titles (right-click a node, **Title**), so that Mask Studio knows where things go:
+2. Give these nodes titles (right-click a node, **Title**), so that Datasetup knows where things go:
    - **MS image**: the Load Image node for the picture.
    - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
-     Mask Studio sends is white, and see-through, where to fill, so either kind of node reads it.
+     Datasetup sends is white, and see-through, where to fill, so either kind of node reads it.
    - **MS prompt** (optional): the text node for the prompt. **MS negative** (optional): the one for the negative
      prompt.
    - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
    - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
      picture the workflow makes is taken.
 3. Export it with **Export (API)** in ComfyUI's Workflow (or File) menu. An ordinarily saved workflow will not do,
-   and Mask Studio says so if you give it one. Export again whenever you change the workflow.
+   and Datasetup says so if you give it one. Export again whenever you change the workflow.
 
-**In Mask Studio.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
+**In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
 
 - Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`) and the exported file, and press
   **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
@@ -214,7 +214,7 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - the image it came from, with its mask, tags and caption, is moved unchanged into a folder named `originals`
   inside the image's own folder (the name is a setting).
 
-Nothing is deleted. Mask Studio does not list what is in `originals`. A trainer that reads sub-folders would
+Nothing is deleted. Datasetup does not list what is in `originals`. A trainer that reads sub-folders would
 train on them: move that folder away first if yours does.
 
 **Several images at once.** In Tags & captions, select several images and crop: the one rectangle crops them
@@ -241,7 +241,7 @@ are at that moment, under the original's name.
 
 **File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
 from. Masks are packed the same way. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
-identical at every level. The level applies when Mask Studio runs through its server (the launcher). A browser
+identical at every level. The level applies when Datasetup runs through its server (the launcher). A browser
 that opened the folder by itself has only its own fixed level, about 6.
 
 **Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
@@ -252,7 +252,7 @@ but a PNG is reported before the crop, as above.
 ## Tags and captions
 
 The switch at the left of the top bar changes between **Tags & captions** and **Masks**. Both work on the same
-folder and the same list of images. Mask Studio opens in Tags & captions the first time, and afterwards in
+folder and the same list of images. Datasetup opens in Tags & captions the first time, and afterwards in
 whichever you used last. A link can name the one to open in: add `?ws=masks` or `?ws=tags` to the page's
 address.
 
@@ -367,9 +367,9 @@ alone: nothing is suggested there.
   file of your own, or your dataset's tags only); the key that takes a suggestion (Tab, Enter, either, or the
   right arrow); and whether tags from a list are written with spaces or underscores. Tags from your own dataset
   are always written as your dataset has them.
-- **The Danbooru and e621 lists are not part of Mask Studio.** The first time, Settings offers to download the
+- **The Danbooru and e621 lists are not part of Datasetup.** The first time, Settings offers to download the
   one you chose (5.6 MB and 3.8 MB) from DraconicDragon's archive on GitHub, which is released into the public
-  domain. They are kept in `tag_lists` beside the server. Until then, and when Mask Studio runs without its
+  domain. They are kept in `tag_lists` beside the server. Until then, and when Datasetup runs without its
   server, suggestions come from your dataset's tags.
 - **A list of your own** is a `.csv` or `.txt` file: one tag a line, or lines of
   `tag,category,count,"other names"` as Danbooru-style autocomplete lists have.
@@ -398,7 +398,7 @@ Right-click a marked tag to remove it, remove the other one, say **both are righ
 **never underline this pair** for every image. (Shift with the right-click gives the browser's own menu.)
 Settings lists the pairs never to underline, one to a line as `first tag | second tag`, where you can add,
 change and delete them; it can also switch the underlining off and forget the per-image choices. Those are kept
-with Mask Studio's settings, not in the dataset.
+with Datasetup's settings, not in the dataset.
 
 **Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
@@ -436,9 +436,9 @@ there in a third.
 
 ### Choosing a colour
 
-Every colour in Mask Studio (a highlight group, the mask, the selection) is chosen in the same small picker,
+Every colour in Datasetup (a highlight group, the mask, the selection) is chosen in the same small picker,
 which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
-instead, and it is used by itself if Mask Studio's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
+instead, and it is used by itself if Datasetup's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
 B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
 
 ### Unsaved badges
@@ -521,7 +521,7 @@ current values as your own defaults and reset everything to them, or to the orig
 double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
 panel group.
 
-When the page is served by `mask_studio_server.py`, settings are also kept in `local_settings.json` beside it,
+When the page is served by `datasetup_server.py`, settings are also kept in `local_settings.json` beside it,
 so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
 
 ## What is kept, and for how long
@@ -534,9 +534,9 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 ### Auto-tagging
 
 A tagging model looks at each picture and says how sure it is of every tag it knows. The model runs in a helper
-process of the server, as SAM does, so auto-tagging needs Mask Studio to be started through its server.
+process of the server, as SAM does, so auto-tagging needs Datasetup to be started through its server.
 
-**The models.** Mask Studio runs tagging models in ONNX form. It can download these:
+**The models.** Datasetup runs tagging models in ONNX form. It can download these:
 
 | Model | Good for | Size | Licence |
 |---|---|---|---|
@@ -548,29 +548,29 @@ process of the server, as SAM does, so auto-tagging needs Mask Studio to be star
 | `camie-tagger-v2` (Camais03) | 70,527 Danbooru tags, with artists, copyrights and years as well | 0.8 GB | GPL-3.0 |
 
 Any other model of these kinds works when you name its folder, for example an older WD tagger. So does
-**Z3D-E621-Convnext** (e621 tags) if you have a copy: Mask Studio does not offer to download it, because it was
+**Z3D-E621-Convnext** (e621 tags) if you have a copy: Datasetup does not offer to download it, because it was
 published without a licence. A model's kind is told from the list of tags beside it: `selected_tags.csv`,
 `tags-selected.csv`, `top_tags.txt`, or a file named like the model and ending `-metadata.json`.
 
 **Setting it up** (Settings → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
-and each can be yours or one Mask Studio fetches:
+and each can be yours or one Datasetup fetches:
 
 - **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
   its `venv`, `.venv` or `python_embeded`). Nothing is installed or changed there.
 - **A model.** Give the folder that holds the `.onnx` file and its list of tags, or the `.onnx` file itself.
-- **Or let Mask Studio fetch them.** Choose a model in the list; the line under it says what it is, where it comes
+- **Or let Datasetup fetch them.** Choose a model in the list; the line under it says what it is, where it comes
   from and its licence. The button beside it downloads the model into `models` beside the server and, when you
   have named no Python, makes a Python environment in `tag_env`. With an NVIDIA card it installs the
   graphics-card build of onnxruntime, which brings NVIDIA's CUDA and cuDNN libraries with it (about 1 GB more).
   Without one the model runs on the processor, a second or two an image.
 - **Several models** can be downloaded. The same button switches to one that is already there, **Delete this
-  model** removes one, and **Remove Mask Studio's own set-up** removes them all with the environment. With more
+  model** removes one, and **Remove Datasetup's own set-up** removes them all with the environment. With more
   than one, the Auto-tag face shows a **Model** list to switch between them; results are dropped on a switch,
   because they belong to the model that gave them. To combine two models, run one, press Add new tags, switch,
   and do the same again.
 - **The licences:** each model keeps its publisher's licence, shown in the list and asked about before a
   download. onnxruntime is Microsoft's, under the MIT License. NVIDIA's libraries come under NVIDIA's own licence
-  terms. None of them is part of Mask Studio.
+  terms. None of them is part of Datasetup.
 
 **Running it.** On the **Auto-tag** face:
 
@@ -616,7 +616,7 @@ when that is more than one, change nothing on disk until you save, and are one s
 ### Auto-captioning
 
 A vision-language model (one that can look at a picture) writes each image's caption from your instructions and
-the image's tags. Mask Studio does not include a model: it uses one you run yourself. It needs Mask Studio to be
+the image's tags. Datasetup does not include a model: it uses one you run yourself. It needs Datasetup to be
 started through its server.
 
 **Reaching your model** (Settings → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
@@ -626,26 +626,26 @@ are three ways:
   in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab,
   **Start server**), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
   to use what the server has loaded, or pick one of the names it lists. An **API key** is only for servers that
-  ask for one; it is kept in `local_caption.json` beside Mask Studio's server and is never shown again.
+  ask for one; it is kept in `local_caption.json` beside Datasetup's server and is never shown again.
 - **A GGUF file:** for a model you have as files. Give the top folder of a program whose Python has
   `llama-cpp-python` (a ComfyUI with GGUF language-model nodes, for example), the model's `.gguf` file, and its
-  projector file, usually named `mmproj…gguf`; they can be on different drives. Mask Studio runs the model in a
+  projector file, usually named `mmproj…gguf`; they can be on different drives. Datasetup runs the model in a
   helper process with that Python and changes nothing there. **Chat handler** is best left on Automatic: newer
   builds of llama-cpp-python use the model's own template, and older ones are given a handler chosen from the
   model's file name. If the captions come out as nonsense, pick the handler for your model's family by name.
   **Context** and **Layers on the graphics card** are passed to the model as they are. **Advanced** holds the
   other loading choices: batch size, threads, which graphics card, flash attention, memory-mapping, locking in
   memory, and whether the attention cache stays on the card.
-- **No program with llama-cpp-python?** **Set up inside Mask Studio** makes a Python environment in `cap_env`
+- **No program with llama-cpp-python?** **Set up inside Datasetup** makes a Python environment in `cap_env`
   beside the server and installs JamePeng's ready-made build of llama-cpp-python into it (MIT License, from his
   releases on GitHub, about 220 MB). With an NVIDIA card it also installs NVIDIA's CUDA runtime libraries (about
-  700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Mask Studio to
-  be running on Python 3.10 to 3.14, and downloads no model. **Remove Mask Studio's own set-up** deletes it.
-- **Which version, and what fits together.** The version installed is the one Mask Studio was tested with, not
+  700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Datasetup to
+  be running on Python 3.10 to 3.14, and downloads no model. **Remove Datasetup's own set-up** deletes it.
+- **Which version, and what fits together.** The version installed is the one Datasetup was tested with, not
   whatever is newest. **Look for newer** asks GitHub which versions have a build for your computer, and the list
   beside it then lets you install one of those instead, or go back; a newer version may be needed for a newer
-  model but has not been tried with Mask Studio. Whatever the version, the build is chosen to fit: it is the one
-  made for the Python that Mask Studio is running on and for your system, in the CUDA 12.8 variant when your
+  model but has not been tried with Datasetup. Whatever the version, the build is chosen to fit: it is the one
+  made for the Python that Datasetup is running on and for your system, in the CUDA 12.8 variant when your
   graphics driver supports that and the 12.4 variant when it is older, with NVIDIA's runtime libraries of the
   same series installed beside it. A driver older than CUDA 12.4, or a Python outside 3.10 to 3.14, is refused
   with the reason. No CUDA toolkit needs to be installed on the computer.
@@ -654,10 +654,10 @@ are three ways:
 
 - **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
   the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and
-  the model's folder, the one that holds `config.json`. If Mask Studio's own SAM set-up exists, the program
+  the model's folder, the one that holds `config.json`. If Datasetup's own SAM set-up exists, the program
   folder may be left empty: that environment has both. **Run on** and **Number type** can be left on Automatic
   (the graphics card when PyTorch can use it, in bfloat16; otherwise the processor, in float32). Models that only
-  work with code of their own ("trust remote code") are not supported: Mask Studio never runs code that a model's
+  work with code of their own ("trust remote code") are not supported: Datasetup never runs code that a model's
   folder brings along. Of the Advanced settings, this way uses Top P, Top K, Typical P, the repeat penalty, the
   seed, stop sequences and Thinking; the others belong to llama.cpp and are ignored.
 
@@ -668,11 +668,11 @@ so and the first run asks first: each image, its tags and your instructions are 
 
 - **Instructions** is the system prompt: what the model is told before it sees the image. **Request** is the
   short message sent with each image.
-- In either, `{tags}` becomes the image's tags as they are now in Mask Studio (saved or not), `{caption}` its
+- In either, `{tags}` becomes the image's tags as they are now in Datasetup (saved or not), `{caption}` its
   present caption, and `{name}` its file name.
 - The model is given the tags only where `{tags}` is written. Leave it out and the caption is written from the
   picture alone.
-- **Usual ones** brings back the instructions Mask Studio starts with.
+- **Usual ones** brings back the instructions Datasetup starts with.
 
 **The other settings.**
 
@@ -712,21 +712,21 @@ so and the first run asks first: each image, its tags and your instructions are 
   cropped from (see [Cropping](#cropping)).
 - Backups, described next.
 
-Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Mask Studio
+Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Datasetup
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`, `local_comfy.json`)
 and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models` and `tag_lists`.
 
 ### Backups
 
-Before Mask Studio first changes a mask, tag or caption file that was already there, it keeps the file as it
+Before Datasetup first changes a mask, tag or caption file that was already there, it keeps the file as it
 was. This happens once per file: a copy that exists is never replaced, so it stays the original however often you
-save afterwards. A file that Mask Studio created itself gets no copy. Deleting a mask file moves it to the same
+save afterwards. A file that Datasetup created itself gets no copy. Deleting a mask file moves it to the same
 place. All of this is under Settings:
 
 - **In a folder, under their own names** (the usual way): the copies go to a folder named `backups` inside the
   image's own folder, each under its file's name, so `backups/name.txt` is `name.txt` as it first was. The image
-  folder itself then holds only images, masks and text files. The folder's name can be changed. Mask Studio does
+  folder itself then holds only images, masks and text files. The folder's name can be changed. Datasetup does
   not list the images in it.
 - **Beside each file, as name.bak:** how earlier versions did it. Trainers ignore `.bak` files, so this suits a
   trainer that reads sub-folders, if you would rather not move the backups folder away before training.
@@ -735,7 +735,7 @@ place. All of this is under Settings:
   where it is, and files of other kinds are not touched.
 - The tick box turns backups off altogether.
 
-To get a file back, copy it out of the backups folder over the present one (with Mask Studio closed, or the folder
+To get a file back, copy it out of the backups folder over the present one (with Datasetup closed, or the folder
 opened again afterwards).
 
 ## Opening a folder through the server
@@ -747,7 +747,7 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 ## Closing
 
 - **Exit** offers to save unsaved masks, then stops the server; its window closes by itself.
-- Closing the tab or the browser also stops the server, a few seconds after the last Mask Studio tab is gone.
+- Closing the tab or the browser also stops the server, a few seconds after the last Datasetup tab is gone.
   A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
   "leave" or "stay", so use **Exit** when you want to be offered a save.
 - Both the question about unsaved masks and the automatic stop can be turned off under **Settings → Closing**.
@@ -755,7 +755,7 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 
 ## Privacy protections and exact values
 
-Brave and Firefox can add slight noise to pictures a page reads back from a canvas. Mask Studio reads and
+Brave and Firefox can add slight noise to pictures a page reads back from a canvas. Datasetup reads and
 writes PNG masks with its own code, so mask values stay exact. A mask stored as something other than PNG
 (WebP, JPEG) is read through the canvas and may be off by a level or two in those browsers; saving it once
 here rewrites it as PNG.

@@ -2,7 +2,7 @@
 /* ============================================================ auto-captioning */
 /* The fifth face of the right panel. A vision-language model writes a caption for each picture from your
    instructions, in which {tags} stands for the image's tags: they anchor the caption to what is known about the
-   picture. The model is reached through the server (see mask_studio_server.py, "the captioner"). A caption either
+   picture. The model is reached through the server (see datasetup_server.py, "the captioner"). A caption either
    goes straight into the image's caption text, or is held here for review; either way it is only text in memory
    until Save, and taking it into the caption is a step for Undo. */
 const capNew = new Map();                  // rel -> the caption the model wrote, waiting for review
@@ -56,7 +56,7 @@ function acSet(e, text, items) {
 }
 async function acGo() {
   if (acRun) return;
-  if (!MS) { toast('Captions are written through Mask Studio’s server.', true); return; }
+  if (!MS) { toast('Captions are written through Datasetup’s server.', true); return; }
   if (!cnInfo) await cnRefresh(true);
   if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
   if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
@@ -99,7 +99,7 @@ function drawCap() {
   for (const [id, k, word] of [['bAcImage', 'image', 'This image'], ['bAcSelected', 'selected', 'Selected'], ['bAcFiltered', 'filtered', 'Filtered'], ['bAcAll', 'all', 'All']]) { $(id).classList.toggle('on', S.acScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
   const st = $('acState'), j = cnInfo;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(!MS ? 'Captions are written through Mask Studio’s server. Start Mask Studio with its launcher and open this page there.'
+  st.append(!MS ? 'Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.'
     : !j ? 'Checking the captioner…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? j.using + (j.remote ? ' (not on this computer)' : '') : (j.problems || [])[0] || 'The captioner is not set up yet.');
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
@@ -159,13 +159,13 @@ function cnShow(j) {
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
   const job = j.job || {}, jb = $('cnJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
   if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
-  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Mask Studio’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
+  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Datasetup’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
   jb.style.color = job.error && !job.running ? 'var(--warn)' : '';
   $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
   const vs = $('cnVersion'), had = vs.value, list = [''].concat((cnVersions || []).filter(v => v !== j.llama_version));
-  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? v + (v === (cnVersions || [])[0] ? ' (the newest)' : '') : `${j.llama_version} (tested with Mask Studio)`, v)); vs.value = list.includes(had) ? had : ''; }
+  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? v + (v === (cnVersions || [])[0] ? ' (the newest)' : '') : `${j.llama_version} (tested with Datasetup)`, v)); vs.value = list.includes(had) ? had : ''; }
   cnOwnShow();
-  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
+  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
   $('bCnUnload').hidden = !(j.mode !== 'server' && j.loaded);
   clearTimeout(cnPoll);
   if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
@@ -187,7 +187,7 @@ async function cnUse(extra) {
 /* What the own set-up's button would do, given the version chosen beside it. */
 function cnOwnShow() {
   const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
-  $('bCnOwn').textContent = !j.own_ready ? 'Set up inside Mask Studio' : other ? `Change from ${j.own_version} to ${want}` : j.uses_own ? `Mask Studio’s own set-up is in use (${j.own_version || want})` : 'Use Mask Studio’s own set-up';
+  $('bCnOwn').textContent = !j.own_ready ? 'Set up inside Datasetup' : other ? `Change from ${j.own_version} to ${want}` : j.uses_own ? `Datasetup’s own set-up is in use (${j.own_version || want})` : 'Use Datasetup’s own set-up';
   $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
 }
 async function cnLook() {
@@ -199,16 +199,16 @@ async function cnOwn() {
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
-    if (await ask(`Replace llama-cpp-python ${j.own_version} in Mask Studio’s own set-up with ${want}?` + (version ? ' That version has not been tried with Mask Studio; you can change back afterwards.' : ''), [['yes', 'Change it', true], ['no', 'Cancel']]) !== 'yes') return;
-  } else if (await ask('Mask Studio will make a Python environment in its own folder and install llama-cpp-python ' + want + (version ? ' (not the version tested with Mask Studio)' : '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+    if (await ask(`Replace llama-cpp-python ${j.own_version} in Datasetup’s own set-up with ${want}?` + (version ? ' That version has not been tried with Datasetup; you can change back afterwards.' : ''), [['yes', 'Change it', true], ['no', 'Cancel']]) !== 'yes') return;
+  } else if (await ask('Datasetup will make a Python environment in its own folder and install llama-cpp-python ' + want + (version ? ' (not the version tested with Datasetup)' : '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
   try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
-  if (await ask('Delete the Python environment that Mask Studio set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask('Delete the Python environment that Datasetup set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popCap').hidden = false;
-  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Mask Studio’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
+  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Datasetup’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });

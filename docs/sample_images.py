@@ -42,6 +42,14 @@ def scene(sky, hill, far, coat, hair, shift=0, sun=True, head_only=False):
     return im.filter(ImageFilter.GaussianBlur(0.6)), fig
 
 
+TAGS = ["1girl, solo, standing, yellow coat, blue hair, short hair, meadow, hills, tree, sun, blue sky, outdoors",
+        "1girl, solo, standing, blue coat, black hair, short hair, meadow, hills, tree, sun, sunset, outdoors",
+        "1girl, solo, standing, yellow coat, brown hair, short hair, meadow, hills, tree, dusk, outdoors"]
+CAPTIONS = ["A figure in a yellow coat stands in a meadow between two trees, with hills behind and the sun in a clear sky.",
+            "A figure in a blue coat stands to the left in a meadow at sunset, with hills and two trees behind.",
+            "A figure in a yellow coat stands in a meadow at dusk, with dark hills behind."]
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     sets = [("meadow_01", (150, 196, 232), (104, 160, 96), (120, 150, 170), (236, 200, 80), (60, 70, 110), 0, True),   # no red or brown: the mask is shown in red
@@ -53,6 +61,11 @@ def main(out):
         im.save(os.path.join(out, name + ".jpg"), quality=92)
         if i < 2:                                                             # the first two already have a mask
             fig.filter(ImageFilter.GaussianBlur(1.2)).save(os.path.join(out, name + "-masklabel.png"))
+        if i < 3:                                                             # and the first three have tags and a caption
+            with open(os.path.join(out, name + ".txt"), "w", encoding="utf-8") as fh:
+                fh.write(TAGS[i])
+            with open(os.path.join(out, name + ".caption"), "w", encoding="utf-8") as fh:
+                fh.write(CAPTIONS[i])
 
 
 if __name__ == "__main__":

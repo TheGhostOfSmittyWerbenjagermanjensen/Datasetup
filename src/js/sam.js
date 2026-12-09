@@ -10,11 +10,11 @@ async function samCheck() {
     el.innerHTML = '<span class="dot ok"></span>'; el.append(`Connected: ${j.model || 'model'}${j.loaded ? ' on ' + j.device : ' (loads on first use)'}`);
     return true;
   } catch (e) {
-    el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is mask_studio_server.py running?');
+    el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is datasetup_server.py running?');
     return false;
   }
 }
-/* ----- setting SAM up (server mode): an existing installation's folder, or Mask Studio's own environment */
+/* ----- setting SAM up (server mode): an existing installation's folder, or Datasetup's own environment */
 let samInfo = null, samPoll = 0, samTyped = false, samAsked = false;
 function openSam() { closePops(); $('popSam').hidden = false; samTyped = false; samRefresh(true); }
 async function samApi(path, method) { return (await api(path, { method: method || 'GET' })).json(); }
@@ -31,7 +31,7 @@ function samShow(j) {
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
   const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
   if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
-  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Mask Studio’s own' : short(j.python)}. Model: ${short(j.model)}.`);
+  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Datasetup’s own' : short(j.python)}. Model: ${short(j.model)}.`);
   else state.append((j.notes || [])[0] || 'Not ready yet.');
   $('samSetupBody').style.display = fixed ? 'none' : '';
   if (!samTyped && document.activeElement !== $('samFolder') && document.activeElement !== $('samModel')) { $('samFolder').value = j.folder || ''; $('samModel').value = j.model_setting || ''; }
@@ -46,10 +46,10 @@ function samShow(j) {
   if (!job.error) jb.style.color = '';
   $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
   const ownWhole = j.own_python && (j.own_model || j.model_setting);
-  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Mask Studio’s own set-up is in use' : 'Use Mask Studio’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Mask Studio';
+  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Datasetup’s own set-up is in use' : 'Use Datasetup’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Datasetup';
   $('bSamOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
   $('bSamRemove').style.display = j.own_exists && !job.running ? '' : 'none';
-  $('bSamRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
+  $('bSamRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
   clearTimeout(samPoll);
   if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
   else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
@@ -65,12 +65,12 @@ async function samUse() {
 }
 async function samOwn() {
   if (!MS) return;
-  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Mask Studio’s own set-up instead of ' + j.folder + '.' : '';
+  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Datasetup’s own set-up instead of ' + j.folder + '.' : '';
   const hasModel = j.own_model || model, whole = j.own_python && hasModel;
   const what = whole ? '' : !j.own_python && hasModel ? 'make a Python environment with PyTorch (about 3 GB with an NVIDIA card)' : j.own_python ? 'download the model (1.75 GB)' : 'make a Python environment and download the model (about 5 GB with an NVIDIA card)';
   const terms = hasModel ? '' : '\n\nThe model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.';
-  const text = whole ? 'Switch SAM to Mask Studio’s own set-up?' + from
-    : 'Mask Studio will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + terms + (terms ? '' : ' Go ahead?');
+  const text = whole ? 'Switch SAM to Datasetup’s own set-up?' + from
+    : 'Datasetup will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + terms + (terms ? '' : ' Go ahead?');
   if (await ask(text, [['yes', whole ? 'Switch' : terms ? 'Accept and set it up' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
   try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
@@ -78,12 +78,12 @@ async function samOwn() {
 async function samRemove() {
   if (!MS) return;
   const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
-  const text = 'Delete the Python environment and model that Mask Studio set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+  const text = 'Delete the Python environment and model that Datasetup set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
     + (inUse ? 'SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.' : 'The installation you named above is not touched, and SAM keeps working from it.');
   if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popSam').hidden = false;
   await withBusy('Deleting…', async () => {
-    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Mask Studio’s own set-up was deleted.'); }
+    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Datasetup’s own set-up was deleted.'); }
     catch (e) { await samRefresh(true); throw e; }
   });
 }
@@ -126,7 +126,7 @@ async function samCall(d, a, path, params) {
       if ($('busy').style.display !== 'none') $('busy').textContent = 'SAM: ' + (h.stage && !/^ready/.test(h.stage) ? h.stage.replace(/, from .*/, '') : 'looking') + '… ' + secs + ' s' + (secs > 90 ? ' (open Settings > Set up SAM to see what it says)' : ''); } catch (e) {}
   }, 1500);
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
-  catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start mask_studio_server.py first.'); }
+  catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start datasetup_server.py first.'); }
   finally { clearInterval(watch); }
   if (r.status === 503 && MS) { openSam(); throw new Error((await r.text()).slice(0, 300)); }
   if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));

@@ -7,18 +7,18 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1800, height: 1000 } })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
-  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
+  await page.goto('http://127.0.0.1:8765/?ws=masks'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
   const idle = async () => { await page.waitForFunction(() => document.getElementById('busy').style.display === 'none'); await page.waitForTimeout(120); };
-  const count = () => page.evaluate(() => MaskStudio.doc.mask.reduce((a, v) => a + (v >= 128 ? 1 : 0), 0));
-  const undoN = () => page.evaluate(() => MaskStudio.doc.undo.length);
-  const st = () => page.evaluate(() => { const w = MaskStudio.wheel; return { open: document.getElementById('wheel').classList.contains('on'), pick: w ? w.pick : null, layer: w ? w.layer : null, sticky: w ? w.sticky : null,
+  const count = () => page.evaluate(() => Datasetup.doc.mask.reduce((a, v) => a + (v >= 128 ? 1 : 0), 0));
+  const undoN = () => page.evaluate(() => Datasetup.doc.undo.length);
+  const st = () => page.evaluate(() => { const w = Datasetup.wheel; return { open: document.getElementById('wheel').classList.contains('on'), pick: w ? w.pick : null, layer: w ? w.layer : null, sticky: w ? w.sticky : null,
     on: (document.querySelector('.wslot.on span') || {}).textContent || '', mid: document.getElementById('wheelMid').textContent, slots: [...document.querySelectorAll('.wslot span')].map(s => s.textContent) }; });
   const X = 900, Y = 500;                                   // where the wheel is opened
   const hold = async () => { await page.mouse.move(X, Y); await page.keyboard.down('q'); await page.waitForTimeout(300); };
   const aim = async (dx, dy) => { await page.mouse.move(X + dx, Y + dy, { steps: 4 }); await page.waitForTimeout(60); };
   const release = async () => { await page.keyboard.up('q'); await idle(); };
 
-  ok(await page.evaluate(() => MaskStudio.keyOf('wheel') === 'q' && MaskStudio.keyOf('view.peek') === 'c'), 'Q is the action wheel by default, and show/hide moved to C');
+  ok(await page.evaluate(() => Datasetup.keyOf('wheel') === 'q' && Datasetup.keyOf('view.peek') === 'c'), 'Q is the action wheel by default, and show/hide moved to C');
 
   // ---------------- hold, aim, release
   await hold();
@@ -27,7 +27,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await aim(0, -110); s = await st();
   ok(s.pick === 0 && s.on === 'Grow' && /Grow4 px/.test(s.mid), 'moving up highlights Grow and the centre shows its amount', s.mid);
   await page.mouse.wheel(0, -100); await page.mouse.wheel(0, -100); s = await st();
-  ok(/6 px/.test(s.mid) && await page.evaluate(() => MaskStudio.S.growPx) === 6, 'the mouse wheel changes the amount of the highlighted action', s.mid);
+  ok(/6 px/.test(s.mid) && await page.evaluate(() => Datasetup.S.growPx) === 6, 'the mouse wheel changes the amount of the highlighted action', s.mid);
   const c0 = await count(), u0 = await undoN();
   await release(); s = await st();
   ok(!s.open && await count() > c0 && await undoN() === u0 + 1, 'letting go runs it: the mask grew, as one undo step', [c0, await count()]);
@@ -40,7 +40,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await hold(); await aim(110, 0); await page.keyboard.press('Escape'); const closed = !(await st()).open; await release();
   ok(closed && await undoN() === u0 && await count() === c0, 'Esc cancels even with an action highlighted');
   await hold(); await aim(0, 110); await page.keyboard.press('b'); await page.keyboard.press('Control+z'); s = await st(); await page.keyboard.press('Escape'); await page.keyboard.up('q');
-  ok(s.open && await page.evaluate(() => MaskStudio.tool) === 'brush' && await count() === c0, 'other keys do nothing while the wheel is open');
+  ok(s.open && await page.evaluate(() => Datasetup.tool) === 'brush' && await count() === c0, 'other keys do nothing while the wheel is open');
 
   // ---------------- a quick tap keeps it open for a click
   await page.mouse.move(X, Y); await page.keyboard.down('q'); await page.waitForTimeout(40); await page.keyboard.up('q'); await page.waitForTimeout(100);
@@ -90,10 +90,10 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(emptyPick === -1 && await count() === 600 * 600, 'an empty place cannot be chosen; the changed place runs its new action (Fill the whole mask)', [emptyPick, await count()]);
   await page.keyboard.press('Control+z'); await idle();
   await hold(); await page.keyboard.press('3'); await aim(0, 110); await release();
-  ok(await page.evaluate(() => MaskStudio.tool) === 'pan', 'the third layer works (Pan tool)');
+  ok(await page.evaluate(() => Datasetup.tool) === 'pan', 'the third layer works (Pan tool)');
   await page.keyboard.press('b');
-  await page.reload(); await page.waitForFunction(() => MaskStudio.doc && MaskStudio.doc.bmp);
-  ok(await page.evaluate(() => MaskStudio.S.wheel.length === 3 && MaskStudio.S.wheel[0][0] === 'mask.fill'), 'the wheel is remembered after a reload');
+  await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
+  ok(await page.evaluate(() => Datasetup.S.wheel.length === 3 && Datasetup.S.wheel[0][0] === 'mask.fill'), 'the wheel is remembered after a reload');
   await page.click('#bKeys'); await page.click('#bWheelEdit'); await page.waitForTimeout(150);
   await page.click('.wlayer:nth-child(3) .head button'); await page.waitForTimeout(100);
   const after = await page.evaluate(() => document.querySelectorAll('.wlayer').length);
@@ -105,15 +105,15 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.click('#bWheelNext'); const waiting = await page.textContent('#bWheelNext'); await page.keyboard.press('r');
   await page.click('#bWheelPrev'); await page.keyboard.press('q'); const refused = await page.textContent('#bWheelPrev');
   await page.click('#bWheelPrev'); await page.keyboard.press('e');
-  const set = await page.evaluate(() => [MaskStudio.S.wheelPrev, MaskStudio.S.wheelNext, MaskStudio.tool]);
+  const set = await page.evaluate(() => [Datasetup.S.wheelPrev, Datasetup.S.wheelNext, Datasetup.tool]);
   ok(lk.join() === 'D,F' && /Press a key/.test(waiting) && refused === 'D' && set.join() === 'e,r,brush', 'the layer keys start as D and F and can be changed (the key that opens the wheel is refused)', [lk, refused, set]);
   await page.keyboard.press('Escape');
   await hold(); await page.keyboard.press('r'); const l1 = (await st()).layer; await page.keyboard.press('f'); const l2 = (await st()).layer; await page.keyboard.press('e'); const l3 = (await st()).layer;
   await page.keyboard.press('Escape'); await page.keyboard.up('q');
-  ok(l1 === 1 && l2 === 1 && l3 === 0 && await page.evaluate(() => MaskStudio.tool) === 'brush', 'the new keys change layer, the old ones no longer do, and the Eraser key did not switch tool', [l1, l2, l3]);
+  ok(l1 === 1 && l2 === 1 && l3 === 0 && await page.evaluate(() => Datasetup.tool) === 'brush', 'the new keys change layer, the old ones no longer do, and the Eraser key did not switch tool', [l1, l2, l3]);
   await page.click('#bKeys'); await page.click('#bWheelEdit'); await page.waitForTimeout(150);
   await page.click('#bWheelReset'); await page.waitForTimeout(100);
-  lk = await page.evaluate(() => [MaskStudio.S.wheelPrev, MaskStudio.S.wheelNext]);
+  lk = await page.evaluate(() => [Datasetup.S.wheelPrev, Datasetup.S.wheelNext]);
   ok(lk.join() === 'd,f', 'Reset puts D and F back', lk);
   const tips = await page.evaluate(() => [...document.querySelectorAll('#popWheel button, #popWheel select, #bWheelEdit')].filter(e => !e.title).length);
   ok(tips === 0, 'every control of the editor has a description', tips);

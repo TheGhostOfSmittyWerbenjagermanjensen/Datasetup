@@ -30,7 +30,7 @@ function updateUi() {
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
   $('sMem').innerHTML = docs.size ? `memory <b>${fmtMB(memoryUsed())}</b>` : '';
-  document.title = (dirtyCount ? '● ' : '') + 'Mask Studio';
+  document.title = (dirtyCount ? '● ' : '') + 'Datasetup';
 }
 
 /* The top bar shows each button's word and key beside its icon while they fit on one row. When they would wrap,

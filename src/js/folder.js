@@ -10,7 +10,7 @@ let useCounter = 0;
 
 function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name, ''] : [name.slice(0, i), name.slice(i).toLowerCase()]; }
 
-/* Where the copy of a file is kept before Mask Studio first changes it: the name of a folder beside the file, in
+/* Where the copy of a file is kept before Datasetup first changes it: the name of a folder beside the file, in
    which the copy keeps the file's own name; or '' to keep it beside the file as name.bak. */
 function bakSub() {
   if (S.bakWhere !== 'folder') return '';
@@ -48,7 +48,7 @@ async function scanDir(dir, prefix, recursive, out) {
 }
 
 /* Two ways to reach the folder. "fs": the browser opens it itself (Chrome, Edge, Brave with its flag on).
-   "http": mask_studio_server.py reads and writes it, for browsers that cannot (Firefox). */
+   "http": datasetup_server.py reads and writes it, for browsers that cannot (Firefox). */
 const fsBackend = {
   kind: 'fs',
   async list() { const out = []; await scanDir(state.dir, '', !!S.subfolders, out); return out; },

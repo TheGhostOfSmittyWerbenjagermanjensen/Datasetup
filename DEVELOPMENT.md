@@ -1,4 +1,4 @@
-# Mask Studio: development notes and handoff
+# Datasetup: development notes and handoff
 
 How the project is put together, how it is tested, and what has and has not been verified.
 
@@ -11,10 +11,11 @@ How the project is put together, how it is tested, and what has and has not been
 
 `claude/tags-and-captions` (off `main` at v1.3.0) carried the second workspace and everything listed below, and
 was merged to `main` on 2026-12-08 **without a release**: the README badge was left at 1.3.0 on purpose, so that
-the release workflow made none. The owner's decision is that the next release is **2.0.0**, made once the rename
-to **Datasetup** is also on `main` (the rename plan is in the conversation of that date: file names, the page's
-title and texts, the `MaskStudio` test object, environment variables, the release zip, and the tagline
-"tags and captions before masks"). Raise the badge to 2.0.0 in the rename's pull request. Mockups agreed with the
+the release workflow made none. The rename from **Mask Studio** to **Datasetup** followed as a change of its own
+(2026-12-09), with the badge raised to **2.0.0**, the owner's choice for the first release under the new name.
+What the rename left alone on purpose: the old name in the notices at the top of `sam_engine/*.py` (dated change
+notices in GPL files), the `maskStudio.*` browser keys that `settings.js` reads when the new ones are not there,
+and the `-masklabel` file ending. Mockups agreed with the
 owner are the Artifact "Tag and caption workspace mockups" (third row is the layout that was built).
 
 Done:
@@ -50,31 +51,31 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 
 | File | What it is |
 |---|---|
-| `mask-studio.html` | The whole editor in one file, no dependencies. **Built** from `src/` by `build.py`: do not edit it by hand |
+| `datasetup.html` | The whole editor in one file, no dependencies. **Built** from `src/` by `build.py`: do not edit it by hand |
 | `src/`, `build.py` | The page's source in parts, and the script that joins them (see [How the page is organised](#how-the-page-is-organised)) |
-| `mask_studio_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
-| `mask_studio_sam_worker.py` | The process that holds the SAM model; started by the server |
-| `mask_studio_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
-| `mask_studio_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
+| `datasetup_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
+| `datasetup_sam_worker.py` | The process that holds the SAM model; started by the server |
+| `datasetup_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
+| `datasetup_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
 | `sam_engine/` | The SAM 3.1 code (GPL-3.0, third party) and its tokenizer |
-| `Start Mask Studio.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
+| `Start Datasetup.bat` | Windows launcher for the server. Reads `local_settings.bat` (git-ignored) for a Python path |
 | `README.md` | User documentation. Keep it in step with every feature change |
 | `THIRD_PARTY_NOTICES.md` | Lucide icon licence (ISC, some icons MIT) |
-| `start-mask-studio.sh` | macOS and Linux launcher for the server |
+| `start-datasetup.sh` | macOS and Linux launcher for the server |
 | `docs/` | The full guide (`guide.md`) and the SAM page (`sam.md`), which hold the detail the README leaves out; the README's pictures (`images/`), and the two scripts that make them: `sample_images.py` draws a picture set, `screenshots.js` photographs the interface |
 | `tests/` | Playwright suites, test data generator, `run_all.sh` |
 
 ## How the page is organised
 
-`mask-studio.html` is one file so that it opens straight from disk and can be passed on by itself, but it is
+`datasetup.html` is one file so that it opens straight from disk and can be passed on by itself, but it is
 **built**: its source is the parts in `src/`, and `build.py` joins them.
 
 ```bash
-python build.py            # write mask-studio.html from src/
-python build.py --check    # exit with 1 if mask-studio.html is not what src/ gives
+python build.py            # write datasetup.html from src/
+python build.py --check    # exit with 1 if datasetup.html is not what src/ gives
 ```
 
-- **Change the parts, never `mask-studio.html`.** Then build, and commit the parts and the built file together.
+- **Change the parts, never `datasetup.html`.** Then build, and commit the parts and the built file together.
   The built file stays in the repository so that a clone or a download works without building. The checks on
   GitHub run `build.py --check`, and `tests/run_all.sh` builds before it tests.
 - `src/page.html` is the markup, with the licence notices at its top and two marker lines where the rest goes.
@@ -137,7 +138,7 @@ Things that are easy to get wrong:
 - **Two workspaces.** `ws` is `'masks'` or `'tags'` (`setWorkspace`); `body.tags` hides the mask tools, options
   bar and panel and shows `#tpanel`. In the tags workspace the canvas draws the image alone, the tool is forced to
   pan (the previous one is restored on leaving), and only the keys in `TAGS_KEYS` act.
-- **Erasing from the image** (`src/js/inpaint.js`, `erase` in `mask_studio_tag_worker.py`). The Inpaint brush
+- **Erasing from the image** (`src/js/inpaint.js`, `erase` in `datasetup_tag_worker.py`). The Inpaint brush
   paints `doc.inp`, a layer beside the mask with no undo; `inpArea` gives that layer or, when it is empty, the
   selection. The page sends the image file's own bytes and the area as a PNG (never canvas pixels: privacy noise
   would end up in the written image) to `/api/erase`; the helper does all pixel work with Pillow and numpy.
@@ -245,11 +246,11 @@ Standard library only: the server needs nothing installed. Endpoints:
 - `/health`, `/text`, `/point`: SAM, CORS-enabled for a page opened from disk. `/point` takes several points.
 - `/ping`, `/bye`, `/forget`: page presence. The server stops itself a few seconds after the last page leaves
   (`--keep-running` disables this). A reload must not stop it.
-- `MASK_STUDIO_TEST_PICK` stands in for the folder dialog in tests.
+- `DATASETUP_TEST_PICK` stands in for the folder dialog in tests.
 
 ## SAM
 
-The model never runs in the server. `mask_studio_sam_worker.py` holds it in a process of its own, started on the
+The model never runs in the server. `datasetup_sam_worker.py` holds it in a process of its own, started on the
 first SAM call with whichever Python `effective()` chooses. The server asks it `/info` every ten seconds; when
 that stops for a minute the worker exits. Do not go back to watching standard input for this: on Windows a thread
 blocked on a pipe can stall other programs the process starts, and a first version that did so hung on a real
@@ -257,24 +258,24 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 `/health` and `/api/sam`. The server forwards `/text` and `/point` to it over a loopback connection with a one-time token.
 
 - **Which Python and model** (`effective()`): the Python found in the folder saved in `local_sam.json`, else
-  Mask Studio's own (`sam_env`, valid once `ready.txt` is in it); the model named in `local_sam.json`, else one
+  Datasetup's own (`sam_env`, valid once `ready.txt` is in it); the model named in `local_sam.json`, else one
   found under that folder (`find_model`), else `models/<name>`. `--mock` and `--sam-module` bypass all of this.
 - **Existing installations** are recognised by where their Python sits (`PY_PLACES`). `probe_python` starts that
   Python once to see what it has (`NEEDS`); results are cached per path.
-- **Own set-up** (`_setup`, a background thread) builds what is missing of Mask Studio's own environment and
+- **Own set-up** (`_setup`, a background thread) builds what is missing of Datasetup's own environment and
   model whatever else is configured, and on success clears the saved folder so SAM runs from it. Steps: `venv`, PyTorch from the CUDA 12.8 index when `nvidia-smi`
   finds a card, the other packages, then the model with a resumable download. `_job` is what the page polls.
 - **`sam_engine/`** is third-party GPL-3.0 code (Fizgig's port of ComfyUI's SAM 3). Keep changes to it minimal,
-  dated in each file's header and listed in `sam_engine/README.md`. Mask Studio's own files stay MIT and only
+  dated in each file's header and listed in `sam_engine/README.md`. Datasetup's own files stay MIT and only
   the worker imports it.
 - `--test-sam` (hidden) is for `tests/sam.js`: probes succeed without PyTorch, the worker answers with fixed
-  shapes, and the own set-up only goes through the motions. `MASK_STUDIO_DATA` moves `local_sam.json`, `sam_env`
+  shapes, and the own set-up only goes through the motions. `DATASETUP_DATA` moves `local_sam.json`, `sam_env`
   and `models` out of the repository folder.
 
 ## The tagger
 
 - **Shape:** a copy of SAM's arrangement with its own state, so that nothing of SAM's had to change:
-  `tag_effective()` decides the Python and the model, `tag_start` / `tag_call` run `mask_studio_tag_worker.py`,
+  `tag_effective()` decides the Python and the model, `tag_start` / `tag_call` run `datasetup_tag_worker.py`,
   `_tag_setup` makes `tag_env` and downloads into `models/wd-eva02-large-tagger-v3`. The choice is in
   `local_tagger.json`. `_run_step` and `_download_model` take the job they report to, and are shared.
 - **The worker** returns every tag at or above a floor (0.05) with its probability and kind (`g`, `c`, `r`), and
@@ -309,7 +310,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 ## The captioner
 
 - **Three ways to a model**, chosen in `local_caption.json` (`mode`): `server`, an OpenAI-style address the
-  server calls with `cap_http`; `llama`, a GGUF model in `mask_studio_caption_worker.py`; and `hf`, a safetensors
+  server calls with `cap_http`; `llama`, a GGUF model in `datasetup_caption_worker.py`; and `hf`, a safetensors
   folder in the same worker (`--hf`, class `HfModel`: `AutoProcessor`, `AutoModelForImageTextToText`, the model's
   chat template, `generate`, with `trust_remote_code` off). The worker answers in the OpenAI form either way, so
   `cap_caption` builds one request for all three. For `hf` the Python is a named program's, else the one made
@@ -337,7 +338,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   from the developer's session, unlike GitHub's API), `llama_address` builds a wheel's address from a tag, and
   `llama_versions` keeps the newest eight whose wheel for this system and Python really answers. Checked live on
   2026-12-08: for 0.4.10 every one of cu124, cu126, cu128, cu130, cu131, cu132 on Windows and Linux has wheels for
-  Python 3.10 to 3.14. `MASK_STUDIO_TEST_RELEASES` stands in for GitHub in tests. `ready.txt` in `cap_env`
+  Python 3.10 to 3.14. `DATASETUP_TEST_RELEASES` stands in for GitHub in tests. `ready.txt` in `cap_env`
   records the version installed.
 - **Addresses:** `cap_base` forgives a missing `http://` and a trailing `/v1`. `cap_is_remote` decides whether
   the page warns; local addresses are called without the system's proxy.
@@ -355,7 +356,7 @@ cd tests && bash run_all.sh
 
 Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Twenty suites, 821 checks at the time
 of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
-read results through `window.MaskStudio`, which exists for that purpose.
+read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
@@ -383,7 +384,7 @@ Changes to tests, workflows or documentation alone do not need a new version.
 
 `.github/workflows/release.yml` does the rest. After a merge to `main` that touches `README.md`, it reads the
 version from the badge and, when no release of that version exists, makes the tag `v<version>` and a GitHub
-release carrying `Mask-Studio-v<version>.zip` (the page, the server, the SAM worker and engine, the tagger worker, the launcher, the
+release carrying `Datasetup-v<version>.zip` (the page, the server, the SAM worker and engine, the tagger worker, the launcher, the
 README, the licence and the third-party notices) and its SHA-256. No tag is pushed by hand. It can also be run from the Actions tab.
 
 ## What has not been verified
@@ -400,8 +401,8 @@ Report these honestly whenever they are relevant:
 - Confirmed by the owner on Windows (Python 3.11, NVIDIA card): the own set-up from start to finish, with the
   CUDA 12.8 build of PyTorch. The developer cannot reach `download.pytorch.org` from the cloud session, so that
   download has never been run there.
-- `Start Mask Studio.bat` cannot be run by the developer. The owner uses it daily on Windows; its prompt for a
-  `python.exe` when none is found has not been seen by anyone. `start-mask-studio.sh` has been run on Linux only,
+- `Start Datasetup.bat` cannot be run by the developer. The owner uses it daily on Windows; its prompt for a
+  `python.exe` when none is found has not been seen by anyone. `start-datasetup.sh` has been run on Linux only,
   not on a Mac.
 - The system folder dialog (`/api/pick`) cannot be shown in the cloud session; the owner uses it on Windows.
 - The tagger has been run by the developer on a processor only (Linux, onnxruntime 1.32): one real model of
@@ -445,7 +446,7 @@ Toolkit (installed outside the repository; `scancode-results.json` is git-ignore
 
 ## Conventions
 
-- Edit the page in `src/`, run `python build.py`, and commit the built `mask-studio.html` with the parts.
+- Edit the page in `src/`, run `python build.py`, and commit the built `datasetup.html` with the parts.
 - Keep the documentation in step with every feature change. The README is the short version: what it is, how to
   start, and one short entry per feature. Options, edge cases and explanations go in `docs/guide.md` or
   `docs/sam.md`. Keep bullets to a line or two; split a long one into a subsection.

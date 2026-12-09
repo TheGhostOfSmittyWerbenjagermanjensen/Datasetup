@@ -4,8 +4,8 @@
 # Exits with 1 if any suite did not fully pass. Each suite gets fresh data and a fresh server. Run from the tests/ folder:  bash run_all.sh
 R="$(cd "$(dirname "$0")/.." && pwd)"; cd "$(dirname "$0")"
 run() { M=--mock; case "$2" in sam.js|auto.js|cap.js) M=--test-sam;; esac    # the set-up suite starts with no SAM at all
-  pkill -f "mask_studio_serve[r]\.py --folder" 2>/dev/null; sleep 0.4; rm -f "$R/local_settings.json"; rm -rf samdata; mkdir samdata; python3 -I regen.py
-  (MASK_STUDIO_TEST_PICK="$PWD/data" MASK_STUDIO_DATA="$PWD/samdata" MASK_STUDIO_TEST_RELEASES="$PWD/releases.json" MASK_STUDIO_TEST_TAGLISTS="$PWD/taglists" python3 "$R/mask_studio_server.py" --folder "$1" $M $4 > server.log 2>&1 &); sleep 1.5
+  pkill -f "datasetup_serve[r]\.py --folder" 2>/dev/null; sleep 0.4; rm -f "$R/local_settings.json"; rm -rf samdata; mkdir samdata; python3 -I regen.py
+  (DATASETUP_TEST_PICK="$PWD/data" DATASETUP_DATA="$PWD/samdata" DATASETUP_TEST_RELEASES="$PWD/releases.json" DATASETUP_TEST_TAGLISTS="$PWD/taglists" python3 "$R/datasetup_server.py" --folder "$1" $M $4 > server.log 2>&1 &); sleep 1.5
   node "$2" > "$2.log" 2>&1; grep -aq 'ALL PASSED' "$2.log" || { BAD=1; [ -n "$CI" ] && { echo "----- $2.log"; grep -avE '^PASS' "$2.log" | tail -40; echo "----- server.log"; tail -20 server.log; }; }; echo "$3: $(grep -acE '^PASS' "$2.log") passed; $(grep -aE 'FAIL|page error|ALL PASSED|FAILED|Error' "$2.log" | head -6 | cut -c1-300 | tr '\n' ' ')"; }
 python3 "$R/build.py" || exit 1      # the suites test the page as its parts in src/ build it
 BAD=0
@@ -29,5 +29,5 @@ run data2 inp.js         "erasing from the image"            --keep-running
 run data2 gen.js         "generating through ComfyUI"        --keep-running
 run data2 auto.js        "auto-tagging"                      --keep-running
 run data2 cap.js         "auto-captioning"                   --keep-running
-pkill -f "mask_studio_serve[r]\.py --folder"; rm -f "$R/local_settings.json"; rm -rf "$R/__pycache__" samdata taglists releases.json
+pkill -f "datasetup_serve[r]\.py --folder"; rm -f "$R/local_settings.json"; rm -rf "$R/__pycache__" samdata taglists releases.json
 exit $BAD

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Mask Studio's local server.
+"""Datasetup's local server.
 
 It does two separate jobs, and you can use either without the other:
 
@@ -7,26 +7,26 @@ It does two separate jobs, and you can use either without the other:
    open the address it prints; the page then lists, loads and saves masks through this server. This part needs
    only plain Python 3.8+, nothing installed.
 
-       python mask_studio_server.py --folder "D:\\Datasets\\my_set" --open
+       python datasetup_server.py --folder "D:\\Datasets\\my_set" --open
 
 2. SAM 3.1 for the page's "Detect from words" and "SAM click". The model runs in a helper process
-   (mask_studio_sam_worker.py) under a Python that has PyTorch, so this server itself still needs nothing
+   (datasetup_sam_worker.py) under a Python that has PyTorch, so this server itself still needs nothing
    installed. Where that Python and the model file come from is chosen in the page (Settings > Set up SAM):
 
    - an existing installation: the folder of a program that already runs SAM 3.1, such as ComfyUI or Fizgig.
      Its Python is used, and its model file. `--sam "C:\\ComfyUI"` gives the same folder from the command line.
-   - Mask Studio's own: the page can set up a Python environment (folder `sam_env`) and download the model
+   - Datasetup's own: the page can set up a Python environment (folder `sam_env`) and download the model
      (folder `models`) beside this file.
    - any other SAM installation, through a small adapter file you write (see README, "Other SAM installations"):
-       python mask_studio_server.py --sam-module my_adapter.py --model "C:\\models\\sam3.pt"
+       python datasetup_server.py --sam-module my_adapter.py --model "C:\\models\\sam3.pt"
 
 3. Auto-tagging for the page's "Auto-tag" panel. A WD tagger model (ONNX) runs in a second helper process
-   (mask_studio_tag_worker.py) under a Python that has onnxruntime: one the user names, or an environment the
+   (datasetup_tag_worker.py) under a Python that has onnxruntime: one the user names, or an environment the
    page can set up (folder `tag_env`), with a model the user names or one it downloads (folder `models`).
 
 4. Captions for the page's "Caption" panel, written by a vision-language model: either a program that answers
    in the OpenAI chat form (LM Studio and the like, at an address the user gives), or a GGUF model run by a third
-   helper process (mask_studio_caption_worker.py) under a Python that has llama-cpp-python.
+   helper process (datasetup_caption_worker.py) under a Python that has llama-cpp-python.
 
 It listens on this computer only (127.0.0.1). It reads pictures and writes only `name-masklabel.png` files (and a
 one-time `.bak` of a mask it is about to replace) inside the folder you give it. Setting up SAM writes only to
@@ -62,17 +62,17 @@ PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
 MODEL_URL = "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/" + MODEL_NAME
 MODEL_GB = 1.75
-DATA = os.environ.get("MASK_STUDIO_DATA") or HERE     # where the three below are kept (the checks point it elsewhere)
+DATA = os.environ.get("DATASETUP_DATA") or HERE     # where the three below are kept (the checks point it elsewhere)
 SAM_FILE = os.path.join(DATA, "local_sam.json")       # which existing installation / model file the user chose
-ENV_DIR = os.path.join(DATA, "sam_env")               # the Python environment Mask Studio sets up for itself
+ENV_DIR = os.path.join(DATA, "sam_env")               # the Python environment Datasetup sets up for itself
 MODELS_DIR = os.path.join(DATA, "models")             # where it downloads the model
-WORKER = os.path.join(HERE, "mask_studio_sam_worker.py")
+WORKER = os.path.join(HERE, "datasetup_sam_worker.py")
 TAG_FILE = os.path.join(DATA, "local_tagger.json")  # which Python and which tagging model the user chose
-TAG_ENV = os.path.join(DATA, "tag_env")               # the Python environment Mask Studio sets up for the tagger
-TAG_WORKER = os.path.join(HERE, "mask_studio_tag_worker.py")
+TAG_ENV = os.path.join(DATA, "tag_env")               # the Python environment Datasetup sets up for the tagger
+TAG_WORKER = os.path.join(HERE, "datasetup_tag_worker.py")
 TAG_MODEL = "wd-eva02-large-tagger-v3"                # the tagger offered first
 _WD = ("model.onnx", "selected_tags.csv")
-# The tagging models Mask Studio can download, each approved by the owner with its licence (code-provenance-rules.md).
+# The tagging models Datasetup can download, each approved by the owner with its licence (code-provenance-rules.md).
 # id (also its folder under models/) -> repository on Hugging Face, its files, download size in GB, licence, a line
 # for the page. Other models work too when the user names their folder; these are only the ones offered.
 TAG_MODELS = {
@@ -106,8 +106,8 @@ LISTS_URL = "https://raw.githubusercontent.com/DraconicDragon/dbr-e621-lists-arc
 TAG_LISTS = {"danbooru": ("danbooru/danbooru_2026-10-01_pt20-ia-dd.csv", 5.6),
              "e621": ("e621/e621_2026-10-01_pt20-ia-ed.csv", 3.8)}
 CAP_FILE = os.path.join(DATA, "local_caption.json")  # how captions are written: a server's address, or a model's files
-CAP_WORKER = os.path.join(HERE, "mask_studio_caption_worker.py")
-CAP_ENV = os.path.join(DATA, "cap_env")               # the Python environment Mask Studio sets up for GGUF models
+CAP_WORKER = os.path.join(HERE, "datasetup_caption_worker.py")
+CAP_ENV = os.path.join(DATA, "cap_env")               # the Python environment Datasetup sets up for GGUF models
 # llama-cpp-python for that environment: JamePeng's pre-built wheels (MIT), one fixed release, approved by the owner.
 LLAMA_VERSION, LLAMA_DATE = "0.4.10", "20261205"
 LLAMA_URL = "https://github.com/JamePeng/llama-cpp-python/releases/download/"
@@ -455,7 +455,7 @@ def pick_path(start="", what="dataset"):
     """Show this computer's own choose-a-folder window (a choose-a-file window for what="model"). -> the chosen
     path, "" if it was cancelled, None if no such window could be shown here (the page then asks for the path as
     text). Each try runs in its own process, so a missing or broken toolkit cannot disturb the server."""
-    test = os.environ.get("MASK_STUDIO_TEST_PICK")            # for the automated checks: stands in for the dialog
+    test = os.environ.get("DATASETUP_TEST_PICK")            # for the automated checks: stands in for the dialog
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
@@ -499,7 +499,7 @@ def client_gone(cid, now=False, forget=False):
             return
         if (known or now) and not _clients:
             _stop["at"] = time.time() + (0.4 if now else GRACE)
-            _stop["why"] = "Mask Studio was closed"
+            _stop["why"] = "Datasetup was closed"
 
 
 def watchdog():
@@ -512,7 +512,7 @@ def watchdog():
                 for cid in [c for c, seen in _clients.items() if t - seen > CLIENT_TIMEOUT]:
                     del _clients[cid]
                 if not _clients and _stop["at"] is None:
-                    _stop["at"], _stop["why"] = t, "no Mask Studio page has answered for a while"
+                    _stop["at"], _stop["why"] = t, "no Datasetup page has answered for a while"
             due = _stop["at"] is not None and t >= _stop["at"]
         if due:
             print(f"Stopping: {_stop['why']}.", flush=True)
@@ -521,9 +521,9 @@ def watchdog():
 
 
 # --------------------------------------------------------------------------------------------- SAM
-# The model runs in a helper process (mask_studio_sam_worker.py). It needs two things, and each can come from an
-# existing installation or from Mask Studio's own set-up:
-#   a Python with PyTorch:  the chosen folder's, else Mask Studio's own environment (sam_env) if it has been set up
+# The model runs in a helper process (datasetup_sam_worker.py). It needs two things, and each can come from an
+# existing installation or from Datasetup's own set-up:
+#   a Python with PyTorch:  the chosen folder's, else Datasetup's own environment (sam_env) if it has been set up
 #   the model file:         the one named in the settings, else one found in the chosen folder, else models/<name>
 class SamError(Exception):
     """SAM cannot be used right now; the text says why, in words for the user."""
@@ -576,7 +576,7 @@ def find_python(folder):
 
 
 def env_python():
-    """The Python of Mask Studio's own environment, or "" when it has not been set up."""
+    """The Python of Datasetup's own environment, or "" when it has not been set up."""
     for rel in ("Scripts/python.exe", "bin/python"):
         full = os.path.join(ENV_DIR, *rel.split("/"))
         if os.path.isfile(full) and os.path.isfile(os.path.join(ENV_DIR, "ready.txt")):
@@ -679,7 +679,7 @@ def effective():
         folder_python = ""                    # that program's Python cannot run SAM: fall back to our own
     python = folder_python or own_python
     model = named or folder_model or own_model
-    source = ("the installation in " + folder) if folder_python else "Mask Studio's own set-up" if own_python else ""
+    source = ("the installation in " + folder) if folder_python else "Datasetup's own set-up" if own_python else ""
     return {"kind": "engine", "python": python, "model": model, "ready": bool(python and model), "source": source,
             "folder": folder, "folder_python": folder_python, "folder_model": folder_model, "named_model": named,
             "own_python": own_python, "own_model": own_model, "config": cfg}
@@ -724,7 +724,7 @@ def sam_status(probe=False):
         elif info.get("missing"):
             names = ", ".join("Pillow" if m == "PIL" else m for m in info["missing"])
             problems.append(f"That Python is missing what SAM needs: {names}. Choose a program that already runs "
-                            "SAM 3.1, or let Mask Studio set up its own.")
+                            "SAM 3.1, or let Datasetup set up its own.")
     if not e["python"] and not e["folder"]:
         notes.append("SAM is not set up yet.")
     return {"ready": e["ready"] and not problems, "folder": cfg["folder"], "model_setting": cfg["model"],
@@ -801,7 +801,7 @@ def worker_start(e):
     else:
         cmd += ["--model", e["model"]]
     token = secrets.token_urlsafe(24)
-    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    env = dict(os.environ, DATASETUP_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
     try:
         _worker_log.clear()
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
@@ -865,7 +865,7 @@ def worker_info():
         return {}
 
 
-# ----- Mask Studio's own set-up: a Python environment in sam_env, and the model file in models
+# ----- Datasetup's own set-up: a Python environment in sam_env, and the model file in models
 def has_nvidia():
     try:
         r = subprocess.run(["nvidia-smi", "-L"], capture_output=True, timeout=20,
@@ -916,7 +916,7 @@ def _download_model(url=MODEL_URL, out="", _job=None):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     part = out + ".part"
     have = os.path.getsize(part) if os.path.isfile(part) else 0
-    req = urllib.request.Request(url, headers={"User-Agent": "MaskStudio"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Datasetup"})
     if have:
         req.add_header("Range", f"bytes={have}-")          # carry on from an earlier, interrupted download
     try:
@@ -949,7 +949,7 @@ def _download_model(url=MODEL_URL, out="", _job=None):
 
 
 def _setup(model):
-    """Make Mask Studio's own set-up whole, then switch SAM to it. `model` is a model file the user named, if any:
+    """Make Datasetup's own set-up whole, then switch SAM to it. `model` is a model file the user named, if any:
     with one, nothing is downloaded. An existing installation that was in use stays in use until this has worked."""
     args = _state["args"]
     try:
@@ -984,7 +984,7 @@ def _setup(model):
                     _run_step([sys.executable, "-m", "venv", ENV_DIR])
                 except SamError as err:
                     raise SamError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
-                                   "from python.org and start Mask Studio with it, or use an existing installation.")
+                                   "from python.org and start Datasetup with it, or use an existing installation.")
                 py = next(p for p in (os.path.join(ENV_DIR, "Scripts", "python.exe"), os.path.join(ENV_DIR, "bin", "python"))
                           if os.path.isfile(p))
                 # The pip a new environment starts with can be years old, and an old pip cannot read today's package
@@ -1033,7 +1033,7 @@ def _setup(model):
 
 
 def setup_start(model=""):
-    """Begin Mask Studio's own set-up in the background (whatever of it is still missing), and switch to it."""
+    """Begin Datasetup's own set-up in the background (whatever of it is still missing), and switch to it."""
     with _sam_lock:
         if not _job["running"]:
             _job.update(running=True, step="Starting", detail="", percent=None, error="", done=False, cancel=False)
@@ -1045,7 +1045,7 @@ _own_size = {"at": 0.0, "gb": 0.0}
 
 
 def own_files():
-    """What Mask Studio's own set-up has put on the disk: the environment folder, and the model file whole or part."""
+    """What Datasetup's own set-up has put on the disk: the environment folder, and the model file whole or part."""
     out = [ENV_DIR] if os.path.isdir(ENV_DIR) else []
     for name in (MODEL_NAME, MODEL_NAME + ".part"):
         full = os.path.join(MODELS_DIR, name)
@@ -1077,7 +1077,7 @@ def own_size_gb(fresh=False):
 
 
 def own_remove():
-    """Delete Mask Studio's own set-up, finished or not, to free the disk. An installation named in the settings is
+    """Delete Datasetup's own set-up, finished or not, to free the disk. An installation named in the settings is
     not touched. Raises ValueError with the reason when something could not be deleted."""
     if _job["running"]:
         raise ValueError("The set-up is still running. Cancel it first.")
@@ -1102,7 +1102,7 @@ def own_remove():
     _own_size.update(gb=0.0, at=0.0)
     if failed:
         raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
-                         "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
+                         "; ".join(failed)[:400] + ". Close Datasetup, start it again and try once more.")
     return sam_status(probe=True)
 
 
@@ -1114,9 +1114,9 @@ def setup_cancel():
 
 
 # --------------------------------------------------------------------------------------------- the tagger
-# Auto-tagging works like SAM: the model runs in a helper process (mask_studio_tag_worker.py), under a Python that
-# has onnxruntime. Each of the two things it needs can come from the user or from Mask Studio's own set-up:
-#   a Python with onnxruntime:  the chosen folder's, else Mask Studio's own environment (tag_env)
+# Auto-tagging works like SAM: the model runs in a helper process (datasetup_tag_worker.py), under a Python that
+# has onnxruntime. Each of the two things it needs can come from the user or from Datasetup's own set-up:
+#   a Python with onnxruntime:  the chosen folder's, else Datasetup's own environment (tag_env)
 #   the model:                  the folder or .onnx file named in the settings, else models/<TAG_MODEL>
 class TagError(SamError):
     """The tagger cannot be used right now; the text says why, in words for the user."""
@@ -1257,7 +1257,7 @@ def tag_effective():
     onnx, csv_file = (named[0], named[1]) if cfg["model"] else (own[0], own[1]) if own_ok else ("", "")
     python = folder_python or own_python
     return {"kind": "engine", "python": python, "onnx": onnx, "csv": csv_file, "ready": bool(python and onnx and csv_file),
-            "source": ("the installation in " + folder) if folder_python else "Mask Studio's own set-up" if own_python else "",
+            "source": ("the installation in " + folder) if folder_python else "Datasetup's own set-up" if own_python else "",
             "folder": folder, "folder_python": folder_python, "own_python": own_python, "own_model": own[0] if own_ok else "",
             "model_problem": named[2], "config": cfg, "have": have, "pick": pick if not cfg["model"] else ""}
 
@@ -1302,7 +1302,7 @@ def tag_status(probe=False):
     if e["model_problem"]:
         problems.append(e["model_problem"])
     elif e["python"] and not e["onnx"]:
-        problems.append("No tagging model has been chosen. Give its folder or .onnx file below, or let Mask Studio "
+        problems.append("No tagging model has been chosen. Give its folder or .onnx file below, or let Datasetup "
                         "download one.")
     info = {}
     if e["python"] and (probe or e["python"] in _tag_probes):
@@ -1312,7 +1312,7 @@ def tag_status(probe=False):
         elif info.get("missing"):
             names = ", ".join("Pillow" if m == "PIL" else m for m in info["missing"])
             problems.append(f"That Python is missing what the tagger needs: {names}. Choose a program that has them, "
-                            "or let Mask Studio set up its own.")
+                            "or let Datasetup set up its own.")
     if not e["python"] and not e["folder"]:
         notes.append("The tagger is not set up yet.")
     live = tag_info()
@@ -1386,7 +1386,7 @@ def tag_start(e):
     cmd = [e["python"], TAG_WORKER]
     cmd += ["--mock"] if e["kind"] == "mock" or _state["args"].test_sam else ["--model", e["onnx"], "--labels", e["csv"]]
     token = secrets.token_urlsafe(24)
-    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    env = dict(os.environ, DATASETUP_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
     try:
         _tag_log.clear()
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
@@ -1450,7 +1450,7 @@ def tag_info():
         return {}
 
 
-# ----- Mask Studio's own set-up for the tagger: an environment in tag_env, the model in models/<TAG_MODEL>
+# ----- Datasetup's own set-up for the tagger: an environment in tag_env, the model in models/<TAG_MODEL>
 def _tag_make_env(job):
     """Make tag_env: a Python environment with onnxruntime, the graphics-card build where there is an NVIDIA card."""
     job.update(step="Making a Python environment", detail="", percent=None)
@@ -1460,7 +1460,7 @@ def _tag_make_env(job):
         _run_step([sys.executable, "-m", "venv", TAG_ENV], job)
     except SamError as err:
         raise TagError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
-                       "from python.org and start Mask Studio with it, or use an existing installation.")
+                       "from python.org and start Datasetup with it, or use an existing installation.")
     py = next(p for p in (os.path.join(TAG_ENV, "Scripts", "python.exe"), os.path.join(TAG_ENV, "bin", "python"))
               if os.path.isfile(p))
     pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
@@ -1490,7 +1490,7 @@ def _tag_setup(model, get):
         keep_model = model if named[0] and named[1] else ""
         get = get or ("" if keep_model else (load_tag_config()["pick"] or TAG_MODEL))
         if get and get not in TAG_MODELS:
-            raise TagError("That is not a model Mask Studio offers.")
+            raise TagError("That is not a model Datasetup offers.")
         own_dir = os.path.join(MODELS_DIR, get or TAG_MODEL)
         files = TAG_MODELS[get][1] if get else ()
         theirs = tag_effective().get("folder_python", "")          # a Python the user named, if it can run the tagger
@@ -1565,7 +1565,7 @@ def tag_remove(only=""):
     if _tag_job["running"]:
         raise ValueError("The set-up is still running. Cancel it first.")
     if only and only not in TAG_MODELS:
-        raise ValueError("That is not a model Mask Studio offers.")
+        raise ValueError("That is not a model Datasetup offers.")
     tag_stop()
     time.sleep(0.5)
     failed = []
@@ -1585,7 +1585,7 @@ def tag_remove(only=""):
     _tag_size.update(gb=0.0, at=0.0)
     if failed:
         raise ValueError("Some of it could not be deleted, probably because a program is still using it: " +
-                         "; ".join(failed)[:400] + ". Close Mask Studio, start it again and try once more.")
+                         "; ".join(failed)[:400] + ". Close Datasetup, start it again and try once more.")
     return tag_status(probe=True)
 
 
@@ -1701,7 +1701,7 @@ def replace_image(rel, body, backup, sub=""):
 
 
 # --------------------------------------------------------------------------------------------- generating through ComfyUI
-# For filling a marked part of a picture with something a diffusion model makes up. Mask Studio runs no such model:
+# For filling a marked part of a picture with something a diffusion model makes up. Datasetup runs no such model:
 # it hands the picture, the mask and the prompt to the user's own ComfyUI, with a workflow the user built there and
 # exported in API form, and fetches what comes out. The routes used are those ComfyUI documents (docs.comfy.org,
 # "Server routes" and "API examples"): /upload/image, /prompt, /history/<id>, /view, /interrupt, /system_stats.
@@ -1733,7 +1733,7 @@ def comfy_call(base, path, data=None, headers=None, timeout=60):
     if urlparse(base).scheme not in ("http", "https"):
         raise CapError("ComfyUI's address must start with http:// or https://.")
     opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    req = urllib.request.Request(base + path, data=data, headers=dict({"User-Agent": "MaskStudio"}, **(headers or {})))
+    req = urllib.request.Request(base + path, data=data, headers=dict({"User-Agent": "Datasetup"}, **(headers or {})))
     try:
         with opener.open(req, timeout=timeout) as r:
             return r.read()
@@ -1825,7 +1825,7 @@ def comfy_use(body):
 
 
 def _multipart(fields, name, filename, data, ctype):
-    boundary = "----MaskStudio" + secrets.token_hex(12)
+    boundary = "----Datasetup" + secrets.token_hex(12)
     out = []
     for k, v in fields.items():
         out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8"))
@@ -1866,7 +1866,7 @@ def comfy_generate(body):
     if not base or problems:
         raise CapError((problems or ["Give ComfyUI's address."])[0])
     if _comfy["busy"]:
-        raise CapError("ComfyUI is still working on the last picture from Mask Studio.")
+        raise CapError("ComfyUI is still working on the last picture from Datasetup.")
     _comfy.update(busy=True, stop=False, stage="sending the picture", since=time.time())
     try:
         tag = secrets.token_hex(6)
@@ -1874,7 +1874,7 @@ def comfy_generate(body):
         ext = ext if ext in TYPES else ".png"
         names = {}
         for role, data, e in (("image", image, ext), ("mask", mask, ".png")):
-            form, ctype = _multipart({"type": "input", "overwrite": "true"}, "image", f"maskstudio_{role}_{tag}{e}", data, TYPES[e])
+            form, ctype = _multipart({"type": "input", "overwrite": "true"}, "image", f"datasetup_{role}_{tag}{e}", data, TYPES[e])
             got = json.loads(comfy_call(base, "/upload/image", form, {"Content-Type": ctype}, timeout=120))
             names[role] = (got.get("subfolder") + "/" if got.get("subfolder") else "") + str(got.get("name") or "")
             if not names[role]:
@@ -1941,13 +1941,13 @@ def comfy_generate(body):
             return out, ""
         if not result.startswith(PNG_SIG):
             raise CapError("ComfyUI's picture is not a PNG. Save it as PNG in the workflow, or set up erasing or tagging "
-                           "so that Mask Studio can convert it.")
+                           "so that Datasetup can convert it.")
         size = (int.from_bytes(result[16:20], "big"), int.from_bytes(result[20:24], "big"))
         want = (int(meta.get("w") or 0), int(meta.get("h") or 0))
         if want[0] and size != want:
             raise CapError(f"ComfyUI's picture is {size[0]} x {size[1]} and the image is {want[0]} x {want[1]}. Make the "
-                           "workflow keep the size, or set up erasing or tagging so that Mask Studio can fit it.")
-        return result, "The whole picture is ComfyUI's: Mask Studio could not put only the marked part back."
+                           "workflow keep the size, or set up erasing or tagging so that Datasetup can fit it.")
+        return result, "The whole picture is ComfyUI's: Datasetup could not put only the marked part back."
     finally:
         _comfy.update(busy=False, stage="")
 
@@ -1964,16 +1964,16 @@ def taglists_status():
 def taglist_get(lid):
     """Download one of the offered lists, unless it is there already."""
     if lid not in TAG_LISTS:
-        raise ValueError("That is not a tag list Mask Studio offers.")
+        raise ValueError("That is not a tag list Datasetup offers.")
     out = os.path.join(LISTS_DIR, lid + ".csv")
     if not os.path.isfile(out):
         os.makedirs(LISTS_DIR, exist_ok=True)
-        test = os.environ.get("MASK_STUDIO_TEST_TAGLISTS")     # for the automated checks: a folder standing in for the archive
+        test = os.environ.get("DATASETUP_TEST_TAGLISTS")     # for the automated checks: a folder standing in for the archive
         try:
             if test:
                 shutil.copyfile(os.path.join(test, lid + ".csv"), out + ".part")
             else:
-                req = urllib.request.Request(LISTS_URL + TAG_LISTS[lid][0], headers={"User-Agent": "MaskStudio"})
+                req = urllib.request.Request(LISTS_URL + TAG_LISTS[lid][0], headers={"User-Agent": "Datasetup"})
                 with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
                     while True:
                         chunk = r.read(1 << 18)
@@ -1990,7 +1990,7 @@ def taglist_get(lid):
 
 def taglist_remove(lid):
     if lid not in TAG_LISTS:
-        raise ValueError("That is not a tag list Mask Studio offers.")
+        raise ValueError("That is not a tag list Datasetup offers.")
     try:
         os.remove(os.path.join(LISTS_DIR, lid + ".csv"))
         os.rmdir(LISTS_DIR)                        # only when it is empty
@@ -2003,7 +2003,7 @@ def taglist_read(lid, path):
     """The bytes of a downloaded list, or of a list of the user's own at `path` (.csv or .txt)."""
     if lid:
         if lid not in TAG_LISTS:
-            raise ValueError("That is not a tag list Mask Studio offers.")
+            raise ValueError("That is not a tag list Datasetup offers.")
         full = os.path.join(LISTS_DIR, lid + ".csv")
     else:
         full = clean_path(path)
@@ -2021,7 +2021,7 @@ def taglist_read(lid, path):
 # Captions are written by a vision-language model, reached in one of two ways, chosen in the page:
 #   "server"  a program that answers in the OpenAI chat form (LM Studio, llama.cpp's server, KoboldCpp, Ollama, or
 #             an online service): this server passes each picture and its instructions on to it
-#   "llama"   a GGUF model and its projector file, run by a helper process (mask_studio_caption_worker.py) under
+#   "llama"   a GGUF model and its projector file, run by a helper process (datasetup_caption_worker.py) under
 #             the Python of a program that has llama-cpp-python. The helper answers in the same form.
 class CapError(SamError):
     """The captioner cannot be used right now; the text says why, in words for the user."""
@@ -2094,7 +2094,7 @@ def cap_http(base, path, body=None, key="", token="", timeout=900):
     """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason."""
     if urlparse(base).scheme not in ("http", "https"):
         raise CapError("The server's address must start with http:// or https://.")
-    headers = {"Accept": "application/json", "User-Agent": "MaskStudio"}
+    headers = {"Accept": "application/json", "User-Agent": "Datasetup"}
     if key:
         headers["Authorization"] = "Bearer " + key
     if token:
@@ -2259,7 +2259,7 @@ def cap_status(probe=False):
             problems.append("No Python was found in that folder. Give the top folder of a program that has PyTorch and "
                             "transformers (a ComfyUI, for example)." if cfg["hf_folder"] else
                             "Give the folder of a program whose Python has PyTorch and transformers, such as a ComfyUI. "
-                            "(Mask Studio's own SAM set-up has them too, once it has been made.)")
+                            "(Datasetup's own SAM set-up has them too, once it has been made.)")
         if cfg["hf_model"] and not e["hf"]:
             problems.append(f"{cfg['hf_model']} is not a model's folder: it has no config.json.")
         elif not cfg["hf_model"]:
@@ -2272,7 +2272,7 @@ def cap_status(probe=False):
                 out.update(runtime=f"transformers {info.get('transformers', '')}, PyTorch {info.get('torch', '')}",
                            hf_device=info.get("device", ""), gpu=info.get("gpu", ""))
         if e["own"]:
-            notes.append("It runs with the Python environment Mask Studio made for SAM.")
+            notes.append("It runs with the Python environment Datasetup made for SAM.")
         live = cap_info()
         out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""), uses_own=e["own"])
         out["using"] = os.path.basename(os.path.normpath(e["hf"] or cfg["hf_model"] or "no model"))
@@ -2280,13 +2280,13 @@ def cap_status(probe=False):
         if cfg["folder"] and not e["folder"]:
             problems.append(f"The folder {cfg['folder']} does not exist.")
         elif not cfg["folder"] and not e["python"]:
-            problems.append("Give the folder of a program whose Python has llama-cpp-python, or let Mask Studio set "
+            problems.append("Give the folder of a program whose Python has llama-cpp-python, or let Datasetup set "
                             "up its own.")
         elif not e["python"]:
             problems.append("No Python was found in that folder. Give the program's top folder: the one that holds its "
                             "Python environment (a folder named venv, .venv or python_embeded).")
         elif cfg["folder"] and e["own"]:
-            notes.append("No Python was found in that folder, so Mask Studio's own is used.")
+            notes.append("No Python was found in that folder, so Datasetup's own is used.")
         out["uses_own"] = e["own"]
         for what, name in (("gguf", "model"), ("mmproj", "projector (mmproj)")):
             if cfg[what] and not e[what]:
@@ -2398,7 +2398,7 @@ def cap_start(e, think=""):
         if cfg["handler"]:
             cmd += ["--handler", cfg["handler"]]
     token = secrets.token_urlsafe(24)
-    env = dict(os.environ, MASK_STUDIO_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
+    env = dict(os.environ, DATASETUP_WORKER_TOKEN=token, PYTHONUNBUFFERED="1")
     try:
         _cap_log.clear()
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
@@ -2440,7 +2440,7 @@ def cap_info():
         return {}
 
 
-# ----- Mask Studio's own set-up for GGUF models: llama-cpp-python in cap_env. No model is downloaded
+# ----- Datasetup's own set-up for GGUF models: llama-cpp-python in cap_env. No model is downloaded
 def nvidia_cuda():
     """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card."""
     try:
@@ -2459,8 +2459,8 @@ def llama_system(cuda="unasked"):
     raises CapError when there is none."""
     py = f"cp{sys.version_info[0]}{sys.version_info[1]}"
     if not (3, 10) <= sys.version_info[:2] <= (3, 14):
-        raise CapError(f"The ready-made llama-cpp-python is for Python 3.10 to 3.14, and Mask Studio is running on "
-                       f"{sys.version_info[0]}.{sys.version_info[1]}. Start Mask Studio with a Python in that range, or "
+        raise CapError(f"The ready-made llama-cpp-python is for Python 3.10 to 3.14, and Datasetup is running on "
+                       f"{sys.version_info[0]}.{sys.version_info[1]}. Start Datasetup with a Python in that range, or "
                        "use a program that already has llama-cpp-python.")
     import platform
     machine = platform.machine().lower()
@@ -2488,17 +2488,17 @@ def llama_releases(fresh=False):
     if not fresh and _llama_seen["list"] and time.time() - _llama_seen["at"] < 600:
         return _llama_seen["list"]
     try:
-        test = os.environ.get("MASK_STUDIO_TEST_RELEASES")      # for the automated checks: {"tags": [...], "wheels": [...]}
+        test = os.environ.get("DATASETUP_TEST_RELEASES")      # for the automated checks: {"tags": [...], "wheels": [...]}
         if test:
             with open(test, encoding="utf-8") as f:
                 text = "\n".join("refs/tags/" + t for t in json.load(f)["tags"])
         else:
-            req = urllib.request.Request(LLAMA_TAGS, headers={"User-Agent": "git/2.40 (MaskStudio)"})
+            req = urllib.request.Request(LLAMA_TAGS, headers={"User-Agent": "git/2.40 (Datasetup)"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 text = r.read().decode("utf-8", "replace")
     except (OSError, ValueError, KeyError) as err:
         raise CapError(f"The list of versions could not be read from GitHub ({getattr(err, 'reason', err)}). "
-                       f"The version tested with Mask Studio ({LLAMA_VERSION}) can still be installed.")
+                       f"The version tested with Datasetup ({LLAMA_VERSION}) can still be installed.")
     out = [{"version": m[0], "kind": m[1], "system": m[2], "date": m[3]}
            for m in sorted(set(re.findall(r"refs/tags/v(\d+\.\d+\.\d+)-(cu\d+|Metal)-(linux|win|macos)-(\d{8})(?![\w^])", text)))]
     _llama_seen.update(at=time.time(), list=out)
@@ -2518,12 +2518,12 @@ def llama_address(rel, py, tag):
 
 def llama_exists(url):
     """Whether a file is really there to download."""
-    test = os.environ.get("MASK_STUDIO_TEST_RELEASES")
+    test = os.environ.get("DATASETUP_TEST_RELEASES")
     if test:
         with open(test, encoding="utf-8") as f:
             return url in json.load(f).get("wheels", [])
     try:
-        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "MaskStudio"})
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Datasetup"})
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.status == 200
     except OSError:
@@ -2546,7 +2546,7 @@ def llama_versions(fresh=False, most=8):
 
 
 def llama_wheel(cuda="unasked", version=""):
-    """Which of JamePeng's wheels to install. `version` is "" for the one tested with Mask Studio, "latest", or a
+    """Which of JamePeng's wheels to install. `version` is "" for the one tested with Datasetup, "latest", or a
     number such as "0.4.11". The build always matches this Python, this system and what the graphics driver
     supports. -> {"url", "version", "what", "nvidia": [pip packages]}; raises CapError when there is none."""
     me = llama_system(cuda)
@@ -2578,7 +2578,7 @@ def llama_wheel(cuda="unasked", version=""):
 
 
 def cap_own_version():
-    """The version of llama-cpp-python in Mask Studio's own environment, as noted when it was installed."""
+    """The version of llama-cpp-python in Datasetup's own environment, as noted when it was installed."""
     try:
         with open(os.path.join(CAP_ENV, "ready.txt"), encoding="utf-8") as f:
             return f.read().strip()
@@ -2587,7 +2587,7 @@ def cap_own_version():
 
 
 def _cap_setup(version=""):
-    """Make Mask Studio's own environment for GGUF models, or change the version of llama-cpp-python in it."""
+    """Make Datasetup's own environment for GGUF models, or change the version of llama-cpp-python in it."""
     job = _cap_job
     try:
         ready = os.path.join(CAP_ENV, "ready.txt")
@@ -2624,7 +2624,7 @@ def _cap_setup(version=""):
                         _run_step([sys.executable, "-m", "venv", CAP_ENV], job)
                     except SamError as err:
                         raise CapError("This Python cannot make an environment (" + str(err)[:200] + "). Install Python "
-                                       "from python.org and start Mask Studio with it, or use a program that has llama-cpp-python.")
+                                       "from python.org and start Datasetup with it, or use a program that has llama-cpp-python.")
                     py = next(p for p in (os.path.join(CAP_ENV, "Scripts", "python.exe"), os.path.join(CAP_ENV, "bin", "python"))
                               if os.path.isfile(p))
                 pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"]
@@ -2703,7 +2703,7 @@ def cap_own_gb(fresh=False):
 
 
 def cap_remove():
-    """Delete the environment Mask Studio made for GGUF models. Models and other programs are never touched."""
+    """Delete the environment Datasetup made for GGUF models. Models and other programs are never touched."""
     if _cap_job["running"]:
         raise ValueError("The set-up is still running. Cancel it first.")
     cap_stop()
@@ -2713,7 +2713,7 @@ def cap_remove():
             shutil.rmtree(CAP_ENV)
         except OSError as err:
             raise ValueError(f"It could not be deleted, probably because a program is still using it ({err.strerror or err}). "
-                             "Close Mask Studio, start it again and try once more.")
+                             "Close Datasetup, start it again and try once more.")
     _cap_probes.clear()
     _cap_job.update(step="", detail="", percent=None, error="", done=False)
     _cap_size.update(gb=0.0, at=0.0)
@@ -2783,14 +2783,14 @@ def cap_caption(body):
 
 # --------------------------------------------------------------------------------------------- web
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MaskStudio/1.1"
+    server_version = "Datasetup/1.1"
 
     def log_message(self, fmt, *a):
         if "/api/file" not in (a[0] if a else ""):                # one line per picture would bury everything else
             sys.stderr.write("  %s\n" % (fmt % a))
 
     def _cors(self):
-        """Only the SAM calls may come from another page (mask-studio.html opened straight from disk)."""
+        """Only the SAM calls may come from another page (datasetup.html opened straight from disk)."""
         origin = self.headers.get("Origin", "")
         if origin == "null" or origin.startswith(("http://127.0.0.1", "http://localhost")):
             self.send_header("Access-Control-Allow-Origin", origin)
@@ -2843,12 +2843,12 @@ class Handler(BaseHTTPRequestHandler):
                                    "model": "mock" if e["kind"] == "mock" else os.path.basename(e["model"] or ""),
                                    "device": info.get("device", "?"), "stage": info.get("stage", ""),
                                    "seconds": info.get("seconds", 0)}, cors=True)
-            if url.path in ("/", "/mask-studio.html"):
+            if url.path in ("/", "/datasetup.html"):
                 with _clients_lock:
                     _stop["at"] = None            # a page is loading (or reloading): do not stop under it
-                page = os.path.join(HERE, "mask-studio.html")
+                page = os.path.join(HERE, "datasetup.html")
                 if not os.path.isfile(page):
-                    return self._text(404, "mask-studio.html is not beside mask_studio_server.py.")
+                    return self._text(404, "datasetup.html is not beside datasetup_server.py.")
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
                 info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
@@ -3057,7 +3057,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Mask Studio's local server: folder access for any browser, and SAM.")
+    p = argparse.ArgumentParser(description="Datasetup's local server: folder access for any browser, and SAM.")
     p.add_argument("--folder", default="", help="the dataset folder to edit (for browsers that cannot open one)")
     p.add_argument("--sam", default="", help="the folder of a program that already runs SAM 3.1 (ComfyUI, Fizgig, ...): "
                    "its Python and model file are used. Only applies until a choice is saved from the page")
@@ -3068,7 +3068,7 @@ def main():
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="open the page in the default browser")
-    p.add_argument("--keep-running", action="store_true", help="do not stop when the last Mask Studio page closes")
+    p.add_argument("--keep-running", action="store_true", help="do not stop when the last Datasetup page closes")
     p.add_argument("--mock", action="store_true", help="no model: SAM calls return a fixed shape, for testing")
     args = p.parse_args()
     _state["args"] = args
@@ -3090,7 +3090,7 @@ def main():
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     url = f"http://{args.host}:{args.port}/"
-    print(f"Mask Studio is at {url}   (Ctrl+C to stop)", flush=True)
+    print(f"Datasetup is at {url}   (Ctrl+C to stop)", flush=True)
     print(f"Folder: {_state['folder'] or 'none yet - choose it with Open folder in the page'}", flush=True)
     e = effective()
     print("SAM: " + (f"on ({e['source']}); the model loads the first time the page asks for a mask" if e["ready"]
@@ -3110,7 +3110,7 @@ def main():
     _stop["httpd"] = httpd
     threading.Thread(target=watchdog, daemon=True).start()
     if not args.keep_running:
-        print("It stops by itself when you close Mask Studio in the browser.", flush=True)
+        print("It stops by itself when you close Datasetup in the browser.", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

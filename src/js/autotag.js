@@ -47,7 +47,7 @@ function drawAuto() {
   for (const [id, k, word] of [['bAtImage', 'image', 'This image'], ['bAtSelected', 'selected', 'Selected'], ['bAtFiltered', 'filtered', 'Filtered'], ['bAtAll', 'all', 'All']]) { $(id).classList.toggle('on', S.atScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
   const st = $('atState'), j = tgInfo;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(!MS ? 'Auto-tagging runs through Mask Studio’s server. Start Mask Studio with its launcher and open this page there.'
+  st.append(!MS ? 'Auto-tagging runs through Datasetup’s server. Start Datasetup with its launcher and open this page there.'
     : !j ? 'Checking the tagger…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? `${j.model_name || 'Tagger'}${j.loaded && j.device ? ' on ' + deviceWords(j.device) : ' (loads on first use)'}` : (j.problems || [])[0] || 'The tagger is not set up yet.');
   st.title = st.textContent; $('bAtSetup').hidden = !MS;
   const targets = atTargets(), done = targets.filter(e => sugg.has(e.rel)), todo = targets.length - done.length;
@@ -124,7 +124,7 @@ async function tagOne(e) {
 }
 async function atGo() {
   if (atRun) return;
-  if (!MS) { toast('Auto-tagging runs through Mask Studio’s server.', true); return; }
+  if (!MS) { toast('Auto-tagging runs through Datasetup’s server.', true); return; }
   if (!tgInfo) await tgRefresh(false);
   if (!tgInfo || !tgInfo.ready) { openTagger(); return; }
   const list = atTargets(); if (!list.length) { toast('There are no images to tag.', true); return; }
@@ -142,7 +142,7 @@ async function atGo() {
   if (fatal) { toast('The tagger stopped: ' + fatal, true); tgRefresh(false); }
   else toast(`${run.stop ? 'Stopped. ' : ''}The tagger looked at ${ok} image${ok === 1 ? '' : 's'}.` + (run.failed ? ` ${run.failed} could not be read (${last}).` : ' Nothing is changed until you press Add or Replace.'), !!run.failed);
 }
-/* ----- setting the tagger up: a Python that has onnxruntime and a model, or Mask Studio's own of both */
+/* ----- setting the tagger up: a Python that has onnxruntime and a model, or Datasetup's own of both */
 function openTagger() { closePops(); $('popTag').hidden = false; tgTyped = false; tgRefresh(true); }
 async function tgRefresh(probe) {
   const state = $('tgState');
@@ -158,7 +158,7 @@ function tgShow(j) {
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
   const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
   if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
-  else if (j.ready) state.append(`Ready${j.device ? ', and can use ' + deviceWords(j.device) : ''}. Python: ${j.uses_own_python ? 'Mask Studio’s own' : short(j.python)}. Model: ${short(j.model)}.`);
+  else if (j.ready) state.append(`Ready${j.device ? ', and can use ' + deviceWords(j.device) : ''}. Python: ${j.uses_own_python ? 'Datasetup’s own' : short(j.python)}. Model: ${short(j.model)}.`);
   else state.append((j.notes || [])[0] || 'Not ready yet.');
   $('tgBody').style.display = fixed ? 'none' : '';
   if (!tgTyped && document.activeElement !== $('tgFolder') && document.activeElement !== $('tgModel')) { $('tgFolder').value = j.folder || ''; $('tgModel').value = j.model_setting || ''; }
@@ -180,7 +180,7 @@ function tgShow(j) {
   }
   tgPickShow();
   $('bTgRemove').style.display = j.own_exists && !job.running ? '' : 'none';
-  $('bTgRemove').textContent = 'Remove Mask Studio’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
+  $('bTgRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
   clearTimeout(tgPoll);
   if (job.running) tgPoll = setTimeout(() => tgRefresh(false), 700);
   else if (tgWas) { tgWas = false; if (job.done) toast('The tagger’s set-up finished.'); else if (job.error) toast('The tagger’s set-up stopped: ' + job.error, true); tgRefresh(true); return; }
@@ -200,7 +200,7 @@ function tgPickShow() {
   const j = tgInfo || {}, m = tgChosen(), job = j.job || {}, about = $('tgAbout'); about.textContent = '';
   if (m) { about.append(m.about + ' From '); const a = document.createElement('a'); a.href = 'https://huggingface.co/' + m.repo; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.repo; about.append(a, `, under the ${licenceWords(m.licence)}.`); }
   const inUse = m && m.have && j.pick === m.id && !j.model_setting && j.ready;
-  $('bTgOwn').textContent = !m ? 'Set up inside Mask Studio' : inUse ? 'This model is in use' : m.have && j.python ? 'Use this model' : j.python ? 'Download this model' : m.have ? 'Set up inside Mask Studio' : 'Set up inside Mask Studio';
+  $('bTgOwn').textContent = !m ? 'Set up inside Datasetup' : inUse ? 'This model is in use' : m.have && j.python ? 'Use this model' : j.python ? 'Download this model' : m.have ? 'Set up inside Datasetup' : 'Set up inside Datasetup';
   $('bTgOwn').disabled = !!job.running || !m || !!inUse;
   $('bTgRemoveOne').style.display = m && m.have && !job.running ? '' : 'none';
 }
@@ -212,7 +212,7 @@ async function tgOwn() {
   const what = [j.python ? '' : 'make a Python environment with onnxruntime (with an NVIDIA card: the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries with it, about 1 GB to download)', m.have ? '' : `download the model ${m.id} (${m.gb} GB)`].filter(Boolean).join(' and ');
   const terms = (m.have ? '' : `\n\nThe model comes from ${m.repo} on Hugging Face, under the ${licenceWords(m.licence)}. ${m.about}`)
     + (j.python ? '' : '\n\nonnxruntime is Microsoft’s, under the MIT License. NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.');
-  if (await ask('Mask Studio will ' + what + ', into its own folder. This needs an internet connection and can take several minutes.' + (j.model_setting ? ' The tagger will then use this model instead of the one you named.' : '') + terms, [['yes', j.python ? 'Download it' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask('Datasetup will ' + what + ', into its own folder. This needs an internet connection and can take several minutes.' + (j.model_setting ? ' The tagger will then use this model instead of the one you named.' : '') + terms, [['yes', j.python ? 'Download it' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popTag').hidden = false; tgTyped = false;
   try { tgShow(await samApi('/api/tagger/setup?' + new URLSearchParams({ get: m.id }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
 }
@@ -225,12 +225,12 @@ async function tgRemoveOne() {
 async function tgRemove() {
   if (!MS) return;
   const j = tgInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
-  const text = 'Delete the Python environment and every model that Mask Studio fetched for the tagger' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
+  const text = 'Delete the Python environment and every model that Datasetup fetched for the tagger' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
     + (inUse ? 'The tagger is running from it now, so auto-tagging will stop working until you set it up again.' : 'What you named above is not touched, and the tagger keeps working from it.');
   if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
   $('popTag').hidden = false;
   await withBusy('Deleting…', async () => {
-    try { tgShow(await samApi('/api/tagger/remove', 'POST')); toast('Mask Studio’s own set-up for the tagger was deleted.'); }
+    try { tgShow(await samApi('/api/tagger/remove', 'POST')); toast('Datasetup’s own set-up for the tagger was deleted.'); }
     catch (e) { await tgRefresh(true); throw e; }
   });
 }

@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: MIT
-"""Mask Studio's SAM worker: the process that holds the SAM model.
+"""Datasetup's SAM worker: the process that holds the SAM model.
 
-Mask Studio's server starts this file with a Python that has PyTorch (an existing installation's, or the one Mask
-Studio set up for itself) and sends it pictures over a local connection. Keeping the model in a process of its own
+Datasetup's server starts this file with a Python that has PyTorch (an existing installation's, or the one
+Datasetup set up for itself) and sends it pictures over a local connection. Keeping the model in a process of its own
 means the server itself needs nothing installed, and the model's Python can be any one on the computer.
 
 It is started by the server, not by hand:
 
-    python mask_studio_sam_worker.py --model sam3.1_multiplex_fp16.safetensors
-    python mask_studio_sam_worker.py --adapter my_adapter.py --model my_model.pt
-    python mask_studio_sam_worker.py --mock
+    python datasetup_sam_worker.py --model sam3.1_multiplex_fp16.safetensors
+    python datasetup_sam_worker.py --adapter my_adapter.py --model my_model.pt
+    python datasetup_sam_worker.py --mock
 
 It prints one line, "READY <port>", and then answers on 127.0.0.1:<port> only, and only requests that carry the
-token the server gave it (environment variable MASK_STUDIO_WORKER_TOKEN):
+token the server gave it (environment variable DATASETUP_WORKER_TOKEN):
 
     GET  /info                                         what is loaded, on which device, and what it is doing now
     POST /text?include=a,b&exclude=c&threshold=0.5     body: the picture -> a black-and-white PNG of the same size
@@ -35,7 +35,7 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 64 * 1024 * 1024
-TOKEN = os.environ.get("MASK_STUDIO_WORKER_TOKEN", "")
+TOKEN = os.environ.get("DATASETUP_WORKER_TOKEN", "")
 _lock = threading.Lock()                 # one picture on the model at a time
 _state = {"seg": None, "device": "?", "args": None, "stage": "waiting", "since": time.time(), "heard": time.monotonic(),
           "busy": 0}
@@ -95,7 +95,7 @@ def segmenter():
         _state["stage"] = "ready"
         return _state["seg"]
     elif args.adapter:
-        spec = importlib.util.spec_from_file_location("mask_studio_sam_adapter", args.adapter)
+        spec = importlib.util.spec_from_file_location("datasetup_sam_adapter", args.adapter)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         stage(f"loading the model through {os.path.basename(args.adapter)}")
@@ -176,7 +176,7 @@ def run_point(arr, points):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MaskStudioSAMWorker/1.0"
+    server_version = "DatasetupSAMWorker/1.0"
 
     def log_message(self, fmt, *a):
         pass
@@ -248,14 +248,14 @@ def watch_parent(httpd):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Mask Studio's SAM worker (started by mask_studio_server.py).")
+    p = argparse.ArgumentParser(description="Datasetup's SAM worker (started by datasetup_server.py).")
     p.add_argument("--model", default="", help="path to the SAM model file")
     p.add_argument("--adapter", default="", help="a Python file with load(model_path) for another SAM installation")
     p.add_argument("--mock", action="store_true", help="no model: return fixed shapes, for testing")
     args = p.parse_args()
     _state["args"] = args
     if not TOKEN:
-        sys.exit("This worker is started by mask_studio_server.py, not by hand.")
+        sys.exit("This worker is started by datasetup_server.py, not by hand.")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=watch_parent, args=(httpd,), daemon=True).start()
     print(f"READY {httpd.server_address[1]}", flush=True)
