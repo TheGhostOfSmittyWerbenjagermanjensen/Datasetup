@@ -106,6 +106,27 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(r[0] === 'red dress, long hair, very long hair' && r[1] === 'red dress,  smile', 'the Bulk action removes only the certain ones, and leaves a file with none exactly as it is', r);
   await page.evaluate(() => Datasetup.setSetting('redunMark', false)); await setText('dress, red dress'); ok(await marks() === '', 'the underlining can be switched off in Settings');
   await page.evaluate(() => { Datasetup.setSetting('redunMark', true); Datasetup.setSetting('redunOk', []); }); await page.keyboard.press('Control+z');
+  // the scales and colour words are settings
+  const kinds = (tags) => page.evaluate(t => Datasetup.redundancy(t).map(m => m ? m.kind : '-').join(' '), tags);
+  ok(await kinds(['calm sea', 'rough sea', 'red dress', 'blue dress', 'teal eyes', 'blue eyes']) === '- - - - - -', 'words that are in no scale, and colours before a word that is not listed, are not marked');
+  await page.click('#bSettings'); r = await page.evaluate(() => document.querySelector('[data-k="redunScales"]').value.split('\n').length);
+  await page.fill('[data-k="redunScales"]', 'calm, Rough, stormy\nshort, long'); await page.locator('[data-k="redunScales"]').blur();
+  await page.fill('[data-k="redunColours"]', 'teal, blue, red'); await page.locator('[data-k="redunColours"]').blur();
+  await page.fill('[data-k="redunColourOf"]', 'eyes, dress'); await page.locator('[data-k="redunColourOf"]').blur();
+  ok(r === 4 && await kinds(['calm sea', 'rough sea', 'red dress', 'blue dress', 'teal eyes', 'blue eyes', 'medium hair', 'long hair']) === 'maybe maybe maybe maybe maybe maybe - -', 'the scales, the colour words and the words colours count before can be changed in Settings', r);
+  await page.click('#bRedunScalesReset'); await page.keyboard.press('Escape');
+  ok(await kinds(['calm sea', 'rough sea', 'medium hair', 'long hair']) === '- - maybe maybe' && await page.evaluate(() => Datasetup.S.redunScales === Datasetup.FACTORY.redunScales), 'and one button brings the built-in ones back');
+  // the one-per-line view shows the same underlines and the same menu
+  await setText('mychar, dress, red dress, short hair, long hair, smile'); await page.click('#bTagLines');
+  const lmarks = () => page.evaluate(() => [...document.querySelectorAll('#tagLines .tl input.rd')].map(i => i.value + ':' + (i.classList.contains('sure') ? 'sure' : 'maybe')).join());
+  ok(await lmarks() === 'dress:sure,short hair:maybe,long hair:maybe' && await page.evaluate(() => getComputedStyle(document.querySelector('#tagLines .tl input.sure')).textDecorationStyle) === 'wavy', 'with one tag per line the same tags are underlined', await lmarks());
+  await page.locator('#tagLines .tl input').nth(1).fill('shoes'); ok(await lmarks() === 'short hair:maybe,long hair:maybe', 'and the underlines follow what is typed in a line', await lmarks());
+  await page.locator('#tagLines .tl input').nth(3).click({ button: 'right' });
+  r = await page.evaluate(() => ({ open: !document.getElementById('ctx').hidden, items: [...document.querySelectorAll('#ctx button')].map(b => b.textContent) }));
+  ok(r.open && r.items.length === 4 && r.items[0] === 'Remove “short hair”', 'a right-click on a marked line gives the same menu', r);
+  await page.locator('#ctx button').nth(0).click();
+  ok((await rows()).join(', ') === 'mychar, shoes, red dress, long hair, smile' && await lmarks() === '', 'and removing from it takes that line out', await rows());
+  await page.click('#bTagLines'); await page.click('#tagText'); await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
 
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
   ok(r.length === 0, 'every control shown has a description', r);

@@ -76,9 +76,15 @@ function commitLines(step) {
   try { if (step) { const e = curEntry(); if (e) textState(e).tags.at = 0; } const ta = $('tagText'), text = joinTags(lineValues().filter(Boolean)); if (text !== ta.value) { ta.value = text; onTextInput('tags'); } }
   finally { linesBusy = false; }
 }
+/* The underlines of tags that may be redundant, as in the other view: wavy, red for sure and orange for maybe. */
+function markLines() {
+  const inputs = [...$('tagLines').querySelectorAll('.tl:not(.add) input')], marks = S.redunMark ? redundancy(inputs.map(i => i.value.trim()), curEntry()) : [];
+  inputs.forEach((inp, i) => { const m = marks[i]; inp.classList.toggle('rd', !!m); inp.classList.toggle('sure', !!m && m.kind === 'sure'); inp.classList.toggle('maybe', !!m && m.kind === 'maybe'); });
+}
 function renderLines(focus) {
   const box = $('tagLines'), ta = $('tagText'), ro = ta.readOnly, tags = tagsOf(ta.value);
   box.textContent = '';
+  const live = () => [...box.querySelectorAll('.tl:not(.add) input')];
   const row = (value, add) => {
     const r = document.createElement('div'); r.className = 'tl' + (add ? ' add' : '');
     const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = add ? '+' : '⋮⋮'; if (!add) grip.title = 'Drag to move this tag.';
@@ -89,8 +95,9 @@ function renderLines(focus) {
     const rows = () => [...box.querySelectorAll('.tl')];
     inp.addEventListener('input', () => {
       if (inp.value.includes(',')) { const at = rows().indexOf(r), parts = tagsOf(inp.value); if (add) { r.classList.remove('add'); } inp.value = parts.join(','); spreadRow(r, parts); commitLines(true); renderLines(at + parts.length); return; }
-      if (!add) { inp.style.color = chipColor(inp.value) || ''; commitLines(false); }
+      if (!add) { inp.style.color = chipColor(inp.value) || ''; commitLines(false); markLines(); }
     });
+    if (!add) inp.addEventListener('contextmenu', (e) => { const all = live(); redunMenuAt(e, all.map(i => ({ text: i.value.trim() })), all.indexOf(inp)); });
     inp.addEventListener('keydown', (e) => {
       const list = rows(), at = list.indexOf(r), c = comboOf(e);
       if (c === 'ctrl+z' || c === 'ctrl+y' || c === 'ctrl+shift+z') { e.preventDefault(); textUndo('tags', c !== 'ctrl+z'); renderLines(Math.min(at, tagsOf(ta.value).length)); return; }
@@ -106,6 +113,7 @@ function renderLines(focus) {
   const spreadRow = (r, parts) => { r.querySelector('input').value = parts[0] || ''; let last = r; for (const p of parts.slice(1)) { const n = row(p, false); last.after(n); last = n; } };
   for (const t of tags) box.append(row(t, false));
   if (!ro) box.append(row('', true));
+  markLines();
   if (focus !== undefined) { const list = box.querySelectorAll('.tl input'), el = list[Math.min(focus, list.length - 1)]; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
 }
 function lineDrag(e, r) {
@@ -143,6 +151,7 @@ function wireMoves() {
   ta.addEventListener('contextmenu', redunMenu);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').hidden && !e.target.closest('#ctx')) $('ctx').hidden = true; }, true);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.stopPropagation(); } }, true);
+  $('bRedunScalesReset').onclick = () => { resetKeys(['redunScales', 'redunColours', 'redunColourOf']); toast('The built-in scales and colours are back.'); };
   $('bRedunReset').onclick = () => { const n = Object.keys(S.redunHere || {}).length; setSetting('redunHere', {}); toast(n ? `Forgotten for ${n} image${n === 1 ? '' : 's'}.` : 'There were none.'); };
   $('redunList').onchange = () => { const list = []; for (const line of $('redunList').value.split('\n')) { const [a, b] = line.split('|'); if (a && b && normText(a) && normText(b)) list.push(pairKey(a, b)); } setSetting('redunOk', [...new Set(list)]); };
   showRedunList();

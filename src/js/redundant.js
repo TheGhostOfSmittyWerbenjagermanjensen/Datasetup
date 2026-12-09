@@ -6,13 +6,20 @@
    ("medium hair" and "long hair"). The sure ones can be removed in bulk; the others are only marked. A pair the user
    has said is fine (S.redunOk) is never marked. */
 const INTENS = new Set(['very', 'extremely', 'absurdly', 'slightly', 'really', 'quite']);
-const SCALES = [
-  ['very short', 'short', 'medium', 'long', 'very long', 'absurdly long'],
-  ['tiny', 'small', 'medium', 'large', 'big', 'huge', 'gigantic', 'flat'],
-  ['thin', 'thick', 'narrow', 'wide'], ['light', 'dark', 'pale'],
-];
-const COLOURS = ['black', 'white', 'grey', 'gray', 'silver', 'blonde', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'aqua', 'purple', 'pink'];
-const COLOUR_OF = new Set(['hair', 'eyes', 'skin', 'sclera', 'lips', 'pupils']);
+/* The scales and the colour words are settings (S.redunScales, one scale to a line; S.redunColours; S.redunColourOf),
+   read into these whenever one of them changes. */
+let SCALES = [], COLOURS = [], COLOUR_OF = new Set();
+function wordList(text) { return [...new Set(String(text || '').split(/[,\n]/).map(normText).filter(Boolean))]; }
+function readScales() {
+  SCALES = String(S.redunScales || '').split('\n').map(wordList).filter(g => g.length > 1);
+  COLOURS = wordList(S.redunColours); COLOUR_OF = new Set(wordList(S.redunColourOf));
+}
+/* What is kept for one image alone (a dismissed pair, a tag never to suggest) follows the image to a new name. */
+function rekeyHere(was, now) {
+  if (was === now) return;
+  const root = (MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '') + '|';
+  for (const k of ['atSkipHere', 'redunHere']) if (S[k] && S[k][root + was]) { const all = Object.assign({}, S[k]); all[root + now] = all[root + was]; delete all[root + was]; setSetting(k, all); }
+}
 function pairKey(a, b) { return [normText(a), normText(b)].sort().join('|'); }
 function hereKey(e) { return (MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '') + '|' + e.rel; }
 function redundancy(tags, e) {
@@ -35,6 +42,11 @@ function showRedunList() { const el = $('redunList'); if (el && document.activeE
 function redunMenu(e) {
   const ta = $('tagText'); if (!S.redunMark || e.shiftKey || ta.readOnly) return;
   const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
+  redunMenuAt(e, tags, hit);
+}
+/* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. */
+function redunMenuAt(e, tags, hit) {
+  if (!S.redunMark || e.shiftKey || $('tagText').readOnly) return;
   const mark = hit >= 0 ? redundancy(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
   e.preventDefault();
   const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';

@@ -32,13 +32,8 @@ Agreed with the owner but not built yet, in the order discussed:
 1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); duplicate finding, a token count,
    configurable mask file naming.
 
-Small things left open: README screenshots still show the old top bar (redo before merging); the SAM and action
-wheel pop-ups are not in the "nothing runs past the edge" test; `Restore original` is one image at a time and is
-not rolled back on failure; the built-in scales for "possibly redundant" tags (`SCALES`, `COLOURS`) are not
-editable; redundancy underlines do not show in the one-per-line view; per-image redundancy choices are keyed by
-folder and file name in settings, so a rename (a crop included) loses them. The owner once saw
-`name-crop.caption` left behind after Restore; it could not be reproduced (a stray `.caption.bak` was found and
-fixed instead), so ask again if it recurs.
+Small things left open: none recorded. The owner once reported `name-crop.caption` left behind after Restore and
+later thought it a misreading; the crop suite checks that nothing of a crop stays beside a restored image.
 
 One check in `sel.js` ("a point lying on a resize handle...") used to fail now and then, always with the point
 at 65,137 instead of 60,140. The likely cause was the test and not the editor: it pressed the mouse button before
@@ -204,7 +199,10 @@ Things that are easy to get wrong:
   applied to other sizes as fractions. Both backends skip the originals folder when listing sub-folders.
 - **Redundant tags** are judged by `redundancy(tags)`: `sure` (a tag's words end a longer tag) or `maybe` (the
   longer tag only adds an intensifier, or the two differ by values of one of `SCALES`, or by colour for the nouns
-  in `COLOUR_OF`). Only `sure` is ever removed automatically. Dismissed pairs are in `S.redunOk`.
+  in `COLOUR_OF`; those three are read by `readScales()` from the settings `redunScales`, `redunColours` and
+  `redunColourOf`). Only `sure` is ever removed automatically. Dismissed pairs are in `S.redunOk`, and those for
+  one image in `S.redunHere`; `rekeyHere(was, now)` moves an image's entries when a crop, a restore or an erase
+  renames it. The one-per-line view marks its rows with `markLines()`.
 - **Questions that need typing** use `askText`, not the browser's `prompt`.
 - **Chips never change size** on hover or when chosen, and a click on one only chooses it; what is done with it
   is a named button in the bar below. Keep it so.
@@ -296,7 +294,7 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
   install of several GB, and a licence check of that code. Every tagger asked for so far is published as ONNX;
   RedRocket's JTP taggers (e621) are the known exception and are not supported.
 - **Left out:** `S.atSkip` (the Leave out box, for every image) and `S.atSkipHere` (per image, keyed like the
-  redundancy exceptions by folder and file, so a rename loses them). `suggFor(e, left)` fills `left` with what
+  redundancy exceptions by folder and file; `rekeyHere` keeps them through a rename made here). `suggFor(e, left)` fills `left` with what
   they suppressed, which is what the "Left out" chips show.
 - **Graphics card:** the worker prefers CUDA, then DirectML, then Core ML, then the processor, and calls
   `onnxruntime.preload_dlls()` first so the NVIDIA libraries pip installed are found. If the model cannot be
