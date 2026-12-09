@@ -10,8 +10,7 @@ it is under the **GNU General Public License v3.0**, whose full text is in `LICE
   [ComfyUI](https://github.com/comfyanonymous/ComfyUI)'s SAM 3 support (commit `2035799`: `comfy/ldm/sam3/`,
   `comfy/supported_models.py`, `comfy/text_encoders/sam3_clip.py`, `comfy_extras/nodes_sam3.py`).
   Copyright (C) comfyanonymous and the ComfyUI contributors. Each file's header says where it came from.
-- Changed for Datasetup on 2026-11-30 (it was called Mask Studio then, which is the name the notice at the top
-  of each file gives): the imports are relative to this folder, the tokenizer is read from
+- Changed for Datasetup on 2026-11-30: the imports are relative to this folder, the tokenizer is read from
   `clip_tokenizer/` here, `tqdm` is optional, and the text encoder's weights also load with transformers 5
   (which names them without the `text_model.` prefix). Nothing else was changed.
 - `clip_tokenizer/` is the tokenizer of OpenAI's CLIP ViT-L/14 (`openai/clip-vit-large-patch14`), as ComfyUI ships

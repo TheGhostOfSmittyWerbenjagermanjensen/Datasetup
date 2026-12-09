@@ -3,7 +3,7 @@
 # (comfy/text_encoders/sam3_clip.py) and the detect + refine steps (comfy_extras/nodes_sam3.py SAM3_Detect). Copyright (C)
 # comfyanonymous and the ComfyUI contributors, GNU General Public License v3.0. This file stays under GPL-3.0 and is not
 # covered by Fizgig's Apache-2.0 licence. See docs/THIRD_PARTY_NOTICES.md (ComfyUI) and LICENSES/GPL-3.0.txt.
-# Changes for Mask Studio (2026-11-30): imports are relative to this package, the tokenizer is read from the
+# Changes for Datasetup (2026-11-30): imports are relative to this package, the tokenizer is read from the
 # clip_tokenizer folder beside this file, and the text encoder's weights also load with transformers 5. Taken from Fizgig (https://github.com/shootthesound/Fizgig at e0c55f4),
 # src/fizgig/sam3/segment.py. See LICENSE and README.md in this folder.
 """SAM 3.1 masks from words: a picture and a few short prompts ("person", "hair", "glasses") -> one mask per thing

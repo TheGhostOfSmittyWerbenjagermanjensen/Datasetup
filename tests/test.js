@@ -254,20 +254,6 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.evaluate(() => { for (const el of document.querySelectorAll('details')) el.open = el.querySelector('summary').textContent.match(/Brush|Fill|Grow|View/) ? true : false; });
   const [mx, my] = await toScreen(230, 150); await page.mouse.move(mx, my);
   await page.screenshot({ path: 'shot.png' });
-
-  // Settings that the browser kept under the program's earlier name (Mask Studio) are still read, until the new key is written.
-  {
-    const p2 = await browser.newPage();
-    await p2.addInitScript(() => { if (!localStorage.getItem('datasetup.settings')) localStorage.setItem('maskStudio.settings', JSON.stringify({ bakDir: 'old copies' })); });
-    await p2.goto('file://' + require('path').resolve(__dirname, '..', 'datasetup.html'));
-    const got = await p2.evaluate(() => Datasetup.S.bakDir);
-    await p2.evaluate(() => Datasetup.setSetting('bakDir', 'new copies')); await p2.waitForTimeout(700);
-    const kept = await p2.evaluate(() => JSON.parse(localStorage.getItem('datasetup.settings') || '{}').bakDir);
-    await p2.reload();
-    const after = await p2.evaluate(() => Datasetup.S.bakDir);
-    ok(got === 'old copies' && kept === 'new copies' && after === 'new copies', 'settings kept by the browser under the old name are read, and the new key wins once written', [got, kept, after]);
-    await p2.close();
-  }
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

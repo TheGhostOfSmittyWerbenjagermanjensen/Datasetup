@@ -927,10 +927,7 @@ let USER = {};
   let cur = null, def = null;
   try {
     if (MS && MS.settings && MS.settings.current) { cur = MS.settings.current; def = MS.settings.defaults; }
-    else {                                  // the keys from when this was called Mask Studio are read when the new ones are not there yet
-      cur = JSON.parse(localStorage.getItem('datasetup.settings') || localStorage.getItem('maskStudio.settings') || 'null');
-      def = JSON.parse(localStorage.getItem('datasetup.userDefaults') || localStorage.getItem('maskStudio.userDefaults') || 'null');
-    }
+    else { cur = JSON.parse(localStorage.getItem('datasetup.settings') || 'null'); def = JSON.parse(localStorage.getItem('datasetup.userDefaults') || 'null'); }
   } catch (e) {}
   if (def && typeof def === 'object') USER = def;
   for (const src of [USER, cur || {}]) for (const k of Object.keys(FACTORY)) if (k in src && typeof src[k] === typeof FACTORY[k]) S[k] = JSON.parse(JSON.stringify(src[k]));

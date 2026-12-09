@@ -10,8 +10,6 @@ Tags and captions are kept beside each image as text files (`name.txt` and `name
 `name-masklabel.png`: the naming that OneTrainer, Fizgig and other LoRA trainers read. In a mask, white is
 trained, black is not, and grey levels count for part.
 
-Datasetup was called **Mask Studio** up to version 1.3.0. See [Coming from Mask Studio](#coming-from-mask-studio).
-
 ![The Tags and captions workspace: the image list, the image, and its tags and caption at the right, with tags coloured by group](docs/images/tags.png)
 
 *Tags and captions: each image's tags and caption beside it, with the words of your own groups coloured.*
@@ -24,7 +22,6 @@ Datasetup was called **Mask Studio** up to version 1.3.0. See [Coming from Mask 
 
 - [What it does](#what-it-does)
 - [Get it](#get-it)
-- [Coming from Mask Studio](#coming-from-mask-studio)
 - [Start it](#start-it)
 - [First steps](#first-steps)
 - [Layout](#layout)
@@ -65,20 +62,6 @@ Datasetup was called **Mask Studio** up to version 1.3.0. See [Coming from Mask 
   `git pull` later to update.
 
 Nothing is installed. To remove Datasetup, delete its folder.
-
-### Coming from Mask Studio
-
-It is the same program under a new name, and your images, masks, tags and captions need nothing done to them.
-
-- **The files have new names:** `datasetup.html`, `Start Datasetup.bat`, `start-datasetup.sh` and
-  `datasetup_server.py`. Shortcuts and bookmarks to the old ones need to be made again.
-- **Unpack the new version into a new folder** rather than over the old one, so that no old file is left behind.
-  To keep what you set up, copy these from the old folder if they are there: every file that starts with `local_`
-  (your settings and which models are in use), and the folders `sam_env`, `tag_env`, `cap_env`, `models` and
-  `tag_lists`. Or leave them and set up again.
-- **Settings** kept by the browser (when the page is opened directly) carry over by themselves.
-- With Git, the old address goes on working after the repository's rename; `git remote set-url origin
-  https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup.git` points a clone at the new one.
 
 ## Start it
 

@@ -13,9 +13,7 @@ How the project is put together, how it is tested, and what has and has not been
 was merged to `main` on 2026-12-08 **without a release**: the README badge was left at 1.3.0 on purpose, so that
 the release workflow made none. The rename from **Mask Studio** to **Datasetup** followed as a change of its own
 (2026-12-09), with the badge raised to **2.0.0**, the owner's choice for the first release under the new name.
-What the rename left alone on purpose: the old name in the notices at the top of `sam_engine/*.py` (dated change
-notices in GPL files), the `maskStudio.*` browser keys that `settings.js` reads when the new ones are not there,
-and the `-masklabel` file ending. Mockups agreed with the
+Mockups agreed with the
 owner are the Artifact "Tag and caption workspace mockups" (third row is the layout that was built).
 
 Done:

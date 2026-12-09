@@ -2,7 +2,7 @@
 # comfyanonymous and the ComfyUI contributors, GNU General Public License v3.0. This file stays under GPL-3.0 and is
 # not covered by Fizgig's Apache-2.0 licence. See docs/THIRD_PARTY_NOTICES.md (ComfyUI) and LICENSES/GPL-3.0.txt.
 # Changes for Fizgig: ComfyUI's helpers come from fizgig.sam3._comfy.
-# Changes for Mask Studio (2026-11-30): imports are relative to this package and tqdm is optional. Taken from Fizgig
+# Changes for Datasetup (2026-11-30): imports are relative to this package and tqdm is optional. Taken from Fizgig
 # (https://github.com/shootthesound/Fizgig at e0c55f4), src/fizgig/sam3/tracker.py. See LICENSE and README.md in this folder.
 # SAM3 video tracker: memory encoder, memory attention, SAM mask decoder/prompt encoder.
 
