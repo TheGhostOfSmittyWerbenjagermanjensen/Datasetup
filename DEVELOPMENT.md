@@ -159,6 +159,15 @@ Things that are easy to get wrong:
   the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
   loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
   With the real lists (370,000 tags) a search takes under 50 ms.
+- **Token counts** (`src/js/tokens.js`). `clipCount` is byte-pair encoding with CLIP's merge table
+  (`sam_engine/clip_tokenizer/merges.txt`, served by `/api/tokens?kind=clip`); `t5Count` is a best-path search
+  over the pieces of T5's SentencePiece model, which the server downloads on request (`/api/tokens/get`, checked
+  against a pinned SHA-256, kept in `tokenizers`) and reads with `spiece_pieces` into "piece, tab, score" lines.
+  `tokNote` adds the count to the info lines of the two boxes. Both functions were compared with the reference
+  libraries (transformers' CLIPTokenizer, sentencepiece) on 418 texts with no difference; the suite `tok.js`
+  holds ten of the CLIP texts with their reference counts, and a small made-up model for T5, since the real one
+  is not in the repository. The file ends with a `module.exports` line so that it can be loaded in node for such
+  a comparison.
 - **Backups.** `bakSub()` is the name of the folder that copies go to, or '' for the older `name.bak` beside the
   file (`S.bakWhere`, `S.bakDir`). It is never the crop originals folder, where the same names would meet. The fs
   backend copies with `keepCopy`; the server with `keep_copy`, given the folder as `bakdir`. Both skip a copy that
@@ -356,7 +365,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-one; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

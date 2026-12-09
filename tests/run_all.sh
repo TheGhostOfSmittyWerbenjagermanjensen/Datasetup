@@ -25,6 +25,7 @@ run data2 move.js        "moving tags"                       --keep-running
 run data2 crop.js        "cropping"                          --keep-running
 run data2 bak.js         "backups"                           --keep-running
 run data2 ac.js          "tag autocomplete"                  --keep-running
+run data2 tok.js         "token counts"                      --keep-running
 run data2 inp.js         "erasing from the image"            --keep-running
 run data2 gen.js         "generating through ComfyUI"        --keep-running
 run data2 auto.js        "auto-tagging"                      --keep-running

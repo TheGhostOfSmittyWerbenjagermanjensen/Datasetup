@@ -296,6 +296,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
+.tok.over{color:#ffb454}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
@@ -705,6 +706,11 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
+  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
+  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
+  <div class="note" id="tokState"></div>
+  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
@@ -913,7 +919,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, tokKind: 'clip', tokMaxClip: 75, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1003,6 +1009,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k.startsWith('tok')) { tokShow(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
@@ -3146,7 +3153,9 @@ function textInfo(kind) {
   if (!T || !T.loaded) { el.textContent = ''; return; }
   const n = kind === 'tags' ? T.text.split(/[,\n]/).filter(p => p.trim()).length : (T.text.trim() ? T.text.trim().split(/\s+/).length : 0);
   const unit = kind === 'tags' ? 'tag' : 'word';
-  el.textContent = `${e.stem}${extOf(kind)} · ${n} ${unit}${n === 1 ? '' : 's'}${T.exists ? '' : T.text ? ' · new file' : ' · no file yet'}${T.text !== T.saved ? ' · unsaved' : ''}`;
+  el.textContent = `${e.stem}${extOf(kind)} · ${n} ${unit}${n === 1 ? '' : 's'}`;
+  el.insertAdjacentHTML('beforeend', tokNote(T.text));
+  el.append(`${T.exists ? '' : T.text ? ' · new file' : ' · no file yet'}${T.text !== T.saved ? ' · unsaved' : ''}`);
 }
 
 /* Highlight groups: named lists of words, each with its own colour. A word is found whole, in any letter case, with
@@ -4508,6 +4517,116 @@ function wireComplete() {
   $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; tcLists.set('file', parseTagList(await f.text(), 'file')); tcMemo = null; tcShowSettings(); toast('Your list is in use until this page is closed.'); };
   (async () => { if (MS) { try { tcInfo = await samApi('/api/taglists'); } catch (e) {} } await tcLoad(); })();
 }
+/* ============================================================ counting tokens */
+/* How many tokens a text is to the text encoder of the model being trained: CLIP's (Stable Diffusion 1.5, SDXL and
+   the models built on them) or T5's (Flux, SD3 and others). The counting is done here in the page; the server only
+   hands over the vocabulary: CLIP's merge table, which comes with the SAM engine, or T5's pieces, which are
+   downloaded on request. Without the server there is no vocabulary and so no count. Both counts leave out the
+   start and end markers that a trainer adds. Written from the published descriptions of the two methods (byte-pair
+   encoding as CLIP uses it; SentencePiece's unigram model as T5 uses it), not from either project's code. */
+const tok = { clip: null, t5: null, asked: {}, have: { clip: false, t5: false } };
+
+/* ---- CLIP: byte-pair encoding. Text is lower-cased and cut into words, numbers one digit at a time, and runs of
+   other signs; each is turned into its UTF-8 bytes and joined pair by pair, in the order of the merge table. */
+const CLIP_SPLIT = /<\|startoftext\|>|<\|endoftext\|>|'s|'t|'re|'ve|'m|'ll|'d|\p{L}+|\p{N}|[^\s\p{L}\p{N}]+/gu;
+function clipBytes() {                     // the printable stand-in for each byte, as the merge table writes them
+  const keep = []; for (const [a, b] of [[33, 126], [161, 172], [174, 255]]) for (let i = a; i <= b; i++) keep.push(i);
+  const out = new Array(256); let n = 0;
+  for (let b = 0; b < 256; b++) out[b] = String.fromCodePoint(keep.includes(b) ? b : 256 + n++);
+  return out;
+}
+function clipLoad(text) {
+  const rank = new Map(), lines = text.split('\n');
+  for (let i = 1; i < lines.length && rank.size < 49152 - 256 - 2; i++) { const l = lines[i].trim(); if (l) rank.set(l, rank.size); }
+  return { rank, bytes: clipBytes(), memo: new Map(), enc: new TextEncoder() };
+}
+function clipWord(T, word) {
+  if (T.memo.has(word)) return T.memo.get(word);
+  if (word === '<|startoftext|>' || word === '<|endoftext|>') return 1;
+  let parts = [...T.enc.encode(word)].map(b => T.bytes[b]); parts[parts.length - 1] += '</w>';
+  while (parts.length > 1) {
+    let best = Infinity, at = -1;
+    for (let i = 0; i < parts.length - 1; i++) { const r = T.rank.get(parts[i] + ' ' + parts[i + 1]); if (r !== undefined && r < best) { best = r; at = i; } }
+    if (at < 0) break;
+    const a = parts[at], b = parts[at + 1], next = [];
+    for (let i = 0; i < parts.length; i++) { if (i < parts.length - 1 && parts[i] === a && parts[i + 1] === b) { next.push(a + b); i++; } else next.push(parts[i]); }
+    parts = next;
+  }
+  if (T.memo.size > 20000) T.memo.clear();
+  T.memo.set(word, parts.length); return parts.length;
+}
+function clipCount(T, text) {
+  let n = 0; for (const m of String(text).normalize('NFC').replace(/\s+/g, ' ').toLowerCase().matchAll(CLIP_SPLIT)) n += clipWord(T, m[0]);
+  return n;
+}
+
+/* ---- T5: a unigram model. Every piece of the vocabulary has a score; the text (spaces written as "▁") is cut into
+   the pieces whose scores add up highest. A character no piece covers counts as unknown, and unknowns in a row
+   count as one. */
+function t5Load(text) {
+  const score = new Map(); let min = 0, longest = 1;
+  for (const line of text.split('\n')) { const i = line.lastIndexOf('\t'); if (i < 1) continue; const p = line.slice(0, i), s = parseFloat(line.slice(i + 1)); score.set(p, s); if (s < min) min = s; const len = [...p].length; if (len > longest) longest = len; }
+  return { score, unk: min - 10, longest };
+}
+function t5Count(T, text) {
+  const clean = String(text).normalize('NFKC').replace(/[\u0000-\u0008\u000e-\u001f\u007f]/g, '').replace(/[\s​-‏]+/g, ' ').trim();
+  if (!clean) return 0;
+  const ch = [...('▁' + clean.replace(/ /g, '▁'))], n = ch.length;
+  const best = new Float64Array(n + 1).fill(-Infinity), from = new Int32Array(n + 1), isUnk = new Uint8Array(n + 1); best[0] = 0;
+  for (let i = 0; i < n; i++) {
+    if (best[i] === -Infinity) continue;
+    let piece = '', single = false;
+    for (let j = i; j < n && j - i < T.longest; j++) {
+      piece += ch[j]; const s = T.score.get(piece);
+      if (s !== undefined) { if (j === i) single = true; if (best[i] + s > best[j + 1]) { best[j + 1] = best[i] + s; from[j + 1] = i; isUnk[j + 1] = 0; } }
+    }
+    if (!single && best[i] + T.unk > best[i + 1]) { best[i + 1] = best[i] + T.unk; from[i + 1] = i; isUnk[i + 1] = 1; }
+  }
+  let count = 0, lastUnk = false;
+  for (let j = n; j > 0; j = from[j]) { if (!(isUnk[j] && lastUnk)) count++; lastUnk = !!isUnk[j]; }
+  return count;
+}
+
+/* ---- in the page */
+function tokKind() { return MS && (S.tokKind === 'clip' || S.tokKind === 't5') ? S.tokKind : ''; }
+/* The count of `text` with the tokenizer in use, or null while there is none (switched off, no server, not fetched
+   yet). Asking for one that is not loaded starts loading it; the info lines are drawn again when it arrives. */
+function tokCount(text) {
+  const k = tokKind(); if (!k) return null;
+  if (!tok[k]) { tokFetch(k); return null; }
+  return k === 'clip' ? clipCount(tok.clip, text) : t5Count(tok.t5, text);
+}
+async function tokFetch(k) {
+  if (tok.asked[k]) return; tok.asked[k] = true;
+  try {
+    const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
+    if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
+  } catch (e) { tok.asked[k] = false; }
+  tokShow(); textInfo('tags'); textInfo('caption');
+}
+/* " · 31 tokens", and the limit when it is passed. */
+function tokNote(text) {
+  const n = tokCount(text); if (n === null) return '';
+  const max = S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5, over = max > 0 && n > max;
+  return ` · <span class="tok${over ? ' over' : ''}" title="${S.tokKind === 'clip' ? 'CLIP' : 'T5'} tokens, without the start and end markers a trainer adds.${over ? ' More than the ' + max + ' set in Settings.' : ''}">${n} token${n === 1 ? '' : 's'}${over ? ' (over ' + max + ')' : ''}</span>`;
+}
+function tokShow() {
+  const k = S.tokKind, row = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
+  row('tokMaxClipRow', k === 'clip'); row('tokMaxT5Row', k === 't5');
+  const note = $('tokState'); if (!note) return;
+  const need = MS && k === 't5' && tok.asked.t5 && !tok.t5;
+  $('bTokGet').style.display = $('bTokGet').parentElement.style.display = need ? '' : 'none';
+  note.textContent = !MS ? 'Tokens are counted through Datasetup’s server, which hands the page the vocabulary. Opened as a file, the page shows no count.'
+    : k === 'clip' && tok.asked.clip && !tok.clip ? 'CLIP’s vocabulary was not found: it is in the folder sam_engine/clip_tokenizer, beside the server.'
+    : need ? 'T5’s vocabulary is not on this computer yet. It is one file of 0.8 MB, from Google’s T5 v1.1 on Hugging Face (Apache License 2.0).' : '';
+  note.style.display = note.textContent ? '' : 'none';
+}
+async function tokGet() {
+  try { await withBusy('Downloading…', async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
+  catch (e) { toast(e.message || String(e), true); }
+}
+function wireTokens() { $('bTokGet').onclick = tokGet; tokShow(); if (tokKind()) tokFetch(tokKind()); }
+if (typeof module !== 'undefined') module.exports = { clipLoad, clipCount, t5Load, t5Count };
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
    Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
@@ -5642,6 +5761,10 @@ const TIPS = {
   pngLevel: 'How hard a cropped image is packed, from 1 (fastest, largest file) to 9 (slowest, smallest). The picture is identical at every level. The level applies when Datasetup runs through its server (the launcher); a browser that opened the folder by itself packs at its own fixed level, about 6.',
   cropSub: 'The name of the folder, inside the image’s own folder, that the original of a cropped image is moved to. Datasetup does not list the images in it. A trainer that reads sub-folders would: move the folder away before training if yours does.',
   redunMark: 'In the Tags box, a red wavy line marks a tag that a longer tag already says (“dress” beside “red dress”), and an orange one marks two tags that may say the same thing (“medium hair” beside “long hair”). Right-click a marked tag to remove one of the two, to say both are right in that image, or never to underline the pair anywhere.',
+  tokKind: 'Show beside the tag and word counts how many tokens the text is to the model you train. CLIP is the text encoder of Stable Diffusion 1.5, SDXL and the models built on them; T5 that of Flux, SD3 and others. The count leaves out the start and end markers a trainer adds. It needs Datasetup’s server.',
+  tokMaxClip: 'A count above this is shown in orange. CLIP reads 75 tokens at a time; many trainers join several such runs, so a longer text is often still used. 0 never marks.',
+  tokMaxT5: 'A count above this is shown in orange. Set it to the length your trainer uses for T5, often 256 or 512. 0 never marks.',
+  bTokGet: 'Download the one file T5’s counting needs, from Google’s T5 v1.1 on Hugging Face, into the folder “tokenizers” beside the server.',
   redunScales: 'Each line is a scale: words of which one image usually has only one, such as lengths or sizes. Two tags that end the same and begin with different words of one scale get an orange underline. Change, add or remove lines freely.',
   bRedunScalesReset: 'Bring back the built-in scales, colour words and the words colours count before.',
   redunColours: 'Words taken as colours. Two tags with different colours before the same word, such as “blue eyes” and “green eyes”, get an orange underline, but only for the words in the next box.',
@@ -5685,7 +5808,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); readScales(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); readScales(); wireTexts(); wireTokens(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -5752,7 +5875,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

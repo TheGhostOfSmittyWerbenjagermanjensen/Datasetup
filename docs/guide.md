@@ -376,6 +376,23 @@ alone: nothing is suggested there.
 - **A list of your own** is a `.csv` or `.txt` file: one tag a line, or lines of
   `tag,category,count,"other names"` as Danbooru-style autocomplete lists have.
 
+### Token counts
+
+Beside the number of tags and the number of words, each box shows how many **tokens** its text is to the text
+encoder of the model you train. Choose which in Settings, under Tags and captions:
+
+- **CLIP**, for Stable Diffusion 1.5, SDXL and the models built on them (Illustrious, Pony, NoobAI). It works
+  straight away. CLIP reads 75 tokens at a time; many trainers join several such runs, so a longer text is often
+  still used in full.
+- **T5**, for Flux, SD3, Chroma and others. Its vocabulary is one file of 0.8 MB that Settings offers to download
+  (Google's T5 v1.1 from Hugging Face, Apache License 2.0), kept in `tokenizers` beside the server.
+- **Off**.
+
+**Mark counts above** sets the number past which a count turns orange, separately for each (75 and 512 at first;
+0 never marks). The counts leave out the start and end markers that a trainer adds. They are exact: checked
+against the tokenizers trainers use, on tags, sentences, signs and other scripts. Tokens are counted only when
+Datasetup runs through its server, which hands the page the vocabulary.
+
 ### Moving tags
 
 - **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
@@ -721,7 +738,7 @@ so and the first run asks first: each image, its tags and your instructions are 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Datasetup
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`, `local_comfy.json`)
-and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models` and `tag_lists`.
+and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` and `tokenizers`.
 
 ### Backups
 

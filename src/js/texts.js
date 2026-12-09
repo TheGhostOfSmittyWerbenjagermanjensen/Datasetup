@@ -54,7 +54,9 @@ function textInfo(kind) {
   if (!T || !T.loaded) { el.textContent = ''; return; }
   const n = kind === 'tags' ? T.text.split(/[,\n]/).filter(p => p.trim()).length : (T.text.trim() ? T.text.trim().split(/\s+/).length : 0);
   const unit = kind === 'tags' ? 'tag' : 'word';
-  el.textContent = `${e.stem}${extOf(kind)} · ${n} ${unit}${n === 1 ? '' : 's'}${T.exists ? '' : T.text ? ' · new file' : ' · no file yet'}${T.text !== T.saved ? ' · unsaved' : ''}`;
+  el.textContent = `${e.stem}${extOf(kind)} · ${n} ${unit}${n === 1 ? '' : 's'}`;
+  el.insertAdjacentHTML('beforeend', tokNote(T.text));
+  el.append(`${T.exists ? '' : T.text ? ' · new file' : ' · no file yet'}${T.text !== T.saved ? ' · unsaved' : ''}`);
 }
 
 /* Highlight groups: named lists of words, each with its own colour. A word is found whole, in any letter case, with

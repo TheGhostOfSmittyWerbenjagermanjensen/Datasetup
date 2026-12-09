@@ -53,3 +53,5 @@ tag_lists/
 .scancode-venv/
 scancode-results.json
 tests/inp_before*.jpg
+# T5's vocabulary, downloaded for the token count
+tokenizers/
