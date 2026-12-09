@@ -261,6 +261,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .hgrip{height:9px;flex:none;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
+.tok.over{color:#ffb454} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}

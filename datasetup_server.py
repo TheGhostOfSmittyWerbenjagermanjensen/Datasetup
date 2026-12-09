@@ -36,12 +36,14 @@ one-time `.bak` of a mask it is about to replace) inside the folder you give it.
 import argparse
 import atexit
 import collections
+import hashlib
 import http.client
 import json
 import os
 import re
 import secrets
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -100,6 +102,10 @@ LAMA_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
 LAMA_MB = 208
 COMFY_FILE = os.path.join(DATA, "local_comfy.json")   # where the user's ComfyUI is, and which workflow to send it
 LISTS_DIR = os.path.join(DATA, "tag_lists")            # tag lists downloaded for autocomplete
+TOK_DIR = os.path.join(DATA, "tokenizers")             # vocabularies downloaded for the token count
+CLIP_MERGES = os.path.join(HERE, "sam_engine", "clip_tokenizer", "merges.txt")
+T5_URL = "https://huggingface.co/google/t5-v1_1-xxl/resolve/main/spiece.model"
+T5_SHA256 = "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
 # The lists offered, from DraconicDragon's archive of Danbooru and e621 tag lists (released into the public domain
 # with the Unlicense), asked for by the owner. id -> file in that archive, size in MB.
 LISTS_URL = "https://raw.githubusercontent.com/DraconicDragon/dbr-e621-lists-archive/main/tag-lists/"
@@ -1999,6 +2005,101 @@ def taglist_remove(lid):
     return taglists_status()
 
 
+# --------------------------------------------------------------------------------------------- token counts
+# The page counts tokens itself; this only hands it the vocabulary. CLIP's merge table comes with the SAM engine.
+# T5's vocabulary is a SentencePiece model file, downloaded on request and read here into "piece<tab>score" lines.
+def spiece_pieces(data):
+    """The pieces of a SentencePiece model file with their scores, the ordinary and user-defined ones only."""
+    def varint(i):
+        v = s = 0
+        while True:
+            b = data[i]
+            i += 1
+            v |= (b & 127) << s
+            s += 7
+            if not b & 128:
+                return v, i
+
+    def fields(lo, hi):
+        i = lo
+        while i < hi:
+            key, i = varint(i)
+            num, wire = key >> 3, key & 7
+            if wire == 0:
+                v, i = varint(i)
+                yield num, v
+            elif wire == 2:
+                n, i = varint(i)
+                yield num, (i, i + n)
+                i += n
+            elif wire == 5:
+                yield num, struct.unpack_from("<f", data, i)[0]
+                i += 4
+            elif wire == 1:
+                i += 8
+            else:
+                raise ValueError("That is not a SentencePiece model.")
+
+    out = []
+    for num, v in fields(0, len(data)):
+        if num != 1:                               # field 1 of the file: one piece
+            continue
+        piece, score, kind = "", 0.0, 1
+        for n2, v2 in fields(*v):
+            if n2 == 1:
+                piece = data[v2[0]:v2[1]].decode("utf-8")
+            elif n2 == 2:
+                score = v2
+            elif n2 == 3:
+                kind = v2
+        if kind in (1, 4) and piece and "\t" not in piece and "\n" not in piece:
+            out.append((piece, score))
+    return out
+
+
+def tokens_read(kind):
+    """What the page needs to count tokens of `kind`, as text, or None when it is not on this computer."""
+    if kind == "clip":
+        if not os.path.isfile(CLIP_MERGES):
+            return None
+        with open(CLIP_MERGES, "rb") as f:
+            return f.read()
+    if kind == "t5":
+        path = os.path.join(TOK_DIR, "t5_spiece.model")
+        if not os.path.isfile(path):
+            return None
+        with open(path, "rb") as f:
+            try:
+                pieces = spiece_pieces(f.read())
+            except (IndexError, UnicodeDecodeError, struct.error):
+                raise ValueError("The T5 vocabulary file is damaged. Delete the folder “tokenizers” and download it again.")
+        return "".join(f"{p}\t{s!r}\n" for p, s in pieces).encode("utf-8")
+    raise ValueError("That is not a tokenizer Datasetup knows.")
+
+
+def tokens_get():
+    """Download T5's vocabulary, unless it is there already."""
+    out = os.path.join(TOK_DIR, "t5_spiece.model")
+    if not os.path.isfile(out):
+        os.makedirs(TOK_DIR, exist_ok=True)
+        test = os.environ.get("DATASETUP_TEST_TAGLISTS")     # for the automated checks: a folder standing in for the download
+        try:
+            if test:
+                shutil.copyfile(os.path.join(test, "t5_spiece.model"), out + ".part")
+            else:
+                req = urllib.request.Request(T5_URL, headers={"User-Agent": "Datasetup"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = r.read(8 * 1024 * 1024 + 1)
+                if len(data) > 8 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != T5_SHA256:
+                    raise ValueError("The file that arrived is not the T5 vocabulary Datasetup expects, so it was not kept.")
+                with open(out + ".part", "wb") as f:
+                    f.write(data)
+        except OSError as err:
+            raise ValueError(f"T5's vocabulary could not be downloaded ({getattr(err, 'reason', err)}). Check the internet connection.")
+        os.replace(out + ".part", out)
+    return {"ok": True}
+
+
 def taglist_read(lid, path):
     """The bytes of a downloaded list, or of a list of the user's own at `path` (.csv or .txt)."""
     if lid:
@@ -2874,6 +2975,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(comfy_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
+                if url.path == "/api/tokens":
+                    data = tokens_read(q.get("kind", ""))
+                    if data is None:
+                        return self._text(404, "That vocabulary is not on this computer.")
+                    return self._send(200, data, "text/plain; charset=utf-8")
                 if url.path == "/api/taglist":
                     data = taglist_read(q.get("id", ""), q.get("path", ""))
                     if data is None:
@@ -2982,6 +3088,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.wfile.write(out)
                 if url.path == "/api/replace":
                     return self._json({"name": replace_image(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
+                if url.path == "/api/tokens/get":
+                    self._body()
+                    return self._json(tokens_get())
                 if url.path == "/api/taglist/get":
                     self._body()
                     return self._json(taglist_get(q.get("id", "")))

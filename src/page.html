@@ -398,6 +398,11 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
+  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
+  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
+  <div class="note" id="tokState"></div>
+  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>

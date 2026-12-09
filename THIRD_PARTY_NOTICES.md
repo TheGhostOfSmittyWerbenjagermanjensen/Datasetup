@@ -113,6 +113,15 @@ routes, with a workflow the user made there. ComfyUI (GPL-3.0), its custom nodes
 the models they load are separate programs and files on the user's computer; nothing of them is in this
 repository, and Datasetup contains no code from them.
 
+## T5's vocabulary for token counts (not distributed with Datasetup)
+
+Token counts for T5 need its vocabulary: the file `spiece.model` of Google's T5 v1.1
+(https://huggingface.co/google/t5-v1_1-xxl), under the **Apache License 2.0**. It is not in this repository or in
+any release. A user's computer downloads it only when the user asks for it in Settings, which says first what it
+is. The counting itself (`src/js/tokens.js`, and the reading of the file in `datasetup_server.py`) is Datasetup's
+own code under the MIT License, written from the published descriptions of byte-pair encoding and of
+SentencePiece's unigram model. Token counts for CLIP read `sam_engine/clip_tokenizer/merges.txt`, listed above.
+
 ## Tag lists for autocomplete (not distributed with Datasetup)
 
 Tag autocomplete can use a list of Danbooru's or e621's tags. The lists are not in this repository or in any
