@@ -404,6 +404,11 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
   <div class="btns"><button id="bRedunReset">Underline again the pairs I dismissed for single images</button></div>
+  <div class="note">Scales: two tags that differ only by words of one line here are underlined as possibly redundant (“short hair” beside “long hair”). One scale to a line, its words separated by commas:</div>
+  <textarea data-k="redunScales" spellcheck="false" rows="4" aria-label="Scales of words"></textarea>
+  <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
+  <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
+  <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>

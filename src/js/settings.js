@@ -17,7 +17,9 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {},
+  redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
+  redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
@@ -59,7 +61,7 @@ function bindControls() {
   document.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k;
     if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
-    el.addEventListener(el.type === 'text' ? 'change' : 'input', () => {
+    el.addEventListener(el.type === 'text' || el.tagName === 'TEXTAREA' ? 'change' : 'input', () => {
       let v;
       if (el.type === 'checkbox') v = el.checked;
       else if (el.type === 'range' || el.type === 'number') {
@@ -101,6 +103,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }

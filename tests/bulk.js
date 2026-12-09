@@ -46,6 +46,12 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
     ok(!r.wide && r.out.length === 0, `nothing in ${pop === 'popSettings' ? 'Settings' : 'Keys'} runs past its edge`, r);
     await page.keyboard.press('Escape');
   }
+  for (const [first, btn, pop, name] of [['bSettings', 'bSamSetup', 'popSam', 'Set up SAM'], ['bKeys', 'bWheelEdit', 'popWheel', 'the wheel’s editor']]) {
+    await page.click('#' + first); await page.click('#' + btn); await page.waitForTimeout(300);
+    r = await page.evaluate(id => { const p = document.getElementById(id), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('span, button, input, select, label, div, small, kbd, h3')) { if (!el.offsetParent) continue; const b = el.getBoundingClientRect(); if (b.right > pr.right - 1 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === 'visible' && el.tagName !== 'SELECT' && el.tagName !== 'INPUT') out.push((el.id || el.tagName) + ':' + el.textContent.slice(0, 30)); } return { wide: p.scrollWidth > p.clientWidth, shown: pr.width > 0, out }; }, pop);
+    ok(r.shown && !r.wide && r.out.length === 0, `nothing in ${name} runs past its edge`, r);
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  }
 
   // ---------------- the system colour picker, by choice and as a fallback
   await page.evaluate(() => { HTMLInputElement.prototype.showPicker = function () { window.__opened = (window.__opened || 0) + 1; }; });      // the real one would open a window of the operating system

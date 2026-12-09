@@ -191,7 +191,7 @@ body:not(.tags) .tk{display:none !important}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList,#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#popSettings textarea[data-k],#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -271,7 +271,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .thead button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #tagLines{position:absolute;inset:0;overflow:auto;padding:5px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px 10px;align-content:start}
 .tl{display:flex;align-items:center;gap:3px;border-radius:4px;min-width:0}
-.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px;font-size:14px}
+.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px 4px;font-size:14px} .tl input.rd{text-underline-offset:2px}
 .tl input:hover{border-color:var(--line)} .tl input:focus{border-color:var(--accent);background:var(--panel2);outline:0}
 .tl .grip{cursor:grab;color:#5a6373;user-select:none;padding:0 2px;touch-action:none;font-size:12px;letter-spacing:-2px;width:14px;text-align:center;flex:none}
 .tl.add .grip{cursor:default;letter-spacing:0}

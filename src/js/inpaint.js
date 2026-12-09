@@ -177,10 +177,10 @@ async function inpKeep() {
 }
 /* An image changed its ending: everything remembered under its old name moves to the new one. */
 function inpRename(e, name) {
-  const was = e.rel, wasKey = hereKey(e); e.rel = was.slice(0, was.length - e.name.length) + name; e.name = name;
+  const was = e.rel; e.rel = was.slice(0, was.length - e.name.length) + name; e.name = name;
   for (const m of [docs, texts, sugg, capNew]) if (m.has(was)) { m.set(e.rel, m.get(was)); m.delete(was); }
   if (picked.has(was)) { picked.delete(was); picked.add(e.rel); }
-  for (const k of ['atSkipHere', 'redunHere']) if (S[k] && S[k][wasKey]) { const all = Object.assign({}, S[k]); all[hereKey(e)] = all[wasKey]; delete all[wasKey]; setSetting(k, all); }
+  rekeyHere(was, e.rel);
   if (e.row) { const nm = e.row.querySelector('.nm'); if (nm) { nm.textContent = e.rel; nm.title = e.rel; } }
 }
 function wireInpaint() {

@@ -42,7 +42,7 @@ function cropShow() {
   const n = cropTargets().length, e = curEntry();
   $('cropInfo').textContent = `${crop.w} × ${crop.h}` + (n > 1 ? ` · ${n} images` : '');
   $('cropCustom').hidden = $('cropAspect').value !== 'custom';
-  $('bCropRestore').hidden = !(e && /-crop$/i.test(e.stem));
+  const back = restoreTargets().length; $('bCropRestore').hidden = !back; $('bCropRestore').textContent = back > 1 ? `Restore ${back} originals` : 'Restore original';
   $('cropBar').style.top = manyPicked() ? '40px' : '0';
   setInset();
 }
@@ -251,33 +251,57 @@ async function cropApply() {
       await ask(`The crop could not be finished: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was, and no image was cropped.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
       return;
     }
+    for (const j of jobs) rekeyHere(j.e.rel, dirOf(j.e) + j.newStem + '.png');       // what was chosen for an image alone goes with it
     cropClose();
     await loadListing(backend);
     const i = state.entries.findIndex(e => e.rel === shown); if (i > 0) await gotoIndex(i);
     toast(`Cropped ${jobs.length} image${jobs.length === 1 ? '' : 's'}. The original${jobs.length === 1 ? ' is' : 's are'} in “${sub}”.`);
   });
 }
-/* Put back the image a crop came from. Its own mask returns with it; the tags and caption stay as they are now,
-   since they may have been worked on since. The crop itself goes to the originals folder: nothing is deleted. */
+/* Put back the images that crops came from: the crop in view, or every crop among the selected images. An
+   original's own mask returns with it; the tags and caption stay as they are now, since they may have been worked
+   on since. The crops go to the originals folder: nothing is deleted. Like cropping, it is all or nothing: every
+   move is worked out first, and if one fails, those already made are taken back in reverse. */
+function restoreTargets() { return cropTargets().filter(e => /-crop$/i.test(e.stem)); }
 async function cropRestore() {
-  const e = curEntry(); if (!e || !/-crop$/i.test(e.stem)) return;
-  const sub = cropSub(), base = e.stem.replace(/-crop$/i, ''), inSub = await cropFs.names(e, sub), back = filesOf(base, inSub);
-  if (!back.some(n => IMG_EXT.includes(splitExt(n)[1]) && splitExt(n)[0].toLowerCase() === base.toLowerCase())) { toast(`The original of ${e.name} is not in “${sub}”.`, true); return; }
-  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  if (await ask(`Bring back the original of ${e.name}? The cropped image and its mask move into “${sub}”; the tags and caption stay as they are now.`, [['yes', 'Restore original', true], ['no', 'Cancel']]) !== 'yes') return;
-  await withBusy('Restoring…', async () => {
-    const here = await cropFs.names(e, ''), taken = new Set(inSub.map(n => n.toLowerCase())), texts = textExts();
-    for (const name of filesOf(e.stem, here)) {                // the crop: its text files take the original's name, the rest is put away
-      const ext = splitExt(name)[1];
-      if (texts.includes(ext)) { if (here.some(n => n.toLowerCase() === (base + ext).toLowerCase())) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); } else await cropFs.move(e, ['', name], ['', base + ext]); }
-      else { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); }
+  const list = restoreTargets(); if (!list.length) return;
+  const sub = cropSub(), cur = curEntry(), texts = textExts(), low = (n) => n.toLowerCase();
+  const names = new Map();                                   // folder -> the names in it and in its originals folder, kept up as moves are planned
+  const namesOf = async (e) => { const k = dirOf(e); if (!names.has(k)) names.set(k, { here: await cropFs.names(e, ''), inSub: await cropFs.names(e, sub) }); return names.get(k); };
+  const plan = [], missing = [], keys = []; let shown = null;
+  for (const e of list) {
+    const d = await namesOf(e), base = e.stem.replace(/-crop$/i, ''), back = filesOf(base, d.inSub);
+    const orig = back.find(n => IMG_EXT.includes(splitExt(n)[1]) && low(splitExt(n)[0]) === low(base));
+    if (!orig) { missing.push(e.name); continue; }
+    const taken = new Set(d.inSub.map(low));
+    const move = (from, to) => { plan.push([e, from, to]); for (const [[s, n], add] of [[from, false], [to, true]]) { const arr = s ? d.inSub : d.here; if (add) arr.push(n); else arr.splice(arr.indexOf(n), 1); } };
+    for (const name of filesOf(e.stem, d.here.slice())) {    // the crop: its text files take the original's name, the rest is put away
+      const ext = splitExt(name)[1], keep = texts.includes(ext) && !d.here.some(n => low(n) === low(base + ext));
+      move(['', name], keep ? ['', base + ext] : [sub, freeName(name, taken)]);
     }
-    const now = new Set((await cropFs.names(e, '')).map(n => n.toLowerCase()));
-    for (const name of back) if (!now.has(name.toLowerCase()) && !/\.bak$/i.test(name)) await cropFs.move(e, [sub, name], ['', name]);      // the original image and mask, and a text file only where the crop had none
+    for (const name of back) if (!/\.bak$/i.test(name) && !d.here.some(n => low(n) === low(name))) move([sub, name], ['', name]);   // the original image and mask, and a text file only where the crop had none
+    keys.push([e.rel, dirOf(e) + orig]); if (e === cur) shown = dirOf(e) + orig;
+  }
+  if (missing.length && !plan.length) { toast(missing.length === 1 ? `The original of ${missing[0]} is not in “${sub}”.` : `None of the originals is in “${sub}”.`, true); return; }
+  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  const n = keys.length, lack = missing.length ? `\n\nLeft as ${missing.length === 1 ? 'it is' : 'they are'}, because the original is not in “${sub}”: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ' and ' + (missing.length - 6) + ' more' : ''}.` : '';
+  const q = n === 1 ? `Bring back the original of ${keys[0][0].split('/').pop()}? The cropped image and its mask move into “${sub}”; the tags and caption stay as they are now.` : `Bring back the originals of these ${n} crops? The cropped images and their masks move into “${sub}”; the tags and captions stay as they are now.`;
+  if (await ask(q + lack, [['yes', n === 1 ? 'Restore original' : `Restore ${n} originals`, true], ['no', 'Cancel']]) !== 'yes') return;
+  await withBusy('Restoring…', async () => {
+    const done = [];
+    try { for (const [e, from, to] of plan) { await cropFs.move(e, from, to); done.push([e, from, to]); } }
+    catch (err) {
+      let undone = true;
+      for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, to, from); } catch (e2) { undone = false; console.error(e2); } }
+      cropClose(); await loadListing(backend);
+      await ask(`The originals could not be brought back: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
+      return;
+    }
+    for (const [was, now] of keys) rekeyHere(was, now);
     cropClose();
     await loadListing(backend);
-    const i = state.entries.findIndex(x => x.stem === base && dirOf(x) === dirOf(e)); if (i > 0) await gotoIndex(i);
-    toast('The original is back.');
+    const i = state.entries.findIndex(x => x.rel === shown); if (i > 0) await gotoIndex(i);
+    toast(n === 1 ? 'The original is back.' : `${n} originals are back.`);
   });
 }
 function wireCrop() {

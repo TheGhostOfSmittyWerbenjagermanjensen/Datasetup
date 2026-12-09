@@ -226,7 +226,7 @@ body:not(.tags) .tk{display:none !important}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList,#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#popSettings textarea[data-k],#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -306,7 +306,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .thead button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #tagLines{position:absolute;inset:0;overflow:auto;padding:5px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px 10px;align-content:start}
 .tl{display:flex;align-items:center;gap:3px;border-radius:4px;min-width:0}
-.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px;font-size:14px}
+.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px 4px;font-size:14px} .tl input.rd{text-underline-offset:2px}
 .tl input:hover{border-color:var(--line)} .tl input:focus{border-color:var(--accent);background:var(--panel2);outline:0}
 .tl .grip{cursor:grab;color:#5a6373;user-select:none;padding:0 2px;touch-action:none;font-size:12px;letter-spacing:-2px;width:14px;text-align:center;flex:none}
 .tl.add .grip{cursor:default;letter-spacing:0}
@@ -711,6 +711,11 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
   <div class="btns"><button id="bRedunReset">Underline again the pairs I dismissed for single images</button></div>
+  <div class="note">Scales: two tags that differ only by words of one line here are underlined as possibly redundant (“short hair” beside “long hair”). One scale to a line, its words separated by commas:</div>
+  <textarea data-k="redunScales" spellcheck="false" rows="4" aria-label="Scales of words"></textarea>
+  <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
+  <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
+  <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
@@ -912,7 +917,9 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {}, cropSub: 'originals',
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {},
+  redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
+  redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
@@ -954,7 +961,7 @@ function bindControls() {
   document.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k;
     if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
-    el.addEventListener(el.type === 'text' ? 'change' : 'input', () => {
+    el.addEventListener(el.type === 'text' || el.tagName === 'TEXTAREA' ? 'change' : 'input', () => {
       let v;
       if (el.type === 'checkbox') v = el.checked;
       else if (el.type === 'range' || el.type === 'number') {
@@ -996,6 +1003,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
@@ -2734,10 +2742,10 @@ async function inpKeep() {
 }
 /* An image changed its ending: everything remembered under its old name moves to the new one. */
 function inpRename(e, name) {
-  const was = e.rel, wasKey = hereKey(e); e.rel = was.slice(0, was.length - e.name.length) + name; e.name = name;
+  const was = e.rel; e.rel = was.slice(0, was.length - e.name.length) + name; e.name = name;
   for (const m of [docs, texts, sugg, capNew]) if (m.has(was)) { m.set(e.rel, m.get(was)); m.delete(was); }
   if (picked.has(was)) { picked.delete(was); picked.add(e.rel); }
-  for (const k of ['atSkipHere', 'redunHere']) if (S[k] && S[k][wasKey]) { const all = Object.assign({}, S[k]); all[hereKey(e)] = all[wasKey]; delete all[wasKey]; setSetting(k, all); }
+  rekeyHere(was, e.rel);
   if (e.row) { const nm = e.row.querySelector('.nm'); if (nm) { nm.textContent = e.rel; nm.title = e.rel; } }
 }
 function wireInpaint() {
@@ -4507,13 +4515,20 @@ function wireComplete() {
    ("medium hair" and "long hair"). The sure ones can be removed in bulk; the others are only marked. A pair the user
    has said is fine (S.redunOk) is never marked. */
 const INTENS = new Set(['very', 'extremely', 'absurdly', 'slightly', 'really', 'quite']);
-const SCALES = [
-  ['very short', 'short', 'medium', 'long', 'very long', 'absurdly long'],
-  ['tiny', 'small', 'medium', 'large', 'big', 'huge', 'gigantic', 'flat'],
-  ['thin', 'thick', 'narrow', 'wide'], ['light', 'dark', 'pale'],
-];
-const COLOURS = ['black', 'white', 'grey', 'gray', 'silver', 'blonde', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'aqua', 'purple', 'pink'];
-const COLOUR_OF = new Set(['hair', 'eyes', 'skin', 'sclera', 'lips', 'pupils']);
+/* The scales and the colour words are settings (S.redunScales, one scale to a line; S.redunColours; S.redunColourOf),
+   read into these whenever one of them changes. */
+let SCALES = [], COLOURS = [], COLOUR_OF = new Set();
+function wordList(text) { return [...new Set(String(text || '').split(/[,\n]/).map(normText).filter(Boolean))]; }
+function readScales() {
+  SCALES = String(S.redunScales || '').split('\n').map(wordList).filter(g => g.length > 1);
+  COLOURS = wordList(S.redunColours); COLOUR_OF = new Set(wordList(S.redunColourOf));
+}
+/* What is kept for one image alone (a dismissed pair, a tag never to suggest) follows the image to a new name. */
+function rekeyHere(was, now) {
+  if (was === now) return;
+  const root = (MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '') + '|';
+  for (const k of ['atSkipHere', 'redunHere']) if (S[k] && S[k][root + was]) { const all = Object.assign({}, S[k]); all[root + now] = all[root + was]; delete all[root + was]; setSetting(k, all); }
+}
 function pairKey(a, b) { return [normText(a), normText(b)].sort().join('|'); }
 function hereKey(e) { return (MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '') + '|' + e.rel; }
 function redundancy(tags, e) {
@@ -4536,6 +4551,11 @@ function showRedunList() { const el = $('redunList'); if (el && document.activeE
 function redunMenu(e) {
   const ta = $('tagText'); if (!S.redunMark || e.shiftKey || ta.readOnly) return;
   const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
+  redunMenuAt(e, tags, hit);
+}
+/* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. */
+function redunMenuAt(e, tags, hit) {
+  if (!S.redunMark || e.shiftKey || $('tagText').readOnly) return;
   const mark = hit >= 0 ? redundancy(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
   e.preventDefault();
   const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
@@ -4626,9 +4646,15 @@ function commitLines(step) {
   try { if (step) { const e = curEntry(); if (e) textState(e).tags.at = 0; } const ta = $('tagText'), text = joinTags(lineValues().filter(Boolean)); if (text !== ta.value) { ta.value = text; onTextInput('tags'); } }
   finally { linesBusy = false; }
 }
+/* The underlines of tags that may be redundant, as in the other view: wavy, red for sure and orange for maybe. */
+function markLines() {
+  const inputs = [...$('tagLines').querySelectorAll('.tl:not(.add) input')], marks = S.redunMark ? redundancy(inputs.map(i => i.value.trim()), curEntry()) : [];
+  inputs.forEach((inp, i) => { const m = marks[i]; inp.classList.toggle('rd', !!m); inp.classList.toggle('sure', !!m && m.kind === 'sure'); inp.classList.toggle('maybe', !!m && m.kind === 'maybe'); });
+}
 function renderLines(focus) {
   const box = $('tagLines'), ta = $('tagText'), ro = ta.readOnly, tags = tagsOf(ta.value);
   box.textContent = '';
+  const live = () => [...box.querySelectorAll('.tl:not(.add) input')];
   const row = (value, add) => {
     const r = document.createElement('div'); r.className = 'tl' + (add ? ' add' : '');
     const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = add ? '+' : '⋮⋮'; if (!add) grip.title = 'Drag to move this tag.';
@@ -4639,8 +4665,9 @@ function renderLines(focus) {
     const rows = () => [...box.querySelectorAll('.tl')];
     inp.addEventListener('input', () => {
       if (inp.value.includes(',')) { const at = rows().indexOf(r), parts = tagsOf(inp.value); if (add) { r.classList.remove('add'); } inp.value = parts.join(','); spreadRow(r, parts); commitLines(true); renderLines(at + parts.length); return; }
-      if (!add) { inp.style.color = chipColor(inp.value) || ''; commitLines(false); }
+      if (!add) { inp.style.color = chipColor(inp.value) || ''; commitLines(false); markLines(); }
     });
+    if (!add) inp.addEventListener('contextmenu', (e) => { const all = live(); redunMenuAt(e, all.map(i => ({ text: i.value.trim() })), all.indexOf(inp)); });
     inp.addEventListener('keydown', (e) => {
       const list = rows(), at = list.indexOf(r), c = comboOf(e);
       if (c === 'ctrl+z' || c === 'ctrl+y' || c === 'ctrl+shift+z') { e.preventDefault(); textUndo('tags', c !== 'ctrl+z'); renderLines(Math.min(at, tagsOf(ta.value).length)); return; }
@@ -4656,6 +4683,7 @@ function renderLines(focus) {
   const spreadRow = (r, parts) => { r.querySelector('input').value = parts[0] || ''; let last = r; for (const p of parts.slice(1)) { const n = row(p, false); last.after(n); last = n; } };
   for (const t of tags) box.append(row(t, false));
   if (!ro) box.append(row('', true));
+  markLines();
   if (focus !== undefined) { const list = box.querySelectorAll('.tl input'), el = list[Math.min(focus, list.length - 1)]; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
 }
 function lineDrag(e, r) {
@@ -4693,6 +4721,7 @@ function wireMoves() {
   ta.addEventListener('contextmenu', redunMenu);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').hidden && !e.target.closest('#ctx')) $('ctx').hidden = true; }, true);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.stopPropagation(); } }, true);
+  $('bRedunScalesReset').onclick = () => { resetKeys(['redunScales', 'redunColours', 'redunColourOf']); toast('The built-in scales and colours are back.'); };
   $('bRedunReset').onclick = () => { const n = Object.keys(S.redunHere || {}).length; setSetting('redunHere', {}); toast(n ? `Forgotten for ${n} image${n === 1 ? '' : 's'}.` : 'There were none.'); };
   $('redunList').onchange = () => { const list = []; for (const line of $('redunList').value.split('\n')) { const [a, b] = line.split('|'); if (a && b && normText(a) && normText(b)) list.push(pairKey(a, b)); } setSetting('redunOk', [...new Set(list)]); };
   showRedunList();
@@ -4742,7 +4771,7 @@ function cropShow() {
   const n = cropTargets().length, e = curEntry();
   $('cropInfo').textContent = `${crop.w} × ${crop.h}` + (n > 1 ? ` · ${n} images` : '');
   $('cropCustom').hidden = $('cropAspect').value !== 'custom';
-  $('bCropRestore').hidden = !(e && /-crop$/i.test(e.stem));
+  const back = restoreTargets().length; $('bCropRestore').hidden = !back; $('bCropRestore').textContent = back > 1 ? `Restore ${back} originals` : 'Restore original';
   $('cropBar').style.top = manyPicked() ? '40px' : '0';
   setInset();
 }
@@ -4951,33 +4980,57 @@ async function cropApply() {
       await ask(`The crop could not be finished: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was, and no image was cropped.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
       return;
     }
+    for (const j of jobs) rekeyHere(j.e.rel, dirOf(j.e) + j.newStem + '.png');       // what was chosen for an image alone goes with it
     cropClose();
     await loadListing(backend);
     const i = state.entries.findIndex(e => e.rel === shown); if (i > 0) await gotoIndex(i);
     toast(`Cropped ${jobs.length} image${jobs.length === 1 ? '' : 's'}. The original${jobs.length === 1 ? ' is' : 's are'} in “${sub}”.`);
   });
 }
-/* Put back the image a crop came from. Its own mask returns with it; the tags and caption stay as they are now,
-   since they may have been worked on since. The crop itself goes to the originals folder: nothing is deleted. */
+/* Put back the images that crops came from: the crop in view, or every crop among the selected images. An
+   original's own mask returns with it; the tags and caption stay as they are now, since they may have been worked
+   on since. The crops go to the originals folder: nothing is deleted. Like cropping, it is all or nothing: every
+   move is worked out first, and if one fails, those already made are taken back in reverse. */
+function restoreTargets() { return cropTargets().filter(e => /-crop$/i.test(e.stem)); }
 async function cropRestore() {
-  const e = curEntry(); if (!e || !/-crop$/i.test(e.stem)) return;
-  const sub = cropSub(), base = e.stem.replace(/-crop$/i, ''), inSub = await cropFs.names(e, sub), back = filesOf(base, inSub);
-  if (!back.some(n => IMG_EXT.includes(splitExt(n)[1]) && splitExt(n)[0].toLowerCase() === base.toLowerCase())) { toast(`The original of ${e.name} is not in “${sub}”.`, true); return; }
-  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  if (await ask(`Bring back the original of ${e.name}? The cropped image and its mask move into “${sub}”; the tags and caption stay as they are now.`, [['yes', 'Restore original', true], ['no', 'Cancel']]) !== 'yes') return;
-  await withBusy('Restoring…', async () => {
-    const here = await cropFs.names(e, ''), taken = new Set(inSub.map(n => n.toLowerCase())), texts = textExts();
-    for (const name of filesOf(e.stem, here)) {                // the crop: its text files take the original's name, the rest is put away
-      const ext = splitExt(name)[1];
-      if (texts.includes(ext)) { if (here.some(n => n.toLowerCase() === (base + ext).toLowerCase())) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); } else await cropFs.move(e, ['', name], ['', base + ext]); }
-      else { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); }
+  const list = restoreTargets(); if (!list.length) return;
+  const sub = cropSub(), cur = curEntry(), texts = textExts(), low = (n) => n.toLowerCase();
+  const names = new Map();                                   // folder -> the names in it and in its originals folder, kept up as moves are planned
+  const namesOf = async (e) => { const k = dirOf(e); if (!names.has(k)) names.set(k, { here: await cropFs.names(e, ''), inSub: await cropFs.names(e, sub) }); return names.get(k); };
+  const plan = [], missing = [], keys = []; let shown = null;
+  for (const e of list) {
+    const d = await namesOf(e), base = e.stem.replace(/-crop$/i, ''), back = filesOf(base, d.inSub);
+    const orig = back.find(n => IMG_EXT.includes(splitExt(n)[1]) && low(splitExt(n)[0]) === low(base));
+    if (!orig) { missing.push(e.name); continue; }
+    const taken = new Set(d.inSub.map(low));
+    const move = (from, to) => { plan.push([e, from, to]); for (const [[s, n], add] of [[from, false], [to, true]]) { const arr = s ? d.inSub : d.here; if (add) arr.push(n); else arr.splice(arr.indexOf(n), 1); } };
+    for (const name of filesOf(e.stem, d.here.slice())) {    // the crop: its text files take the original's name, the rest is put away
+      const ext = splitExt(name)[1], keep = texts.includes(ext) && !d.here.some(n => low(n) === low(base + ext));
+      move(['', name], keep ? ['', base + ext] : [sub, freeName(name, taken)]);
     }
-    const now = new Set((await cropFs.names(e, '')).map(n => n.toLowerCase()));
-    for (const name of back) if (!now.has(name.toLowerCase()) && !/\.bak$/i.test(name)) await cropFs.move(e, [sub, name], ['', name]);      // the original image and mask, and a text file only where the crop had none
+    for (const name of back) if (!/\.bak$/i.test(name) && !d.here.some(n => low(n) === low(name))) move([sub, name], ['', name]);   // the original image and mask, and a text file only where the crop had none
+    keys.push([e.rel, dirOf(e) + orig]); if (e === cur) shown = dirOf(e) + orig;
+  }
+  if (missing.length && !plan.length) { toast(missing.length === 1 ? `The original of ${missing[0]} is not in “${sub}”.` : `None of the originals is in “${sub}”.`, true); return; }
+  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  const n = keys.length, lack = missing.length ? `\n\nLeft as ${missing.length === 1 ? 'it is' : 'they are'}, because the original is not in “${sub}”: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ' and ' + (missing.length - 6) + ' more' : ''}.` : '';
+  const q = n === 1 ? `Bring back the original of ${keys[0][0].split('/').pop()}? The cropped image and its mask move into “${sub}”; the tags and caption stay as they are now.` : `Bring back the originals of these ${n} crops? The cropped images and their masks move into “${sub}”; the tags and captions stay as they are now.`;
+  if (await ask(q + lack, [['yes', n === 1 ? 'Restore original' : `Restore ${n} originals`, true], ['no', 'Cancel']]) !== 'yes') return;
+  await withBusy('Restoring…', async () => {
+    const done = [];
+    try { for (const [e, from, to] of plan) { await cropFs.move(e, from, to); done.push([e, from, to]); } }
+    catch (err) {
+      let undone = true;
+      for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, to, from); } catch (e2) { undone = false; console.error(e2); } }
+      cropClose(); await loadListing(backend);
+      await ask(`The originals could not be brought back: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
+      return;
+    }
+    for (const [was, now] of keys) rekeyHere(was, now);
     cropClose();
     await loadListing(backend);
-    const i = state.entries.findIndex(x => x.stem === base && dirOf(x) === dirOf(e)); if (i > 0) await gotoIndex(i);
-    toast('The original is back.');
+    const i = state.entries.findIndex(x => x.rel === shown); if (i > 0) await gotoIndex(i);
+    toast(n === 1 ? 'The original is back.' : `${n} originals are back.`);
   });
 }
 function wireCrop() {
@@ -5585,10 +5638,14 @@ const TIPS = {
   bBulkRedundant: 'Remove a tag whose words all end a longer tag of the same image, such as “dress” beside “red dress”. Tags that only might be redundant, such as “medium hair” beside “long hair”, are underlined in the Tags box and left for you.',
   bCrop: 'Crop this image, or all the selected images with one rectangle. The crop becomes name-crop.png with its mask, tags and caption; the image it came from is moved, unchanged, into a folder of originals.',
   bCropGo: 'Crop to the rectangle [Enter]. You are shown the sizes and asked first.', bCropCancel: 'Leave without cropping [Esc].',
-  bCropRestore: 'Bring back the image this crop was made from, with its mask. The crop moves into the originals folder; the tags and caption stay as they are now.',
+  bCropRestore: 'Bring back the image this crop was made from, with its mask, or the originals of every crop among the selected images. The crops move into the originals folder; the tags and captions stay as they are now. If one of them cannot be brought back, none is.',
   pngLevel: 'How hard a cropped image is packed, from 1 (fastest, largest file) to 9 (slowest, smallest). The picture is identical at every level. The level applies when Datasetup runs through its server (the launcher); a browser that opened the folder by itself packs at its own fixed level, about 6.',
   cropSub: 'The name of the folder, inside the image’s own folder, that the original of a cropped image is moved to. Datasetup does not list the images in it. A trainer that reads sub-folders would: move the folder away before training if yours does.',
   redunMark: 'In the Tags box, a red wavy line marks a tag that a longer tag already says (“dress” beside “red dress”), and an orange one marks two tags that may say the same thing (“medium hair” beside “long hair”). Right-click a marked tag to remove one of the two, to say both are right in that image, or never to underline the pair anywhere.',
+  redunScales: 'Each line is a scale: words of which one image usually has only one, such as lengths or sizes. Two tags that end the same and begin with different words of one scale get an orange underline. Change, add or remove lines freely.',
+  bRedunScalesReset: 'Bring back the built-in scales, colour words and the words colours count before.',
+  redunColours: 'Words taken as colours. Two tags with different colours before the same word, such as “blue eyes” and “green eyes”, get an orange underline, but only for the words in the next box.',
+  redunColourOf: 'The words before which two colours are worth an underline. “hair” is here, so “black hair” beside “white hair” is marked; “dress” is not, since an image may well have two dresses.',
   bRedunReset: 'Forget every “both are right in this image”, so that those pairs are underlined again there.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
   gridSize: 'The size of the thumbnails in the grid.',
@@ -5628,7 +5685,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); readScales(); wireTexts(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -5695,7 +5752,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

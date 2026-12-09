@@ -237,7 +237,9 @@ already taken are taken back, and you are told that no image was cropped.
 **Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
 originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
 mask, and puts the crop away in `originals`, with any `.bak` files it had. The tags and caption stay as they
-are at that moment, under the original's name.
+are at that moment, under the original's name. With several crops selected the button restores them all, and
+like cropping it is all or nothing: if one original cannot be brought back, the steps already taken are taken
+back and you are told.
 
 **File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
 from. Masks are packed the same way. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
@@ -387,7 +389,7 @@ Both are one step for Undo.
 
 ### Tags that may be redundant
 
-In the Tags box, wavy underlines mark tags worth a second look:
+In the Tags box, and in its one-per-line view, wavy underlines mark tags worth a second look:
 
 - **Red:** a longer tag of the same image already says it, such as `dress` beside `red dress`.
 - **Orange:** two tags that may say the same thing. Either one is a stronger form of the other (`long hair`
@@ -398,7 +400,11 @@ Right-click a marked tag to remove it, remove the other one, say **both are righ
 **never underline this pair** for every image. (Shift with the right-click gives the browser's own menu.)
 Settings lists the pairs never to underline, one to a line as `first tag | second tag`, where you can add,
 change and delete them; it can also switch the underlining off and forget the per-image choices. Those are kept
-with Datasetup's settings, not in the dataset.
+with Datasetup's settings, not in the dataset, and follow an image when cropping or erasing renames it.
+
+The scales are yours to change, in Settings under the list of pairs: one scale to a line (`short, medium, long`),
+the words taken as colours, and the words before which two colours count (`hair`, `eyes` and so on, so that two
+dresses of different colours are not marked). A button brings the built-in ones back.
 
 **Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click

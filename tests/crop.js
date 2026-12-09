@@ -141,6 +141,31 @@ const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSO
   await page.click('#bCrop'); const r2 = await page.evaluate(() => [...document.querySelectorAll('#cropBar button')].filter(b => b.offsetParent && !b.title).map(b => b.id));
   ok(r.length === 0 && r2.length === 0, 'every control shown has a description', [r, r2]);
 
+  // ---------------- restoring several at once, all or nothing; what was chosen for an image alone follows its name
+  await page.evaluate(() => Datasetup.cropClose());
+  fs.copyFileSync(D + 'originals/04_wide.jpg', D + 'ra_one.jpg'); fs.copyFileSync(D + 'originals/04_wide.jpg', D + 'rb_two.jpg'); fs.writeFileSync(D + 'ra_one.txt', 'one'); fs.writeFileSync(D + 'rb_two.caption', 'Two.');
+  await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
+  const pickTwo = async (first) => { const i = await page.evaluate(n => Datasetup.state.entries.findIndex(e => e.rel === n), first); await page.click('#bWsTags'); await page.locator('#list .row').nth(i).click(); await shown(first); await page.keyboard.down('Shift'); await page.locator('#list .row').nth(i + 1).click(); await page.keyboard.up('Shift'); await page.waitForTimeout(200); };
+  const hereKeys = () => page.evaluate(() => [Object.keys(Datasetup.S.redunHere), Object.keys(Datasetup.S.atSkipHere)].map(l => l.map(k => k.split('|').pop()).join()).join(' / '));
+  await page.evaluate(() => { const k = Datasetup.hereKey(Datasetup.state.entries.find(e => e.rel === 'ra_one.jpg')); Datasetup.setSetting('redunHere', { [k]: ['hat|red hat'] }); Datasetup.setSetting('atSkipHere', { [k]: ['smile'] }); });
+  await pickTwo('ra_one.jpg'); await page.click('#bCrop'); await field('cropW', 200); await page.click('#bCropGo'); await dlg(); await idle(); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'rb_two-crop.png'));
+  ok(await hereKeys() === 'ra_one-crop.png / ra_one-crop.png', 'a pair accepted for one image, and a tag never to suggest for it, go with the image when it is cropped', await hereKeys());
+  await pickTwo('ra_one-crop.png'); await page.click('#bCrop');
+  ok(await page.evaluate(() => document.getElementById('bCropRestore').textContent) === 'Restore 2 originals', 'with several crops selected, the button offers to restore them all');
+  fs.mkdirSync(D + 'rb_two.jpg'); was = listing();        // a folder where the second original must return to: that move will fail
+  await page.click('#bCropRestore'); r = await dlg(); r = await dlg(false);
+  ok(/could not be brought back/.test(r) && /taken back/.test(r), 'if one original cannot be brought back, the steps already taken are taken back and you are told', r.slice(0, 90));
+  await press('OK'); await idle();
+  ok(listing() === was && has('ra_one-crop.png') && !has('ra_one.jpg') && read('ra_one-crop.txt') === 'one' && await hereKeys() === 'ra_one-crop.png / ra_one-crop.png', 'the folder is exactly as it was, the first crop included');
+  fs.rmdirSync(D + 'rb_two.jpg'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
+  await pickTwo('ra_one-crop.png'); await page.click('#bCrop'); await page.click('#bCropRestore'); r = await dlg(); await idle(); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'rb_two.jpg'));
+  ok(/originals of these 2 crops/.test(r) && has('ra_one.jpg') && has('rb_two.jpg') && read('ra_one.txt') === 'one' && read('rb_two.caption') === 'Two.' && has('originals/ra_one-crop.png') && has('originals/rb_two-crop.png'), 'both originals come back in one go, each with its tags or caption, and the crops are put away', r.slice(0, 60));
+  r = fs.readdirSync(D).filter(n => /^r[ab]_.*-crop/.test(n)); ok(r.length === 0, 'nothing of either crop is left beside the restored images', r);
+  ok(await hereKeys() === 'ra_one.jpg / ra_one.jpg', 'and what was chosen for the image alone returns to the original’s name', await hereKeys());
+  for (const n of ['ra_one.jpg', 'rb_two.jpg', 'ra_one.txt', 'rb_two.caption']) fs.unlinkSync(D + n);
+  await page.evaluate(() => { Datasetup.setSetting('redunHere', {}); Datasetup.setSetting('atSkipHere', {}); });
+  await page.click('#bWsMasks'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
+
   // ---------------- a folder opened by the browser itself
   r = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory(); try { await root.removeEntry('cds', { recursive: true }); } catch (e) {}
@@ -152,6 +177,9 @@ const same = (crop, orig, x, y, w, h, mode) => py(`a=np.asarray(Image.open(${JSO
   await shown('p1.png'); await page.click('#bCrop'); await field('cropX', 10); await field('cropY', 10); await field('cropW', 20); await field('cropH', 20); await page.click('#bCropGo'); await dlg(); await shown('p1-crop.png'); await idle();
   r = await page.evaluate(async () => { const ls = async (d) => { const o = []; for await (const [n, h] of d.entries()) o.push(n + (h.kind === 'directory' ? '/' : '')); return o.sort().join(); }; return [await ls(window.__cds), await ls(await window.__cds.getDirectoryHandle('originals')), Datasetup.doc.iw, Datasetup.doc.ih]; });
   ok(r[0] === 'originals/,p1-crop.png,p1-crop.txt' && r[1] === 'p1.png,p1.txt' && r[2] === 20 && r[3] === 20, 'cropping works the same way there', r);
+  await page.click('#bCrop'); await page.click('#bCropRestore'); await dlg(); await shown('p1.png'); await idle();
+  r = await page.evaluate(async () => { const ls = async (d) => { const o = []; for await (const [n, h] of d.entries()) o.push(n + (h.kind === 'directory' ? '/' : '')); return o.sort().join(); }; return [await ls(window.__cds), await ls(await window.__cds.getDirectoryHandle('originals'))]; });
+  ok(r[0] === 'originals/,p1.png,p1.txt' && r[1] === 'p1-crop.png,p1.txt', 'and so does restoring', r);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
