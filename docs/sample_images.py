@@ -66,6 +66,11 @@ def main(out):
                 fh.write(TAGS[i])
             with open(os.path.join(out, name + ".caption"), "w", encoding="utf-8") as fh:
                 fh.write(CAPTIONS[i])
+        if i == 0:                                                            # copies for the picture of duplicate finding, kept aside
+            extra = os.path.join(out, "_extra")
+            os.makedirs(extra, exist_ok=True)
+            im.resize((W // 2, H // 2), Image.LANCZOS).save(os.path.join(extra, "meadow_01_small.jpg"), quality=80)
+            im.save(os.path.join(extra, "meadow_01_copy.png"))
 
 
 if __name__ == "__main__":
