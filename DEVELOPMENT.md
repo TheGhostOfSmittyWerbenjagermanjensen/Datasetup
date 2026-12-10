@@ -176,14 +176,28 @@ Things that are easy to get wrong:
   folder name already in use, offers to move the open folder's masks (taken back if one fails), and lists the
   folder again. Suite `mname.js`, and checks at the end of `test.js` for the browser-opened route. ai-toolkit's
   loader was read to learn its lookup (`toolkit/dataloader_mixins.py`, MIT: `mask_path` + the image's name +
-  .jpg/.jpeg/.png/.webp, and `os.walk` over the image folder skipping dot-folders); kohya's was not found, so
-  only its documentation was used. **Neither trainer has been run against a folder made here.**
+  .jpg/.jpeg/.png/.webp, and `os.walk` over the image folder skipping dot-folders).
+- **What the trainers were seen to do (2026-12-10).** Each trainer's own dataset code was run on a processor over
+  folders exported here: ai-toolkit's `AiToolkitDataset` (with a stand-in for the model, as its own
+  `testing/test_bucket_dataloader.py` does) and kohya's `library.dataset.glob_images`, the function its
+  ControlNet dataset pairs masks with. Seen: ai-toolkit reads every sub-folder as images, so an unexported
+  working folder gives it the originals, backups, duplicates and masks as training images, and a plain `masks`
+  folder inside is trained on; `.masks` and a folder beside are not. It finds captions from `.txt` or `.caption`
+  and a mask only at the top of `mask_path`, also for images in sub-folders, hence the export's "one folder for
+  all masks". kohya does not read sub-folders, accepts a `.png` mask for a `.jpg` image, and asserts that every
+  image has a mask, hence the export's white masks. **No training run was made with either**: no graphics card,
+  and no model was downloaded.
+- **Sub-folders.** `subfoldersChanged()` lists the folder again when the setting is switched. The rules are in the
+  guide's "Sub-folders" section; the one place that looks beyond the listing is `maskPlaceChanged`, which lists
+  the folder once more as it was, with sub-folders, to find every mask to move.
 - **Export** (`src/js/export.js`, `export_dataset` in the server). The arrow joined to Save all (`#saveSplit`,
   `#bSaveMore`, `#saveMenu`) opens a menu with one item. Through the server the copying is the server's: it lists
   the folder as the page does, plans every copy, reports a destination that holds something unless `force`, and
   then copies file by file (progress at `GET /api/export`). In a folder the browser opened, `exRunHere` copies
-  through file handles into a folder from `showDirectoryPicker`. The place for masks is the dialog's own and need
-  not be the setting's. Suite `exp.js`.
+  through file handles into a folder from `showDirectoryPicker`. `EX_FOR` holds what each named trainer needs (the dialog's "For the trainer"), which fills the
+  boxes that are otherwise shown only for "set it myself". The place for masks is the dialog's own and need
+  not be the setting's; `flat` puts sub-folders' masks in the one folder at the top, and `fill` writes a white
+  mask (`white_png`, sized by `picture_size`) for an image that has none. Suite `exp.js`.
 - **The list's switches** (`filelist.js`). `filt` is the set of switches that are on; `filtOffered(k)` says which the
   workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
   line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set

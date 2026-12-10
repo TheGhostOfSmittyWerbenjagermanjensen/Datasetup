@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.6.1-8f73d6)
+![Version](https://img.shields.io/badge/version-2.7.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -225,9 +225,9 @@ More in the guide: [the filter](docs/guide.md#the-filter) and [finding duplicate
 
 The arrow on **Save all** opens **Export for training…**. It copies the images with their tags, captions and
 masks into another folder, leaves out the `originals`, `backups` and `duplicates` folders, and puts the masks where
-you choose for that export. Nothing in the open folder changes.
+the trainer you name looks for them: OneTrainer, Fizgig, ai-toolkit or kohya's scripts. Nothing in the open folder changes.
 
-<img src="docs/images/export.png" alt="The export dialog: the destination folder, where the masks go, and a count of what will be copied" width="420">
+<img src="docs/images/export.png" alt="The export dialog: the destination folder, the trainer the copy is for with what to tell it, and a count of what will be copied" width="420">
 
 Some trainers, ai-toolkit among them, read every folder inside the image folder as images, which is what the
 export is for. More in the guide: [exporting](docs/guide.md#exporting-for-training) and

@@ -447,12 +447,68 @@ def list_folder(recursive, texts=(), skip=""):
 _export = {"busy": False, "done": 0, "total": 0}
 
 
-def export_dataset(dest, where, name, recursive, texts, skip, force):
+def picture_size(path):
+    """(width, height) of a PNG, JPEG, WebP, BMP or GIF file, read from its first bytes; None for anything else."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(64)
+            if head.startswith(PNG_SIG):
+                return struct.unpack(">II", head[16:24])
+            if head[:3] == b"GIF":
+                return struct.unpack("<HH", head[6:10])
+            if head[:2] == b"BM":
+                w, h = struct.unpack("<ii", head[18:26])
+                return w, abs(h)
+            if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+                kind = head[12:16]
+                if kind == b"VP8X":
+                    return int.from_bytes(head[24:27], "little") + 1, int.from_bytes(head[27:30], "little") + 1
+                if kind == b"VP8L":
+                    bits = int.from_bytes(head[21:25], "little")
+                    return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+                if kind == b"VP8 ":
+                    w, h = struct.unpack("<HH", head[26:30])
+                    return w & 0x3FFF, h & 0x3FFF
+                return None
+            if head[:2] == b"\xff\xd8":                      # JPEG: walk the segments to the one that gives the size
+                f.seek(2)
+                while True:
+                    b = f.read(1)
+                    while b and b != b"\xff":
+                        b = f.read(1)
+                    while b == b"\xff":
+                        b = f.read(1)
+                    if not b:
+                        return None
+                    marker = b[0]
+                    if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                        continue
+                    size = struct.unpack(">H", f.read(2))[0]
+                    if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                        h, w = struct.unpack(">HH", f.read(5)[1:5])
+                        return w, h
+                    f.seek(size - 2, 1)
+    except (OSError, struct.error, IndexError):
+        pass
+    return None
+
+
+def white_png(w, h):
+    """A greyscale PNG of that size, white all over: the mask that means "train all of this picture"."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    raw = (b"\x00" + b"\xff" * w) * h
+    return PNG_SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+
+def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False, fill=False):
     """Copy the open folder's pictures, with their text files and masks, into `dest` as a trainer wants them. The
     masks go `where` this export asks: "beside" each picture with the ending `name`, in a "folder" called `name`
     inside each folder of pictures, or "outside", in a folder beside `dest` whose name is dest's with `name` added.
-    Nothing in the open folder is changed. Without `force`, a destination that already holds something is only
-    reported. -> what was copied."""
+    With `flat`, the masks of pictures in sub-folders go into the one folder of masks at the top as well, which is
+    where ai-toolkit looks for them. With `fill`, a picture without a mask gets a white one, since kohya's scripts
+    stop when a mask is missing. Nothing in the open folder is changed. Without `force`, a destination that already
+    holds something is only reported. -> what was copied."""
     root = _state["folder"]
     if not root:
         raise ValueError("No folder is open.")
@@ -478,7 +534,7 @@ def export_dataset(dest, where, name, recursive, texts, skip, force):
     mroot = dest.rstrip("\\/") + name if where == "outside" else None
     if mroot and os.path.commonpath([os.path.realpath(mroot), rroot]) == rroot:
         raise ValueError("The folder of masks would land inside the open folder. Choose another destination.")
-    plan, counts = [], {"images": 0, "texts": 0, "masks": 0}
+    plan, counts = [], {"images": 0, "texts": 0, "masks": 0, "filled": 0, "unfilled": 0}
     for e in list_folder(recursive, texts, skip):
         src = inside(e["rel"])
         folder, sub = os.path.dirname(src), os.path.dirname(e["rel"].replace("/", os.sep))
@@ -489,13 +545,28 @@ def export_dataset(dest, where, name, recursive, texts, skip, force):
             if there:
                 plan.append((os.path.join(tfolder, tname), os.path.join(dest, sub, tname)))
                 counts["texts"] += 1
+        msub = "" if flat and where != "beside" else sub
+        place = (lambda n: os.path.join(dest, msub, n) if where == "beside" else os.path.join(dest, msub, name, n)
+                 if where == "folder" else os.path.join(mroot, msub, n))
         if e["mask"]:
             mext = os.path.splitext(e["mask"])[1]
-            to = (os.path.join(dest, sub, e["stem"] + name + mext) if where == "beside"
-                  else os.path.join(dest, sub, name, e["stem"] + mext) if where == "folder"
-                  else os.path.join(mroot, sub, e["stem"] + mext))
+            to = place(e["stem"] + (name if where == "beside" else "") + mext)
             plan.append((os.path.join(mask_home(folder), e["mask"]), to))
             counts["masks"] += 1
+        elif fill:
+            size = picture_size(src)
+            if size and 0 < size[0] <= 32768 and 0 < size[1] <= 32768:
+                plan.append((size, place(e["stem"] + (name if where == "beside" else "") + ".png")))
+                counts["filled"] += 1
+            else:
+                counts["unfilled"] += 1
+    seen = {}
+    for src, dst in plan:                                    # with every mask in one folder, two may want one name
+        key = os.path.normcase(dst)
+        if key in seen:
+            raise ValueError(f"Two files would be written as {os.path.basename(dst)}: pictures in different sub-folders "
+                             "have the same name. Rename one, or export without putting all masks in one folder.")
+        seen[key] = src
     holds = lambda p: os.path.isdir(p) and any(True for _ in os.scandir(p))
     if not force and (holds(dest) or (mroot and holds(mroot))):
         return {"nonempty": True, "dest": dest}
@@ -505,11 +576,15 @@ def export_dataset(dest, where, name, recursive, texts, skip, force):
     try:
         for src, dst in plan:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(src, dst + ".part")
+            if isinstance(src, tuple):                       # a size: the white mask to make
+                with open(dst + ".part", "wb") as f:
+                    f.write(white_png(*src))
+            else:
+                shutil.copyfile(src, dst + ".part")
             os.replace(dst + ".part", dst)
             _export["done"] += 1
     except OSError as err:
-        raise ValueError(f"{os.path.basename(src)} could not be copied ({err.strerror or err}).")
+        raise ValueError(f"{os.path.basename(dst)} could not be written ({err.strerror or err}).")
     finally:
         _export["busy"] = False
     return dict(counts, dest=dest, masks_in=mroot or "")
@@ -3262,7 +3337,8 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/export":
                     want = json.loads(self._body().decode("utf-8") or "{}")
                     return self._json(export_dataset(want.get("dest", ""), want.get("where", ""), want.get("name", ""), bool(want.get("sub")),
-                                                     [text_ext(t) for t in want.get("texts", [])], str(want.get("skip", "")), q.get("force") == "1"))
+                                                     [text_ext(t) for t in want.get("texts", [])], str(want.get("skip", "")), q.get("force") == "1",
+                                                     flat=bool(want.get("flat")), fill=bool(want.get("fill"))))
                 if url.path == "/api/tokens/get":
                     self._body()
                     return self._json(tokens_get())

@@ -812,14 +812,18 @@ Settings → Masks and memory → **Keep masks** has three ways. Masks are PNG f
   place: `originals/masks`, `duplicates/masks` and `backups/masks` inside the image folder, or `originals`,
   `duplicates` and `backups` inside the folder beside it.
 
-**Which to choose for ai-toolkit.** ai-toolkit reads every folder inside the image folder as images, except
-those whose names begin with a dot. So a folder named `masks` inside the image folder would be trained on. Use
-the folder beside the image folder, or name the inside folder `.masks`, and give either as `mask_path`. The same
-goes for `originals`, `backups` and `duplicates`: move them out of the image folder before training. ai-toolkit
-looks for a mask by the image's name with any of `.jpg`, `.jpeg`, `.png` or `.webp`.
+**What the trainers do with a folder**, found by running each one's own loading code over folders made here:
 
-**For kohya's scripts** the documentation asks for "the same file name as the training image" in another
-folder; whether a `.png` mask is accepted for a `.jpg` image has not been checked here.
+| | ai-toolkit | kohya's scripts |
+|---|---|---|
+| Sub-folders of the image folder | Read as images, every one, except folders whose names begin with a dot | Not read |
+| Finds a mask | In `mask_path`, by the image's name with `.jpg`, `.jpeg`, `.png` or `.webp`; only at the top of that folder, also for images in sub-folders | In `conditioning_data_dir`, by the image's name with any image ending, so a `.png` mask for a `.jpg` image is found |
+| An image without a mask | Trained whole | The run stops with an error |
+
+So for ai-toolkit, keep masks beside the image folder or in `.masks`, never in a plain `masks` folder inside it,
+and keep `originals`, `backups` and `duplicates` out of what it reads. For kohya's scripts every image needs a
+mask. [Exporting](#exporting-for-training) takes care of each of these. A whole training run was not made with
+either; what was run is the part of each trainer that reads the folder.
 
 ### Exporting for training
 
@@ -830,14 +834,41 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
   included in the listing. The folders `originals`, `backups` and `duplicates` are left out, which matters for
   trainers such as ai-toolkit that read every folder inside the image folder.
 - **Into the folder:** type a path or press **Choose…**. It cannot be the open folder or a folder inside it.
-- **Masks:** where they go in the copy, whatever way they are kept in the open folder: beside each image with an
-  ending, in a folder inside the copy (`.masks` is proposed), or in a folder beside the copy.
+- **For the trainer:** choose the trainer and Datasetup puts the masks where it looks for them, and says what to
+  tell the trainer:
+
+  | Trainer | Masks | Also |
+  |---|---|---|
+  | OneTrainer or Fizgig | Beside each image, as `name-masklabel.png` | |
+  | ai-toolkit | One `.masks` folder at the top of the copy, for images in sub-folders too | Give it as `mask_path` |
+  | kohya's scripts | A `masks` folder beside each folder of images | Images without a mask get a white one; give the folder as `conditioning_data_dir` |
+
+- **Another: set it myself** shows each choice: masks beside each image with an ending, in a folder inside the
+  copy, or in a folder beside the copy.
+- **One folder for all masks**, offered when sub-folders are listed: every mask goes into the one folder of masks
+  at the top, where ai-toolkit looks. Unticked, each folder of images gets its own, as kohya's scripts take them.
+  Two images of one name in different sub-folders cannot share one folder; the export says so and copies nothing.
+- **Give images without a mask a white one:** for kohya's scripts, which stop when a mask is missing.
 - **A destination that already holds files** is not written to at once. You are told, and can choose **Export
   anyway**, which replaces files of the same names and leaves everything else there as it is, or cancel.
 - **Unsaved changes** are saved first if you agree, so that the copy holds them.
 
 Opened as a file, without the server, the page asks the browser for the destination folder; the folder beside
 the copy is then not on offer, since the browser gives access to the chosen folder only.
+
+### Sub-folders
+
+**Include sub-folders**, under Settings, also lists the images in folders inside the one you open; switching it
+lists the folder again at once. The same rules hold everywhere:
+
+- **Never listed:** the folders Datasetup makes (`originals`, `backups`, `duplicates`, a folder of masks) and
+  folders whose names begin with a dot, at any depth.
+- **Each folder of images has its own** `originals`, `backups`, `duplicates` and folder of masks, beside its
+  images. With masks kept beside the image folder, the sub-folders are repeated inside that one folder.
+- **Whatever acts on "the folder" acts on what is listed:** the filters, duplicates (found across sub-folders
+  too), bulk edits, token counts and export.
+- **One exception:** changing how masks are kept moves the masks in sub-folders as well, listed or not, so that
+  no mask is left behind in the old place. The question it asks says how many those are.
 
 ### Backups
 

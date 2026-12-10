@@ -40,11 +40,19 @@ async function maskPlaceChanged() {
   if (now.lane === was.lane && (now.lane || now.suffix === was.suffix)) { maskWas = now; return; }
   if (!backend || !state.entries.length) { maskWas = now; return; }
   if (anyDirty()) { back(); toast('Save or discard the unsaved changes first, then change how masks are kept.', true); return; }
-  const masks = state.entries.filter(e => e.hasMask && e.maskName), to = (e) => maskNameFor(e.stem, splitExt(e.maskName)[1]);
+  /* Every mask kept the earlier way, those in sub-folders too even when they are not listed: listing the folder
+     once more as it was, with its sub-folders, finds them. */
+  const now0 = { where: S.maskWhere, dir: S.maskDir, out: S.maskOut, suffix: S.maskSuffix, sub: S.subfolders };
+  let all = state.entries;
+  try { S.maskWhere = was.where; if (was.dir) S.maskDir = was.dir; S.maskOut = was.out; S.maskSuffix = was.suffix; S.subfolders = true; all = await backend.list(); }
+  catch (err) { console.error(err); }
+  finally { S.maskWhere = now0.where; S.maskDir = now0.dir; S.maskOut = now0.out; S.maskSuffix = now0.suffix; S.subfolders = now0.sub; }
+  const listed = new Set(state.entries.map(e => e.rel));
+  const masks = all.filter(e => e.hasMask && e.maskName), to = (e) => maskNameFor(e.stem, splitExt(e.maskName)[1]), deep = masks.filter(e => !listed.has(e.rel)).length;
   let move = false;
   if (masks.length) {
     const one = masks.length === 1, e0 = masks[0], ext0 = splitExt(e0.maskName)[1];
-    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.lane ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.'),
+    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.lane ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.') + (deep ? `\n\n${deep} of them ${deep === 1 ? 'is' : 'are'} in sub-folders, which are not listed now but are moved as well.` : ''),
       [['move', one ? 'Move it' : `Move ${masks.length} masks`, true], ['leave', 'Leave them'], ['cancel', 'Cancel']]);
     if (a === 'cancel' || !a) { back(); return; }
     move = a === 'move';
@@ -67,6 +75,16 @@ async function maskPlaceChanged() {
     const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i);
     toast(move ? `${masks.length} mask${masks.length === 1 ? '' : 's'} moved.` : now.lane ? 'Masks are now kept in a folder of their own.' : 'Masks now end in “' + now.suffix + '”.');
   });
+}
+/* "Include sub-folders" was switched: list the folder again at once, so that the list always matches the setting. */
+let subWas = null;
+async function subfoldersChanged() {
+  const now = !!S.subfolders; if (subWas === null) subWas = !now;
+  if (now === subWas || !backend) { subWas = now; return; }
+  if (anyDirty()) { S.subfolders = subWas; saveSettings(); showValue('subfolders'); toast('Save or discard the unsaved changes first, then change this.', true); return; }
+  subWas = now;
+  const cur = curEntry() && curEntry().rel;
+  await withBusy('Reading the folder…', async () => { await loadListing(backend); const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i); });
 }
 /* Only the box that applies is shown: the ending, the folder's name, or what the folder beside adds to the name. */
 function maskShow() {
