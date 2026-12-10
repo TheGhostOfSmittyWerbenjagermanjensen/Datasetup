@@ -71,6 +71,66 @@ def mask_suffix_ok(s):
 def msuf():
     """The ending that marks a mask file, lower-case: the page's setting for this request, else the usual one."""
     return getattr(_req, "suffix", MASK_SUFFIX)
+
+
+def mdir():
+    """The folder of masks inside each picture's folder, or "" when masks are kept beside their pictures."""
+    return getattr(_req, "mdir", "")
+
+
+def mout():
+    """What the name of the folder of masks beside the open folder adds to that folder's name, or "" when masks are
+    not kept there."""
+    return getattr(_req, "mout", "")
+
+
+def mask_root(ending):
+    """The folder of masks beside the open folder: its name is the open folder's with `ending` added. Inside it
+    the masks lie as their pictures lie in the open folder."""
+    root = _state["folder"]
+    if not root:
+        raise ValueError("No folder is open.")
+    if not re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', ending or "") or ending.strip() != ending:
+        raise ValueError("That cannot be part of a folder's name.")
+    parent, name = os.path.split(root.rstrip("\\/"))
+    if not name or not parent or os.path.realpath(parent) == os.path.realpath(root):
+        raise ValueError("The open folder has no folder around it to put the masks beside it.")
+    return os.path.join(parent, name + ending)
+
+
+def mask_home(folder):
+    """The folder that holds the masks of the pictures in `folder`."""
+    if mout():
+        return os.path.normpath(os.path.join(mask_root(mout()), os.path.relpath(folder, _state["folder"])))
+    return os.path.join(folder, mdir()) if mdir() else folder
+
+
+def is_mask_stem(stem):
+    """Whether a file with this name (without its ending) is a mask and not a picture of the dataset. Only beside
+    the pictures can a mask be told by its name; in a folder of masks every file is one."""
+    return not mdir() and not mout() and stem.lower().endswith(msuf())
+
+
+def mask_name(stem):
+    """The name a new mask of the picture `stem` gets."""
+    return stem + ("" if mdir() or mout() else getattr(_req, "suffix_as_typed", MASK_SUFFIX)) + ".png"
+
+
+def mask_files(folder):
+    """(the folder that holds the masks of the pictures in `folder`, its files by lower-case name)."""
+    where = mask_home(folder)
+    try:
+        return where, {n.lower(): n for n in os.listdir(where) if os.path.isfile(os.path.join(where, n))}
+    except OSError:
+        return where, {}
+
+
+def mask_find(folder, stem, known=None):
+    """(the folder that holds the masks of the pictures in `folder`, the name of this picture's mask or None).
+    `known` is what mask_files gave for the folder, when many pictures of it are asked about."""
+    where, files = known or mask_files(folder)
+    tail = "" if mdir() or mout() else msuf()
+    return where, next((files[(stem + tail + e).lower()] for e in MASK_EXT if (stem + tail + e).lower() in files), None)
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SETTINGS_FILE = os.path.join(HERE, "local_settings.json")
 MODEL_URL = "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/" + MODEL_NAME
@@ -153,13 +213,20 @@ def set_folder(path):
     return path
 
 
-def inside(rel):
-    """The full path of `rel` (as the page names files, with / between folders), only if it is inside the folder."""
+def inside(rel, masks=False, itself=False):
+    """The full path of `rel` (as the page names files, with / between folders), only if it is inside the folder.
+    With `masks`, a path that begins with "@<ending>/" is taken inside the folder of masks beside the open folder
+    (see mask_root) instead; `itself` lets that folder itself be named, for listing it."""
     root = _state["folder"]
     if not root:
         raise ValueError("No folder is open.")
-    full = os.path.realpath(os.path.join(root, *[p for p in str(rel).split("/") if p not in ("", ".")]))
-    if os.path.commonpath([full, root]) != root or full == root:
+    parts = [p for p in str(rel).split("/") if p not in ("", ".")]
+    if parts and parts[0].startswith("@"):
+        if not masks:
+            raise ValueError("That file is outside the open folder.")
+        root, parts = os.path.realpath(mask_root(parts[0][1:])), parts[1:]
+    full = os.path.realpath(os.path.join(root, *parts))
+    if os.path.commonpath([full, root]) != root or (full == root and not itself):
         raise ValueError("That file is outside the open folder.")
     return full
 
@@ -181,7 +248,7 @@ def text_path(rel, ext):
     letter case, or the one a new file would get."""
     image = inside(rel)
     stem, iext = os.path.splitext(os.path.basename(image))
-    if iext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if iext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     ext, folder = text_ext(ext), os.path.dirname(image)
     want = (stem + ext).lower()
@@ -225,7 +292,18 @@ def read_all_texts(recursive, exts, skip=""):
     return out
 
 
-def keep_copy(path, sub="", move=False):
+def _mask_backups(folder, sub):
+    """Where the copy of a mask kept in a folder of masks goes when backups have a folder too: the same folder
+    inside the backups, since the mask shares its name with its picture. None: the usual place."""
+    sub = str(sub or "").strip()
+    if not sub:
+        return None
+    if mout():
+        return os.path.join(mask_home(folder), sub)
+    return os.path.join(folder, sub, mdir()) if mdir() else None
+
+
+def keep_copy(path, sub="", move=False, into=None):
     """Keep the file at `path` as it is now, once: in the folder `sub` beside it under its own name, or, with no
     folder named, beside it as <name>.bak. A copy that is already there is never replaced: it is the file as it was
     before this tool first changed it. With `move` the file itself becomes the copy. -> whether a copy was made."""
@@ -233,8 +311,9 @@ def keep_copy(path, sub="", move=False):
     if sub and not re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', sub):
         raise ValueError("That is not a usable name for the folder of backups.")
     if sub:
-        os.makedirs(os.path.join(os.path.dirname(path), sub), exist_ok=True)
-        dst = os.path.join(os.path.dirname(path), sub, os.path.basename(path))
+        there = into or os.path.join(os.path.dirname(path), sub)
+        os.makedirs(there, exist_ok=True)
+        dst = os.path.join(there, os.path.basename(path))
     else:
         dst = path + ".bak"
     if os.path.exists(dst):
@@ -284,7 +363,7 @@ def _movable(path):
 
 def list_names(rel):
     """The names of the files in a sub-folder of the open folder (none if it is not there)."""
-    full = inside(rel) if str(rel).strip("/") else _state["folder"]          # "" is the open folder itself
+    full = inside(rel, masks=True, itself=True) if str(rel).strip("/") else _state["folder"]          # "" is the open folder itself
     if not full:
         raise ValueError("No folder is open.")
     return sorted(n for n in os.listdir(full) if os.path.isfile(os.path.join(full, n))) if os.path.isdir(full) else []
@@ -292,7 +371,7 @@ def list_names(rel):
 
 def new_file(rel, body):
     """Write a new picture or text file. A file already there is never replaced."""
-    full = inside(rel)
+    full = inside(rel, masks=True)
     if not _movable(full):
         raise ValueError("Only pictures and text files can be written.")
     if os.path.exists(full):
@@ -312,7 +391,7 @@ _created = set()        # files written by new_file since the server started: th
 def discard_file(rel):
     """Take back a file new_file wrote, when the work it was part of could not be finished. Nothing else can be
     removed this way."""
-    full = inside(rel)
+    full = inside(rel, masks=True)
     if full not in _created:
         raise ValueError("Only a file just written here can be taken back.")
     _created.discard(full)
@@ -323,7 +402,7 @@ def discard_file(rel):
 
 def move_file(src, dst):
     """Move a picture or text file to another place inside the open folder. Nothing already there is replaced."""
-    a, b = inside(src), inside(dst)
+    a, b = inside(src, masks=True), inside(dst, masks=True)
     if not os.path.isfile(a):
         raise ValueError(f"{os.path.basename(a)} is not there.")
     if not _movable(a) or not _movable(b):
@@ -349,12 +428,12 @@ def list_folder(recursive, texts=(), skip=""):
         except OSError:
             return
         files = {n.lower(): n for n in names if os.path.isfile(os.path.join(folder, n))}
+        known = mask_files(folder)
         for n in files.values():
             stem, ext = os.path.splitext(n)
-            if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()):
+            if ext.lower() not in IMG_EXT or is_mask_stem(stem):
                 continue
-            mask = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
-                         if (stem + msuf() + e).lower() in files), None)
+            mask = mask_find(folder, stem, known)[1]
             out.append({"rel": prefix + n, "name": n, "stem": stem, "mask": mask,
                         "texts": [t for t in texts if (stem + t).lower() in files]})
         if recursive:
@@ -365,23 +444,92 @@ def list_folder(recursive, texts=(), skip=""):
     return out
 
 
+_export = {"busy": False, "done": 0, "total": 0}
+
+
+def export_dataset(dest, where, name, recursive, texts, skip, force):
+    """Copy the open folder's pictures, with their text files and masks, into `dest` as a trainer wants them. The
+    masks go `where` this export asks: "beside" each picture with the ending `name`, in a "folder" called `name`
+    inside each folder of pictures, or "outside", in a folder beside `dest` whose name is dest's with `name` added.
+    Nothing in the open folder is changed. Without `force`, a destination that already holds something is only
+    reported. -> what was copied."""
+    root = _state["folder"]
+    if not root:
+        raise ValueError("No folder is open.")
+    dest = clean_path(dest)
+    if not dest:
+        raise ValueError("Name the folder to export into.")
+    real, rroot = os.path.realpath(dest), os.path.realpath(root)
+    if real == rroot or os.path.commonpath([real, rroot]) == rroot:
+        raise ValueError("The destination is the open folder or inside it. Choose a folder elsewhere.")
+    name = str(name or "").strip()
+    folder_ok = lambda n, dot: bool(re.match(r'^(?!\.+$)[^\\/:*?"<>|]{1,40}$' if dot else r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', n))
+    if where == "beside":
+        if not mask_suffix_ok(name):
+            raise ValueError("That cannot be the ending of a file name.")
+    elif where == "folder":
+        if not folder_ok(name, True):
+            raise ValueError("That cannot be a folder's name.")
+    elif where == "outside":
+        if not folder_ok(name, False):
+            raise ValueError("That cannot be part of a folder's name.")
+    else:
+        raise ValueError("That is not a way to keep masks.")
+    mroot = dest.rstrip("\\/") + name if where == "outside" else None
+    if mroot and os.path.commonpath([os.path.realpath(mroot), rroot]) == rroot:
+        raise ValueError("The folder of masks would land inside the open folder. Choose another destination.")
+    plan, counts = [], {"images": 0, "texts": 0, "masks": 0}
+    for e in list_folder(recursive, texts, skip):
+        src = inside(e["rel"])
+        folder, sub = os.path.dirname(src), os.path.dirname(e["rel"].replace("/", os.sep))
+        plan.append((src, os.path.join(dest, sub, e["name"])))
+        counts["images"] += 1
+        for t in e["texts"]:
+            tfolder, tname, there = text_path(e["rel"], t)
+            if there:
+                plan.append((os.path.join(tfolder, tname), os.path.join(dest, sub, tname)))
+                counts["texts"] += 1
+        if e["mask"]:
+            mext = os.path.splitext(e["mask"])[1]
+            to = (os.path.join(dest, sub, e["stem"] + name + mext) if where == "beside"
+                  else os.path.join(dest, sub, name, e["stem"] + mext) if where == "folder"
+                  else os.path.join(mroot, sub, e["stem"] + mext))
+            plan.append((os.path.join(mask_home(folder), e["mask"]), to))
+            counts["masks"] += 1
+    holds = lambda p: os.path.isdir(p) and any(True for _ in os.scandir(p))
+    if not force and (holds(dest) or (mroot and holds(mroot))):
+        return {"nonempty": True, "dest": dest}
+    if _export["busy"]:
+        raise ValueError("An export is already running.")
+    _export.update(busy=True, done=0, total=len(plan))
+    try:
+        for src, dst in plan:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst + ".part")
+            os.replace(dst + ".part", dst)
+            _export["done"] += 1
+    except OSError as err:
+        raise ValueError(f"{os.path.basename(src)} could not be copied ({err.strerror or err}).")
+    finally:
+        _export["busy"] = False
+    return dict(counts, dest=dest, masks_in=mroot or "")
+
+
 def write_mask(rel, body, backup, sub=""):
     """Save `body` (a PNG) as the mask of the picture `rel`. Returns the mask's file name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     if not body.startswith(PNG_SIG):
         raise ValueError("The mask must be a PNG.")
     folder = os.path.dirname(image)
-    name = stem + getattr(_req, "suffix_as_typed", MASK_SUFFIX) + ".png"
-    out = os.path.join(folder, name)
-    if backup:                                    # once: the mask as it was before this tool first replaced it
-        files = {n.lower(): n for n in os.listdir(folder)}
-        old = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
-                    if (stem + msuf() + e).lower() in files), None)
-        if old:
-            keep_copy(os.path.join(folder, old), sub)
+    where, old = mask_find(folder, stem)
+    name = mask_name(stem)
+    os.makedirs(where, exist_ok=True)
+    out = os.path.join(where, name)
+    if backup and old:                            # once: the mask as it was before this tool first replaced it
+        keep_copy(os.path.join(where, old), sub, into=_mask_backups(folder, sub))
     tmp = out + ".part"
     with open(tmp, "wb") as f:
         f.write(body)
@@ -394,16 +542,14 @@ def delete_mask(rel, backup, sub=""):
     already. Returns whether a copy was kept."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     folder = os.path.dirname(image)
-    files = {n.lower(): n for n in os.listdir(folder)}
-    old = next((files[(stem + msuf() + e).lower()] for e in MASK_EXT
-                if (stem + msuf() + e).lower() in files), None)
+    where, old = mask_find(folder, stem)
     if not old:
         raise ValueError("That picture has no mask file.")
-    path = os.path.join(folder, old)
-    if backup and keep_copy(path, sub, move=True):
+    path = os.path.join(where, old)
+    if backup and keep_copy(path, sub, move=True, into=_mask_backups(folder, sub)):
         return True
     os.remove(path)
     return False
@@ -456,7 +602,7 @@ _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
             "if ($args[0]) { $d.SelectedPath = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) } }")
-PICK_TITLES = {"dataset": "Choose the dataset folder", "sam": "Choose the folder of a program that runs SAM 3.1",
+PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the folder to export into", "sam": "Choose the folder of a program that runs SAM 3.1",
                "model": "Choose the SAM 3.1 model file",
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
                "tagmodel": "Choose the tagger's model file (model.onnx)",
@@ -1698,7 +1844,7 @@ def replace_image(rel, body, backup, sub=""):
     a copy is there already; without `backup` it is simply replaced. -> the new file's name."""
     image = inside(rel)
     stem, ext = os.path.splitext(os.path.basename(image))
-    if ext.lower() not in IMG_EXT or stem.lower().endswith(msuf()) or not os.path.isfile(image):
+    if ext.lower() not in IMG_EXT or is_mask_stem(stem) or not os.path.isfile(image):
         raise ValueError("That is not a picture in the open folder.")
     if not body.startswith(PNG_SIG):
         raise ValueError("The new picture must be a PNG.")
@@ -2936,6 +3082,10 @@ class Handler(BaseHTTPRequestHandler):
         typed = unquote(self.headers.get("X-Mask-Suffix", ""))
         typed = typed if mask_suffix_ok(typed) else MASK_SUFFIX
         _req.suffix, _req.suffix_as_typed = typed.lower(), typed
+        folder = unquote(self.headers.get("X-Mask-Dir", "")).strip()
+        _req.mdir = folder if re.match(r'^(?!\.+$)[^\\/:*?"<>|]{1,40}$', folder) else ""     # may begin with a dot
+        out = unquote(self.headers.get("X-Mask-Out", "")).strip()
+        _req.mout = out if not _req.mdir and re.match(r'^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$', out) else ""
 
     def _body(self):
         n = int(self.headers.get("Content-Length", "0") or 0)
@@ -2991,6 +3141,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],
                                            "seconds": round(time.time() - _comfy["since"]) if _comfy["busy"] else 0})
                     return self._json(comfy_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/export":
+                    return self._json(dict(_export))
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
                 if url.path == "/api/tokens":
@@ -3014,7 +3166,7 @@ class Handler(BaseHTTPRequestHandler):
                     texts = [text_ext(t) for t in q.get("exts", "").split(",") if t][:8]
                     return self._json({"texts": read_all_texts(q.get("sub") == "1", texts, q.get("skip", ""))})
                 if url.path == "/api/file":
-                    full = inside(q.get("rel", ""))
+                    full = inside(q.get("rel", ""), masks=True)
                     ext = os.path.splitext(full)[1].lower()
                     if ext not in TYPES or not os.path.isfile(full):
                         return self._text(404, "Not a picture in the open folder.")
@@ -3107,6 +3259,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.wfile.write(out)
                 if url.path == "/api/replace":
                     return self._json({"name": replace_image(q.get("rel", ""), self._body(), q.get("backup") == "1", q.get("bakdir", ""))})
+                if url.path == "/api/export":
+                    want = json.loads(self._body().decode("utf-8") or "{}")
+                    return self._json(export_dataset(want.get("dest", ""), want.get("where", ""), want.get("name", ""), bool(want.get("sub")),
+                                                     [text_ext(t) for t in want.get("texts", [])], str(want.get("skip", "")), q.get("force") == "1"))
                 if url.path == "/api/tokens/get":
                     self._body()
                     return self._json(tokens_get())

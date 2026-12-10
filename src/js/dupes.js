@@ -186,13 +186,15 @@ async function dupAway(sets) {
     const done = [], dirs = new Map();
     try {
       for (const e of going) {
-        const k = dirOf(e); if (!dirs.has(k)) dirs.set(k, { here: await cropFs.names(e, ''), taken: new Set((await cropFs.names(e, sub)).map(n => n.toLowerCase())) });
-        const d = dirs.get(k);
-        for (const name of filesOf(e.stem, d.here)) { const to = freeName(name, d.taken); d.taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); done.push([e, name, to]); }
+        for (const lane of fileLanes()) {
+          const k = dirOf(e) + '|' + lane, there = laneIn(sub, lane); if (!dirs.has(k)) dirs.set(k, { here: await cropFs.names(e, lane), taken: new Set((await cropFs.names(e, there)).map(n => n.toLowerCase())) });
+          const d = dirs.get(k);
+          for (const name of filesOf(e.stem, d.here, lane)) { const to = freeName(name, d.taken); d.taken.add(to.toLowerCase()); await cropFs.move(e, [lane, name], [there, to]); done.push([e, [lane, name], [there, to]]); }
+        }
       }
     } catch (err) {
       let undone = true;
-      for (const [e, name, to] of done.reverse()) { try { await cropFs.move(e, [sub, to], ['', name]); } catch (e2) { undone = false; console.error(e2); } }
+      for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, to, from); } catch (e2) { undone = false; console.error(e2); } }
       await loadListing(backend);
       await ask(`The images could not be put away: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
       return;

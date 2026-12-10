@@ -55,3 +55,6 @@ scancode-results.json
 tests/inp_before*.jpg
 # T5's vocabulary, downloaded for the token count
 tokenizers/
+tests/data_masks/
+tests/data2_masks/
+tests/exp_out*/

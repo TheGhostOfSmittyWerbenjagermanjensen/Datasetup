@@ -757,11 +757,8 @@ so and the first run asks first: each image, its tags and your instructions are 
 
 ## Files it writes
 
-- `name-masklabel.png` beside `name.jpg` (or whatever the image is). **Mask files end in**, under Settings →
-  Masks and memory, changes the `-masklabel` part, for a trainer that wants another name such as `name_mask.png`.
-  Masks are always PNG files beside their images. When you change the ending with a folder open, Datasetup
-  offers to rename that folder's masks to it; left as they are, the old masks no longer count as masks and are
-  listed as images. Choose an ending that no image's name ends with, since a file with it is taken as a mask.
+- The mask: `name-masklabel.png` beside `name.jpg` (or whatever the image is), unless you choose otherwise under
+  [Where masks are kept](#where-masks-are-kept).
 - `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
   workspace.
 - `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
@@ -775,6 +772,57 @@ Nothing else is written in the folder you open, and nothing outside it. Beside t
 keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
 `local_tagger.json`, `local_caption.json`, `local_comfy.json`)
 and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` and `tokenizers`.
+
+### Where masks are kept
+
+Settings → Masks and memory → **Keep masks** has three ways. Masks are PNG files in each, and white is trained.
+
+| Way | The mask of `cat.jpg` in the folder `set` | Read by |
+|---|---|---|
+| Beside the image, with an ending | `set/cat-masklabel.png` | OneTrainer, Fizgig |
+| In a folder inside the image folder | `set/masks/cat.png` | ai-toolkit (`mask_path`), kohya's scripts (`conditioning_data_dir`) |
+| In a folder beside the image folder | `set_masks/cat.png` | the same two |
+
+- **Mask files end in** changes `-masklabel`, for a trainer that wants another ending such as `_mask`. Choose one
+  that no image's name ends with, since a file with it is taken as a mask.
+- **Masks go to the folder** names the folder inside the image folder. With sub-folders included, each folder of
+  images has its own. The name may begin with a dot: `.masks`.
+- **Its name adds** is what the folder beside the image folder adds to that folder's name: `_masks` gives
+  `set_masks` for `set`. Sub-folders are repeated inside it (`set_masks/sub/dog.png` for `set/sub/dog.jpg`). This
+  way needs Datasetup's server: opened as a file, the page cannot reach outside the folder you give it, and keeps
+  masks beside the images instead.
+- **Changing any of these with a folder open** offers to move that folder's masks to the new place and name. If a
+  move fails, those already made are taken back. Left where they are, the old masks no longer count as masks.
+- **In a folder, a mask shares its name with its image**, so wherever an image goes its mask goes to the matching
+  place: `originals/masks`, `duplicates/masks` and `backups/masks` inside the image folder, or `originals`,
+  `duplicates` and `backups` inside the folder beside it.
+
+**Which to choose for ai-toolkit.** ai-toolkit reads every folder inside the image folder as images, except
+those whose names begin with a dot. So a folder named `masks` inside the image folder would be trained on. Use
+the folder beside the image folder, or name the inside folder `.masks`, and give either as `mask_path`. The same
+goes for `originals`, `backups` and `duplicates`: move them out of the image folder before training. ai-toolkit
+looks for a mask by the image's name with any of `.jpg`, `.jpeg`, `.png` or `.webp`.
+
+**For kohya's scripts** the documentation asks for "the same file name as the training image" in another
+folder; whether a `.png` mask is accepted for a `.jpg` image has not been checked here.
+
+### Exporting for training
+
+The small arrow on the right edge of **Save all** opens a menu with **Export for training…**. It copies the
+dataset into another folder as a trainer wants it, and changes nothing in the folder you have open.
+
+- **What is copied:** every listed image, its tags and caption, and its mask. Sub-folders are copied when they are
+  included in the listing. The folders `originals`, `backups` and `duplicates` are left out, which matters for
+  trainers such as ai-toolkit that read every folder inside the image folder.
+- **Into the folder:** type a path or press **Choose…**. It cannot be the open folder or a folder inside it.
+- **Masks:** where they go in the copy, whatever way they are kept in the open folder: beside each image with an
+  ending, in a folder inside the copy (`.masks` is proposed), or in a folder beside the copy.
+- **A destination that already holds files** is not written to at once. You are told, and can choose **Export
+  anyway**, which replaces files of the same names and leaves everything else there as it is, or cancel.
+- **Unsaved changes** are saved first if you agree, so that the copy holds them.
+
+Opened as a file, without the server, the page asks the browser for the destination folder; the folder beside
+the copy is then not on offer, since the browser gives access to the chosen folder only.
 
 ### Backups
 

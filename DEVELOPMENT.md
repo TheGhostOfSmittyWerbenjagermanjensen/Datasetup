@@ -29,8 +29,8 @@ Done:
 
 Agreed with the owner but not built yet, in the order discussed:
 
-1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); masks kept in a
-   folder of their own under the image's name, which some trainers read (only the ending can be changed so far).
+1. Later, not ruled out: taggers that are not published as ONNX (see [The tagger](#the-tagger)); writing masks into images as
+   transparency (both ai-toolkit and kohya accept `alpha_mask`), should a separate mask file prove awkward.
 
 Small things left open: none recorded. The owner once reported `name-crop.caption` left behind after Restore and
 later thought it a misreading; the crop suite checks that nothing of a crop stays beside a restored image.
@@ -159,11 +159,31 @@ Things that are easy to get wrong:
   the best. The server only fetches and serves the files (`/api/taglist…`, `tag_lists`); the combined choice
   loads Danbooru's and e621's files separately, as the archive's author asks, and never the pre-merged one.
   With the real lists (370,000 tags) a search takes under 50 ms.
-- **Mask file names.** `maskSuffix()` (page) is the setting `maskSuffix`, `-masklabel` unless changed and valid
-  (`maskSuffixOk`). Every request to the server carries it in the header `X-Mask-Suffix`; the handler notes it in
-  a thread-local (`_suffix`, read by `msuf()`), so the listing, saving and deleting of masks follow the page that
-  asked. `maskSuffixChanged()` runs when the setting changes: it refuses with unsaved changes, offers to rename
-  the open folder's masks (taken back if one fails), and lists the folder again. Suite `mname.js`.
+- **Where masks are kept.** `maskLane()` says where (setting `maskWhere`): '' beside the image, the name of a
+  folder inside the image's folder (`maskDir()`, which may begin with a dot), or `@` and an ending for the folder
+  beside the open one (`maskOut()`; server only, `outsideOk()`). A path that begins with `@ending/` is resolved by
+  the server's `inside(rel, masks=True)` inside that folder (`mask_root`), where the open folder's sub-folders are
+  repeated; only reading, listing, writing a new file, moving and taking back accept such a path. `relOf(e, sub,
+  name)` builds the page's side of it. `maskDir()` is the folder of masks or '' when masks
+  are not in one; `maskSuffix()` the ending used then; `maskNameFor(stem)` the name of a new mask. Every
+  request to the server carries both (`X-Mask-Suffix`, `X-Mask-Dir`, `X-Mask-Out`); the handler notes them in a thread-local
+  (`_suffix`, read by `msuf()` and `mdir()`), and `mask_find`, `mask_name` and `is_mask_stem` answer from them, so
+  the listing, saving and deleting of masks follow the page that asked. In a folder a mask shares its name with
+  its image, so files are handled in **lanes** (`fileLanes`, `laneIn`, `filesOf(stem, names, lane)` in `crop.js`):
+  the image's own folder and the folder of masks, each moved to the same lane in the originals, the duplicates
+  or the backups (`originals/masks`, and `_mask_backups` on the server). `cropFs` takes folder paths more than one
+  deep (`subHandle`). `maskPlaceChanged()` runs when a setting changes: it refuses with unsaved changes or a
+  folder name already in use, offers to move the open folder's masks (taken back if one fails), and lists the
+  folder again. Suite `mname.js`, and checks at the end of `test.js` for the browser-opened route. ai-toolkit's
+  loader was read to learn its lookup (`toolkit/dataloader_mixins.py`, MIT: `mask_path` + the image's name +
+  .jpg/.jpeg/.png/.webp, and `os.walk` over the image folder skipping dot-folders); kohya's was not found, so
+  only its documentation was used. **Neither trainer has been run against a folder made here.**
+- **Export** (`src/js/export.js`, `export_dataset` in the server). The arrow joined to Save all (`#saveSplit`,
+  `#bSaveMore`, `#saveMenu`) opens a menu with one item. Through the server the copying is the server's: it lists
+  the folder as the page does, plans every copy, reports a destination that holds something unless `force`, and
+  then copies file by file (progress at `GET /api/export`). In a folder the browser opened, `exRunHere` copies
+  through file handles into a folder from `showDirectoryPicker`. The place for masks is the dialog's own and need
+  not be the setting's. Suite `exp.js`.
 - **Duplicates** (`src/js/dupes.js`). The filter value `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
@@ -382,7 +402,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-three; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-four; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

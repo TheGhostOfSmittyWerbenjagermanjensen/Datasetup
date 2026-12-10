@@ -148,41 +148,57 @@ async function cropImage(e, blob, r, noisy) {
   return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('sRGB', new Uint8Array([0])), pngChunk('IDAT', await pngPack(rows, r.w * bpp, bpp, r.h)), pngChunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
 function dirOf(e) { return e.rel.slice(0, e.rel.length - e.name.length); }
+/* How the server is told of a file that goes with the image `e`: `sub` is a folder inside the image's own ('' for
+   that folder itself), or begins with "@ending" for the folder of masks beside the open folder, inside which the
+   image's own folder is repeated: "@_masks/originals" for set/sub/dog.jpg is set_masks/sub/originals. */
+function relOf(e, sub, name) {
+  if (sub && sub[0] === '@') { const parts = sub.split('/'), rest = parts.slice(1).join('/'); return parts[0] + '/' + dirOf(e) + (rest ? rest + '/' : '') + name; }
+  return dirOf(e) + (sub ? sub + '/' : '') + name;
+}
 /* The places in the folder a crop touches, the same for both ways of reaching it: names inside the image's folder. */
 const cropFs = {
   async names(e, sub) {
-    if (backend.kind === 'http') return (await (await api('/api/ls?dir=' + encodeURIComponent(dirOf(e) + (sub || '')))).json()).names;
-    let d = e.dir; if (sub) { try { d = await e.dir.getDirectoryHandle(sub); } catch (err) { return []; } }
+    if (backend.kind === 'http') return (await (await api('/api/ls?dir=' + encodeURIComponent(relOf(e, sub || '', '')))).json()).names;
+    let d = e.dir; if (sub) { try { d = await subHandle(e, sub, false); } catch (err) { return []; } }
     const out = []; for await (const [name, h] of d.entries()) if (h.kind === 'file') out.push(name); return out;
   },
-  async write(e, name, blob) {
-    if (backend.kind === 'http') { await api('/api/new?rel=' + encodeURIComponent(dirOf(e) + name), { method: 'POST', body: blob }); return; }
-    let there = true; try { await e.dir.getFileHandle(name); } catch (err) { there = false; }
+  /* `sub`: the folder inside the image's own to write into, '' for that folder itself. */
+  async write(e, name, blob, sub) {
+    if (backend.kind === 'http') { await api('/api/new?rel=' + encodeURIComponent(relOf(e, sub, name)), { method: 'POST', body: blob }); return; }
+    const d = await subHandle(e, sub, true);
+    let there = true; try { await d.getFileHandle(name); } catch (err) { there = false; }
     if (there) throw new Error(name + ' is already there.');
-    const w = await (await e.dir.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close();
+    const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close();
   },
   /* from / to: [sub-folder or '', name] */
   async move(e, from, to) {
-    if (backend.kind === 'http') { const path = ([s, n]) => dirOf(e) + (s ? s + '/' : '') + n; await api('/api/move?from=' + encodeURIComponent(path(from)) + '&to=' + encodeURIComponent(path(to)), { method: 'POST' }); return; }
-    const dir = async ([s], make) => s ? e.dir.getDirectoryHandle(s, { create: make }) : e.dir, a = await dir(from, false), b = await dir(to, true);
+    if (backend.kind === 'http') { const path = ([s, n]) => relOf(e, s, n); await api('/api/move?from=' + encodeURIComponent(path(from)) + '&to=' + encodeURIComponent(path(to)), { method: 'POST' }); return; }
+    const dir = ([s], make) => subHandle(e, s, make), a = await dir(from, false), b = await dir(to, true);
     let there = true; try { await b.getFileHandle(to[1]); } catch (err) { there = false; }
     if (there) throw new Error(to[1] + ' is already there.');
     const src = await a.getFileHandle(from[1]), w = await (await b.getFileHandle(to[1], { create: true })).createWritable();
     await w.write(await src.getFile()); await w.close(); await a.removeEntry(from[1]);
   },
   /* Take back a file write() made, when the work it was part of could not be finished. */
-  async discard(e, name) {
-    if (backend.kind === 'http') { await api('/api/discard?rel=' + encodeURIComponent(dirOf(e) + name), { method: 'POST' }); return; }
-    await e.dir.removeEntry(name);
+  async discard(e, name, sub) {
+    if (backend.kind === 'http') { await api('/api/discard?rel=' + encodeURIComponent(relOf(e, sub, name)), { method: 'POST' }); return; }
+    await (await subHandle(e, sub, false)).removeEntry(name);
   },
 };
 function freeName(name, taken) {
   if (!taken.has(name.toLowerCase())) return name;
   const [stem, ext] = splitExt(name); for (let i = 2; ; i++) { const n = `${stem} (${i})${ext}`; if (!taken.has(n.toLowerCase())) return n; }
 }
-/* The files that belong to an image stem in a list of names: the image, its mask, its text files. */
-function filesOf(stem, names) {
-  const want = new Set([...IMG_EXT.map(x => stem + x), ...MASK_EXT.map(x => stem + maskSuffix() + x), ...textExts().map(x => stem + x)].map(n => n.toLowerCase()));
+/* An image's files lie in one or two "lanes": the image's own folder ('') and, when masks are kept in a folder, that
+   folder. Whatever moves an image somewhere (the originals, the duplicates) moves each lane's files to the same lane
+   there: masks/cat.png goes to originals/masks/cat.png. That keeps a mask apart from the image it shares a name with. */
+function fileLanes() { return maskLane() ? ['', maskLane()] : ['']; }
+function laneIn(place, lane) { return lane && lane[0] === '@' ? [lane, place].filter(Boolean).join('/') : [place, lane].filter(Boolean).join('/'); }
+/* The files that belong to an image stem in a list of names of one lane: the image, its text files and (beside the
+   image) its mask; or, in the lane of masks, its mask. */
+function filesOf(stem, names, lane) {
+  const mine = lane ? MASK_EXT.map(x => stem + x) : [...IMG_EXT.map(x => stem + x), ...(maskLane() ? [] : MASK_EXT.map(x => stem + maskSuffix() + x)), ...textExts().map(x => stem + x)];
+  const want = new Set(mine.map(n => n.toLowerCase()));
   return names.filter(n => want.has(n.toLowerCase()) || (/\.bak$/i.test(n) && want.has(n.slice(0, -4).toLowerCase())));       // a .bak goes with its file
 }
 /* Cropping is all or nothing. First every image is checked and anything in the way is listed, before a file is
@@ -207,7 +223,8 @@ async function cropApply() {
       if (claimed.has(key)) { bad.push({ j, why: `its crop would have the same name as that of ${claimed.get(key)}`, force: false }); continue; }
       claimed.set(key, e.name);
       if (r.w === j.iw && r.h === j.ih) { bad.push({ j, why: 'the rectangle covers all of it, so there is nothing to crop', force: false }); continue; }
-      const inWay = j.newStem === e.stem ? [] : filesOf(j.newStem, here);
+      const inWay = [];
+      if (j.newStem !== e.stem) for (const lane of fileLanes()) for (const n of filesOf(j.newStem, lane ? await cropFs.names(e, lane) : here, lane)) inWay.push([lane, n]);
       if (inWay.length) { j.also = inWay; bad.push({ j, why: `${j.newStem}.png is already there from an earlier crop`, force: true, how: 'the earlier crop is moved into the originals folder as well' }); continue; }
       if (!/\.png$/i.test(e.name) && !canvasExact()) { j.noisy = true; bad.push({ j, why: 'it is not a PNG, and this browser adds privacy noise to pictures it redraws', force: true, how: 'it is cropped with that slight noise in its pixels' }); continue; }
       jobs.push(j);
@@ -231,7 +248,7 @@ async function cropApply() {
     for (const j of jobs) {
       $('busy').textContent = `Cropping ${++n} of ${jobs.length}…`; await nextFrame();
       const e = j.e; j.out = [[j.newStem + '.png', await cropImage(e, j.blob, j.r, j.noisy)]]; j.blob = null;
-      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([j.newStem + maskSuffix() + '.png', await encodeGrayPng(cut, j.r.w, j.r.h)]); }
+      if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([maskNameFor(j.newStem), await encodeGrayPng(cut, j.r.w, j.r.h), maskLane()]); }
       for (const kind in TEXT_KINDS) { const t = await backend.readText(e, extOf(kind)); if (t.exists) j.out.push([j.newStem + extOf(kind), new Blob([t.text])]); }
     }
     // ---- 3. move and write, keeping note of each step so that it can be taken back
@@ -239,14 +256,17 @@ async function cropApply() {
     const done = []; let shown = null;
     try {
       for (const j of jobs) {
-        const e = j.e, here = await cropFs.names(e, ''), taken = new Set((await cropFs.names(e, sub)).map(x => x.toLowerCase()));
-        for (const name of [...new Set(filesOf(e.stem, here).concat(j.also.filter(x => here.includes(x))))]) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, ['', name], [sub, to]); done.push(['move', e, name, to]); }
-        for (const [name, blob] of j.out) { await cropFs.write(e, name, blob); done.push(['write', e, name]); }
+        const e = j.e;
+        for (const lane of fileLanes()) {
+          const here = await cropFs.names(e, lane), there = laneIn(sub, lane), taken = new Set((await cropFs.names(e, there)).map(x => x.toLowerCase()));
+          for (const name of [...new Set(filesOf(e.stem, here, lane).concat(j.also.filter(x => x[0] === lane && here.includes(x[1])).map(x => x[1])))]) { const to = freeName(name, taken); taken.add(to.toLowerCase()); await cropFs.move(e, [lane, name], [there, to]); done.push(['move', e, [lane, name], [there, to]]); }
+        }
+        for (const [name, blob, lane] of j.out) { await cropFs.write(e, name, blob, lane || ''); done.push(['write', e, name, lane || '']); }
         if (e === cur) shown = dirOf(e) + j.newStem + '.png';
       }
     } catch (err) {
       let undone = true;
-      for (const step of done.reverse()) { try { if (step[0] === 'write') await cropFs.discard(step[1], step[2]); else await cropFs.move(step[1], [sub, step[3]], ['', step[2]]); } catch (e2) { undone = false; console.error(e2); } }
+      for (const step of done.reverse()) { try { if (step[0] === 'write') await cropFs.discard(step[1], step[2], step[3]); else await cropFs.move(step[1], step[3], step[2]); } catch (e2) { undone = false; console.error(e2); } }
       cropClose(); await loadListing(backend);
       await ask(`The crop could not be finished: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was, and no image was cropped.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
       return;
@@ -266,20 +286,22 @@ function restoreTargets() { return cropTargets().filter(e => /-crop$/i.test(e.st
 async function cropRestore() {
   const list = restoreTargets(); if (!list.length) return;
   const sub = cropSub(), cur = curEntry(), texts = textExts(), low = (n) => n.toLowerCase();
-  const names = new Map();                                   // folder -> the names in it and in its originals folder, kept up as moves are planned
-  const namesOf = async (e) => { const k = dirOf(e); if (!names.has(k)) names.set(k, { here: await cropFs.names(e, ''), inSub: await cropFs.names(e, sub) }); return names.get(k); };
+  const names = new Map();                                   // folder and lane -> the names there and in the originals, kept up as moves are planned
+  const namesOf = async (e, lane) => { const k = dirOf(e) + '|' + lane; if (!names.has(k)) names.set(k, { here: await cropFs.names(e, lane), inSub: await cropFs.names(e, laneIn(sub, lane)) }); return names.get(k); };
   const plan = [], missing = [], keys = []; let shown = null;
   for (const e of list) {
-    const d = await namesOf(e), base = e.stem.replace(/-crop$/i, ''), back = filesOf(base, d.inSub);
-    const orig = back.find(n => IMG_EXT.includes(splitExt(n)[1]) && low(splitExt(n)[0]) === low(base));
+    const base = e.stem.replace(/-crop$/i, ''), d0 = await namesOf(e, '');
+    const orig = filesOf(base, d0.inSub, '').find(n => IMG_EXT.includes(splitExt(n)[1]) && low(splitExt(n)[0]) === low(base));
     if (!orig) { missing.push(e.name); continue; }
-    const taken = new Set(d.inSub.map(low));
-    const move = (from, to) => { plan.push([e, from, to]); for (const [[s, n], add] of [[from, false], [to, true]]) { const arr = s ? d.inSub : d.here; if (add) arr.push(n); else arr.splice(arr.indexOf(n), 1); } };
-    for (const name of filesOf(e.stem, d.here.slice())) {    // the crop: its text files take the original's name, the rest is put away
-      const ext = splitExt(name)[1], keep = texts.includes(ext) && !d.here.some(n => low(n) === low(base + ext));
-      move(['', name], keep ? ['', base + ext] : [sub, freeName(name, taken)]);
+    for (const lane of fileLanes()) {
+      const d = await namesOf(e, lane), there = laneIn(sub, lane), back = filesOf(base, d.inSub, lane), taken = new Set(d.inSub.map(low));
+      const move = (from, to, out) => { plan.push([e, from, to]); (out ? d.here : d.inSub).splice((out ? d.here : d.inSub).indexOf(from[1]), 1); (to[0] === lane ? d.here : d.inSub).push(to[1]); };
+      for (const name of filesOf(e.stem, d.here.slice(), lane)) {    // the crop: its text files take the original's name, the rest is put away
+        const ext = splitExt(name)[1], keep = !lane && texts.includes(ext) && !d.here.some(n => low(n) === low(base + ext));
+        if (keep) move([lane, name], [lane, base + ext], true); else { const to = freeName(name, taken); taken.add(low(to)); move([lane, name], [there, to], true); }
+      }
+      for (const name of back) if (!/\.bak$/i.test(name) && !d.here.some(n => low(n) === low(name))) move([there, name], [lane, name], false);   // the original image and mask, and a text file only where the crop had none
     }
-    for (const name of back) if (!/\.bak$/i.test(name) && !d.here.some(n => low(n) === low(name))) move([sub, name], ['', name]);   // the original image and mask, and a text file only where the crop had none
     keys.push([e.rel, dirOf(e) + orig]); if (e === cur) shown = dirOf(e) + orig;
   }
   if (missing.length && !plan.length) { toast(missing.length === 1 ? `The original of ${missing[0]} is not in “${sub}”.` : `None of the originals is in “${sub}”.`, true); return; }
