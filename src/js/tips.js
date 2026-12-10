@@ -251,7 +251,7 @@ const TIPS = {
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
   bSelPrev: 'The previous of the selected images [Left arrow, or the Previous image key].', bSelNext: 'The next of the selected images [Right arrow, or the Next image key].',
   bShowOne: 'Show one of the selected images at a time.', bShowAll: 'Show all the selected images side by side. Click one to open it on its own.',
-  fKind: 'Show all images, or only those with a mask, without one, or with unsaved changes.',
+  fKind: 'Show all images, or only some: those with or without a mask, a tags file or a caption file, those with unsaved changes, those that have a duplicate, or those whose tags or caption count more tokens than the limit set in Settings.',
 };
 const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',

@@ -37,6 +37,8 @@ function updateRow(e) {
   if (md || (ws !== 'tags' && e.hasMask)) badge('mask', md, md ? 'the mask' : 'a mask file');
   if (td || (ws === 'tags' && e.has && e.has.tags)) badge('tags', td, td ? 'the tags' : 'a tags file');
   if (cd || (ws === 'tags' && e.has && e.has.caption)) badge('caption', cd, cd ? 'the caption' : 'a caption file');
+  e.tokShown = false;
+  if (tokLongOn()) { const over = tokOver(e); if (over) for (const kind in over) if (over[kind]) { const k = document.createElement('span'); k.className = 'tag over'; k.textContent = `${kind === 'tags' ? 'tags' : 'caption'} ${over[kind]}`; k.title = `Its ${kind === 'tags' ? 'tags are' : 'caption is'} ${over[kind]} tokens, above the ${tokLimit()} set in Settings.`; tags.append(k); e.tokShown = true; } }
   if (dupKeeps(e)) { const k = document.createElement('span'); k.className = 'tag keep'; k.textContent = 'keep'; k.title = 'The one proposed to stay when the others of its set are put away.'; tags.append(k); }
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
   e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
@@ -46,9 +48,11 @@ function applyFilter() {
   const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
   if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
   const dupes = kind === 'dupes' ? dupReady() : null;         // null: another filter; false: still looking
+  const long = kind === 'long' ? tokLongReady() : null;       // the same for "Over the token limit"
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && dupes !== null) ok = dupes && dup.inSet.has(e.rel);
+    if (ok && long !== null) ok = long && !!tokOver(e);
     if (ok && kind === 'mask') ok = e.hasMask;
     if (ok && kind === 'nomask') ok = !e.hasMask;
     if (ok && kind === 'dirty') ok = entryDirty(e);
@@ -57,6 +61,7 @@ function applyFilter() {
     if (ok && byText && allTextsState === 2) ok = textMatch(e, tq);
     e.hide = !ok;
     if (e.row) e.row.style.display = ok ? '' : 'none';
+    if (long !== null || e.tokShown) updateRow(e);
   }
   dupArrange();
   filterCount(); if (panelMode === 'bulk') showPanels();

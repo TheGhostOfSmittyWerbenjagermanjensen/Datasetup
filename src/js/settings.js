@@ -105,7 +105,7 @@ function onSetting(k) {
   if (k === 'tagLines') showLines();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
-  if (k.startsWith('tok')) { tokShow(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
+  if (k.startsWith('tok')) { tokShow(); kindOptions(); applyFilter(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();

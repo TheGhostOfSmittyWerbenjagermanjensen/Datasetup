@@ -308,7 +308,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
 #saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
 #saveMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;padding:5px 8px} #saveMenu button:hover{background:#2f3645}
-.tok.over{color:#ffb454} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
+.tok.over{color:#ffb454} .tag.over{color:#ffb454;border-color:#7a5a20} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
@@ -1045,7 +1045,7 @@ function onSetting(k) {
   if (k === 'tagLines') showLines();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
-  if (k.startsWith('tok')) { tokShow(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
+  if (k.startsWith('tok')) { tokShow(); kindOptions(); applyFilter(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
@@ -1374,6 +1374,8 @@ function updateRow(e) {
   if (md || (ws !== 'tags' && e.hasMask)) badge('mask', md, md ? 'the mask' : 'a mask file');
   if (td || (ws === 'tags' && e.has && e.has.tags)) badge('tags', td, td ? 'the tags' : 'a tags file');
   if (cd || (ws === 'tags' && e.has && e.has.caption)) badge('caption', cd, cd ? 'the caption' : 'a caption file');
+  e.tokShown = false;
+  if (tokLongOn()) { const over = tokOver(e); if (over) for (const kind in over) if (over[kind]) { const k = document.createElement('span'); k.className = 'tag over'; k.textContent = `${kind === 'tags' ? 'tags' : 'caption'} ${over[kind]}`; k.title = `Its ${kind === 'tags' ? 'tags are' : 'caption is'} ${over[kind]} tokens, above the ${tokLimit()} set in Settings.`; tags.append(k); e.tokShown = true; } }
   if (dupKeeps(e)) { const k = document.createElement('span'); k.className = 'tag keep'; k.textContent = 'keep'; k.title = 'The one proposed to stay when the others of its set are put away.'; tags.append(k); }
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
   e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
@@ -1383,9 +1385,11 @@ function applyFilter() {
   const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
   if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
   const dupes = kind === 'dupes' ? dupReady() : null;         // null: another filter; false: still looking
+  const long = kind === 'long' ? tokLongReady() : null;       // the same for "Over the token limit"
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && dupes !== null) ok = dupes && dup.inSet.has(e.rel);
+    if (ok && long !== null) ok = long && !!tokOver(e);
     if (ok && kind === 'mask') ok = e.hasMask;
     if (ok && kind === 'nomask') ok = !e.hasMask;
     if (ok && kind === 'dirty') ok = entryDirty(e);
@@ -1394,6 +1398,7 @@ function applyFilter() {
     if (ok && byText && allTextsState === 2) ok = textMatch(e, tq);
     e.hide = !ok;
     if (e.row) e.row.style.display = ok ? '' : 'none';
+    if (long !== null || e.tokShown) updateRow(e);
   }
   dupArrange();
   filterCount(); if (panelMode === 'bulk') showPanels();
@@ -3330,7 +3335,7 @@ function onTextInput(kind) {
   if (ta.value === T.text) return;
   if (!T.undo.length || now - T.at > 800) { T.undo.push({ text: T.text, c: T.caret }); if (T.undo.length > 300) T.undo.shift(); }
   T.redo.length = 0; T.at = now; T.text = ta.value;
-  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels();
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels(); tokEdited(e);
 }
 function textUndo(kind, redo) {
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind]; if (!T) return;
@@ -3339,7 +3344,7 @@ function textUndo(kind, redo) {
   to.push({ text: T.text, c: ta.selectionStart });
   T.text = ta.value = s.text; T.at = 0;
   ta.focus(); ta.setSelectionRange(s.c, s.c);
-  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels();
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels(); tokEdited(e);
 }
 
 /* What Save writes for a tag file: by default one separator between tags, nothing at the ends, no tag twice. */
@@ -3397,10 +3402,11 @@ function setWorkspace(w) {
 }
 function kindOptions() {
   const sel = $('fKind'), opts = ws === 'tags'
-    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']]
+    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']].concat(tokKind() ? [['long', 'Over the token limit']] : [])
     : [['all', 'All'], ['mask', 'With mask'], ['nomask', 'No mask'], ['dirty', 'Unsaved']];
-  sel.textContent = '';
+  const was = sel.value; sel.textContent = '';
   for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
+  if (opts.some(o => o[0] === was)) sel.value = was;
 }
 
 /* A group's word box is one line while shut and grows to fit its words while the caret is in it. `g.open` keeps
@@ -4736,8 +4742,34 @@ async function tokFetch(k) {
     const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
     if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
   } catch (e) { tok.asked[k] = false; }
-  tokShow(); renderBacks(); textInfo('tags'); textInfo('caption');
+  tokShow(); renderBacks(); textInfo('tags'); textInfo('caption'); if (tokLongOn()) applyFilter();
 }
+/* ---- the list's filter "Over the token limit" */
+function tokLimit() { return S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5; }
+function tokLongOn() { return ws === 'tags' && $('fKind').value === 'long'; }
+/* Which of an image's two texts count above the limit, unsaved edits included: { tags: n, caption: n } with 0 for
+   one that is within it; null when neither is over. Counts are kept with the text they were made for. */
+function tokOver(e) {
+  const k = tokKind(), max = tokLimit(), t = texts.get(e.rel); if (!k || !tok[k] || !(max > 0) || !t) return null;
+  const out = {}; let any = false;
+  for (const kind in TEXT_KINDS) {
+    const T = t[kind]; if (!T.loaded) { out[kind] = 0; continue; }
+    if (!T.tokMemo || T.tokMemo[0] !== k || T.tokMemo[1] !== T.text) T.tokMemo = [k, T.text, T.text ? tokCount(T.text) : 0];
+    out[kind] = T.tokMemo[2] > max ? T.tokMemo[2] : 0; if (out[kind]) any = true;
+  }
+  return any ? out : null;
+}
+/* Called by the list's filter while that choice is made: can it be answered yet? Starts what is missing. */
+let tokSaid = false, tokAgain = 0;
+function tokLongReady() {
+  const k = tokKind(); if (!k) return false;
+  if (!tok[k]) { tokFetch(k); if (k === 't5' && tok.asked.t5 && !tokSaid) { tokSaid = true; setTimeout(() => { if (!tok.t5 && tokLongOn()) toast('T5’s vocabulary is not on this computer yet. Settings offers to download it.', true); }, 600); } return false; }
+  if (allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2 && tokLongOn()) applyFilter(); }); return false; }
+  return true;
+}
+/* After an edit: the count on the row at once, and the list a moment later, so that an image trimmed to within the
+   limit leaves it. */
+function tokEdited(e) { if (!tokLongOn()) return; clearTimeout(tokAgain); tokAgain = setTimeout(() => { if (tokLongOn()) applyFilter(); }, 500); }
 /* " · 31 tokens", and the limit when it is passed. */
 function tokNote(text) {
   const n = tokCount(text); if (n === null) return '';
@@ -6267,7 +6299,7 @@ const TIPS = {
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
   bSelPrev: 'The previous of the selected images [Left arrow, or the Previous image key].', bSelNext: 'The next of the selected images [Right arrow, or the Next image key].',
   bShowOne: 'Show one of the selected images at a time.', bShowAll: 'Show all the selected images side by side. Click one to open it on its own.',
-  fKind: 'Show all images, or only those with a mask, without one, or with unsaved changes.',
+  fKind: 'Show all images, or only some: those with or without a mask, a tags file or a caption file, those with unsaved changes, those that have a duplicate, or those whose tags or caption count more tokens than the limit set in Settings.',
 };
 const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',

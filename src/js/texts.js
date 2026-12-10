@@ -114,7 +114,7 @@ function onTextInput(kind) {
   if (ta.value === T.text) return;
   if (!T.undo.length || now - T.at > 800) { T.undo.push({ text: T.text, c: T.caret }); if (T.undo.length > 300) T.undo.shift(); }
   T.redo.length = 0; T.at = now; T.text = ta.value;
-  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels();
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels(); tokEdited(e);
 }
 function textUndo(kind, redo) {
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind]; if (!T) return;
@@ -123,7 +123,7 @@ function textUndo(kind, redo) {
   to.push({ text: T.text, c: ta.selectionStart });
   T.text = ta.value = s.text; T.at = 0;
   ta.focus(); ta.setSelectionRange(s.c, s.c);
-  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels();
+  renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels(); tokEdited(e);
 }
 
 /* What Save writes for a tag file: by default one separator between tags, nothing at the ends, no tag twice. */
@@ -181,10 +181,11 @@ function setWorkspace(w) {
 }
 function kindOptions() {
   const sel = $('fKind'), opts = ws === 'tags'
-    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']]
+    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']].concat(tokKind() ? [['long', 'Over the token limit']] : [])
     : [['all', 'All'], ['mask', 'With mask'], ['nomask', 'No mask'], ['dirty', 'Unsaved']];
-  sel.textContent = '';
+  const was = sel.value; sel.textContent = '';
   for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
+  if (opts.some(o => o[0] === was)) sel.value = was;
 }
 
 /* A group's word box is one line while shut and grows to fit its words while the caret is in it. `g.open` keeps

@@ -423,6 +423,11 @@ first; 0 never marks). Set 75 for CLIP if your trainer cuts there instead of joi
 against the tokenizers trainers use, on tags, sentences, signs and other scripts. Tokens are counted only when
 Datasetup runs through its server, which hands the page the vocabulary.
 
+**Finding the long ones.** **Over the token limit**, in the menu beside "Filter by name", lists only the images
+whose tags or caption count above the limit set for the tokenizer in use. Each row says which text is over, and
+by how much: `tags 241`. Unsaved edits count, so an image you trim to within the limit leaves the list a moment
+later. It can be combined with the other filters. The choice is offered only while tokens are being counted.
+
 ### Moving tags
 
 - **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
