@@ -548,8 +548,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
   <label class="c two"><span>Into the folder</span><input type="text" id="exDest" spellcheck="false"></label>
   <div class="btns"><button id="bExChoose">Choose…</button></div>
-  <label class="c two"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
-  <label class="c two"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
+  <label class="c two"><span>For the trainer</span><select id="exFor"><option value="onetrainer">OneTrainer or Fizgig</option><option value="ait">ai-toolkit</option><option value="kohya">kohya’s scripts (sd-scripts)</option><option value="custom">Another: set it myself</option></select></label>
+  <div class="note" id="exHow"></div>
+  <label class="c two" id="exMasksRow"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two" id="exNameRow"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
   <label class="c chk" id="exFlatRow"><input type="checkbox" id="exFlat"><span>One folder for all masks, those of sub-folders too</span></label>
   <label class="c chk" id="exFillRow"><input type="checkbox" id="exFill"><span>Give images without a mask a white one</span></label>
   <div class="note" id="exNote"></div>

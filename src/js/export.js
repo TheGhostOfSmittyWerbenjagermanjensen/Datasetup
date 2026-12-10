@@ -7,6 +7,28 @@
    beside the destination); opened as a file, the page asks the browser for the destination and copies itself. */
 const ex = { handle: null, busy: false };
 const EX_NAME = { beside: ['Mask files end in', () => maskSuffix()], folder: ['Masks go to the folder', () => S.maskWhere === 'folder' ? maskDir() : '.masks'], outside: ['Its name adds', () => maskOut()] };
+/* What each trainer needs, as its own loading code was seen to behave (see the guide, "What the trainers do with a
+   folder"): where the masks go, whether those of sub-folders join the one folder at the top, whether an image
+   without a mask gets a white one, and what to tell the trainer. "custom" leaves all of it to the dialog. */
+const EX_FOR = {
+  onetrainer: { kind: 'beside', name: () => '-masklabel', flat: false, fill: false,
+    how: () => 'Masks go beside their images as name-masklabel.png, which both read without being told. Point the trainer at the exported folder.' },
+  ait: { kind: 'folder', name: () => '.masks', flat: true, fill: false,
+    how: (d) => `Masks go into one folder, “.masks”, inside the export; ai-toolkit reads every other folder in there as images, but not one whose name begins with a dot. In the dataset’s settings give folder_path: ${d || 'the exported folder'} and mask_path: ${d ? d + exSep(d) + '.masks' : 'its .masks folder'}. caption_ext is txt for the tags, caption for the captions.` },
+  kohya: { kind: 'folder', name: () => 'masks', flat: false, fill: true,
+    how: (d) => `Masks go into “masks” inside the export, and an image without a mask gets a white one, since the scripts stop when one is missing. For masked loss give image_dir = ${d || 'the exported folder'} and conditioning_data_dir = ${d ? d + exSep(d) + 'masks' : 'its masks folder'}. caption_extension is .txt for the tags; .caption is what the scripts expect unless told. Sub-folders are not read by the scripts: each is a subset of its own.` },
+};
+function exSep(d) { return d.includes('\\') ? '\\' : '/'; }
+function exPreset() { return EX_FOR[$('exFor').value] || null; }
+/* Put the trainer's choices into the boxes below, which are shown only for "set it myself". */
+function exApply() {
+  const p = exPreset(), any = state.entries.some(e => e.hasMask);
+  for (const id of ['exMasksRow', 'exNameRow', 'exFillRow']) $(id).style.display = p ? 'none' : '';
+  if (p) { $('exMasks').value = p.kind; exKind(true); $('exName').value = p.name(); $('exFlat').checked = p.flat; $('exFill').checked = p.fill && any; $('exFlatRow').style.display = 'none'; exKind(false); }
+  else exKind(true);
+  const dest = exServer() ? $('exDest').value.trim().replace(/[\\/]+$/, '') : '';
+  $('exHow').textContent = p ? p.how(dest) + (p.fill && !any ? ' No image here has a mask, so none are written.' : '') : 'Choose below where the masks go.';
+}
 function exServer() { return !!backend && backend.kind === 'http'; }
 function exMenu(open) { $('saveMenu').hidden = !open; $('bSaveMore').classList.toggle('on', !!open); }
 function exOpen() {
@@ -17,12 +39,13 @@ function exOpen() {
   sel.value = S.maskWhere === 'outside' && !exServer() ? 'beside' : S.maskWhere;
   $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
   $('exDest').placeholder = exServer() ? 'the folder to copy into' : 'press Choose…';
-  exKind(true);
+  $('exFor').value = EX_FOR[S.exFor] || S.exFor === 'custom' ? S.exFor : 'onetrainer';
+  exApply();
 }
 function exKind(fresh) {
   const k = $('exMasks').value; $('exNameLbl').textContent = EX_NAME[k][0]; if (fresh !== false) $('exName').value = EX_NAME[k][1]();
   const deep = state.entries.some(e => e.rel.includes('/'));
-  $('exFlatRow').style.display = k !== 'beside' && deep ? '' : 'none';
+  $('exFlatRow').style.display = !exPreset() && k !== 'beside' && deep ? '' : 'none';
   if (fresh === true) { $('exFlat').checked = deep; }
   const n = state.entries.length, c = (f) => state.entries.filter(f).length, tags = c(e => e.has && e.has.tags), caps = c(e => e.has && e.has.caption), masks = c(e => e.hasMask), bare = n - masks, fill = $('exFill').checked && bare;
   const many = (x, one, more) => `${x} ${x === 1 ? one : more}`;
@@ -31,7 +54,7 @@ function exKind(fresh) {
 function exNameOk(kind, name) { return kind === 'beside' ? maskSuffixOk(name) : kind === 'folder' ? maskDirOk(name) : subNameOk(name); }
 async function exChoose() {
   if (exServer()) {
-    try { const j = await samApi('/api/pick?what=export&start=' + encodeURIComponent($('exDest').value.trim()), 'POST'); if (j.path) $('exDest').value = j.path; else if (j.unavailable) toast('No folder window could be shown here. Type or paste the path instead.'); }
+    try { const j = await samApi('/api/pick?what=export&start=' + encodeURIComponent($('exDest').value.trim()), 'POST'); if (j.path) { $('exDest').value = j.path; if (exPreset()) exApply(); } else if (j.unavailable) toast('No folder window could be shown here. Type or paste the path instead.'); }
     catch (e) { toast(e.message || String(e), true); }
     return;
   }
@@ -46,7 +69,7 @@ async function exGo() {
   ex.busy = true;
   try {
     const run = exServer() ? exRunServer : exRunHere;
-    const opt = { flat: kind !== 'beside' && $('exFlat').checked && $('exFlatRow').style.display !== 'none', fill: $('exFill').checked };
+    const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked };
     let r = await run(dest, kind, name, false, opt);
     if (r.nonempty) {
       const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
@@ -101,5 +124,6 @@ function wireExport() {
   document.addEventListener('pointerdown', (e) => { if (!$('saveMenu').hidden && !e.target.closest('#saveSplit')) exMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('saveMenu').hidden) exMenu(false); });
   $('exMasks').onchange = () => exKind(true); $('exFill').onchange = () => exKind(false);
+  $('exFor').onchange = () => { setSetting('exFor', $('exFor').value); exApply(); }; $('exDest').addEventListener('input', () => { if (exPreset()) exApply(); });
   $('bExChoose').onclick = exChoose; $('bExGo').onclick = exGo; $('bExCancel').onclick = () => { $('popExport').hidden = true; };
 }

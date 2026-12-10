@@ -80,6 +80,7 @@ const TIPS = {
   bExport: 'Copy the dataset into another folder as a trainer wants it: the images, their tags and captions, and the masks where you choose. The folders of originals, backups and duplicates are left out.',
   exDest: 'The folder the copy goes into. It is made if it is not there. It cannot be the open folder or a folder inside it.',
   bExChoose: 'Choose the folder with a folder window.',
+  exFor: 'The trainer the copy is for. Datasetup then puts the masks where that trainer looks for them, and says under this what to tell the trainer. “Another” shows every choice, to set yourself.',
   exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
   exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',
   exFlat: 'Put every mask into the one folder of masks at the top, also those of images in sub-folders. ai-toolkit looks for a mask there by the image’s name, wherever the image lies. Leave it off for one folder of masks beside each folder of images, as kohya’s scripts take them. Two images of the same name in different sub-folders cannot share one folder of masks.',

@@ -194,7 +194,8 @@ Things that are easy to get wrong:
   `#bSaveMore`, `#saveMenu`) opens a menu with one item. Through the server the copying is the server's: it lists
   the folder as the page does, plans every copy, reports a destination that holds something unless `force`, and
   then copies file by file (progress at `GET /api/export`). In a folder the browser opened, `exRunHere` copies
-  through file handles into a folder from `showDirectoryPicker`. The place for masks is the dialog's own and need
+  through file handles into a folder from `showDirectoryPicker`. `EX_FOR` holds what each named trainer needs (the dialog's "For the trainer"), which fills the
+  boxes that are otherwise shown only for "set it myself". The place for masks is the dialog's own and need
   not be the setting's; `flat` puts sub-folders' masks in the one folder at the top, and `fill` writes a white
   mask (`white_png`, sized by `picture_size`) for an image that has none. Suite `exp.js`.
 - **The list's switches** (`filelist.js`). `filt` is the set of switches that are on; `filtOffered(k)` says which the

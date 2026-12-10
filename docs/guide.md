@@ -834,8 +834,17 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
   included in the listing. The folders `originals`, `backups` and `duplicates` are left out, which matters for
   trainers such as ai-toolkit that read every folder inside the image folder.
 - **Into the folder:** type a path or press **Choose…**. It cannot be the open folder or a folder inside it.
-- **Masks:** where they go in the copy, whatever way they are kept in the open folder: beside each image with an
-  ending, in a folder inside the copy (`.masks` is proposed), or in a folder beside the copy.
+- **For the trainer:** choose the trainer and Datasetup puts the masks where it looks for them, and says what to
+  tell the trainer:
+
+  | Trainer | Masks | Also |
+  |---|---|---|
+  | OneTrainer or Fizgig | Beside each image, as `name-masklabel.png` | |
+  | ai-toolkit | One `.masks` folder at the top of the copy, for images in sub-folders too | Give it as `mask_path` |
+  | kohya's scripts | A `masks` folder beside each folder of images | Images without a mask get a white one; give the folder as `conditioning_data_dir` |
+
+- **Another: set it myself** shows each choice: masks beside each image with an ending, in a folder inside the
+  copy, or in a folder beside the copy.
 - **One folder for all masks**, offered when sub-folders are listed: every mask goes into the one folder of masks
   at the top, where ai-toolkit looks. Unticked, each folder of images gets its own, as kohya's scripts take them.
   Two images of one name in different sub-folders cannot share one folder; the export says so and copies nothing.

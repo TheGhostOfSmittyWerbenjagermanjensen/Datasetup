@@ -18,7 +18,8 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   const dlg = async (label) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); const t = await page.evaluate(() => document.getElementById('dlgText').textContent); if (label) { await page.locator('#dlgBtns button', { hasText: label }).first().click(); await page.waitForFunction(() => document.getElementById('dlg').hidden); } return t; };
   const idle = async () => { await page.waitForFunction(() => document.getElementById('busy').style.display === 'none'); await page.waitForTimeout(200); };
   const toast = () => page.evaluate(() => document.getElementById('toast').textContent);
-  const open = async () => { await page.click('#bSaveMore'); await page.click('#bExport'); await page.waitForFunction(() => !document.getElementById('popExport').hidden); };
+  const openAs = async (who) => { await page.click('#bSaveMore'); await page.click('#bExport'); await page.waitForFunction(() => !document.getElementById('popExport').hidden); await page.selectOption('#exFor', who); };
+  const open = () => openAs('custom');
   let r;
 
   // ---------------- the arrow, the menu, the dialog
@@ -29,7 +30,10 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   ok(r[0] && r[1] === 'Export for training…' && r[2] && r[3], 'a click on it opens a menu under the button, with Export in it', r);
   await page.keyboard.press('Escape'); ok(await page.evaluate(() => document.getElementById('saveMenu').hidden), 'Esc closes the menu');
   await page.click('#bSaveMore'); await page.mouse.click(800, 500); ok(await page.evaluate(() => document.getElementById('saveMenu').hidden), 'and so does a click elsewhere');
-  await open();
+  await page.click('#bSaveMore'); await page.click('#bExport'); await page.waitForFunction(() => !document.getElementById('popExport').hidden);
+  r = await page.evaluate(() => ({ who: document.getElementById('exFor').value, rows: ['exMasksRow', 'exNameRow', 'exFlatRow', 'exFillRow'].map(i => document.getElementById(i).style.display).join(), how: document.getElementById('exHow').textContent }));
+  ok(r.who === 'onetrainer' && r.rows === 'none,none,none,none' && /name-masklabel\.png/.test(r.how), 'the dialog asks which trainer the copy is for, and for one it knows shows no further choices, only what it will do', r);
+  await page.selectOption('#exFor', 'custom');
   r = await page.evaluate(() => ({ masks: document.getElementById('exMasks').value, lbl: document.getElementById('exNameLbl').textContent, name: document.getElementById('exName').value, note: document.getElementById('exNote').textContent, menu: document.getElementById('saveMenu').hidden }));
   ok(r.masks === 'beside' && r.lbl === 'Mask files end in' && r.name === '-masklabel' && r.menu && /10 images, 2 tag files, 1 caption and 9 masks will be copied/.test(r.note) && /“originals”, “duplicates” and “backups” are left out/.test(r.note), 'the dialog starts on how masks are kept now, and says what will be copied and what is left out', r.note);
   r = await page.evaluate(() => { const out = []; document.querySelectorAll('#popExport button, #popExport input, #popExport select').forEach(el => { if (!(el.title || (el.closest('.c') || {}).title)) out.push(el.id); }); return out; });
@@ -93,6 +97,25 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   const cur = await page.evaluate(() => Datasetup.doc.entry.stem);
   ok(/unsaved changes/.test(r) && fs.readFileSync(OUT + '/' + cur + '.txt', 'utf8').includes('new tag') && tree(OUT).filter(n => n.endsWith('-masklabel.png') || n.endsWith('-masklabel.webp')).length === 9, 'unsaved changes are saved first when you agree, and masks kept in a folder are exported beside the images when that is asked', tree(OUT).length);
   await page.evaluate(() => Datasetup.setSetting('maskWhere', 'beside')); await dlg('Move 10 masks'); await idle();
+
+  // ---------------- exporting for a named trainer
+  wipe(); fs.mkdirSync(D + 'sub', { recursive: true });
+  await page.click('#bWsMasks'); await page.evaluate(() => Datasetup.setSetting('subfolders', true)); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png') && document.getElementById('busy').style.display === 'none');
+  await openAs('ait'); await page.fill('#exDest', OUT);
+  r = await page.evaluate(() => ({ how: document.getElementById('exHow').textContent, rows: ['exMasksRow', 'exNameRow', 'exFlatRow', 'exFillRow'].map(i => document.getElementById(i).style.display).join() }));
+  ok(r.rows === 'none,none,none,none' && r.how.includes('mask_path: ' + OUT + '/.masks') && r.how.includes('folder_path: ' + OUT) && /begins with a dot/.test(r.how), 'for ai-toolkit it says where the masks go and what to give as folder_path and mask_path', r.how.slice(0, 120));
+  await page.click('#bExGo'); await idle(); r = tree(OUT);
+  ok(r.includes('.masks/a_gray8.png') && r.includes('.masks/k_sub.png') && r.includes('sub/k_sub.png') && !r.some(n => n.startsWith('sub/.masks') || /masklabel/.test(n)) && !r.includes('.masks/i_nomask.png'), 'and exports as ai-toolkit was seen to read: one “.masks” at the top for every mask, none made for images without', r.filter(n => n.includes('.masks')).length);
+  wipe(); await openAs('kohya'); await page.fill('#exDest', OUT);
+  r = await page.evaluate(() => document.getElementById('exHow').textContent);
+  ok(r.includes('conditioning_data_dir = ' + OUT + '/masks') && /white one/.test(r) && /caption_extension/.test(r), 'for kohya’s scripts it names conditioning_data_dir and says that images without a mask get a white one', r.slice(0, 120));
+  await page.click('#bExGo'); await idle(); r = tree(OUT);
+  ok(r.includes('masks/a_gray8.png') && r.includes('masks/i_nomask.png') && r.includes('sub/masks/k_sub.png') && !r.includes('masks/k_sub.png'), 'and exports so: a “masks” folder beside each folder of images, with a mask for every image', r.filter(n => n.includes('masks/')).length);
+  wipe(); await openAs('onetrainer'); await page.fill('#exDest', OUT); await page.click('#bExGo'); await idle(); r = tree(OUT);
+  ok(r.includes('a_gray8-masklabel.png') && r.includes('sub/k_sub-masklabel.png') && !r.some(n => n.includes('masks/')) && !r.includes('i_nomask-masklabel.png'), 'for OneTrainer or Fizgig the masks stay beside their images as name-masklabel.png');
+  await page.click('#bSaveMore'); await page.click('#bExport'); ok(await page.inputValue('#exFor') === 'onetrainer', 'the trainer last chosen is remembered'); await page.click('#bExCancel');
+  await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && document.getElementById('busy').style.display === 'none');
+  wipe();
 
   // ---------------- a folder the browser opened itself
   r = await page.evaluate(async () => {
