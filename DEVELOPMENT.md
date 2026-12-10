@@ -450,6 +450,9 @@ Report these honestly whenever they are relevant:
 - Confirmed by the owner on Windows (Python 3.11, NVIDIA card): the own set-up from start to finish, with the
   CUDA 12.8 build of PyTorch. The developer cannot reach `download.pytorch.org` from the cloud session, so that
   download has never been run there.
+- Confirmed by the owner on Windows (2026-12-10): renaming Datasetup's own folder keeps a working SAM 3.1 own
+  set-up, since the environments are found beside the server at each start. The tagger's and the captioner's
+  environments are built the same way but have not been tried after a rename.
 - `Start Datasetup.bat` cannot be run by the developer. The owner uses it daily on Windows; its prompt for a
   `python.exe` when none is found has not been seen by anyone. `start-datasetup.sh` has been run on Linux only,
   not on a Mac.

@@ -59,7 +59,7 @@ new ResizeObserver(fitHeader).observe(document.querySelector('header')); documen
 { const want = new URLSearchParams(location.search).get('ws'); if (want === 'masks' || want === 'tags') S.workspace = want; }      // a link may name the workspace to open in
 resize(); fitHeader(); setTool('brush'); setWorkspace(S.workspace === 'masks' ? 'masks' : 'tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
-  $('emptyHow').innerHTML = 'Press <b>Open folder…</b> and paste the full path of your dataset folder. The Datasetup server on this computer reads and saves the masks.';
+  $('emptyHow').innerHTML = 'Press <b>Open</b> and choose your dataset folder, or paste its full path. The Datasetup server on this computer reads and saves the files.';
   if (MS.folder) withBusy('Reading folder…', () => openServerFolder(''));
 } else if (!window.showDirectoryPicker) {
   $('emptyHow').innerHTML = '<b>This browser cannot open a folder by itself.</b><br><br>' +

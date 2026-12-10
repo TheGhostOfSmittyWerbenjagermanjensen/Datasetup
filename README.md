@@ -1,20 +1,20 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.6.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.6.1-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
 mask all of them without loading files one at a time. It runs in your browser, on your own computer.
 
-Tags and captions are kept beside each image as text files (`name.txt` and `name.caption` by default), and masks as
-`name-masklabel.png`: the naming that OneTrainer, Fizgig and other LoRA trainers read (the ending can be
-changed in Settings, and masks can instead be kept in a folder, inside or beside the image folder, under the
-image's own name, as ai-toolkit and kohya's scripts read them). In a mask, white is
-trained, black is not, and grey levels count for part.
+Everything is kept as plain files beside your images, the way trainers read them:
+
+- **Tags and captions** as text files: `name.txt` and `name.caption` unless you choose other endings.
+- **Masks** as `name-masklabel.png`, which OneTrainer and Fizgig read, or in a folder under the image's own
+  name, which ai-toolkit and kohya's scripts read. White is trained, black is not, and grey counts for part.
 
 ![The Tags and captions workspace: the image list, the image, and its tags and caption at the right, with tags coloured by group](docs/images/tags.png)
 
-*Tags and captions: each image's tags and caption beside it, with the words of your own groups coloured.*
+*Tags and captions: each image's tags and caption beside it, with token counts and the words of your own groups coloured.*
 
 ![The Masks workspace: the tools, and a mask being painted in red over a figure's yellow coat, inside a selection box](docs/images/editor.png)
 
@@ -27,7 +27,10 @@ trained, black is not, and grey levels count for part.
 - [Start it](#start-it)
 - [First steps](#first-steps)
 - [Layout](#layout)
-- [Tools](#tools)
+- [Tags and captions](#tags-and-captions)
+- [Finding images: filters and duplicates](#finding-images-filters-and-duplicates)
+- [Export for training](#export-for-training)
+- [Mask tools](#mask-tools)
 - [Selecting where actions and SAM apply](#selecting-where-actions-and-sam-apply)
 - [The action wheel](#the-action-wheel)
 - [Keys](#keys)
@@ -36,24 +39,40 @@ trained, black is not, and grey levels count for part.
 
 ## What it does
 
-- **Works through a whole folder.** Every image is listed with its tags, caption and mask; move between them
+**For the whole folder**
+
+- **Works through a folder at a time.** Every image is listed with its tags, caption and mask; move between them
   with A and D. Each image keeps its unsaved edits and its own undo history while you work on the others.
-- **Tags and captions:** the workspace it opens in, for each image's tag file and caption file, with
-  words coloured by groups you define, edits across many images, tag autocomplete, token counts (CLIP or T5), finding duplicate images, export for training, optional auto-tagging with a
-  tagger model, and captions written by a vision-language model you run yourself (LM Studio and the like, or a
-  GGUF file). See [the guide](docs/guide.md#tags-and-captions).
-- **Masks:** the second workspace, with everything below.
+- **Filters that combine:** by name, by tags or words, and by switches such as no caption file, unsaved, or over
+  the token limit.
+- **Finds duplicates:** the same file, the same picture resized or saved again, or nearly the same; the extras
+  are put away in a folder, never deleted.
+- **Crops** one image or many with one rectangle, keeping the originals.
+- **Exports for training:** a clean copy of the set, with masks where your trainer wants them.
+
+**Tags and captions** (the workspace it opens in)
+
+- **Edit** each image's tags and caption, with tag autocomplete, token counts for CLIP or T5, and words coloured
+  by groups you define.
+- **Change many at once:** add, remove, replace or reorder tags across the selected images or the whole set.
+- **Auto-tag (optional)** with a tagger model: WD, JoyTag, PixAI, Camie and others.
+- **Auto-caption (optional)** with a vision-language model you run yourself: LM Studio and the like, a GGUF
+  file, or a safetensors model.
+
+**Masks** (the second workspace)
+
 - **Painting tools:** brush and eraser with size, softness, strength and grey level; fill by mask value or by
   image colour; lasso with freehand, straight-line and curved outlines.
 - **Actions on the mask:** grow, shrink, smooth edges, fill holes, remove specks, blur, threshold, invert, and
   copying a mask from one image to another.
 - **Selections:** limit those actions, and SAM, to a box, an outline, or mask areas you click.
-- **Erase from the image (optional):** paint over a watermark or signature and have it filled in by the LaMa
-  model. See [the guide](docs/guide.md#erasing-from-the-image-inpainting).
+- **SAM 3.1 detection (optional):** click an object, or describe it in words.
+- **Erase or regenerate part of an image (optional):** paint over a watermark and have it filled in by the LaMa
+  model, or by your own ComfyUI.
 - **An action wheel** at the pointer for the actions you use most, with your own layout.
-- **SAM 3.1 detection (optional):** click an object, or describe it in words. Datasetup can use a SAM 3.1
-  that is already on your computer, or set one up itself.
-- **Your keys and defaults:** every key can be changed, and every setting is remembered.
+
+Every key can be changed, and every setting is remembered. The optional parts fetch what they need only when
+you ask, or use a program you already have.
 
 ## Get it
 
@@ -74,9 +93,10 @@ There are two ways to run it. Both edit the same files in the same way.
 | What you do | Open `datasetup.html` in the browser | Run the launcher for your system (below) |
 | Needs | A browser that can open folders (below) | [Python](https://www.python.org/downloads/) 3.8 or newer |
 | Works in | Chrome, Edge, Opera and most Chromium browsers | Every browser |
-| SAM | Only by connecting to a server you started separately | Yes |
+| SAM, auto-tagging, auto-captioning, erasing, token counts | No (SAM only by connecting to a server started separately) | Yes |
 
-If in doubt, use the server: it works everywhere and is needed for SAM.
+If in doubt, use the server: it works everywhere and is needed for every optional part. Editing tags, captions
+and masks, the filters, duplicates, cropping and export work both ways.
 
 ### By browser
 
@@ -90,7 +110,7 @@ Listed roughly by how widely each is used on desktop computers.
 | Firefox | No | Use the server. Firefox cannot open a folder for a page. |
 | Opera | Yes | |
 | Brave | After one setting | Go to `brave://flags/#file-system-access-api`, set it to Enabled and relaunch. Or use the server. |
-| Vivaldi, Arc and other Chromium browsers | Usually | If **Open folder…** says the browser cannot do it, use the server. |
+| Vivaldi, Arc and other Chromium browsers | Usually | If **Open** says the browser cannot do it, use the server. |
 
 Datasetup has been used most in Chrome, Edge, Firefox and Brave. Safari, Opera and the others should behave
 as the table says but have had less testing; if one does not, the server is the fallback.
@@ -120,7 +140,7 @@ macOS has no Python until you install one: from [python.org](https://www.python.
 ./start-datasetup.sh
 ```
 
-Most distributions come with Python 3. The folder window that **Open folder…** shows needs `python3-tk`,
+Most distributions come with Python 3. The folder window that **Open** shows needs `python3-tk`,
 `zenity` or `kdialog`; without any of them the page asks for the path as text instead.
 
 **Any system, by hand:**
@@ -136,7 +156,7 @@ The server listens on your own computer only (`127.0.0.1`) and stops by itself w
 
 ## First steps
 
-1. Press **Open folder…** and choose the folder with your images. Sub-folders can be included under Settings.
+1. Press **Open** and choose the folder with your images. Sub-folders can be included under Settings.
 2. Pick an image in the list. Datasetup opens in **Tags & captions**: the image's tags and caption are at the
    right, to write or change. The tabs above them reach edits across many images, auto-tagging and
    auto-captioning.
@@ -146,22 +166,74 @@ The server listens on your own computer only (`127.0.0.1`) and stops by itself w
 5. Tidy the mask with the panel on the right: **Grow**, **Smooth**, **Fill holes** and so on.
 6. Press **Ctrl+S** to save, or **Save all** for everything changed. Then **D** for the next image.
 
-Masks are written as 8-bit greyscale PNG beside their images. Rest the pointer on any control for a one-line
-description of what it does.
+Rest the pointer on any control for a one-line description of what it does.
 
 ## Layout
 
-![The top bar with the tools, and under it the options of the tool in use](docs/images/toolbar.png)
+![The top bar in the Masks workspace with the tools, and under it the options of the tool in use](docs/images/toolbar.png)
 
-- **Top bar:** files, undo, the tools, image navigation, the view mode, Keys, Settings and Exit.
-- **Options bar** (under it): the settings of the tool you are using, and nothing else.
-- **Left:** the images in the folder, with a tag for those that have a mask and those with unsaved changes.
-  The box above the list filters by name or by state.
-- **Right panel:** actions on the mask: the whole of it, or only what you have selected. Its top line says
-  which.
+- **Top bar:** the two workspaces, Open, Save and Save all (its arrow holds Export), undo, the mask tools while
+  in Masks, image navigation, Fit, Crop, the view mode, Keys, Settings and Exit.
+- **Options bar** (Masks only): the settings of the tool you are using, and nothing else.
+- **Left:** the images in the folder, as a list or a grid, with a badge for what each has and what is unsaved.
+  Above the list are the filters.
+- **Right panel:** in Tags & captions, the tags and caption with their tabs; in Masks, actions on the mask, the
+  whole of it or only what you have selected.
 - **Bottom line:** the image and mask size, the pointer's position and the mask value under it, and memory use.
 
-## Tools
+## Tags and captions
+
+The right panel has five tabs:
+
+| Tab | What it is for |
+|---|---|
+| **This image** | The tags and the caption of the image on screen, with highlight groups and the dataset's tags below |
+| **Selected** | The tags that several selected images share, and those only some have |
+| **Bulk** | Add, remove, replace or move tags across the selected images or all of them |
+| **Auto-tag** | Suggestions from a tagger model, to take one by one or all together |
+| **Auto-caption** | Captions written by a vision-language model, with your own prompt |
+
+- **Select several images** with Ctrl-click, Shift-click or Ctrl+A; **All selected** shows them side by side.
+- **Token counts** sit beside the tag and word counts, for CLIP (SD 1.5, SDXL, Illustrious) or T5 (Flux, SD3),
+  with a mark in the text where each run of 75 CLIP tokens ends.
+- **Tags that may be redundant** are underlined: `dress` beside `red dress`.
+
+More in the [full guide](docs/guide.md#tags-and-captions), which also covers
+[auto-tagging](docs/guide.md#auto-tagging) and [auto-captioning](docs/guide.md#auto-captioning).
+
+## Finding images: filters and duplicates
+
+<img src="docs/images/filters.png" alt="The filters above the image list: a name box, a row of icon switches with two switched on and named in a line under them, and the box for tags or words" width="300">
+
+Three things narrow the list, and they work together:
+
+- **Filter by name.**
+- **A row of switches:** no tags file, no caption file, unsaved, over the token limit, and duplicates; in Masks,
+  with mask, no mask and unsaved. Any number can be on, and a line under the row names them.
+- **Filter by tags or words:** `red dress, -hat` finds images with the first and without the second.
+
+![Three copies of one picture side by side, each with its size and what belongs to it, and the buttons to put the others away](docs/images/duplicates.png)
+
+*Duplicates: a set's images side by side. One is proposed to keep; the others are moved into a `duplicates` folder
+with their tags, captions and masks.*
+
+More in the guide: [the filter](docs/guide.md#the-filter) and [finding duplicates](docs/guide.md#finding-duplicates).
+
+## Export for training
+
+<img src="docs/images/save-menu.png" alt="The arrow on the Save all button, open, with Export for training in its menu" width="420">
+
+The arrow on **Save all** opens **Export for training…**. It copies the images with their tags, captions and
+masks into another folder, leaves out the `originals`, `backups` and `duplicates` folders, and puts the masks where
+you choose for that export. Nothing in the open folder changes.
+
+<img src="docs/images/export.png" alt="The export dialog: the destination folder, where the masks go, and a count of what will be copied" width="420">
+
+Some trainers, ai-toolkit among them, read every folder inside the image folder as images, which is what the
+export is for. More in the guide: [exporting](docs/guide.md#exporting-for-training) and
+[where masks are kept](docs/guide.md#where-masks-are-kept).
+
+## Mask tools
 
 | Tool | What it does |
 |---|---|
@@ -170,6 +242,7 @@ description of what it does.
 | **Lasso** | Outline an area to fill it: freehand, straight lines or a smooth curve |
 | **Select** | Limit the panel's actions and SAM to an area |
 | **SAM click** | Click an object to mask it (needs [SAM](#sam-31-optional)) |
+| **Inpaint** | Mark a place in the image itself to erase or regenerate (see [the guide](docs/guide.md#erasing-from-the-image-inpainting)) |
 | **Pan** | Move the view |
 
 The panel on the right acts on the mask as a whole, or on your selection:
@@ -179,6 +252,9 @@ The panel on the right acts on the mask as a whole, or on your selection:
 - **Fill holes** and **Remove specks** to clean up small faults.
 - **Copy** a mask from one image and paste it onto another.
 - **Blur**, **B & W**, **Invert**, **Clear**, **Fill all**, and **Delete file**.
+
+**Crop**, in the top bar of both workspaces, cuts the image on screen or all the selected ones with one
+rectangle and keeps the originals ([guide](docs/guide.md#cropping)).
 
 Each tool's options are described in the [full guide](docs/guide.md#tools).
 
@@ -219,18 +295,20 @@ and lets you change any of them.
 | Key | Action |
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
-| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
+| G / W / V / S / I / T | Fill, lasso, select, SAM click, inpaint, pan |
 | 1 / 2, or Ctrl+wheel | Smaller / larger brush |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
 | A / D | Previous / next image |
+| F | Fit the image to the window |
 | Q (hold) | The action wheel |
 | C | Show or hide the mask |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
-| Ctrl+S | Save this mask |
+| Ctrl+S, Ctrl+Shift+S | Save this image, save all |
 | Wheel, Space-drag | Zoom, pan |
 | Right-click | The opposite of the tool: erase with the brush, remove with SAM click |
 
-The [full list](docs/guide.md#keys) has the rest.
+While the caret is in a text box the letter keys type, so there only Ctrl+S, Ctrl+Z and their like act, and
+Page Up and Page Down change image. The [full list](docs/guide.md#keys) has the rest.
 
 ## SAM 3.1 (optional)
 
@@ -253,8 +331,8 @@ each program, what the messages mean, and how to get better results from SAM cli
 
 ## More
 
-- [The full guide](docs/guide.md): every tool's options, all the keys, settings, what is saved and when,
-  closing, and the privacy protections.
+- [The full guide](docs/guide.md): tags and captions in depth, auto-tagging and auto-captioning, every tool's
+  options, all the keys, settings, what is saved and where, and the privacy protections.
 - [SAM 3.1](docs/sam.md): set-up in detail, and working with SAM.
 - [Development notes](DEVELOPMENT.md): how it is built and tested.
 - [Security policy](SECURITY.md).
@@ -274,7 +352,8 @@ ComfyUI's SAM 3 support, and is under the **GNU General Public License v3.0** (s
 [`sam_engine/LICENSE`](sam_engine/LICENSE) and [`sam_engine/README.md`](sam_engine/README.md)). It runs in a
 process of its own. If you pass on a copy of Datasetup that includes that folder, the GPL's terms apply to it.
 
-Auto-tagging and SAM use models and Python packages that are not part of Datasetup. Your computer fetches them
+SAM, auto-tagging, auto-captioning, erasing, the T5 token count and tag autocomplete use models, lists and
+Python packages that are not part of Datasetup. Your computer fetches them
 only when you ask, and each keeps its owner's licence; [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists
 them.
 

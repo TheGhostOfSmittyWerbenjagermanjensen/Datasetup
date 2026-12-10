@@ -862,9 +862,9 @@ opened again afterwards).
 
 ## Opening a folder through the server
 
-In server mode, **Open folder…** shows this computer's own folder window (the server opens it, since the
+In server mode, **Open** shows this computer's own folder window (the server opens it, since the
 browser cannot). If no such window can be shown, the page asks for the path as text instead; Shift-click
-**Open folder…** to type or paste a path directly.
+**Open** to type or paste a path directly.
 
 ## Closing
 
