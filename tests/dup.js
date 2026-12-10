@@ -39,9 +39,9 @@ fs.writeFileSync(D + 'kc_small.txt', 'small, copy'); fs.writeFileSync(D + 'kc_sm
   let r;
 
   // ---------------- looking, and the sets at each level
-  ok(await page.evaluate(() => [...document.getElementById('fKind').options].some(o => o.value === 'dupes') && document.getElementById('dupBars').hidden), 'the filter of Tags & captions offers “Duplicates”, and its bars are hidden until it is chosen');
+  ok(await page.evaluate(() => !document.getElementById('fcDupes').hidden && document.getElementById('dupBars').hidden), 'the filter of Tags & captions offers “Duplicates”, and its bars are hidden until it is chosen');
   const before = await page.evaluate(() => Datasetup.state.entries.map(e => e.rel).join());
-  await page.selectOption('#fKind', 'dupes'); await ready();
+  await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await ready();
   ok(await sets() === 'picture:ka_one.png+kb_copy.png+kc_small.jpg keep kb_copy.png', 'at “Same picture” the copy and the smaller JPEG are one set with the original; the mirrored, cropped and unlike pictures are not', await sets());
   ok(await listed() === '[Set 1 · 3 images same picture] ka_one.png kb_copy.png* kc_small.jpg', 'the list shows only that set, under a heading, and marks the one to keep', await listed());
   ok(/1 set · 3 images of 10/.test(await page.evaluate(() => document.getElementById('dupState').textContent)), 'and says how many sets and images there are', await page.evaluate(() => document.getElementById('dupState').textContent));
@@ -80,12 +80,12 @@ fs.writeFileSync(D + 'kc_small.txt', 'small, copy'); fs.writeFileSync(D + 'kc_sm
   ok(await sets() === 'similar:ka_one.png+ke_cropped.png keep ka_one.png', 'the cropped one is still found as similar', await sets());
   await page.click('#list .dgrp'); await page.waitForFunction(() => document.querySelectorAll('#selGrid .tile').length === 2); await page.click('#bDupNot'); await page.waitForTimeout(300);
   ok(await sets() === '' && await page.evaluate(() => Datasetup.S.dupOk.length) === 1, '“Not duplicates” takes the set out of the results and remembers it', await sets());
-  await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.selectOption('#fKind', 'dupes'); await ready();
+  await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await ready();
   ok(await sets() === '' && await page.evaluate(() => Datasetup.S.dupLevel) === 'similar', 'after a reload it is still left out, and the level is remembered', await sets());
   await page.click('#bSettings'); await page.click('#bDupOkReset'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   ok(await sets() === 'similar:ka_one.png+ke_cropped.png keep ka_one.png', 'Settings brings such sets back', await sets());
   fs.copyFileSync(D + 'kf_other.png', D + 'kg_other2.png'); fs.copyFileSync(D + 'kf_other.png', D + 'kh_other3.png'); fs.writeFileSync(D + 'kf_other.txt', 'keep me');
-  await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10); await page.selectOption('#fKind', 'dupes'); await ready();
+  await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10); await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await ready();
   ok(await sets() === 'similar:ka_one.png+ke_cropped.png keep ka_one.png | file:kf_other.png+kg_other2.png+kh_other3.png keep kf_other.png', 'images added to the folder are looked at when it is opened again, and form a second set', await sets());
   await page.click('#list .dgrp'); await page.waitForFunction(() => document.querySelectorAll('#selGrid .tile').length === 2);
   ok(await page.evaluate(() => document.getElementById('bDupAwayAll').textContent) === 'Put all extras away (3)', 'with several sets, one button offers to put every extra away');
@@ -95,14 +95,14 @@ fs.writeFileSync(D + 'kc_small.txt', 'small, copy'); fs.writeFileSync(D + 'kc_sm
   ok(/could not be put away/.test(r) && /taken back/.test(r), 'if a move fails half way, the moves already made are taken back and you are told', r.slice(0, 80));
   await page.locator('#dlgBtns button').first().click(); await idle();
   ok(listing() === was0 && has('ke_cropped.png') && has('kg_other2.png'), 'the folder is exactly as it was');
-  fs.rmdirSync(D + 'duplicates/kh_other3.png'); await page.selectOption('#fKind', 'dupes'); await ready();
+  fs.rmdirSync(D + 'duplicates/kh_other3.png'); await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await ready();
   await page.click('#list .dgrp'); await page.waitForFunction(() => document.querySelectorAll('#selGrid .tile').length === 2);
   await page.click('#bDupAwayAll'); await dlg(); await idle(); await page.waitForFunction(() => Datasetup.state.entries.length === 7); await ready();
   ok(has('duplicates/ke_cropped.png') && has('duplicates/kg_other2.png') && has('duplicates/kh_other3.png') && has('kf_other.png') && read('kf_other.txt') === 'keep me' && listing() !== was0, 'it moves the extras of every set and leaves each set’s keeper with its tags');
-  await page.selectOption('#fKind', 'all'); await page.waitForTimeout(250);
+  await page.evaluate(() => Datasetup.setFilters([])); await page.waitForTimeout(250);
   r = await page.evaluate(() => ({ heads: document.querySelectorAll('#list .dgrp').length, bars: document.getElementById('dupBars').hidden, order: [...document.querySelectorAll('#list .row')].map(x => x._entry.rel).join() === Datasetup.state.entries.map(e => e.rel).join(), all: [...document.querySelectorAll('#list .row')].every(x => x.style.display !== 'none') }));
   ok(r.heads === 0 && r.bars && r.order && r.all, 'choosing another filter puts the list back in its own order, without headings', r);
-  await page.click('#bWsMasks'); ok(await page.evaluate(() => ![...document.getElementById('fKind').options].some(o => o.value === 'dupes')), 'the Masks workspace, where only one image is chosen at a time, does not offer it');
+  await page.click('#bWsMasks'); ok(await page.evaluate(() => document.getElementById('fcDupes').hidden), 'the Masks workspace, where only one image is chosen at a time, does not offer it');
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

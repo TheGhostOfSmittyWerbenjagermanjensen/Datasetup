@@ -174,15 +174,15 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(read('02_same_shape.tags') === 'alt' && read('02_same_shape.txt') === 'mychar, long hair, smile', 'and saves under it, leaving the other file alone');
   await set({ tagExt: 'png' }); ok(await page.evaluate(() => Datasetup.extOf('tags')) === '.txt', 'an ending that would collide with pictures is refused');
   await set({ tagExt: '.txt' }); await page.waitForFunction(() => document.getElementById('tagInfo').textContent.includes('.txt ')); await ready();
-  await page.selectOption('#fKind', 'nocap'); r = await page.evaluate(() => Datasetup.state.entries.filter(e => e.row.style.display !== 'none').map(e => e.rel));
+  await page.evaluate(() => { if (!Datasetup.filt.has('nocap')) document.querySelector('#fChips [data-f="nocap"]').click(); }); r = await page.evaluate(() => Datasetup.state.entries.filter(e => e.row.style.display !== 'none').map(e => e.rel));
   ok(r.join() === '03_bigger.jpg,04_wide.jpg', 'the list can show only the images with no caption file', r);
-  await page.selectOption('#fKind', 'all');
+  await page.evaluate(() => Datasetup.setFilters([]));
 
   // ---------------- back to masks
   await page.click('#capText'); await page.keyboard.type(' More.');
   await page.click('#bWsMasks');
-  r = await page.evaluate(() => ({ tool: Datasetup.tool, panel: getComputedStyle(document.getElementById('panel')).display, t: getComputedStyle(document.getElementById('tpanel')).display, kinds: [...document.getElementById('fKind').options].map(o => o.value).join() }));
-  ok(r.tool === 'brush' && r.panel !== 'none' && r.t === 'none' && r.kinds === 'all,mask,nomask,dirty', 'switching back restores the mask tools, with the tool that was in use', r);
+  r = await page.evaluate(() => ({ tool: Datasetup.tool, panel: getComputedStyle(document.getElementById('panel')).display, t: getComputedStyle(document.getElementById('tpanel')).display, kinds: [...document.querySelectorAll('#fChips .fc')].filter(b => !b.hidden).map(b => b.dataset.f).join() }));
+  ok(r.tool === 'brush' && r.panel !== 'none' && r.t === 'none' && r.kinds === 'mask,nomask,dirty', 'switching back restores the mask tools, with the tool that was in use', r);
   ok(await badges('02_same_shape.png') === '• caption' && await page.evaluate(() => document.getElementById('bSaveAll').textContent.replace(/\s+/g, ' ').trim()) === 'Save all (1)', 'unsaved text still counts while in the Masks workspace, and its badge says what is unsaved', await badges('02_same_shape.png'));
   await page.evaluate(() => { const d = Datasetup.doc; d.stateId = 12345; Datasetup.setWorkspace('tags'); });
   ok(await badges('02_same_shape.png') === '• mask,tags,• caption', 'in Tags & captions an unsaved mask is named as such beside the text badges', await badges('02_same_shape.png'));

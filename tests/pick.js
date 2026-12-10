@@ -66,7 +66,33 @@ const D = 'data2/';
 
   // ---------------- the filter
   ok(await filt('red dress') === '01,02', 'a tag is found whatever its spacing: “red dress” finds red_dress too', await vis());
-  ok(await page.evaluate(() => document.getElementById('tfCount').textContent) === '2 of 4', 'the count says how many are shown');
+  ok(await page.evaluate(() => document.getElementById('tfCount').textContent) === '2/4', 'the count says how many are shown');
+
+  // ---------------- the switches under "Filter by name": any number together
+  {
+    const was = { text: await page.inputValue('#tFilter'), name: await page.inputValue('#fText') };
+    await page.fill('#tFilter', ''); await page.fill('#fText', ''); await page.waitForTimeout(200);
+    const fs2 = require('fs'), D2 = 'data2/';
+    const shown2 = () => page.evaluate(() => Datasetup.state.entries.filter(e => !e.hide).map(e => e.rel.slice(0, 2)).join());
+    const chips = () => page.evaluate(() => ({ offered: [...document.querySelectorAll('#fChips .fc')].filter(b => !b.hidden).map(b => b.dataset.f).join(), on: [...document.querySelectorAll('#fChips .fc.on')].map(b => b.dataset.f).join(), sum: document.getElementById('fSumRow').hidden ? null : document.getElementById('fSum').textContent, count: document.getElementById('tfCount').textContent }));
+    const has = await page.evaluate(() => Datasetup.state.entries.map(e => e.rel.slice(0, 2) + ':' + (e.has.tags ? 't' : '') + (e.has.caption ? 'c' : '')).join());
+    let c = await chips();
+    ok(c.offered === 'notags,nocap,dirty,long,dupes' && c.on === '' && c.sum === null && c.count === '4/4', 'Tags & captions offers five switches, none on at first and no summary line', c);
+    await page.click('#fcNocap'); c = await chips(); const noCap = await shown2();
+    ok(c.on === 'nocap' && c.sum === 'No caption' && noCap.split(',').every(n => new RegExp(n + ':t?(,|$)').test(has)) && c.count === noCap.split(',').length + '/4', 'one switch lists the images it holds for, lights up, and is named in a line under the row', [c, has]);
+    await page.click('#fcNotags'); c = await chips(); const both = await shown2();
+    ok(c.on === 'notags,nocap' && c.sum === 'No tags · No caption' && both.split(',').filter(Boolean).every(n => new RegExp(n + ':(,|$)').test(has)) && both.split(',').filter(Boolean).length <= noCap.split(',').length, 'a second switch narrows the list to the images that pass both, and the line names both in the row’s order', [c, both]);
+    await page.click('#fcNocap'); c = await chips(); ok(c.on === 'notags' && c.sum === 'No tags', 'a click on a switch that is on turns it off again', c);
+    await page.click('#fcDirty'); await page.click('#fcClear'); c = await chips();
+    ok(c.on === '' && c.sum === null && c.count === '4/4' && await shown2() === '01,02,03,04', 'the × in the line switches them all off', c);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#fChips .fc, #fcClear')].every(b => !!b.title && b.getAttribute('aria-pressed') !== null || b.id === 'fcClear')) && await page.evaluate(() => { const r = document.getElementById('fChips'); return r.scrollWidth <= r.clientWidth; }), 'each switch has a description, and the row fits the panel at its narrowest');
+    await page.click('#fcDirty'); await page.click('#bWsMasks'); c = await chips();
+    ok(c.offered === 'mask,nomask,dirty' && c.on === 'dirty' && c.sum === 'Unsaved', 'the Masks workspace has its own three; one that both workspaces have stays on across the switch', c);
+    await page.click('#fcDirty'); await page.click('#fcMask'); const withMask = await shown2(); await page.click('#fcNomask'); c = await chips();
+    ok(c.on === 'nomask' && c.sum === 'No mask' && withMask === '01' && await shown2() === '02,03,04', '“with mask” and “no mask” replace each other, since together they would list nothing', [c, withMask]);
+    await page.click('#fcClear'); await page.click('#bWsTags'); await page.waitForTimeout(200);
+    await page.fill('#tFilter', was.text); await page.fill('#fText', was.name); await page.waitForTimeout(250);
+  }
   ok(await filt('red dress, -hat') === '02', 'a minus in front means the term must be absent', await vis());
   ok(await filt('hat') === '01', 'by whole tags, “hat” finds the tag hat but not “that thing”', await vis());
   ok(await filt('street') === '02' && await filt('a city street') === '02', 'words and phrases of the caption are found as well as tags', await vis());

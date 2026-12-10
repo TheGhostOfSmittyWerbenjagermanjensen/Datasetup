@@ -179,14 +179,6 @@ function setWorkspace(w) {
   paintPicked();
   applyFilter(); showTexts(); updateUi(); requestDraw();
 }
-function kindOptions() {
-  const sel = $('fKind'), opts = ws === 'tags'
-    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']].concat(tokKind() ? [['long', 'Over the token limit']] : [])
-    : [['all', 'All'], ['mask', 'With mask'], ['nomask', 'No mask'], ['dirty', 'Unsaved']];
-  const was = sel.value; sel.textContent = '';
-  for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
-  if (opts.some(o => o[0] === was)) sel.value = was;
-}
 
 /* A group's word box is one line while shut and grows to fit its words while the caret is in it. `g.open` keeps
    it grown; `g.h` is a height set by dragging its corner, kept until the group is shut again. */

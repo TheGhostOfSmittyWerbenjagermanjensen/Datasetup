@@ -135,7 +135,7 @@ gathered by that project from Danbooru and e621.
 
 The icons in `datasetup.html` are from [Lucide](https://lucide.dev) (lucide-static 1.84.0). In the page's source they are in `src/page.html`, which carries the notices that end up at the top of the built page, and in `src/js/colourpicker.js` and `src/js/wheel.js`. Lucide is
 under the ISC License; some of its icons, including eight used here (chevron-down, chevron-left, chevron-right, maximize, move, plus, power, x),
-derive from the Feather project and are under the MIT License. Lucide's licence file, in full:
+derive from the Feather project and are under the MIT License. Lucide's licence file, in full: One of them was changed here: the "no mask" switch of the image list is Lucide's `venetian-mask` with a line drawn through it.
 
 ```
 ISC License

@@ -15,7 +15,7 @@ const dup = { info: new Map(), sets: [], inSet: new Map(), key: '', busy: false,
 function dupSub() { const n = String(S.dupSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'duplicates'; }
 /* Is this the image proposed to stay, in the list as it is shown now? */
 function dupKeeps(e) { const s = dup.arranged && dup.inSet.get(e.rel); return !!s && s.best === e; }
-function dupOn() { return ws === 'tags' && $('fKind').value === 'dupes'; }
+function dupOn() { return filtOn('dupes'); }
 
 /* What is kept of one image: a hash of its bytes, the 256 bits and 48 colour values, and the same two as they
    would be for the mirrored picture. */

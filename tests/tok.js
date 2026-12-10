@@ -28,8 +28,8 @@ const D = 'data2/', MANY = Array.from({ length: 80 }, () => 'red hat').join(', '
   ok(await page.evaluate(() => Datasetup.S.tokKind) === 'clip', 'tokens are counted for CLIP unless chosen otherwise');
   // ---------------- the list's filter for texts over the limit
   const shownRows = () => page.evaluate(() => Datasetup.state.entries.filter(e => !e.hide).map(e => e.rel + [...e.row.querySelectorAll('.tag.over')].map(x => ' [' + x.textContent + ']').join('')).join(' | '));
-  ok(await page.evaluate(() => [...document.getElementById('fKind').options].some(o => o.value === 'long')), 'the filter of Tags & captions offers “Over the token limit”');
-  await page.selectOption('#fKind', 'long'); await page.waitForFunction(() => Datasetup.state.entries.filter(e => !e.hide).length === 2);
+  ok(await page.evaluate(() => !document.getElementById('fcLong').hidden), 'the filters of Tags & captions offer “Over the token limit”');
+  await page.evaluate(() => { if (!Datasetup.filt.has('long')) document.querySelector('#fChips [data-f="long"]').click(); }); await page.waitForFunction(() => Datasetup.state.entries.filter(e => !e.hide).length === 2);
   ok(await shownRows() === '02_same_shape.png [tags 239] | 03_bigger.jpg [caption 240]', 'it lists the images whose tags or caption are above the 225 of Settings, each with which text and its count', await shownRows());
   await set('tokMaxClip', 239); ok(await shownRows() === '03_bigger.jpg [caption 240]', 'the list follows the limit when it is changed', await shownRows());
   await set('tokMaxClip', 0); ok(await shownRows() === '', 'with a limit of 0 nothing is over'); await set('tokMaxClip', 225);
@@ -39,7 +39,7 @@ const D = 'data2/', MANY = Array.from({ length: 80 }, () => 'red hat').join(', '
   ok(await shownRows() === '03_bigger.jpg [caption 240]' && await page.evaluate(() => Datasetup.doc.entry.rel.startsWith('02')), 'an image trimmed to within the limit leaves the list a moment later, unsaved as it is, and stays open', await shownRows());
   await page.keyboard.press('Control+z'); await page.waitForTimeout(900);
   ok(await shownRows() === '02_same_shape.png [tags 239] | 03_bigger.jpg [caption 240]', 'and comes back when the edit is undone', await shownRows());
-  await page.selectOption('#fKind', 'all'); await page.waitForTimeout(200);
+  await page.evaluate(() => Datasetup.setFilters([])); await page.waitForTimeout(200);
   ok(await page.evaluate(() => Datasetup.state.entries.every(e => !e.hide) && !document.querySelector('#list .tag.over')), 'another filter shows every image again, without the counts');
   await page.evaluate(() => Datasetup.gotoIndex(0)); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel.startsWith('01') && !document.getElementById('tagText').readOnly);
   const REF = [['1girl, solo, long hair, looking at viewer, blue eyes, very long hair, thighhighs, hair ornament', 24], ['A figure in a yellow coat stands in a meadow between two trees, with hills behind and the sun in a clear sky.', 25],
@@ -91,11 +91,11 @@ const D = 'data2/', MANY = Array.from({ length: 80 }, () => 'red hat').join(', '
   ok(await count('long hair') === 2, 'after a reload the choice and the downloaded vocabulary are still in use');
 
   // ---------------- off, and without the server
-  await page.selectOption('#fKind', 'long'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => Datasetup.state.entries.filter(e => !e.hide).length) === 0 && await page.evaluate(() => document.getElementById('fKind').value) === 'long', 'with T5 the same filter counts with T5 and its own limit: nothing here is over 512');
+  await page.evaluate(() => { if (!Datasetup.filt.has('long')) document.querySelector('#fChips [data-f="long"]').click(); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => Datasetup.state.entries.filter(e => !e.hide).length) === 0 && await page.evaluate(() => Datasetup.filt.has('long') && document.getElementById('fcLong').classList.contains('on')), 'with T5 the same filter counts with T5 and its own limit: nothing here is over 512');
   await set('tokKind', 'off'); await type('tagText', 'long hair');
   ok(!/token/.test(await info('tagInfo')) && await count('long hair') === null, 'switched off, nothing is counted', await info('tagInfo'));
-  ok(await page.evaluate(() => ![...document.getElementById('fKind').options].some(o => o.value === 'long') && document.getElementById('fKind').value === 'all' && Datasetup.state.entries.every(e => !e.hide)), 'and the filter is no longer offered; the list shows every image');
+  ok(await page.evaluate(() => document.getElementById('fcLong').hidden && document.getElementById('fSumRow').hidden && Datasetup.state.entries.every(e => !e.hide)), 'and the filter is no longer offered; the list shows every image');
   await set('tokKind', 'clip'); await page.waitForTimeout(500);
   r = await page.evaluate(() => { const missing = []; document.getElementById('bSettings').click(); document.querySelectorAll('#popSettings button, #popSettings [data-k]').forEach(el => { if (!el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k); }); return missing; });
   ok(r.length === 0, 'every control shown in Settings has a description', r); await page.keyboard.press('Escape');

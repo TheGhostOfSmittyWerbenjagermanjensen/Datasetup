@@ -326,7 +326,17 @@ rename it everywhere, or remove it everywhere.
 
 ### The filter
 
-The box under "Filter by name" shows only the images whose tags or caption hold what you type. Unsaved edits
+Three things narrow the image list, and they work together: an image is listed only if it passes all of them.
+
+- **Filter by name** keeps the images whose file names hold what you type.
+- **The row of small switches** under it. Any number can be on at once; those that are on are filled, and a line
+  under the row names them, with an × that switches them all off. In Tags & captions: no tags file, no caption
+  file, unsaved changes, over the token limit (while tokens are counted), and duplicates, which is set apart
+  because it also groups the list into sets. In Masks: with mask, no mask, unsaved changes. Rest the pointer on a
+  switch to see which it is. The number at the end of the row is how many images are listed, of how many.
+- **Filter by tags or words**, described next.
+
+The box "Filter by tags or words" shows only the images whose tags or caption hold what you type. Unsaved edits
 count, and nothing is written.
 
 - Separate terms with commas: `red dress, smile`.
@@ -346,7 +356,7 @@ The menu beside All / Any sets how a term must match:
 
 ### Finding duplicates
 
-Choose **Duplicates** in the menu beside "Filter by name". Datasetup looks at every image once, showing its
+Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its
 progress, and then lists only the images that have a duplicate, in sets under headings.
 
 | Level | What it lists |
@@ -423,10 +433,10 @@ first; 0 never marks). Set 75 for CLIP if your trainer cuts there instead of joi
 against the tokenizers trainers use, on tags, sentences, signs and other scripts. Tokens are counted only when
 Datasetup runs through its server, which hands the page the vocabulary.
 
-**Finding the long ones.** **Over the token limit**, in the menu beside "Filter by name", lists only the images
+**Finding the long ones.** **Over the token limit**, one of the switches under "Filter by name", lists only the images
 whose tags or caption count above the limit set for the tokenizer in use. Each row says which text is over, and
 by how much: `tags 241`. Unsaved edits count, so an image you trim to within the limit leaves the list a moment
-later. It can be combined with the other filters. The choice is offered only while tokens are being counted.
+later. It can be combined with the other filters. The switch is there only while tokens are being counted.
 
 ### Moving tags
 

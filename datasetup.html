@@ -308,6 +308,12 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
 #saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
 #saveMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;padding:5px 8px} #saveMenu button:hover{background:#2f3645}
+#fChips{align-items:center;gap:3px} #fChips .fc{padding:3px 3px} #fChips .fc svg{width:15px;height:15px} #fChips .fc.on{background:var(--accent2);border-color:var(--accent);color:#fff} #fChips .fc.mode.on{background:#5b3fa8;border-color:#7d5fd0}
+#fChips .fgap{width:1px;height:18px;background:var(--line);flex:none} #fChips [hidden]{display:none}
+#tfCount{min-width:0;flex-shrink:1}
+#fSumRow{display:flex;align-items:center;gap:6px;padding:2px 6px 3px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)} #fSumRow[hidden]{display:none}
+#fSum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #fSum b{color:var(--text);font-weight:500} #fSum b.mode{color:#b9a3ee}
+#fcClear{padding:1px 3px;flex:none} #fcClear svg{width:12px;height:12px}
 .tok.over{color:#ffb454} .tag.over{color:#ffb454;border-color:#7a5a20} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
@@ -469,16 +475,13 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
-    <select id="fKind">
-      <option value="all">All</option><option value="mask">With mask</option>
-      <option value="nomask">No mask</option><option value="dirty">Unsaved</option>
-    </select>
   </div>
+  <div class="bar" id="fChips"><button id="fcMask" class="ic fc" data-f="mask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/></svg></button><button id="fcNomask" class="ic fc" data-f="nomask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/> <path d="m2 2 20 20"/></svg></button><button id="fcNotags" class="ic fc" data-f="notags"><svg viewBox="0 0 24 24"><path d="m16.5 6.5-3.914-3.914A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.43 2.43 0 0 0 3.42 0l1.79-1.79"/> <path d="m16.5 10.5 5 5"/> <path d="m21.5 10.5-5 5"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></button><button id="fcNocap" class="ic fc" data-f="nocap"><svg viewBox="0 0 24 24"><path d="M19 19H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.7.7 0 0 1 2 21.286V5a2 2 0 0 1 1.184-1.826"/> <path d="m2 2 20 20"/> <path d="M8.656 3H20a2 2 0 0 1 2 2v11.344"/></svg></button><button id="fcDirty" class="ic fc" data-f="dirty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/> <circle cx="12" cy="12" r="10"/></svg></button><button id="fcLong" class="ic fc" data-f="long"><svg viewBox="0 0 24 24"><path d="M10 15v-3"/> <path d="M14 15v-3"/> <path d="M18 15v-3"/> <path d="M2 8V4"/> <path d="M22 6H2"/> <path d="M22 8V4"/> <path d="M6 15v-3"/> <rect x="2" y="12" width="20" height="8" rx="2"/></svg></button><span class="fgap" id="fcGap"></span><button id="fcDupes" class="ic fc mode" data-f="dupes"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><span class="grow"></span><span id="tfCount"></span></div>
+  <div id="fSumRow" hidden><span id="fSum"></span><button id="fcClear" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>
   <div class="bar tk"><input id="tFilter" type="text" spellcheck="false" placeholder="Filter by tags or words" aria-label="Filter by tags or words"></div>
   <div class="bar tk">
     <span class="seg"><button id="bFiltAll" class="on">All</button><button id="bFiltAny">Any</button></span>
     <select data-k="filtMatch" aria-label="How a term must match"><option value="tag">Whole tags</option><option value="word">Whole words</option><option value="part">Any part</option></select>
-    <span id="tfCount"></span>
   </div>
   <div id="dupBars" hidden>
     <div class="bar"><span class="seg" id="dupLevel"><button id="bDupFile" data-v="file">Same file</button><button id="bDupPicture" data-v="picture">Same picture</button><button id="bDupSimilar" data-v="similar">Similar</button></span></div>
@@ -1380,21 +1383,42 @@ function updateRow(e) {
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
   e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
 }
+/* The switches under "Filter by name": any number may be on, and an image is listed only if it passes every one.
+   Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
+const filt = new Set();
+const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates' };
+function filtOffered(k) { return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
+function filtOn(k) { return filt.has(k) && filtOffered(k); }
+function setFilters(list) { filt.clear(); for (const k of list) filt.add(k); kindOptions(); applyFilter(); }
+function filtToggle(k) {
+  if (filt.has(k)) filt.delete(k); else { filt.add(k); if (k === 'mask') filt.delete('nomask'); if (k === 'nomask') filt.delete('mask'); }      // those two together would list nothing
+  kindOptions(); applyFilter();
+}
+/* Show the switches on offer, which of them are on, and a line naming those. */
+function kindOptions() {
+  const on = [];
+  for (const b of document.querySelectorAll('#fChips .fc')) { const k = b.dataset.f, offered = filtOffered(k); b.hidden = !offered; b.classList.toggle('on', offered && filt.has(k)); b.setAttribute('aria-pressed', offered && filt.has(k) ? 'true' : 'false'); if (offered && filt.has(k)) on.push(k); }
+  $('fcGap').hidden = ws !== 'tags'; $('fSumRow').hidden = !on.length;
+  const sum = $('fSum'); sum.textContent = '';
+  on.forEach((k, i) => { if (i) sum.append(' · '); const b = document.createElement('b'); b.textContent = typeof FILT_NAMES[k] === 'function' ? FILT_NAMES[k]() : FILT_NAMES[k]; if (k === 'dupes') b.className = 'mode'; sum.append(b); });
+  sum.title = on.length ? 'Listed: the images for which all of this holds. ' + sum.textContent : '';
+}
+function wireFilters() { for (const b of document.querySelectorAll('#fChips .fc')) b.onclick = () => filtToggle(b.dataset.f); $('fcClear').onclick = () => setFilters([]); kindOptions(); }
 function applyFilter() {
-  const q = $('fText').value.trim().toLowerCase(), kind = $('fKind').value;
+  const q = $('fText').value.trim().toLowerCase();
   const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
   if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
-  const dupes = kind === 'dupes' ? dupReady() : null;         // null: another filter; false: still looking
-  const long = kind === 'long' ? tokLongReady() : null;       // the same for "Over the token limit"
+  const dupes = filtOn('dupes') ? dupReady() : null;         // null: another filter; false: still looking
+  const long = filtOn('long') ? tokLongReady() : null;       // the same for "Over the token limit"
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && dupes !== null) ok = dupes && dup.inSet.has(e.rel);
     if (ok && long !== null) ok = long && !!tokOver(e);
-    if (ok && kind === 'mask') ok = e.hasMask;
-    if (ok && kind === 'nomask') ok = !e.hasMask;
-    if (ok && kind === 'dirty') ok = entryDirty(e);
-    if (ok && kind === 'notags') ok = !(e.has && e.has.tags);
-    if (ok && kind === 'nocap') ok = !(e.has && e.has.caption);
+    if (ok && filtOn('mask')) ok = e.hasMask;
+    if (ok && filtOn('nomask')) ok = !e.hasMask;
+    if (ok && filtOn('dirty')) ok = entryDirty(e);
+    if (ok && filtOn('notags')) ok = !(e.has && e.has.tags);
+    if (ok && filtOn('nocap')) ok = !(e.has && e.has.caption);
     if (ok && byText && allTextsState === 2) ok = textMatch(e, tq);
     e.hide = !ok;
     if (e.row) e.row.style.display = ok ? '' : 'none';
@@ -3400,14 +3424,6 @@ function setWorkspace(w) {
   paintPicked();
   applyFilter(); showTexts(); updateUi(); requestDraw();
 }
-function kindOptions() {
-  const sel = $('fKind'), opts = ws === 'tags'
-    ? [['all', 'All'], ['notags', 'No tags file'], ['nocap', 'No caption file'], ['dirty', 'Unsaved'], ['dupes', 'Duplicates']].concat(tokKind() ? [['long', 'Over the token limit']] : [])
-    : [['all', 'All'], ['mask', 'With mask'], ['nomask', 'No mask'], ['dirty', 'Unsaved']];
-  const was = sel.value; sel.textContent = '';
-  for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
-  if (opts.some(o => o[0] === was)) sel.value = was;
-}
 
 /* A group's word box is one line while shut and grows to fit its words while the caret is in it. `g.open` keeps
    it grown; `g.h` is a height set by dragging its corner, kept until the group is shut again. */
@@ -3732,7 +3748,7 @@ function filterCount() {
   const el = $('tfCount'); if (!el) return;
   if (allTextsState === 1) { if (!/^Reading/.test(el.textContent)) el.textContent = 'Reading text files…'; return; }
   const vis = state.entries.filter(e => !e.hide).length;
-  el.textContent = state.entries.length ? `${vis} of ${state.entries.length}` + (manyPicked() ? ` · ${picked.size} sel.` : '') : '';
+  el.textContent = state.entries.length ? `${vis}/${state.entries.length}` : ''; el.title = el.textContent ? `${vis} of the ${state.entries.length} images are listed.` : '';
 }
 function wireList() {
   $('bList').onclick = () => setSetting('listMode', 'list'); $('bGrid').onclick = () => setSetting('listMode', 'grid');
@@ -4746,7 +4762,7 @@ async function tokFetch(k) {
 }
 /* ---- the list's filter "Over the token limit" */
 function tokLimit() { return S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5; }
-function tokLongOn() { return ws === 'tags' && $('fKind').value === 'long'; }
+function tokLongOn() { return filtOn('long'); }
 /* Which of an image's two texts count above the limit, unsaved edits included: { tags: n, caption: n } with 0 for
    one that is within it; null when neither is over. Counts are kept with the text they were made for. */
 function tokOver(e) {
@@ -4812,7 +4828,7 @@ const dup = { info: new Map(), sets: [], inSet: new Map(), key: '', busy: false,
 function dupSub() { const n = String(S.dupSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'duplicates'; }
 /* Is this the image proposed to stay, in the list as it is shown now? */
 function dupKeeps(e) { const s = dup.arranged && dup.inSet.get(e.rel); return !!s && s.best === e; }
-function dupOn() { return ws === 'tags' && $('fKind').value === 'dupes'; }
+function dupOn() { return filtOn('dupes'); }
 
 /* What is kept of one image: a hash of its bytes, the 256 bits and 48 colour values, and the same two as they
    would be for the mirrored picture. */
@@ -6299,7 +6315,14 @@ const TIPS = {
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
   bSelPrev: 'The previous of the selected images [Left arrow, or the Previous image key].', bSelNext: 'The next of the selected images [Right arrow, or the Next image key].',
   bShowOne: 'Show one of the selected images at a time.', bShowAll: 'Show all the selected images side by side. Click one to open it on its own.',
-  fKind: 'Show all images, or only some: those with or without a mask, a tags file or a caption file, those with unsaved changes, those that have a duplicate, or those whose tags or caption count more tokens than the limit set in Settings.',
+  fcMask: 'List only images that have a mask. These switches can be on together: an image is listed only if it passes every one that is on.',
+  fcNomask: 'List only images that have no mask.',
+  fcNotags: 'List only images that have no tags file.',
+  fcNocap: 'List only images that have no caption file.',
+  fcDirty: 'List only images with unsaved changes.',
+  fcLong: 'List only images whose tags or caption count more tokens than the limit set in Settings. Each row says which text is over, and its count.',
+  fcDupes: 'List only images that have a duplicate, in sets. This one also brings its own bars and headings.',
+  fcClear: 'Switch all of these off.',
 };
 const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
@@ -6347,7 +6370,7 @@ $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
 $('bPrev').onclick = () => stepImage(-1); $('bNext').onclick = () => stepImage(1); $('bFit').onclick = fitView;
 document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-$('fText').oninput = applyFilter; $('fKind').onchange = applyFilter;
+$('fText').oninput = applyFilter; wireFilters();
 $('bGrow').onclick = () => maskOp('Growing…', (m, W, H) => growArr(m, W, H, S.growPx, S.growSoft, false), true, 'Nothing to grow there.');
 $('bShrink').onclick = () => maskOp('Shrinking…', (m, W, H) => growArr(m, W, H, S.growPx, S.growSoft, true), true, 'Nothing to shrink there.');
 $('bSmooth').onclick = () => maskOp('Smoothing…', (m, W, H) => smoothArr(m, W, H, S.smoothPx, S.smoothEdge), true, 'Nothing changed: nothing there to smooth at this setting.');
@@ -6397,7 +6420,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

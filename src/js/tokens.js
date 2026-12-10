@@ -102,7 +102,7 @@ async function tokFetch(k) {
 }
 /* ---- the list's filter "Over the token limit" */
 function tokLimit() { return S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5; }
-function tokLongOn() { return ws === 'tags' && $('fKind').value === 'long'; }
+function tokLongOn() { return filtOn('long'); }
 /* Which of an image's two texts count above the limit, unsaved edits included: { tags: n, caption: n } with 0 for
    one that is within it; null when neither is over. Counts are kept with the text they were made for. */
 function tokOver(e) {

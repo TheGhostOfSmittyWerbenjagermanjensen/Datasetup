@@ -43,21 +43,42 @@ function updateRow(e) {
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
   e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
 }
+/* The switches under "Filter by name": any number may be on, and an image is listed only if it passes every one.
+   Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
+const filt = new Set();
+const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates' };
+function filtOffered(k) { return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
+function filtOn(k) { return filt.has(k) && filtOffered(k); }
+function setFilters(list) { filt.clear(); for (const k of list) filt.add(k); kindOptions(); applyFilter(); }
+function filtToggle(k) {
+  if (filt.has(k)) filt.delete(k); else { filt.add(k); if (k === 'mask') filt.delete('nomask'); if (k === 'nomask') filt.delete('mask'); }      // those two together would list nothing
+  kindOptions(); applyFilter();
+}
+/* Show the switches on offer, which of them are on, and a line naming those. */
+function kindOptions() {
+  const on = [];
+  for (const b of document.querySelectorAll('#fChips .fc')) { const k = b.dataset.f, offered = filtOffered(k); b.hidden = !offered; b.classList.toggle('on', offered && filt.has(k)); b.setAttribute('aria-pressed', offered && filt.has(k) ? 'true' : 'false'); if (offered && filt.has(k)) on.push(k); }
+  $('fcGap').hidden = ws !== 'tags'; $('fSumRow').hidden = !on.length;
+  const sum = $('fSum'); sum.textContent = '';
+  on.forEach((k, i) => { if (i) sum.append(' · '); const b = document.createElement('b'); b.textContent = typeof FILT_NAMES[k] === 'function' ? FILT_NAMES[k]() : FILT_NAMES[k]; if (k === 'dupes') b.className = 'mode'; sum.append(b); });
+  sum.title = on.length ? 'Listed: the images for which all of this holds. ' + sum.textContent : '';
+}
+function wireFilters() { for (const b of document.querySelectorAll('#fChips .fc')) b.onclick = () => filtToggle(b.dataset.f); $('fcClear').onclick = () => setFilters([]); kindOptions(); }
 function applyFilter() {
-  const q = $('fText').value.trim().toLowerCase(), kind = $('fKind').value;
+  const q = $('fText').value.trim().toLowerCase();
   const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
   if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
-  const dupes = kind === 'dupes' ? dupReady() : null;         // null: another filter; false: still looking
-  const long = kind === 'long' ? tokLongReady() : null;       // the same for "Over the token limit"
+  const dupes = filtOn('dupes') ? dupReady() : null;         // null: another filter; false: still looking
+  const long = filtOn('long') ? tokLongReady() : null;       // the same for "Over the token limit"
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && dupes !== null) ok = dupes && dup.inSet.has(e.rel);
     if (ok && long !== null) ok = long && !!tokOver(e);
-    if (ok && kind === 'mask') ok = e.hasMask;
-    if (ok && kind === 'nomask') ok = !e.hasMask;
-    if (ok && kind === 'dirty') ok = entryDirty(e);
-    if (ok && kind === 'notags') ok = !(e.has && e.has.tags);
-    if (ok && kind === 'nocap') ok = !(e.has && e.has.caption);
+    if (ok && filtOn('mask')) ok = e.hasMask;
+    if (ok && filtOn('nomask')) ok = !e.hasMask;
+    if (ok && filtOn('dirty')) ok = entryDirty(e);
+    if (ok && filtOn('notags')) ok = !(e.has && e.has.tags);
+    if (ok && filtOn('nocap')) ok = !(e.has && e.has.caption);
     if (ok && byText && allTextsState === 2) ok = textMatch(e, tq);
     e.hide = !ok;
     if (e.row) e.row.style.display = ok ? '' : 'none';
