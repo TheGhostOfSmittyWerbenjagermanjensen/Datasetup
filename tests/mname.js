@@ -97,14 +97,14 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   ok(has('masks/c_rgb.png') && !has('masks/c_rgb-crop.png') && has('originals/masks/c_rgb-crop.png') && await page.evaluate(() => Datasetup.doc.entry.hasMask), 'Restore brings the original’s mask back and puts the crop’s away');
   fs.copyFileSync(D + 'c_rgb.png', D + 'c_rgb_twin.png'); fs.copyFileSync(D + 'masks/c_rgb.png', D + 'masks/c_rgb_twin.png');
   await page.click('#bWsTags'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 11);
-  await page.selectOption('#fKind', 'dupes'); await page.waitForFunction(() => Datasetup.dup.sets.length === 1 && !Datasetup.dup.busy);
+  await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await page.waitForFunction(() => Datasetup.dup.sets.length === 1 && !Datasetup.dup.busy);
   await page.click('#list .dgrp'); await page.waitForFunction(() => document.querySelectorAll('#selGrid .tile').length === 2);
   const goes = await page.evaluate(() => Datasetup.dup.sets[0].members.find(e => e !== Datasetup.dup.sets[0].best).stem);
   await page.click('#bDupAway'); await dlg('Put it away'); await idle(); await page.waitForFunction(() => Datasetup.state.entries.length === 10);
   ok(has('duplicates/' + goes + '.png') && has('duplicates/masks/' + goes + '.png') && !has('masks/' + goes + '.png'), 'putting a duplicate away takes its mask along, into the same folder inside the duplicates', lsIn('duplicates/masks'));
   if (goes === 'c_rgb') { fs.renameSync(D + 'c_rgb_twin.png', D + 'c_rgb.png'); fs.renameSync(D + 'masks/c_rgb_twin.png', D + 'masks/c_rgb.png'); }
   for (const d of ['duplicates/masks', 'duplicates', 'originals/masks', 'originals', 'backups/masks', 'backups']) fs.rmSync(D + d, { recursive: true, force: true });
-  await page.selectOption('#fKind', 'all'); await page.click('#bWsMasks'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
+  await page.evaluate(() => Datasetup.setFilters([])); await page.click('#bWsMasks'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
   await page.click('#bSettings'); await page.fill('[data-k="maskDir"]', 'originals'); await page.locator('[data-k="maskDir"]').blur(); await page.waitForTimeout(200);
   ok(await page.evaluate(() => Datasetup.S.maskDir) === 'masks' && /already holds something else/.test(await toast()), 'the folder of masks cannot be one that holds originals, backups or duplicates', await toast());
   await page.fill('[data-k="maskDir"]', 'conditioning'); await page.locator('[data-k="maskDir"]').blur(); await dlg('Move 9 masks'); await idle(); await page.keyboard.press('Escape');

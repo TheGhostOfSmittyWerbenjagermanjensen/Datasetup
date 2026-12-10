@@ -21,7 +21,7 @@ $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
 $('bPrev').onclick = () => stepImage(-1); $('bNext').onclick = () => stepImage(1); $('bFit').onclick = fitView;
 document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-$('fText').oninput = applyFilter; $('fKind').onchange = applyFilter;
+$('fText').oninput = applyFilter; wireFilters();
 $('bGrow').onclick = () => maskOp('Growing…', (m, W, H) => growArr(m, W, H, S.growPx, S.growSoft, false), true, 'Nothing to grow there.');
 $('bShrink').onclick = () => maskOp('Shrinking…', (m, W, H) => growArr(m, W, H, S.growPx, S.growSoft, true), true, 'Nothing to shrink there.');
 $('bSmooth').onclick = () => maskOp('Smoothing…', (m, W, H) => smoothArr(m, W, H, S.smoothPx, S.smoothEdge), true, 'Nothing changed: nothing there to smooth at this setting.');
@@ -71,5 +71,5 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

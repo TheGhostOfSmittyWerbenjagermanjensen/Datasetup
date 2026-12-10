@@ -184,7 +184,11 @@ Things that are easy to get wrong:
   then copies file by file (progress at `GET /api/export`). In a folder the browser opened, `exRunHere` copies
   through file handles into a folder from `showDirectoryPicker`. The place for masks is the dialog's own and need
   not be the setting's. Suite `exp.js`.
-- **Duplicates** (`src/js/dupes.js`). The filter value `dupes` (Tags & captions only, since a set is shown through
+- **The list's switches** (`filelist.js`). `filt` is the set of switches that are on; `filtOffered(k)` says which the
+  workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
+  line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set
+  them with `Datasetup.setFilters([...])` or by clicking.
+- **Duplicates** (`src/js/dupes.js`). The switch `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
   a hash of the bytes, a 256-bit difference hash of the picture shrunk to 17 x 16, sixteen mean colours, and the
@@ -199,7 +203,10 @@ Things that are easy to get wrong:
   (`sam_engine/clip_tokenizer/merges.txt`, served by `/api/tokens?kind=clip`); `t5Count` is a best-path search
   over the pieces of T5's SentencePiece model, which the server downloads on request (`/api/tokens/get`, checked
   against a pinned SHA-256, kept in `tokenizers`) and reads with `spiece_pieces` into "piece, tab, score" lines.
-  `tokNote` adds the count to the info lines of the two boxes, and `clipRuns` gives the places where a further
+  The switch `long` ("Over the token limit", offered while a tokenizer is on) makes
+  `applyFilter` call `tokLongReady()` and `tokOver(e)`, which counts both texts of an image against `tokLimit()`
+  and keeps each count with the text it was made for; `updateRow` shows the counts, and `tokEdited` applies the
+  filter again half a second after an edit. `tokNote` adds the count to the info lines of the two boxes, and `clipRuns` gives the places where a further
   run of 75 CLIP tokens begins, which `renderBackEl` draws as zero-width marks (`.trun`). Both functions were compared with the reference
   libraries (transformers' CLIPTokenizer, sentencepiece) on 418 texts with no difference; the suite `tok.js`
   holds ten of the CLIP texts with their reference counts, and a small made-up model for T5, since the real one

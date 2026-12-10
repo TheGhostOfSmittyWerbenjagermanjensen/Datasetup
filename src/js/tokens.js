@@ -98,8 +98,34 @@ async function tokFetch(k) {
     const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
     if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
   } catch (e) { tok.asked[k] = false; }
-  tokShow(); renderBacks(); textInfo('tags'); textInfo('caption');
+  tokShow(); renderBacks(); textInfo('tags'); textInfo('caption'); if (tokLongOn()) applyFilter();
 }
+/* ---- the list's filter "Over the token limit" */
+function tokLimit() { return S.tokKind === 'clip' ? S.tokMaxClip : S.tokMaxT5; }
+function tokLongOn() { return filtOn('long'); }
+/* Which of an image's two texts count above the limit, unsaved edits included: { tags: n, caption: n } with 0 for
+   one that is within it; null when neither is over. Counts are kept with the text they were made for. */
+function tokOver(e) {
+  const k = tokKind(), max = tokLimit(), t = texts.get(e.rel); if (!k || !tok[k] || !(max > 0) || !t) return null;
+  const out = {}; let any = false;
+  for (const kind in TEXT_KINDS) {
+    const T = t[kind]; if (!T.loaded) { out[kind] = 0; continue; }
+    if (!T.tokMemo || T.tokMemo[0] !== k || T.tokMemo[1] !== T.text) T.tokMemo = [k, T.text, T.text ? tokCount(T.text) : 0];
+    out[kind] = T.tokMemo[2] > max ? T.tokMemo[2] : 0; if (out[kind]) any = true;
+  }
+  return any ? out : null;
+}
+/* Called by the list's filter while that choice is made: can it be answered yet? Starts what is missing. */
+let tokSaid = false, tokAgain = 0;
+function tokLongReady() {
+  const k = tokKind(); if (!k) return false;
+  if (!tok[k]) { tokFetch(k); if (k === 't5' && tok.asked.t5 && !tokSaid) { tokSaid = true; setTimeout(() => { if (!tok.t5 && tokLongOn()) toast('T5’s vocabulary is not on this computer yet. Settings offers to download it.', true); }, 600); } return false; }
+  if (allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2 && tokLongOn()) applyFilter(); }); return false; }
+  return true;
+}
+/* After an edit: the count on the row at once, and the list a moment later, so that an image trimmed to within the
+   limit leaves it. */
+function tokEdited(e) { if (!tokLongOn()) return; clearTimeout(tokAgain); tokAgain = setTimeout(() => { if (tokLongOn()) applyFilter(); }, 500); }
 /* " · 31 tokens", and the limit when it is passed. */
 function tokNote(text) {
   const n = tokCount(text); if (n === null) return '';

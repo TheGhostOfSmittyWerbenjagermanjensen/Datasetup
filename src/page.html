@@ -149,16 +149,13 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
-    <select id="fKind">
-      <option value="all">All</option><option value="mask">With mask</option>
-      <option value="nomask">No mask</option><option value="dirty">Unsaved</option>
-    </select>
   </div>
+  <div class="bar" id="fChips"><button id="fcMask" class="ic fc" data-f="mask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/></svg></button><button id="fcNomask" class="ic fc" data-f="nomask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/> <path d="m2 2 20 20"/></svg></button><button id="fcNotags" class="ic fc" data-f="notags"><svg viewBox="0 0 24 24"><path d="m16.5 6.5-3.914-3.914A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.43 2.43 0 0 0 3.42 0l1.79-1.79"/> <path d="m16.5 10.5 5 5"/> <path d="m21.5 10.5-5 5"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></button><button id="fcNocap" class="ic fc" data-f="nocap"><svg viewBox="0 0 24 24"><path d="M19 19H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.7.7 0 0 1 2 21.286V5a2 2 0 0 1 1.184-1.826"/> <path d="m2 2 20 20"/> <path d="M8.656 3H20a2 2 0 0 1 2 2v11.344"/></svg></button><button id="fcDirty" class="ic fc" data-f="dirty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/> <circle cx="12" cy="12" r="10"/></svg></button><button id="fcLong" class="ic fc" data-f="long"><svg viewBox="0 0 24 24"><path d="M10 15v-3"/> <path d="M14 15v-3"/> <path d="M18 15v-3"/> <path d="M2 8V4"/> <path d="M22 6H2"/> <path d="M22 8V4"/> <path d="M6 15v-3"/> <rect x="2" y="12" width="20" height="8" rx="2"/></svg></button><span class="fgap" id="fcGap"></span><button id="fcDupes" class="ic fc mode" data-f="dupes"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><span class="grow"></span><span id="tfCount"></span></div>
+  <div id="fSumRow" hidden><span id="fSum"></span><button id="fcClear" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>
   <div class="bar tk"><input id="tFilter" type="text" spellcheck="false" placeholder="Filter by tags or words" aria-label="Filter by tags or words"></div>
   <div class="bar tk">
     <span class="seg"><button id="bFiltAll" class="on">All</button><button id="bFiltAny">Any</button></span>
     <select data-k="filtMatch" aria-label="How a term must match"><option value="tag">Whole tags</option><option value="word">Whole words</option><option value="part">Any part</option></select>
-    <span id="tfCount"></span>
   </div>
   <div id="dupBars" hidden>
     <div class="bar"><span class="seg" id="dupLevel"><button id="bDupFile" data-v="file">Same file</button><button id="bDupPicture" data-v="picture">Same picture</button><button id="bDupSimilar" data-v="similar">Similar</button></span></div>

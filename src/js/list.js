@@ -142,7 +142,7 @@ function filterCount() {
   const el = $('tfCount'); if (!el) return;
   if (allTextsState === 1) { if (!/^Reading/.test(el.textContent)) el.textContent = 'Reading text files…'; return; }
   const vis = state.entries.filter(e => !e.hide).length;
-  el.textContent = state.entries.length ? `${vis} of ${state.entries.length}` + (manyPicked() ? ` · ${picked.size} sel.` : '') : '';
+  el.textContent = state.entries.length ? `${vis}/${state.entries.length}` : ''; el.title = el.textContent ? `${vis} of the ${state.entries.length} images are listed.` : '';
 }
 function wireList() {
   $('bList').onclick = () => setSetting('listMode', 'list'); $('bGrid').onclick = () => setSetting('listMode', 'grid');

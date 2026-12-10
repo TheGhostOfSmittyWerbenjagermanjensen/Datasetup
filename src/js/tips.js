@@ -251,7 +251,14 @@ const TIPS = {
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
   bSelPrev: 'The previous of the selected images [Left arrow, or the Previous image key].', bSelNext: 'The next of the selected images [Right arrow, or the Next image key].',
   bShowOne: 'Show one of the selected images at a time.', bShowAll: 'Show all the selected images side by side. Click one to open it on its own.',
-  fKind: 'Show all images, or only those with a mask, without one, or with unsaved changes.',
+  fcMask: 'List only images that have a mask. These switches can be on together: an image is listed only if it passes every one that is on.',
+  fcNomask: 'List only images that have no mask.',
+  fcNotags: 'List only images that have no tags file.',
+  fcNocap: 'List only images that have no caption file.',
+  fcDirty: 'List only images with unsaved changes.',
+  fcLong: 'List only images whose tags or caption count more tokens than the limit set in Settings. Each row says which text is over, and its count.',
+  fcDupes: 'List only images that have a duplicate, in sets. This one also brings its own bars and headings.',
+  fcClear: 'Switch all of these off.',
 };
 const TOOL_TIPS = {
   brush: 'Paint the mask at the grey level. Right-click erases.',
