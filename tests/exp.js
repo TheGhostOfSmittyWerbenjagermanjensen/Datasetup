@@ -63,22 +63,36 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   await page.evaluate(() => Datasetup.setSetting('subfolders', true)); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png'));
   await open(); await page.fill('#exDest', OUT + '2'); await page.selectOption('#exMasks', 'folder');
   ok(await page.inputValue('#exName') === '.masks' && await page.evaluate(() => document.getElementById('exNameLbl').textContent) === 'Masks go to the folder', 'for a folder inside, “.masks” is proposed, which ai-toolkit does not read as images');
+  r = await page.evaluate(() => [document.getElementById('exFlatRow').style.display, document.getElementById('exFlat').checked, document.getElementById('exFill').checked]);
+  ok(r[0] === '' && r[1] === true && r[2] === false, 'with sub-folders listed, “one folder for all masks” is offered and on; white masks are off', r);
   await page.click('#bExGo'); await idle(); r = tree(OUT + '2');
-  ok(r.includes('.masks/a_gray8.png') && r.includes('.masks/h_webp.webp') && r.includes('sub/k_sub.png') && r.includes('sub/.masks/k_sub.png') && !r.some(n => /masklabel|originals|backups|duplicates/.test(n)), 'masks go into that folder under the images’ names, in each sub-folder too; originals, backups and duplicates are not copied', r.filter(n => n.includes('sub')));
+  ok(r.includes('.masks/a_gray8.png') && r.includes('.masks/h_webp.webp') && r.includes('sub/k_sub.png') && r.includes('.masks/k_sub.png') && !r.includes('sub/.masks/k_sub.png') && !r.some(n => /masklabel|originals|backups|duplicates/.test(n)), 'every mask goes into the one folder at the top, under its image’s name, as ai-toolkit looks for them; originals, backups and duplicates are not copied', r.filter(n => n.includes('k_sub')));
   fs.rmSync(OUT + '2', { recursive: true, force: true });
-  await open(); await page.selectOption('#exMasks', 'outside'); await page.fill('#exName', '_m'); await page.click('#bExGo'); await idle();
+  await open(); await page.selectOption('#exMasks', 'folder'); await page.uncheck('#exFlat'); await page.check('#exFill');
+  ok(/1 white mask made/.test(await page.evaluate(() => document.getElementById('exNote').textContent)), 'ticking the white masks says how many will be made', await page.evaluate(() => document.getElementById('exNote').textContent));
+  await page.click('#bExGo'); await idle(); r = tree(OUT + '2');
+  { const { execFileSync } = require('child_process'); const info = execFileSync('python3', ['-I', '-c', `from PIL import Image\nm=Image.open(${JSON.stringify(OUT + '2/.masks/i_nomask.png')}); i=Image.open(${JSON.stringify(OUT + '2/i_nomask.jpg')}); print(m.size==i.size, m.mode, m.getextrema())`], { encoding: 'utf8' }).trim();
+    ok(r.includes('sub/.masks/k_sub.png') && !r.includes('.masks/k_sub.png') && r.includes('.masks/i_nomask.png') && info === 'True L (255, 255)' && /made 1 white mask/.test(await toast()), 'unticked, each folder of images keeps its own folder of masks; an image without a mask gets a white one of its own size', [info, await toast()]); }
+  fs.rmSync(OUT + '2', { recursive: true, force: true });
+  await open(); await page.selectOption('#exMasks', 'outside'); await page.fill('#exName', '_m'); await page.uncheck('#exFlat'); await page.uncheck('#exFill'); await page.click('#bExGo'); await idle();
   r = [tree(OUT + '2'), tree(OUT + '2_m')];
   ok(r[0].length === 14 && !r[0].some(n => /masklabel/.test(n)) && r[1].length === 10 && r[1].includes('a_gray8.png') && r[1].includes('sub/k_sub.png') && /10 masks/.test(await toast()), 'for a folder beside, the masks are in a folder named as the destination with the ending added, sub-folders repeated', [r[0].length, r[1].length]);
-  await page.evaluate(() => Datasetup.setSetting('subfolders', false));
+  fs.copyFileSync(D + 'a_gray8.jpg', D + 'sub/a_gray8.jpg'); fs.copyFileSync(D + 'a_gray8-masklabel.png', D + 'sub/a_gray8-masklabel.png');
+  await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'sub/a_gray8.jpg'));
+  fs.rmSync(OUT + '2', { recursive: true, force: true }); fs.rmSync(OUT + '2_m', { recursive: true, force: true });
+  await open(); await page.selectOption('#exMasks', 'outside'); await page.check('#exFlat'); await page.click('#bExGo'); r = await dlg('OK');
+  ok(/Two files would be written as a_gray8\.png/.test(r) && /different sub-folders/.test(r) && tree(OUT + '2').length === 0, 'two images of one name in different sub-folders cannot share one folder of masks: nothing is copied, and you are told', r.slice(0, 90));
+  fs.unlinkSync(D + 'sub/a_gray8.jpg'); fs.unlinkSync(D + 'sub/a_gray8-masklabel.png'); await page.click('#bExCancel');
+  await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.waitForTimeout(600);
 
   // ---------------- how masks are kept in the open folder does not matter; unsaved work is asked about
   await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
-  await page.evaluate(() => Datasetup.setSetting('maskWhere', 'folder')); await dlg('Move 9 masks'); await idle();
+  await page.evaluate(() => Datasetup.setSetting('maskWhere', 'folder')); await dlg('Move 10 masks'); await idle();
   wipe(); await page.click('#bWsTags'); await page.waitForFunction(() => !document.getElementById('tagText').readOnly); await page.click('#tagText'); await page.keyboard.type('new tag');
   await open(); await page.fill('#exDest', OUT); await page.selectOption('#exMasks', 'beside'); await page.click('#bExGo'); r = await dlg('Save all and go on'); await idle();
   const cur = await page.evaluate(() => Datasetup.doc.entry.stem);
   ok(/unsaved changes/.test(r) && fs.readFileSync(OUT + '/' + cur + '.txt', 'utf8').includes('new tag') && tree(OUT).filter(n => n.endsWith('-masklabel.png') || n.endsWith('-masklabel.webp')).length === 9, 'unsaved changes are saved first when you agree, and masks kept in a folder are exported beside the images when that is asked', tree(OUT).length);
-  await page.evaluate(() => Datasetup.setSetting('maskWhere', 'beside')); await dlg('Move 9 masks'); await idle();
+  await page.evaluate(() => Datasetup.setSetting('maskWhere', 'beside')); await dlg('Move 10 masks'); await idle();
 
   // ---------------- a folder the browser opened itself
   r = await page.evaluate(async () => {

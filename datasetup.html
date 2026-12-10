@@ -720,7 +720,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
-  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders when opening</span></label>
+  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
   <h3>Tags and captions</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
@@ -876,6 +876,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bExChoose">Choose…</button></div>
   <label class="c two"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
+  <label class="c chk" id="exFlatRow"><input type="checkbox" id="exFlat"><span>One folder for all masks, those of sub-folders too</span></label>
+  <label class="c chk" id="exFillRow"><input type="checkbox" id="exFill"><span>Give images without a mask a white one</span></label>
   <div class="note" id="exNote"></div>
   <div class="btns"><button id="bExCancel">Cancel</button><button id="bExGo" class="primary">Export</button></div>
 </div>
@@ -1046,6 +1048,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
   if (k.startsWith('tok')) { tokShow(); kindOptions(); applyFilter(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
@@ -1117,11 +1120,19 @@ async function maskPlaceChanged() {
   if (now.lane === was.lane && (now.lane || now.suffix === was.suffix)) { maskWas = now; return; }
   if (!backend || !state.entries.length) { maskWas = now; return; }
   if (anyDirty()) { back(); toast('Save or discard the unsaved changes first, then change how masks are kept.', true); return; }
-  const masks = state.entries.filter(e => e.hasMask && e.maskName), to = (e) => maskNameFor(e.stem, splitExt(e.maskName)[1]);
+  /* Every mask kept the earlier way, those in sub-folders too even when they are not listed: listing the folder
+     once more as it was, with its sub-folders, finds them. */
+  const now0 = { where: S.maskWhere, dir: S.maskDir, out: S.maskOut, suffix: S.maskSuffix, sub: S.subfolders };
+  let all = state.entries;
+  try { S.maskWhere = was.where; if (was.dir) S.maskDir = was.dir; S.maskOut = was.out; S.maskSuffix = was.suffix; S.subfolders = true; all = await backend.list(); }
+  catch (err) { console.error(err); }
+  finally { S.maskWhere = now0.where; S.maskDir = now0.dir; S.maskOut = now0.out; S.maskSuffix = now0.suffix; S.subfolders = now0.sub; }
+  const listed = new Set(state.entries.map(e => e.rel));
+  const masks = all.filter(e => e.hasMask && e.maskName), to = (e) => maskNameFor(e.stem, splitExt(e.maskName)[1]), deep = masks.filter(e => !listed.has(e.rel)).length;
   let move = false;
   if (masks.length) {
     const one = masks.length === 1, e0 = masks[0], ext0 = splitExt(e0.maskName)[1];
-    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.lane ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.'),
+    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.lane ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.') + (deep ? `\n\n${deep} of them ${deep === 1 ? 'is' : 'are'} in sub-folders, which are not listed now but are moved as well.` : ''),
       [['move', one ? 'Move it' : `Move ${masks.length} masks`, true], ['leave', 'Leave them'], ['cancel', 'Cancel']]);
     if (a === 'cancel' || !a) { back(); return; }
     move = a === 'move';
@@ -1144,6 +1155,16 @@ async function maskPlaceChanged() {
     const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i);
     toast(move ? `${masks.length} mask${masks.length === 1 ? '' : 's'} moved.` : now.lane ? 'Masks are now kept in a folder of their own.' : 'Masks now end in “' + now.suffix + '”.');
   });
+}
+/* "Include sub-folders" was switched: list the folder again at once, so that the list always matches the setting. */
+let subWas = null;
+async function subfoldersChanged() {
+  const now = !!S.subfolders; if (subWas === null) subWas = !now;
+  if (now === subWas || !backend) { subWas = now; return; }
+  if (anyDirty()) { S.subfolders = subWas; saveSettings(); showValue('subfolders'); toast('Save or discard the unsaved changes first, then change this.', true); return; }
+  subWas = now;
+  const cur = curEntry() && curEntry().rel;
+  await withBusy('Reading the folder…', async () => { await loadListing(backend); const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i); });
 }
 /* Only the box that applies is shown: the ending, the folder's name, or what the folder beside adds to the name. */
 function maskShow() {
@@ -5046,9 +5067,12 @@ function exOpen() {
 }
 function exKind(fresh) {
   const k = $('exMasks').value; $('exNameLbl').textContent = EX_NAME[k][0]; if (fresh !== false) $('exName').value = EX_NAME[k][1]();
-  const n = state.entries.length, c = (f) => state.entries.filter(f).length, tags = c(e => e.has && e.has.tags), caps = c(e => e.has && e.has.caption), masks = c(e => e.hasMask);
+  const deep = state.entries.some(e => e.rel.includes('/'));
+  $('exFlatRow').style.display = k !== 'beside' && deep ? '' : 'none';
+  if (fresh === true) { $('exFlat').checked = deep; }
+  const n = state.entries.length, c = (f) => state.entries.filter(f).length, tags = c(e => e.has && e.has.tags), caps = c(e => e.has && e.has.caption), masks = c(e => e.hasMask), bare = n - masks, fill = $('exFill').checked && bare;
   const many = (x, one, more) => `${x} ${x === 1 ? one : more}`;
-  $('exNote').textContent = `${many(n, 'image', 'images')}, ${many(tags, 'tag file', 'tag files')}, ${many(caps, 'caption', 'captions')} and ${many(masks, 'mask', 'masks')} will be copied. The folders “${cropSub()}”, “${dupSub()}”${bakSub() ? ' and “' + bakSub() + '”' : ''} are left out. Nothing in the open folder is changed.`;
+  $('exNote').textContent = `${many(n, 'image', 'images')}, ${many(tags, 'tag file', 'tag files')}, ${many(caps, 'caption', 'captions')} and ${many(masks, 'mask', 'masks')} will be copied` + (fill ? `, and ${many(bare, 'white mask', 'white masks')} made` : '') + `. The folders “${cropSub()}”, “${dupSub()}”${bakSub() ? ' and “' + bakSub() + '”' : ''} are left out. Nothing in the open folder is changed.`;
 }
 function exNameOk(kind, name) { return kind === 'beside' ? maskSuffixOk(name) : kind === 'folder' ? maskDirOk(name) : subNameOk(name); }
 async function exChoose() {
@@ -5068,36 +5092,39 @@ async function exGo() {
   ex.busy = true;
   try {
     const run = exServer() ? exRunServer : exRunHere;
-    let r = await run(dest, kind, name, false);
+    const opt = { flat: kind !== 'beside' && $('exFlat').checked && $('exFlatRow').style.display !== 'none', fill: $('exFill').checked };
+    let r = await run(dest, kind, name, false, opt);
     if (r.nonempty) {
       const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
       if (a !== 'go') return;
-      r = await run(dest, kind, name, true);
+      r = await run(dest, kind, name, true, opt);
     }
     if (exServer()) setSetting('exDest', dest);
     $('popExport').hidden = true;
-    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.dest ? ' to ' + r.dest : '') + '.');
+    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.filled ? `, and made ${r.filled} white mask${r.filled === 1 ? '' : 's'}` : '') + (r.dest ? ', to ' + r.dest : '') + '.' + (r.unfilled ? ` ${r.unfilled} image${r.unfilled === 1 ? '' : 's'} could not be given a mask: the size of ${r.unfilled === 1 ? 'that file' : 'those files'} could not be read.` : ''), !!r.unfilled);
   } catch (e) { $('busy').style.display = 'none'; await ask('The export stopped: ' + (e.message || e) + '\n\nWhat was copied before that is in the destination folder. The open folder is unchanged.', [['ok', 'OK', true]]); }
   finally { ex.busy = false; }
 }
-async function exRunServer(dest, kind, name, force) {
+async function exRunServer(dest, kind, name, force, opt) {
   let out = null, failed = null;
   await withBusy('Exporting…', async () => {
     const tick = setInterval(async () => { try { const p = await samApi('/api/export'); if (p.busy && p.total) $('busy').textContent = `Exporting: ${p.done} of ${p.total} files`; } catch (e) {} }, 700);
     try {
       out = await (await api('/api/export?force=' + (force ? 1 : 0), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts() }) })).json();
+        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts(), flat: opt.flat, fill: opt.fill }) })).json();
     } catch (e) { failed = e; } finally { clearInterval(tick); }
   });
   if (failed) throw failed;
   return out;
 }
 /* The same in a folder the browser gave: read each file through its handle and write it into the destination. */
-async function exRunHere(dest, kind, name, force) {
+async function exRunHere(dest, kind, name, force, opt) {
   const to = ex.handle;
   if (await to.isSameEntry(state.dir) || await state.dir.resolve(to)) throw new Error('The destination is the open folder or inside it. Choose a folder elsewhere.');
   if (!force) { for await (const _ of to.entries()) return { nonempty: true }; }      // eslint-disable-line no-unused-vars
-  const out = { images: 0, texts: 0, masks: 0, dest: '' }; let failed = null;
+  const out = { images: 0, texts: 0, masks: 0, filled: 0, unfilled: 0, dest: '' }; let failed = null;
+  const place = (e) => kind === 'folder' ? (opt.flat ? '' : dirOf(e)) + name : dirOf(e), named = (e, ext) => kind === 'folder' ? e.stem + ext : e.stem + name + ext;
+  if (opt.flat && kind === 'folder') { const seen = new Set(); for (const e of state.entries) if (e.hasMask || opt.fill) { const k = e.stem.toLowerCase(); if (seen.has(k)) throw new Error(`Two masks would be written as ${e.stem}.png: images in different sub-folders have the same name. Rename one, or export without putting all masks in one folder.`); seen.add(k); } }
   await withBusy('Exporting…', async () => { try {
     const dirs = new Map(), dirFor = async (path) => { if (!dirs.has(path)) { let d = to; for (const part of path.split('/').filter(Boolean)) d = await d.getDirectoryHandle(part, { create: true }); dirs.set(path, d); } return dirs.get(path); };
     const put = async (path, fileName, file) => { const w = await (await (await dirFor(path)).getFileHandle(fileName, { create: true })).createWritable(); await w.write(file); await w.close(); };
@@ -5107,7 +5134,8 @@ async function exRunHere(dest, kind, name, force) {
       const dir = dirOf(e);
       await put(dir, e.name, await e.imgHandle.getFile()); out.images++;
       for (const k in TEXT_KINDS) { const ext = extOf(k), nm = e.textNames && e.textNames[ext]; if (nm) { await put(dir, nm, await (await e.dir.getFileHandle(nm)).getFile()); out.texts++; } }
-      if (e.hasMask && e.maskHandle) { const mext = splitExt(e.maskName)[1]; await put(kind === 'folder' ? dir + name : dir, kind === 'folder' ? e.stem + mext : e.stem + name + mext, await e.maskHandle.getFile()); out.masks++; }
+      if (e.hasMask && e.maskHandle) { await put(place(e), named(e, splitExt(e.maskName)[1]), await e.maskHandle.getFile()); out.masks++; }
+      else if (opt.fill) { try { const bmp = await bitmap(await e.imgHandle.getFile()), w = bmp.width, h = bmp.height; bmp.close(); await put(place(e), named(e, '.png'), await encodeGrayPng(new Uint8Array(w * h).fill(255), w, h)); out.filled++; } catch (err) { out.unfilled++; } }
     }
   } catch (e) { failed = e; } });
   if (failed) throw failed;
@@ -5118,7 +5146,7 @@ function wireExport() {
   $('bExport').onclick = exOpen;
   document.addEventListener('pointerdown', (e) => { if (!$('saveMenu').hidden && !e.target.closest('#saveSplit')) exMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('saveMenu').hidden) exMenu(false); });
-  $('exMasks').onchange = () => exKind(true);
+  $('exMasks').onchange = () => exKind(true); $('exFill').onchange = () => exKind(false);
   $('bExChoose').onclick = exChoose; $('bExGo').onclick = exGo; $('bExCancel').onclick = () => { $('popExport').hidden = true; };
 }
 /* ============================================================ tags that may be redundant */
@@ -6123,7 +6151,7 @@ const TIPS = {
   maskDir: 'The name of the folder of masks, inside the image’s own folder. Datasetup does not list what is in it as images. ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot, so for ai-toolkit name it “.masks”, or keep the masks beside the image folder.',
   maskOut: 'The folder of masks lies beside the folder you open and is named as it, with this added: for a folder “set”, the masks are in “set_masks”. Sub-folders are repeated inside it. Point the trainer’s mask setting at that folder.',
   maskSuffix: 'What a mask’s file name adds to its image’s: with “-masklabel”, the mask of cat.jpg is cat-masklabel.png. That is the name OneTrainer and Fizgig read; change it for a trainer that wants another, such as “_mask”. Masks are always written as PNG, beside the image. When you change it with a folder open, Datasetup offers to rename that folder’s masks. Choose an ending no image name ends with, since a file with it is taken as a mask.',
-  subfolders: 'Also list images in folders inside the one you open.',
+  subfolders: 'Also list images in folders inside the one you open. The folders Datasetup makes itself (originals, backups, duplicates, a folder of masks) and folders whose names begin with a dot are never listed. Each folder of images has its own.',
   bOpen: 'Choose the dataset folder to edit.',
   bWsMasks: 'Work on the masks of the images in this folder.',
   bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
@@ -6146,6 +6174,8 @@ const TIPS = {
   bExChoose: 'Choose the folder with a folder window.',
   exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
   exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',
+  exFlat: 'Put every mask into the one folder of masks at the top, also those of images in sub-folders. ai-toolkit looks for a mask there by the image’s name, wherever the image lies. Leave it off for one folder of masks beside each folder of images, as kohya’s scripts take them. Two images of the same name in different sub-folders cannot share one folder of masks.',
+  exFill: 'Write a white mask, which means “train all of it”, for each image that has none. kohya’s scripts stop with an error when an image has no mask; ai-toolkit does not need this.',
   bExGo: 'Copy now. If the destination already holds files, you are asked first.',
   bExCancel: 'Close this without copying anything.',
   bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
@@ -6353,7 +6383,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {

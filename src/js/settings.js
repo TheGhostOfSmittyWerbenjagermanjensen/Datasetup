@@ -103,6 +103,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
   if (k.startsWith('tok')) { tokShow(); kindOptions(); applyFilter(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }

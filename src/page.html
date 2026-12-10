@@ -394,7 +394,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
-  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders when opening</span></label>
+  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
   <h3>Tags and captions</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
@@ -550,6 +550,8 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bExChoose">Choose…</button></div>
   <label class="c two"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
+  <label class="c chk" id="exFlatRow"><input type="checkbox" id="exFlat"><span>One folder for all masks, those of sub-folders too</span></label>
+  <label class="c chk" id="exFillRow"><input type="checkbox" id="exFill"><span>Give images without a mask a white one</span></label>
   <div class="note" id="exNote"></div>
   <div class="btns"><button id="bExCancel">Cancel</button><button id="bExGo" class="primary">Export</button></div>
 </div>

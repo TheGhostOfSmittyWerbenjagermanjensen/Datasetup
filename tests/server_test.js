@@ -47,13 +47,13 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(true, 'saved three masks through the server');
 
   // sub-folders on
-  await page.evaluate(async () => { Datasetup.setSetting('subfolders', true); await Datasetup.openServerFolder(''); });
+  await page.evaluate(() => Datasetup.setSetting('subfolders', true));      // switching it lists the folder again
   await page.waitForFunction(() => Datasetup.state.entries.length === 11);
   ok(await page.evaluate(() => Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png' && e.hasMask)), 'with sub-folders on, the sub-folder image and its mask are listed');
   await page.evaluate(() => Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'sub/k_sub.png')));
   await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'sub/k_sub.png' && Datasetup.doc.bmp);
   ok(await page.evaluate(() => Datasetup.doc.mask[120 * 320 + 160]) === 255, 'sub-folder mask loads');
-  await page.evaluate(() => Datasetup.setSetting('subfolders', false));
+  await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
 
   // the folder API refuses anything it should
   const sec = await page.evaluate(async () => {
