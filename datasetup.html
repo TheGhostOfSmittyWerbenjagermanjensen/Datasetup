@@ -886,6 +886,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
     <label class="c two"><span>Training size</span><select data-k="ovUnit"><option value="px">In pixels: a side</option><option value="mp">In megapixels</option></select></label>
     <label class="c two" id="ovSideRow"><span>Side (px)</span><input type="number" data-k="ovSide" min="64" max="8192" step="64"></label>
     <label class="c two" id="ovMPRow"><span>Megapixels</span><input type="number" data-k="ovMP" min="0.05" max="64" step="0.05"></label>
+    <label class="c two"><span>Nearly empty: tags under</span><input type="number" data-k="ovThinTags" min="1" max="999" step="1"></label>
+    <label class="c two"><span>… or caption words under</span><input type="number" data-k="ovThinWords" min="1" max="999" step="1"></label>
   </div>
   <div id="ovBody"></div>
 </div>
@@ -980,7 +982,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, exDest: '', exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1070,7 +1072,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
-  if (k === 'ovUnit' || k === 'ovSide' || k === 'ovMP') { ovShowSize(); ovMemo = null; ovRender(); if (ovFilterOn()) applyFilter(); kindOptions(); }
+  if (k === 'ovUnit' || k === 'ovSide' || k === 'ovMP' || k === 'ovThinTags' || k === 'ovThinWords') { ovShowSize(); ovMemo = null; ovRender(); if (ovFilterOn()) applyFilter(); kindOptions(); }
   if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
@@ -1434,7 +1436,7 @@ function updateRow(e) {
    Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
 const filt = new Set();
 const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates',
-  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: 'Nearly empty text', rare: 'A tag used once' };
+  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: () => `Under ${ovThinTags()} tags or ${ovThinWords()} caption words`, rare: 'A tag used once' };
 const FILT_OV = ['small', 'odd', 'thin', 'rare'];       // switched on from the overview only, and shown in the row while they are on
 function filtOffered(k) { if (FILT_OV.includes(k)) return filt.has(k) && (k === 'small' || k === 'odd' || ws === 'tags'); return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
 function filtOn(k) { return filt.has(k) && filtOffered(k); }
@@ -5085,7 +5087,10 @@ function wireDupes() {
    browser opened, from the start of each file here, or by decoding it when that does not tell. */
 const ov = { sizes: new Map(), root: null, busy: false, era: 0, done: 0, total: 0 };
 const OV_MP = 1024 * 1024;          // "1 MP" as trainers mean it: the area of 1024 x 1024
-const OV_THIN_TAGS = 3, OV_THIN_WORDS = 5, OV_ODD = 2;
+const OV_ODD = 2;
+/* "Nearly empty": a tags file with fewer tags than this, a caption with fewer words. Both are settings. */
+function ovThinTags() { return clamp(Math.round(+S.ovThinTags) || 0, 1, 999); }
+function ovThinWords() { return clamp(Math.round(+S.ovThinWords) || 0, 1, 999); }
 /* The training size as an area in pixels: a side squared, or megapixels. */
 function ovArea() { return S.ovUnit === 'mp' ? Math.max(0.05, +S.ovMP || 1) * OV_MP : Math.pow(clamp(+S.ovSide || 1024, 64, 8192), 2); }
 function ovSizeWords() { return S.ovUnit === 'mp' ? `${+(+S.ovMP || 1).toFixed(2)} MP` : `${clamp(+S.ovSide || 1024, 64, 8192)} px`; }
@@ -5155,7 +5160,7 @@ function ovSmall(e) { const g = ov.sizes.get(e.rel); return !!g && g.w > 0 && g.
 function ovThin(e) {
   const t = texts.get(e.rel); if (!t) return false;
   const tg = t.tags, cp = t.caption;
-  return (tg.loaded && (tg.exists || tg.text) && tagsOf(tg.text).length < OV_THIN_TAGS) || (cp.loaded && (cp.exists || cp.text) && (cp.text.trim() ? cp.text.trim().split(/\s+/).length : 0) < OV_THIN_WORDS);
+  return (tg.loaded && (tg.exists || tg.text) && tagsOf(tg.text).length < ovThinTags()) || (cp.loaded && (cp.exists || cp.text) && (cp.text.trim() ? cp.text.trim().split(/\s+/).length : 0) < ovThinWords());
 }
 let ovMemo = null;
 /* Counted once for a state of the folder: the shapes, and the tags used by one image only. */
@@ -5211,7 +5216,7 @@ function ovRender() {
     tile(c(e => !(e.has && e.has.tags)), 'no tags file', () => ovGo(['notags']), 'List them.');
     tile(c(e => !(e.has && e.has.caption)), 'no caption file', () => ovGo(['nocap']), 'List them.');
     tile(c(e => !e.hasMask), 'no mask', () => ovGo(['nomask'], true), 'List them, in the Masks workspace.');
-    tile(textsIn ? c(ovThin) : '…', 'nearly empty text', textsIn ? () => ovGo(['thin']) : null, `List the images whose tags file holds fewer than ${OV_THIN_TAGS} tags, or whose caption fewer than ${OV_THIN_WORDS} words. An emptied file is among them.`, true);
+    tile(textsIn ? c(ovThin) : '…', 'nearly empty text', textsIn ? () => ovGo(['thin']) : null, `List the images whose tags file holds fewer than ${ovThinTags()} tags, or whose caption fewer than ${ovThinWords()} words. An emptied file is among them.`, true);
     tile(c(entryDirty), 'unsaved', () => ovGo(['dirty']), 'List them.', true);
     s.append(tiles); }
   // image size and shapes
@@ -6596,12 +6601,14 @@ const TIPS = {
   fcDupes: 'List only images that have a duplicate, in sets. This one also brings its own bars and headings.',
   fcSmall: 'On: only images with fewer than half the pixels of the training size set in the overview. A click switches it off.',
   fcOdd: 'On: only images whose shape (bucket) only one or two images have. A click switches it off.',
-  fcThin: 'On: only images whose tags file holds fewer than 3 tags, or whose caption fewer than 5 words, an emptied file included. A click switches it off.',
+  fcThin: 'On: only images whose tags file or caption holds less than the overview’s “nearly empty” numbers, an emptied file included. A click switches it off.',
   fcRare: 'On: only images that have a tag no other image has. A click switches it off.',
   bOverview: 'The dataset overview: what each image has, image sizes against a training size, the shapes a trainer would sort them into, the tags in use, and how long the texts are. It changes nothing.',
   bOvClose: 'Close the overview.',
   ovUnit: 'How the training size is given: as the side of a square in pixels (1024 for SDXL, 512 for SD 1.5), or as an area in megapixels, where 1 MP is the area of 1024 x 1024.',
   ovSide: 'The side of the square your trainer trains at. Image sizes and shapes are judged against its area.',
+  ovThinTags: 'A tags file with fewer tags than this counts as nearly empty. 1 counts only files with no tag at all.',
+  ovThinWords: 'A caption with fewer words than this counts as nearly empty. 1 counts only captions with no word at all.',
   ovMP: 'The area your trainer trains at, in megapixels: 1 is 1024 x 1024, 0.25 is 512 x 512, 2 is about 1448 x 1448.',
   fcClear: 'Switch all of these off.',
 };

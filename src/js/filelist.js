@@ -47,7 +47,7 @@ function updateRow(e) {
    Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
 const filt = new Set();
 const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates',
-  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: 'Nearly empty text', rare: 'A tag used once' };
+  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: () => `Under ${ovThinTags()} tags or ${ovThinWords()} caption words`, rare: 'A tag used once' };
 const FILT_OV = ['small', 'odd', 'thin', 'rare'];       // switched on from the overview only, and shown in the row while they are on
 function filtOffered(k) { if (FILT_OV.includes(k)) return filt.has(k) && (k === 'small' || k === 'odd' || ws === 'tags'); return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
 function filtOn(k) { return filt.has(k) && filtOffered(k); }

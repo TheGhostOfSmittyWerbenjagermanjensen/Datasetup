@@ -10,7 +10,10 @@
    browser opened, from the start of each file here, or by decoding it when that does not tell. */
 const ov = { sizes: new Map(), root: null, busy: false, era: 0, done: 0, total: 0 };
 const OV_MP = 1024 * 1024;          // "1 MP" as trainers mean it: the area of 1024 x 1024
-const OV_THIN_TAGS = 3, OV_THIN_WORDS = 5, OV_ODD = 2;
+const OV_ODD = 2;
+/* "Nearly empty": a tags file with fewer tags than this, a caption with fewer words. Both are settings. */
+function ovThinTags() { return clamp(Math.round(+S.ovThinTags) || 0, 1, 999); }
+function ovThinWords() { return clamp(Math.round(+S.ovThinWords) || 0, 1, 999); }
 /* The training size as an area in pixels: a side squared, or megapixels. */
 function ovArea() { return S.ovUnit === 'mp' ? Math.max(0.05, +S.ovMP || 1) * OV_MP : Math.pow(clamp(+S.ovSide || 1024, 64, 8192), 2); }
 function ovSizeWords() { return S.ovUnit === 'mp' ? `${+(+S.ovMP || 1).toFixed(2)} MP` : `${clamp(+S.ovSide || 1024, 64, 8192)} px`; }
@@ -80,7 +83,7 @@ function ovSmall(e) { const g = ov.sizes.get(e.rel); return !!g && g.w > 0 && g.
 function ovThin(e) {
   const t = texts.get(e.rel); if (!t) return false;
   const tg = t.tags, cp = t.caption;
-  return (tg.loaded && (tg.exists || tg.text) && tagsOf(tg.text).length < OV_THIN_TAGS) || (cp.loaded && (cp.exists || cp.text) && (cp.text.trim() ? cp.text.trim().split(/\s+/).length : 0) < OV_THIN_WORDS);
+  return (tg.loaded && (tg.exists || tg.text) && tagsOf(tg.text).length < ovThinTags()) || (cp.loaded && (cp.exists || cp.text) && (cp.text.trim() ? cp.text.trim().split(/\s+/).length : 0) < ovThinWords());
 }
 let ovMemo = null;
 /* Counted once for a state of the folder: the shapes, and the tags used by one image only. */
@@ -136,7 +139,7 @@ function ovRender() {
     tile(c(e => !(e.has && e.has.tags)), 'no tags file', () => ovGo(['notags']), 'List them.');
     tile(c(e => !(e.has && e.has.caption)), 'no caption file', () => ovGo(['nocap']), 'List them.');
     tile(c(e => !e.hasMask), 'no mask', () => ovGo(['nomask'], true), 'List them, in the Masks workspace.');
-    tile(textsIn ? c(ovThin) : '…', 'nearly empty text', textsIn ? () => ovGo(['thin']) : null, `List the images whose tags file holds fewer than ${OV_THIN_TAGS} tags, or whose caption fewer than ${OV_THIN_WORDS} words. An emptied file is among them.`, true);
+    tile(textsIn ? c(ovThin) : '…', 'nearly empty text', textsIn ? () => ovGo(['thin']) : null, `List the images whose tags file holds fewer than ${ovThinTags()} tags, or whose caption fewer than ${ovThinWords()} words. An emptied file is among them.`, true);
     tile(c(entryDirty), 'unsaved', () => ovGo(['dirty']), 'List them.', true);
     s.append(tiles); }
   // image size and shapes

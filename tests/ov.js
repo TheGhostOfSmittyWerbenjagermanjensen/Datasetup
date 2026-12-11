@@ -57,7 +57,12 @@ const D = 'data2/';
   // ---------------- its links switch filters on
   await page.locator('.ovtile', { hasText: 'nearly empty text' }).click(); await page.waitForFunction(() => Datasetup.state.entries.filter(e => !e.hide).length === 3);
   r = await chips();
-  ok(await listed() === '03,04,05' && r.on === 'thin' && r.sum === 'Nearly empty text' && await page.evaluate(() => document.getElementById('popOverview').hidden), '“nearly empty text” lists the image with one tag, the one whose tags file is empty and the one with a one-word caption', [await listed(), r]);
+  ok(await listed() === '03,04,05' && r.on === 'thin' && r.sum === 'Under 3 tags or 5 caption words' && await page.evaluate(() => document.getElementById('popOverview').hidden), '“nearly empty text” lists the image with one tag, the one whose tags file is empty and the one with a one-word caption', [await listed(), r]);
+  await page.click('#bOverview'); await ready(); await page.fill('[data-k="ovThinTags"]', '1'); await page.fill('[data-k="ovThinWords"]', '1'); await page.waitForTimeout(300);
+  ok((await tiles())['nearly empty text'] === '1*' && await listed() === '04' && (await chips()).sum === 'Under 1 tags or 1 caption words', 'the two numbers can be changed: at 1 and 1 only the emptied file counts, and the list follows', [await tiles(), await listed()]);
+  await page.fill('[data-k="ovThinTags"]', '6'); await page.waitForTimeout(300);
+  ok((await tiles())['nearly empty text'] === '4*' && await listed() === '01,02,03,04', 'at 6 tags the files with five tags count too', await listed());
+  await page.fill('[data-k="ovThinTags"]', '3'); await page.fill('[data-k="ovThinWords"]', '5'); await page.waitForTimeout(300); await page.click('#bOvClose');
   await page.click('#fcThin'); r = await chips();
   ok(await listed() === '01,02,03,04,05,06,07,08' && !r.shown.includes('thin') && r.sum === null, 'a click on its switch turns it off, and the switch goes away again', r);
   await page.click('#bOverview'); await ready(); await page.locator('.ovlink', { hasText: 'Much too small' }).click(); await page.waitForFunction(() => Datasetup.state.entries.filter(e => !e.hide).length === 1);

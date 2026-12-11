@@ -362,7 +362,7 @@ The chart button above the image list opens one panel of counts for the folder. 
   have nearly empty text, or are unsaved. A count that lists something is a link: it closes the panel and switches
   that filter on.
 - **Nearly empty text** counts a tags file with fewer than 3 tags and a caption with fewer than 5 words, an
-  emptied file included. This is how a file that was cleared by accident outside Datasetup shows up; inside
+  emptied file included. Both numbers can be changed at the top of the panel; 1 and 1 count only empty files. This is how a file that was cleared by accident outside Datasetup shows up; inside
   Datasetup, saving an emptied text removes its file, so the image then counts under "no tags file".
 - **Image size:** set the training size at the top, as the side of a square in pixels or as megapixels (1 MP is
   the area of 1024 × 1024). Images with fewer pixels than that are "a little small", and with fewer than half
