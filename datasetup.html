@@ -1224,6 +1224,11 @@ function onSetting(k) {
    something the program has since written is never overwritten. */
 const I18N = { code: 'en', text: null, tips: null, nodes: [], names: { en: 'English', es: 'Español', ja: '日本語', zh: '简体中文' } };
 function t(s) { return (I18N.text && I18N.text[s]) || s; }
+/* A text with places to fill: tf('Renamed {n} images.', { n }). The English text, braces and all, is what is looked up. */
+function tf(s, v) { return t(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); }
+/* One of two texts by a number, as English needs: tn(n, '{n} image', '{n} images'). Each is looked up by itself, so
+   a language with other rules for numbers translates both as it needs; {n} is the number. */
+function tn(n, one, many, v) { return tf(n === 1 ? one : many, Object.assign({ n }, v)); }
 function tipText(key, en) { return (I18N.tips && I18N.tips[key]) || en; }
 function langWanted() {
   const s = S.lang; if (s && s !== 'auto') return I18N.names[s] ? s : 'en';
