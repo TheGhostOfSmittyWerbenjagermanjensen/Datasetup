@@ -93,7 +93,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await marks() === 'medium hair:maybe,long hair:maybe,hat:sure', 'but only there: the same pair is still marked in another image', await marks());
   p = await at('hat'); await page.mouse.click(p[0], p[1], { button: 'right' }); await page.locator('#ctx button').nth(3).click();
   ok(await marks() === 'medium hair:maybe,long hair:maybe' && await page.evaluate(() => Datasetup.S.redunOk.join()) === 'hat|red hat', '“never underline this pair” adds it to the list of exceptions', await marks());
-  await page.click('#bSettings'); r = await page.evaluate(() => document.getElementById('redunList').value);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('redunList')); r = await page.evaluate(() => document.getElementById('redunList').value);
   await page.fill('#redunList', 'medium hair | long hair'); await page.locator('#redunList').blur(); await page.keyboard.press('Escape');
   ok(r === 'hat | red hat' && await marks() === 'hat:sure', 'the exceptions are listed in Settings, where they can be edited', [r, await marks()]);
   r = await page.evaluate(() => Datasetup.tagFns.redundant()('hat, red hat', Datasetup.doc.entry)); ok(r === 'red hat', 'the Bulk action follows the exceptions too', r);
@@ -109,7 +109,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   // the scales and colour words are settings
   const kinds = (tags) => page.evaluate(t => Datasetup.redundancy(t).map(m => m ? m.kind : '-').join(' '), tags);
   ok(await kinds(['calm sea', 'rough sea', 'red dress', 'blue dress', 'teal eyes', 'blue eyes']) === '- - - - - -', 'words that are in no scale, and colours before a word that is not listed, are not marked');
-  await page.click('#bSettings'); r = await page.evaluate(() => document.querySelector('[data-k="redunScales"]').value.split('\n').length);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('redunScales')); r = await page.evaluate(() => document.querySelector('[data-k="redunScales"]').value.split('\n').length);
   await page.fill('[data-k="redunScales"]', 'calm, Rough, stormy\nshort, long'); await page.locator('[data-k="redunScales"]').blur();
   await page.fill('[data-k="redunColours"]', 'teal, blue, red'); await page.locator('[data-k="redunColours"]').blur();
   await page.fill('[data-k="redunColourOf"]', 'eyes, dress'); await page.locator('[data-k="redunColourOf"]').blur();

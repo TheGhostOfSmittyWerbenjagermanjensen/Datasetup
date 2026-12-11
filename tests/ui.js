@@ -81,7 +81,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await load();
   let p = await page.evaluate(() => ({ size: Datasetup.S.size, grow: Datasetup.S.growPx, col: Datasetup.S.viewColor, brushKey: Datasetup.keyOf('tool.brush'), shown: document.querySelector('#opts input[type=number][data-k="size"]').value }));
   ok(p.size === 123 && p.grow === 17 && p.col === '#00ff88' && p.brushKey === 'p' && p.shown === '123', 'after a reload with the browser’s storage cleared, settings and changed keys are still there', p);
-  await page.click('#bSettings'); await page.click('#bSaveDefaults');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bSaveDefaults')); await page.click('#bSaveDefaults');
   await page.evaluate(() => { Datasetup.setSetting('size', 9); Datasetup.setSetting('soft', 77); Datasetup.setTool('brush'); });
   await page.keyboard.press('Escape');
   await page.dblclick('#opts .og.on label.c:nth-child(2) > span');          // double-click "Softness"
@@ -92,7 +92,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.evaluate(() => Datasetup.setSetting('growPx', 99)); await page.click('.card[data-keys^="growPx"] .rst');
   ok(await page.evaluate(() => Datasetup.S.growPx) === 17, 'a panel group’s ↺ resets that group to my defaults');
   page.once('dialog', d => d.accept());
-  await page.click('#bSettings'); await page.click('#bResetFactory');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bResetFactory')); await page.click('#bResetFactory');
   p = await page.evaluate(() => ({ size: Datasetup.S.size, grow: Datasetup.S.growPx, key: Datasetup.keyOf('tool.brush'), fill: Datasetup.keyOf('tool.fill'), user: Object.keys(Datasetup.user).length }));
   ok(p.size === 60 && p.grow === 4 && p.key === 'b' && p.fill === 'g' && p.user === 0, 'Reset all to original restores every setting and key and forgets my defaults', p);
   await page.keyboard.press('Escape');
@@ -108,6 +108,29 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.waitForTimeout(3500);
   await page.screenshot({ path: 'shot_ui.png' });
   await page.click('#bKeys'); await page.screenshot({ path: 'shot_keys.png' });
+  // ---------------- Settings in sections, and the box that finds a setting
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.keyboard.press('Escape'); await page.click('#bSettings'); await page.evaluate(() => Datasetup.secShow('general'));
+  const secs = () => page.evaluate(() => ({ nav: [...document.querySelectorAll('#setNav button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(), open: [...document.querySelectorAll('#setBody section')].filter(s => !s.hidden).map(s => s.dataset.sec).join(),
+    seen: [...document.querySelectorAll('#setBody [data-k], #setBody button')].filter(el => el.offsetParent).map(el => el.dataset.k || el.id), none: document.getElementById('setNone').hidden, box: (() => { const r = document.getElementById('popSettings').getBoundingClientRect(); return [Math.round(r.width), r.bottom <= innerHeight, r.left >= 0]; })() }));
+  let sx = await secs();
+  ok(sx.nav === 'General*,Display,Files and folders,Masks,Tags and captions,Tag help,AI tools' && sx.open === 'general' && sx.seen.includes('warnUnsaved') && !sx.seen.includes('maskSuffix'), 'Settings lists seven sections and shows one at a time', sx.nav);
+  ok(sx.box[0] === 600 && sx.box[1] && sx.box[2], 'the panel is 600 wide and fits a 1366 × 768 window', sx.box);
+  await page.click('#setNav button[data-sec="masks"]'); sx = await secs(); const h1 = await page.evaluate(() => document.getElementById('popSettings').offsetHeight);
+  await page.click('#setNav button[data-sec="help"]'); const h2 = await page.evaluate(() => document.getElementById('popSettings').offsetHeight);
+  ok(sx.open === 'masks' && sx.seen.includes('maskSuffix') && sx.seen.includes('pngLevel') && !sx.seen.includes('warnUnsaved') && h1 === h2, 'a click on a section shows its settings, and the panel keeps its height', [sx.open, h1, h2]);
+  ok(await page.evaluate(() => [...document.querySelectorAll('#setBody [data-k], #setBody [data-color]')].every(el => el.closest('section[data-sec]'))) , 'every setting is in a section');
+  await page.fill('#setQ', 'folder'); sx = await secs();
+  ok(sx.open.split(',').length >= 3 && sx.seen.includes('bakDir') && sx.seen.includes('maskWhere') && sx.seen.includes('subfolders') && !sx.seen.includes('viewOpacity') && !sx.nav.includes('*'), 'the box finds settings by name in every section at once', sx.open);
+  await page.fill('#setQ', 'marching'); sx = await secs();
+  ok(sx.open === 'display' && sx.seen.join() === 'selAnts', 'down to a single one', sx.seen);
+  await page.fill('#setQ', 'computer stops'); sx = await secs(); ok(sx.seen.join() === 'recover', 'descriptions are searched too', sx.seen);
+  await page.fill('#setQ', 'qqqq'); sx = await secs(); ok(sx.open === '' && !sx.none, 'and says so when nothing has it');
+  await page.fill('#setQ', ''); sx = await secs(); ok(sx.open === 'help' && sx.nav.includes('Tag help*') && sx.none, 'emptied, it shows the section that was open');
+  await page.fill('#setQ', 'opacity'); await page.click('#setNav button[data-sec="files"]'); sx = await secs();
+  ok(sx.open === 'files' && await page.inputValue('#setQ') === '' && sx.seen.includes('renOne'), 'a click on a section leaves the search');
+  await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.click('#bSettings'); sx = await secs();
+  ok(sx.open === 'files', 'the section last open is open the next time', sx.open); await page.keyboard.press('Escape');
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

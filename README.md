@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.10.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.12.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -51,6 +51,7 @@ Everything is kept as plain files beside your images, the way trainers read them
   tag use and token lengths, each with a link to the images in question.
 - **Finds duplicates:** the same file, the same picture resized or saved again, or nearly the same; the extras
   are put away in a folder, never deleted.
+- **Renames and numbers** the images, with everything that belongs to them, and can undo it.
 - **Crops** one image or many with one rectangle, keeping the originals.
 - **Exports for training:** a clean copy of the set, with masks where your trainer wants them.
 
@@ -324,7 +325,7 @@ Page Up and Page Down change image. The [full list](docs/guide.md#keys) has the 
 ## SAM 3.1 (optional)
 
 SAM masks an object from a click, or from a few words describing it. It needs a Python with PyTorch and the
-SAM 3.1 model file on your computer. Start Datasetup through its server and open **Settings → Set up SAM…**.
+SAM 3.1 model file on your computer. Start Datasetup through its server and open **Settings → AI tools → Set up SAM…**.
 
 <img src="docs/images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Datasetup's own set-up" width="440">
 

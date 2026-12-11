@@ -74,7 +74,7 @@ const D = 'data2/', MANY = Array.from({ length: 80 }, () => 'red hat').join(', '
   await type('tagText', LONG); await set('tokKind', 't5'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => document.querySelectorAll('.tback .trun').length) === 0, 'T5 has no runs, so no marks');
   ok(!/token/.test(await info('tagInfo')), 'with T5 chosen and its vocabulary not fetched, no count is shown', await info('tagInfo'));
-  await page.click('#bSettings');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('tokKind'));
   r = await page.evaluate(() => ({ btn: document.getElementById('bTokGet').style.display !== 'none', note: document.getElementById('tokState').textContent, clip: document.getElementById('tokMaxClipRow').style.display, t5: document.getElementById('tokMaxT5Row').style.display }));
   ok(r.btn && /not on this computer yet/.test(r.note) && /Apache/.test(r.note) && r.clip === 'none' && r.t5 === '', 'Settings says what is missing and where it comes from, and offers to download it', r);
   await page.click('#bTokGet'); await page.waitForFunction(() => Datasetup.tokCount('a') !== null);
@@ -97,8 +97,8 @@ const D = 'data2/', MANY = Array.from({ length: 80 }, () => 'red hat').join(', '
   ok(!/token/.test(await info('tagInfo')) && await count('long hair') === null, 'switched off, nothing is counted', await info('tagInfo'));
   ok(await page.evaluate(() => document.getElementById('fcLong').hidden && document.getElementById('fSumRow').hidden && Datasetup.state.entries.every(e => !e.hide)), 'and the filter is no longer offered; the list shows every image');
   await set('tokKind', 'clip'); await page.waitForTimeout(500);
-  r = await page.evaluate(() => { const missing = []; document.getElementById('bSettings').click(); document.querySelectorAll('#popSettings button, #popSettings [data-k]').forEach(el => { if (!el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k); }); return missing; });
-  ok(r.length === 0, 'every control shown in Settings has a description', r); await page.keyboard.press('Escape');
+  r = await page.evaluate(() => { const missing = []; document.getElementById('bSettings').click(); document.querySelectorAll('#popSettings button, #popSettings [data-k], #setQ').forEach(el => { const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k); }); return missing; });
+  ok(r.length === 0, 'every control in Settings has a description, in every section', r); await page.keyboard.press('Escape');
   const p2 = await browser.newPage(); p2.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   await p2.goto('file://' + path.resolve(__dirname, '..', 'datasetup.html'));
   r = await p2.evaluate(() => [Datasetup.tokCount('long hair'), document.getElementById('tokState').textContent]);

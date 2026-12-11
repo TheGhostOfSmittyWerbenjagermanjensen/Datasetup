@@ -127,6 +127,19 @@ kbd:empty{display:none}
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
   border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
 .pop[hidden]{display:none}
+/* Settings: a box to find a setting, the sections down the left, the chosen section's settings beside them. */
+#popSettings{width:600px;height:min(600px,calc(100vh - 90px));padding:0;gap:0;overflow:hidden;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#popSettings[hidden]{display:none}
+#setFind{grid-column:1/3;padding:8px;border-bottom:1px solid var(--line);display:flex} #setQ{flex:1;min-width:0}
+#setNav{border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+#setNav button{border-color:transparent;background:none;justify-content:flex-start;text-align:left;color:var(--muted);padding:5px 8px;white-space:nowrap}
+#setNav button:hover{background:var(--panel2);color:var(--text)} #setNav button.on{background:var(--accent);color:#fff}
+#setBody{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
+#setBody section{display:grid;gap:8px;min-width:0} #setBody section[hidden]{display:none} #setBody .sHide{display:none!important}
+#setBody h3{margin-top:6px} #setBody .secName + h3,#setBody section > h3:first-child{margin-top:0}
+#setBody .secName{display:none;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:3px;margin-top:4px} #setBody.finding .secName{display:block}
+#setBody.finding h3{margin-top:0}
+@media (max-width:640px){#popSettings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #setFind{grid-column:1} #setNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
 .pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) 62px}
 .pop .c.two{grid-template-columns:132px minmax(0,1fr)}
@@ -308,6 +321,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
 #saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
 #saveMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;padding:5px 8px} #saveMenu button:hover{background:#2f3645}
+#renList{border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:5px 8px;font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere} #renList b{color:var(--text);font-weight:400}
 #fChips{align-items:center;gap:3px;flex-wrap:wrap} #fChips .fc.ov.on{background:#7a5a20;border-color:#ffb454;color:#fff} #fChips .fc{padding:3px 3px} #fChips .fc svg{width:15px;height:15px} #fChips .fc.on{background:var(--accent2);border-color:var(--accent);color:#fff} #fChips .fc.mode.on{background:#5b3fa8;border-color:#7d5fd0}
 #fChips .fgap{width:1px;height:18px;background:var(--line);flex:none} #fChips [hidden]{display:none}
 #tfCount{min-width:0;flex-shrink:1}
@@ -371,6 +385,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl textarea{font:inherit;line-height:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
 </style>
 </head>
 <body>
@@ -380,7 +395,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <span class="sep"></span>
   <button id="bOpen" class="primary"><svg viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Open</span></button>
   <button id="bSave" disabled><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="lbl">Save</span></button>
-  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training…</span></button></span></span>
+  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training…</span></button><button id="bRename"><svg viewBox="0 0 24 24"><path d="M11 5h10"/> <path d="M11 12h10"/> <path d="M11 19h10"/> <path d="M4 4h1v5"/> <path d="M4 9h2"/> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg><span>Rename and number…</span></button><button id="bRenUndo" hidden><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/> <path d="M3 3v5h5"/> <path d="M12 7v5l4 2"/></svg><span>Undo the last renaming</span></button></span></span>
   <span class="sep"></span>
   <button id="bUndo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
   <button id="bRedo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
@@ -698,45 +713,78 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 </div>
 
 <div id="popSettings" class="pop" hidden>
+  <div id="setFind"><input type="text" id="setQ" spellcheck="false" placeholder="Find a setting…" aria-label="Find a setting"></div>
+  <div id="setNav" role="tablist" aria-label="Sections of the settings"></div>
+  <div id="setBody">
+  <section data-sec="general" data-name="General">
   <h3>Your defaults</h3>
   <div class="note">Every setting is remembered between sessions. Double-click a setting's name to reset just that one.</div>
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
-  <h3>Mask display</h3>
+  <h3>Closing</h3>
+  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
+  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
+  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  <h3>Colours</h3>
+  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
+  </section>
+  <section data-sec="display" data-name="Display">
+  <h3>Mask</h3>
   <label class="c"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></label>
   <label class="c two"><span>Colour</span><button class="swatch" data-color="viewColor"></button></label>
-  <h3>Selection display</h3>
+  <h3>Selection</h3>
   <label class="c two"><span>Colour</span><button class="swatch" data-color="selColor"></button></label>
   <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
-  <h3>Cropping</h3>
-  <label class="c two"><span>Originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
-  <h3>Duplicates</h3>
-  <label class="c two"><span>Extras go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
-  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
-  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
-  <h3>Colours</h3>
-  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
-  <h3>Masks and memory</h3>
-  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
-    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
-    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
-  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
-  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
-  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
-  <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
-  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
+  </section>
+  <section data-sec="files" data-name="Files and folders">
+  <h3>The open folder</h3>
+  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
+  <h3>Backups</h3>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
-  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
-  <h3>Tags and captions</h3>
+  <h3>Other folders</h3>
+  <label class="c two"><span>Crop originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
+  <label class="c two"><span>Duplicates go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
+  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
+  <h3>Renaming</h3>
+  <label class="c chk"><input type="checkbox" data-k="renOne"><span>When renaming, number sub-folders in one run</span></label>
+  </section>
+  <section data-sec="masks" data-name="Masks">
+  <h3>Where masks are kept</h3>
+  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
+  <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
+  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
+  <h3>Mask files</h3>
+  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
+    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
+    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
+  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
+  <h3>Undo and memory</h3>
+  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
+  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
+  </section>
+  <section data-sec="text" data-name="Tags and captions">
+  <h3>Files</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
+  <h3>On save</h3>
   <label class="c chk"><input type="checkbox" data-k="txtTidy"><span>On save, tidy the spacing between tags</span></label>
   <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
+  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
+  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <h3>Token counts</h3>
+  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
+  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
+  <div class="note" id="tokState"></div>
+  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
+  </section>
+  <section data-sec="help" data-name="Tag help">
+  <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
   <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
   <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
@@ -744,13 +792,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
-  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
-  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
-  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
-  <div class="note" id="tokState"></div>
-  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
-  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
-  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
@@ -760,10 +802,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
   <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
   <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
-  <h3>Closing</h3>
-  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
-  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
-  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  </section>
+  <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
@@ -775,6 +815,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
+  </section>
+  <div id="setNone" class="note" hidden>No setting has that in its name or description.</div>
+  </div>
 </div>
 
 <div id="popSam" class="pop" hidden>
@@ -911,6 +954,17 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note" id="exNote"></div>
   <div class="btns"><button id="bExCancel">Cancel</button><button id="bExGo" class="primary">Export</button></div>
 </div>
+<div id="popRename" class="pop" hidden>
+  <h3>Rename and number</h3>
+  <div class="note">Gives the images in the open folder one name and a running number, in the order of the list. Each keeps its kind of file.</div>
+  <label class="c two"><span>Name</span><input type="text" id="renName" spellcheck="false" placeholder="for example meadow"></label>
+  <label class="c two"><span>Start at</span><input type="number" id="renStart" min="0" max="999999" step="1" value="1"></label>
+  <label class="c two"><span>Digits</span><input type="number" id="renDigits" data-k="renDigits" min="1" max="8" step="1"></label>
+  <label class="c two"><span>Rename</span><select id="renWho"><option value="listed">All images</option><option value="picked">The chosen images</option></select></label>
+  <div id="renList"></div>
+  <div class="note" id="renNote"></div>
+  <div class="btns"><button id="bRenCancel">Cancel</button><button id="bRenGo" class="primary">Rename</button></div>
+</div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>
   <div id="gnNoServer" class="note" hidden>Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.</div>
@@ -988,7 +1042,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1073,6 +1127,7 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'renDigits' || k === 'renOne') renShow();
   if (k === 'exSize' || k === 'exSide' || k === 'exFmt' || k === 'exQ' || k.startsWith('ov')) exShapeShow();
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
@@ -4712,7 +4767,7 @@ async function tcGet() {
   const missing = tcWanted().filter(id => id !== 'file' && !tcLists.get(id)), lists = (tcInfo && tcInfo.lists) || {}; if (!MS || !missing.length) return;
   const mb = missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1);
   if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Datasetup’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
-  $('popSettings').hidden = false;
+  $('popSettings').hidden = false; secReveal('bTcGet');
   await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
   toast('The tag list is ready.');
 }
@@ -5605,6 +5660,199 @@ function wireExport() {
   $('exMasks').onchange = () => exKind(true); $('exFill').onchange = () => exKind(false);
   $('exFor').onchange = () => { setSetting('exFor', $('exFor').value); exApply(); }; $('exDest').addEventListener('input', () => { if (exPreset()) exApply(); });
   $('bExChoose').onclick = exChoose; $('bExGo').onclick = exGo; $('bExCancel').onclick = () => { $('popExport').hidden = true; };
+}
+/* ============================================================ rename and number */
+/* "Rename and number…" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
+   number, in the order of the list: meadow_001.jpg, meadow_002.png… Everything that belongs to an image goes with
+   it: its tags, caption and mask, and its files in the folders of backups and of crop originals. It is all or
+   nothing, like cropping: each move is noted and taken back in reverse if a later one fails. The old names are kept
+   (in the browser's storage for this page), so that the last renaming can be undone from the same menu. */
+const ren = { busy: false };
+const REN_KEY = 'datasetup.renamed';
+function renWho() { const some = picked.size > 1 && $('renWho').value === 'picked'; return state.entries.filter(e => some ? picked.has(e.rel) : !e.hide); }
+function renNameOk(s) { return /^[^\\/:*?"<>|\u0000-\u001f]{0,80}$/.test(s) && !/^[ .]/.test(s) && s.trim() === s; }
+/* -> [{ e, stem }] for the images that get another name. Each folder counts by itself unless S.renOne. */
+function renPlan(list, name, start, digits) {
+  const next = new Map(), per = new Map(), out = [];
+  for (const e of list) { const k = S.renOne ? '' : dirOf(e); per.set(k, (per.get(k) || 0) + 1); }
+  for (const e of list) {
+    const k = S.renOne ? '' : dirOf(e), n = next.has(k) ? next.get(k) : start; next.set(k, n + 1);
+    const width = Math.max(digits, String(start + per.get(k) - 1).length), stem = (name ? name + '_' : '') + String(n).padStart(width, '0');
+    if (stem !== e.stem) out.push({ e, stem });
+  }
+  return out;
+}
+/* Every file to move for a plan: -> [{ e, place, from, to }], or throws with what stands in the way. */
+async function renMoves(plan) {
+  const bases = [...new Set(['', bakSub(), cropSub()])].filter((b, i) => !i || b), cache = new Map(), moves = [], claims = [];
+  const names = async (e, place) => { const k = dirOf(e) + '|' + place; if (!cache.has(k)) cache.set(k, await cropFs.names(e, place)); return cache.get(k); };
+  for (const { e, stem } of plan) for (const base of bases) for (const lane of fileLanes()) {
+    const place = base ? laneIn(base, lane) : lane;
+    for (const from of filesOf(e.stem, await names(e, place), lane)) moves.push({ e, place, from, to: stem + from.slice(e.stem.length), key: dirOf(e) + '|' + place });
+    for (const n of filesOf(stem, await names(e, place), lane)) claims.push({ key: dirOf(e) + '|' + place, name: n, place });      // a file that would count as the renamed image's
+  }
+  const groups = new Map(); for (const m of moves) { if (!groups.has(m.key)) groups.set(m.key, []); groups.get(m.key).push(m); }
+  for (const [key, g] of groups) {
+    const here = new Set(cache.get(key).map(n => n.toLowerCase())), src = new Set(), dst = new Set();
+    for (const m of g) { const f = m.from.toLowerCase(); if (src.has(f)) throw new Error(`Two images here share the name ${splitExt(m.from)[0]}, and so share files. Rename one of them by hand first.`); src.add(f); }
+    for (const m of g) {
+      const t = m.to.toLowerCase();
+      if (dst.has(t)) throw new Error(`Two files would be named ${m.to}.`); dst.add(t);
+      if (here.has(t) && !src.has(t)) throw new Error(`${m.to} is already there${m.place ? ' (in ' + m.place + ')' : ''}, and is not one of the images being renamed. Choose another name or number to start at.`);
+      if (src.has(t)) m.via = true;                           // its new name is still in use: go by way of a spare name
+    }
+    if (g.some(m => m.via)) for (const m of g) m.via = true;
+    g.src = src;
+  }
+  for (const c of claims) if (!(groups.get(c.key) && groups.get(c.key).src.has(c.name.toLowerCase()))) throw new Error(`${c.name} is already there${c.place ? ' (in ' + c.place + ')' : ''}, and is not one of the images being renamed: it would pass for a renamed image’s own file. Choose another name or number to start at.`);
+  return moves;
+}
+/* Carry out a plan. -> whether it was done. */
+async function renRun(plan, what) {
+  let moves; try { moves = await renMoves(plan); } catch (err) { await ask(`Nothing was renamed: ${err.message || err}`, [['ok', 'OK', true]]); return false; }
+  const stemOf = new Map(plan.map(p => [p.e.rel, p.stem])), i0 = state.cur, cur = curEntry(), curRel = cur ? cur.rel : '';
+  let ok = true;
+  await withBusy(what, async () => {
+    const done = [], step = async (m, from, to) => { await cropFs.move(m.e, [m.place, from], [m.place, to]); done.push([m, from, to]); };
+    try {
+      let n = 0; const spare = (m, i) => '~ren' + i + '~' + m.from;
+      for (const [i, m] of moves.entries()) { if (m.via) await step(m, m.from, spare(m, i)); if (++n % 20 === 0) { $('busy').textContent = `${what} ${n} of ${moves.length} files`; await nextFrame(); } }
+      for (const [i, m] of moves.entries()) { await step(m, m.via ? spare(m, i) : m.from, m.to); if (++n % 20 === 0) { $('busy').textContent = `${what} ${Math.min(n, moves.length)} of ${moves.length} files`; await nextFrame(); } }
+    } catch (err) {
+      let undone = true;
+      for (const [m, from, to] of done.reverse()) { try { await cropFs.move(m.e, [m.place, to], [m.place, from]); } catch (e2) { undone = false; console.error(e2); } }
+      await loadListing(backend); ok = false;
+      await ask(`The renaming stopped: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : 'Some steps could not be taken back. Files whose names begin with “~ren” are files caught half way; the rest of each name is the name they had.'), [['ok', 'OK', true]]);
+      return;
+    }
+    for (const { e, stem } of plan) rekeyHere(e.rel, dirOf(e) + stem + e.name.slice(e.stem.length));
+    dupForget(); ov.sizes.clear(); picked.clear();
+    await loadListing(backend);
+    const now = curRel && stemOf.has(curRel) ? dirOf(cur) + stemOf.get(curRel) + cur.name.slice(cur.stem.length) : curRel;
+    let i = state.entries.findIndex(x => x.rel === now); if (i < 0) i = Math.min(Math.max(i0, 0), state.entries.length - 1);
+    if (i > 0) await gotoIndex(i);
+  });
+  return ok;
+}
+function renLast() { try { const r = JSON.parse(localStorage.getItem(REN_KEY) || 'null'); return r && r.folder === folderKey() && Array.isArray(r.pairs) && r.pairs.length ? r : null; } catch (e) { return null; } }
+function renShow() {
+  if ($('popRename').hidden) return;
+  const some = picked.size > 1, sel = $('renWho'), shown = state.entries.filter(e => !e.hide).length;
+  sel.querySelector('option[value="listed"]').textContent = shown === state.entries.length ? `All ${shown} images` : `The ${shown} images the filter shows`;
+  sel.querySelector('option[value="picked"]').textContent = `The ${picked.size} chosen images`; sel.querySelector('option[value="picked"]').hidden = !some;
+  if (!some) sel.value = 'listed';
+  const name = $('renName').value.trim(), start = Math.max(0, Math.floor(+$('renStart').value || 0)), digits = clamp(Math.floor(+S.renDigits || 3), 1, 8), list = renWho();
+  const good = renNameOk(name); let plan = good ? renPlan(list, name, start, digits) : [];
+  const asMask = !maskLane() && plan.some(p => p.stem.toLowerCase().endsWith(maskSuffix().toLowerCase()));   // such a name would be read as a mask's
+  if (asMask) plan = [];
+  const line = (p) => { const a = document.createElement('div'), b = document.createElement('b'); a.textContent = p.e.rel + ' → '; b.textContent = dirOf(p.e) + p.stem + p.e.name.slice(p.e.stem.length); a.append(b); return a; };
+  const box = $('renList'); box.textContent = '';
+  if (!good) box.textContent = 'A name cannot hold \\ / : * ? " < > | or begin with a dot or a space.';
+  else if (asMask) box.textContent = `These names would end in “${maskSuffix()}”, which is how mask files are told apart. Choose another name.`;
+  else if (!plan.length) box.textContent = list.length ? 'These images have these names already.' : 'No image to rename.';
+  else { for (const p of plan.slice(0, 4)) box.append(line(p)); if (plan.length > 5) { const d = document.createElement('div'); d.textContent = `… ${plan.length - 5} more`; box.append(d); } if (plan.length > 4) box.append(line(plan[plan.length - 1])); }
+  const deep = list.some(e => e.rel.includes('/'));
+  $('renNote').textContent = (deep ? (S.renOne ? 'The numbers run on through the sub-folders. ' : 'Each sub-folder is numbered by itself. ') + 'Settings can change that. ' : '') + 'Tags, captions, masks and backups keep to their images. “Undo the last renaming” in the same menu puts the old names back.';
+  $('bRenGo').disabled = !plan.length; $('bRenGo').textContent = plan.length ? `Rename ${plan.length} image${plan.length === 1 ? '' : 's'}` : 'Rename';
+  ren.plan = plan;
+}
+function renOpen() {
+  exMenu(false);
+  if (!backend || !state.entries.length) { toast('Open a folder first.', true); return; }
+  closePops(); $('popRename').hidden = false; $('renName').value = S.renName || ''; $('renStart').value = 1; $('renWho').value = picked.size > 1 ? 'picked' : 'listed';
+  renShow(); $('renName').focus();
+}
+async function renSaved() {
+  if (!anyDirty()) return true;
+  const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]);
+  if (a !== 'save') return false; await saveAll(); return !anyDirty();
+}
+async function renGo() {
+  if (ren.busy) return; renShow(); const plan = ren.plan || [];
+  if (!plan.length) return;
+  ren.busy = true;
+  try {
+    if (!(await renSaved())) return;
+    const pairs = plan.map(p => [p.e.rel, dirOf(p.e) + p.stem + p.e.name.slice(p.e.stem.length)]);
+    setSetting('renName', $('renName').value.trim()); $('popRename').hidden = true;
+    if (!(await renRun(plan, 'Renaming:'))) return;
+    try { localStorage.setItem(REN_KEY, JSON.stringify({ folder: folderKey(), when: Date.now(), pairs })); } catch (e) { toast(`Renamed ${plan.length} image${plan.length === 1 ? '' : 's'}. The old names could not be kept, so this cannot be undone from the menu.`, true); return; }
+    toast(`Renamed ${plan.length} image${plan.length === 1 ? '' : 's'}. “Undo the last renaming” is in the menu on Save all.`);
+  } finally { ren.busy = false; }
+}
+async function renUndo() {
+  exMenu(false); const last = renLast(); if (!last || ren.busy) return;
+  const byRel = new Map(state.entries.map(e => [e.rel, e])), plan = [];
+  for (const [was, now] of last.pairs) { const e = byRel.get(now); if (e) plan.push({ e, stem: splitExt(was.slice(was.lastIndexOf('/') + 1))[0] }); }
+  const gone = last.pairs.length - plan.length;
+  if (!plan.length) { await ask('None of the renamed images is in the list any more (sub-folders or a filter of the list may be why), so there is nothing to put back.', [['ok', 'OK', true]]); return; }
+  const a = await ask(`Give ${plan.length === 1 ? 'the image' : 'the ' + plan.length + ' images'} renamed on ${new Date(last.when).toLocaleString()} ${plan.length === 1 ? 'its old name' : 'their old names'} back?\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}${plan.length > 1 ? '\n… and ' + (plan.length - 1) + ' more' : ''}` + (gone ? `\n\n${gone} of them ${gone === 1 ? 'is' : 'are'} not in the list now and ${gone === 1 ? 'stays' : 'stay'} as ${gone === 1 ? 'it is' : 'they are'}.` : ''), [['yes', 'Put the old names back', true], ['no', 'Cancel']]);
+  if (a !== 'yes') return;
+  ren.busy = true;
+  try {
+    if (!(await renSaved())) return;
+    if (!(await renRun(plan, 'Putting the names back:'))) return;
+    try { localStorage.removeItem(REN_KEY); } catch (e) {}
+    toast(`${plan.length} image${plan.length === 1 ? ' has its old name' : 's have their old names'} again.`);
+  } finally { ren.busy = false; }
+}
+function wireRename() {
+  $('bRename').onclick = renOpen; $('bRenUndo').onclick = renUndo;
+  $('bSaveMore').addEventListener('click', () => { $('bRenUndo').hidden = !renLast(); });
+  for (const id of ['renName', 'renStart']) $(id).addEventListener('input', renShow);
+  $('renWho').onchange = renShow; $('bRenGo').onclick = renGo; $('bRenCancel').onclick = () => { $('popRename').hidden = true; };
+}
+/* ============================================================ the sections of Settings */
+/* Settings is a list of sections down the left with one section's settings beside it, and a box above both that
+   finds a setting by its name or description in any section. The sections are the <section> elements of the
+   panel; their names (data-name) make the list. A setting is hidden with the class "sHide", never with its own
+   style, which other code uses to show and hide rows for reasons of its own. */
+let secCur = '';
+function secAll() { return [...document.querySelectorAll('#setBody section[data-sec]')]; }
+function secShow(name) {
+  const all = secAll(); if (!all.some(s => s.dataset.sec === name)) name = all[0].dataset.sec;
+  secCur = name; $('setQ').value = ''; $('setBody').classList.remove('finding'); $('setNone').hidden = true;
+  for (const el of document.querySelectorAll('#setBody .sHide')) el.classList.remove('sHide');
+  for (const s of all) s.hidden = s.dataset.sec !== name;
+  for (const b of $('setNav').children) { const on = b.dataset.sec === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  $('setBody').scrollTop = 0;
+  try { localStorage.setItem('datasetup.setSec', name); } catch (e) {}
+}
+/* Show the section that holds a control (an element, an id, or a setting's key). */
+function secReveal(what) {
+  const el = typeof what === 'string' ? ($(what) || document.querySelector(`#popSettings [data-k="${what}"], #popSettings [data-color="${what}"]`)) : what, s = el && el.closest('section[data-sec]');
+  if (s && (s.hidden || $('setQ').value)) secShow(s.dataset.sec);
+}
+function secText(el) {
+  let t = el.textContent + ' ' + (el.title || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.placeholder || '');
+  for (const c of el.querySelectorAll('[title], [aria-label], [placeholder]')) t += ' ' + (c.title || '') + ' ' + (c.getAttribute('aria-label') || '') + ' ' + (c.placeholder || '');
+  return t.toLowerCase();
+}
+function secFind() {
+  const words = $('setQ').value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) { secShow(secCur); return; }
+  const hit = (t) => words.every(w => t.includes(w)); let any = false;
+  $('setBody').classList.add('finding'); for (const b of $('setNav').children) { b.classList.remove('on'); b.setAttribute('aria-selected', 'false'); }
+  for (const s of secAll()) {
+    const whole = hit(s.dataset.name.toLowerCase()); let shown = false, head = null, headHit = false, headUsed = false;
+    for (const el of s.children) {
+      if (el.classList.contains('secName')) continue;
+      if (el.tagName === 'H3') { if (head) head.classList.toggle('sHide', !headUsed); head = el; headHit = whole || hit(el.textContent.toLowerCase()); headUsed = false; continue; }
+      const ok = headHit || whole || hit(secText(el)); el.classList.toggle('sHide', !ok); if (ok) { headUsed = true; shown = true; }
+    }
+    if (head) head.classList.toggle('sHide', !headUsed);
+    s.hidden = !shown; any = any || shown;
+  }
+  $('setNone').hidden = any; $('setBody').scrollTop = 0;
+}
+function wireSections() {
+  for (const s of secAll()) {
+    const b = document.createElement('button'); b.textContent = s.dataset.name; b.dataset.sec = s.dataset.sec; b.setAttribute('role', 'tab'); b.title = s.dataset.name + ': ' + [...s.querySelectorAll('h3')].map(h => h.textContent.toLowerCase()).join(', ') + '.'; b.onclick = () => secShow(s.dataset.sec); $('setNav').append(b);
+    const n = document.createElement('div'); n.className = 'secName'; n.textContent = s.dataset.name; s.prepend(n);
+  }
+  let was = ''; try { was = localStorage.getItem('datasetup.setSec') || ''; } catch (e) {}
+  secShow(was); $('setQ').addEventListener('input', secFind);
+  $('bSettings').addEventListener('click', () => { if (!$('popSettings').hidden && $('setQ').value) secShow(secCur); });
 }
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
@@ -6628,6 +6876,14 @@ const TIPS = {
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
   bSave: 'Save this image: its mask as a PNG beside it (name-masklabel.png unless the ending was changed in Settings), and its tags and caption if they have changed.',
   bSaveMore: 'More: export the dataset for training.',
+  setQ: 'Type part of a setting’s name or of its description, and every setting that has it is shown, from all sections. Empty the box, or click a section, to go back.',
+  bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
+  bRenUndo: 'Put back the names the images had before the last renaming.',
+  bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',
+  bRenCancel: 'Close this without renaming anything.',
+  renName: 'What every image is called, before its number: “meadow” gives meadow_001, meadow_002… Left empty, the images are called by their numbers alone.',
+  renStart: 'The number the first image gets.',
+  renWho: 'Which images are renamed: all that the list shows, or, when several are chosen, only those.',
   bExport: 'Copy the dataset into another folder as a trainer wants it: the images, their tags and captions, and the masks where you choose. The folders of originals, backups and duplicates are left out.',
   exDest: 'The folder the copy goes into. It is made if it is not there. It cannot be the open folder or a folder inside it.',
   bExChoose: 'Choose the folder with a folder window.',
@@ -6635,6 +6891,8 @@ const TIPS = {
   exSide: 'An image whose longer side is more than this many pixels is made smaller until it is exactly this; its shape stays as it is.',
   exFmt: 'Write every image as one kind of file. PNG keeps every pixel exactly; JPEG and WebP are much smaller and lose a little. An image already of that kind, and not made smaller, is copied untouched.',
   exQ: 'For JPEG and WebP: higher keeps more detail and makes larger files. 95 is hard to tell from the original; below about 85 the loss can begin to show in training.',
+  renDigits: 'How many digits each number has at least: 3 gives 001, 002… More are used by themselves when the images need them.',
+  renOne: 'Off, each sub-folder is numbered by itself, from the number you start at. On, the numbers run on from one folder into the next, so that no two images in the whole set share a name.',
   exFor: 'The trainer the copy is for. Datasetup then puts the masks where that trainer looks for them, and says under this what to tell the trainer. “Another” shows every choice, to set yourself.',
   exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
   exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',
@@ -6854,11 +7112,11 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -6923,7 +7181,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { secShow, secReveal, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

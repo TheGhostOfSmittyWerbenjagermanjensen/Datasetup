@@ -14,7 +14,7 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   const st = () => page.evaluate(() => ({ n: Datasetup.state.entries.length, masks: Datasetup.state.entries.filter(e => e.hasMask).map(e => e.maskName).join(), names: Datasetup.state.entries.map(e => e.rel).join() }));
   const dlg = async (label) => { await page.waitForFunction(() => !document.getElementById('dlg').hidden); const t = await page.evaluate(() => document.getElementById('dlgText').textContent); if (label) { await page.locator('#dlgBtns button', { hasText: label }).first().click(); await page.waitForFunction(() => document.getElementById('dlg').hidden); } return t; };
   const idle = async () => { await page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(150); };
-  const typeEnding = async (v) => { await page.click('#bSettings'); await page.fill('[data-k="maskSuffix"]', v); await page.locator('[data-k="maskSuffix"]').blur(); };
+  const typeEnding = async (v) => { await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('maskSuffix')); await page.fill('[data-k="maskSuffix"]', v); await page.locator('[data-k="maskSuffix"]').blur(); };
   const toast = () => page.evaluate(() => document.getElementById('toast').textContent);
   let r;
 
@@ -74,7 +74,7 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   ok(ls().join() === before.join() && (await st()).masks === first.masks, 'renaming back to “-masklabel” gives the folder it started as');
 
   // ---------------- masks in a folder of their own, under the image's name
-  const pick = async (v) => { await page.click('#bSettings'); await page.selectOption('[data-k="maskWhere"]', v); };
+  const pick = async (v) => { await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('maskWhere')); await page.selectOption('[data-k="maskWhere"]', v); };
   const lsIn = (d) => fs.existsSync(D + d) ? fs.readdirSync(D + d).filter(n => fs.statSync(D + d + '/' + n).isFile()).sort().join() : '';
   await pick('folder'); r = await dlg();
   ok(/a_gray8-masklabel\.png → masks\/a_gray8\.png/.test(r), 'choosing a folder for the masks offers to move them there, under the images’ own names', r.slice(60, 160));
@@ -105,19 +105,19 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   if (goes === 'c_rgb') { fs.renameSync(D + 'c_rgb_twin.png', D + 'c_rgb.png'); fs.renameSync(D + 'masks/c_rgb_twin.png', D + 'masks/c_rgb.png'); }
   for (const d of ['duplicates/masks', 'duplicates', 'originals/masks', 'originals', 'backups/masks', 'backups']) fs.rmSync(D + d, { recursive: true, force: true });
   await page.evaluate(() => Datasetup.setFilters([])); await page.click('#bWsMasks'); await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
-  await page.click('#bSettings'); await page.fill('[data-k="maskDir"]', 'originals'); await page.locator('[data-k="maskDir"]').blur(); await page.waitForTimeout(200);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('maskDir')); await page.fill('[data-k="maskDir"]', 'originals'); await page.locator('[data-k="maskDir"]').blur(); await page.waitForTimeout(200);
   ok(await page.evaluate(() => Datasetup.S.maskDir) === 'masks' && /already holds something else/.test(await toast()), 'the folder of masks cannot be one that holds originals, backups or duplicates', await toast());
   await page.fill('[data-k="maskDir"]', 'conditioning'); await page.locator('[data-k="maskDir"]').blur(); await dlg('Move 10 masks'); await idle(); await page.keyboard.press('Escape');
   ok(lsIn('conditioning').split(',').length === 9 && lsIn('masks') === '' && (await st()).masks.split(',').length === 9, 'renaming the folder moves the masks to the new one');
-  await page.click('#bSettings'); await page.click('[data-k="subfolders"]'); await page.keyboard.press('Escape'); await page.waitForFunction(() => Datasetup.state.entries.length === 11 && document.getElementById('busy').style.display === 'none');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('subfolders')); await page.click('[data-k="subfolders"]'); await page.keyboard.press('Escape'); await page.waitForFunction(() => Datasetup.state.entries.length === 11 && document.getElementById('busy').style.display === 'none');
   r = await st(); ok(!r.names.includes('conditioning/') && r.names.includes('sub/k_sub.png') && r.masks.split(',').length === 10 && has('sub/conditioning/k_sub.png'), 'switching on “Include sub-folders” lists them at once; each folder of images has its own folder of masks, which is not listed as images', r.names.slice(-60));
-  await page.click('#bFillAll'); await page.click('#bSettings'); await page.click('[data-k="subfolders"]'); await page.waitForTimeout(300);
+  await page.click('#bFillAll'); await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('subfolders')); await page.click('[data-k="subfolders"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => Datasetup.S.subfolders && document.querySelector('[data-k="subfolders"]').checked && Datasetup.state.entries.length === 11) && /unsaved changes first/.test(await toast()), 'with unsaved changes the switch stays as it was', await toast());
   await page.keyboard.press('Escape'); await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
-  await page.click('#bSettings'); await page.click('[data-k="subfolders"]'); await page.keyboard.press('Escape'); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && document.getElementById('busy').style.display === 'none');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('subfolders')); await page.click('[data-k="subfolders"]'); await page.keyboard.press('Escape'); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && document.getElementById('busy').style.display === 'none');
 
   // ---------------- a folder whose name begins with a dot, which ai-toolkit does not read as images
-  await page.click('#bSettings'); await page.fill('[data-k="maskDir"]', '.masks'); await page.locator('[data-k="maskDir"]').blur(); await dlg('Move 10 masks'); await idle(); await page.keyboard.press('Escape');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('maskDir')); await page.fill('[data-k="maskDir"]', '.masks'); await page.locator('[data-k="maskDir"]').blur(); await dlg('Move 10 masks'); await idle(); await page.keyboard.press('Escape');
   ok(lsIn('.masks').split(',').length === 9 && lsIn('conditioning') === '' && (await st()).masks.split(',').length === 9 && await page.evaluate(() => Datasetup.S.maskDir) === '.masks', 'the folder of masks may be named with a dot in front');
 
   // ---------------- a folder beside the open one, through the server

@@ -142,14 +142,14 @@ const loose = mk('loose'); fs.writeFileSync(path.join(loose, 'my-tagger.onnx'), 
   ok(r.length === 1 && /01_jagged/.test(r[0][0]) && r[0][1].join() === 'solo' && !(await chips('suggChips')).some(c => /solo/.test(c)) && (await chips('skipChips')).join() === 'solothis image' && await page.evaluate(() => Datasetup.S.atSkip) === '', 'Not for this image leaves a tag out of this image only', r);
   await page.click('#bAtAdd'); await settle(); ok(!/solo/.test(await tagsOf('01_')) && /1girl/.test(await tagsOf('01_')), 'and Add new tags then skips it here', await tagsOf('01_'));
   await page.keyboard.press('Control+z'); await settle();
-  await page.click('#bSettings'); await settle();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('atSkipList')); await settle();
   ok(await page.evaluate(() => document.getElementById('atSkipList').value) === '', 'Settings shows the Leave out list');
   await page.fill('#atSkipList', 'smile\nwide_image, 1girl'); await page.evaluate(() => document.getElementById('atSkipList').dispatchEvent(new Event('change'))); await settle();
   ok(await page.evaluate(() => Datasetup.S.atSkip) === 'smile, wide_image, 1girl', 'and it can be edited there, on lines or with commas', await page.evaluate(() => Datasetup.S.atSkip));
   await page.keyboard.press('Escape'); await settle();
   r = await chips('suggChips'); ok(!r.some(c => /wide image|1girl/.test(c)) && await page.evaluate(() => document.querySelector('#pmAuto [data-k=atSkip]').value) === 'smile, wide_image, 1girl', 'the box on the Auto-tag face shows the same list', r);
   await set('atSkip', '');
-  await page.click('#bSettings'); await settle(); await page.click('#bAtHereReset'); await settle(); await page.keyboard.press('Escape'); await settle();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bAtHereReset')); await settle(); await page.click('#bAtHereReset'); await settle(); await page.keyboard.press('Escape'); await settle();
   ok(await page.evaluate(() => Object.keys(Datasetup.S.atSkipHere).length) === 0 && (await chips('suggChips')).includes('solo95%'), 'Settings can forget every tag left out for single images');
   r = await page.evaluate(() => [...document.querySelectorAll('#atOtherBox label')].map(l => l.textContent));
   ok(r.join() === 'Artist,Copyright', 'kinds of tag a model has beyond general and character are offered once it has run', r);

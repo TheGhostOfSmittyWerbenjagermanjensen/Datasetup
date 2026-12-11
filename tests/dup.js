@@ -82,7 +82,7 @@ fs.writeFileSync(D + 'kc_small.txt', 'small, copy'); fs.writeFileSync(D + 'kc_sm
   ok(await sets() === '' && await page.evaluate(() => Datasetup.S.dupOk.length) === 1, '“Not duplicates” takes the set out of the results and remembers it', await sets());
   await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await ready();
   ok(await sets() === '' && await page.evaluate(() => Datasetup.S.dupLevel) === 'similar', 'after a reload it is still left out, and the level is remembered', await sets());
-  await page.click('#bSettings'); await page.click('#bDupOkReset'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bDupOkReset')); await page.click('#bDupOkReset'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   ok(await sets() === 'similar:ka_one.png+ke_cropped.png keep ka_one.png', 'Settings brings such sets back', await sets());
   fs.copyFileSync(D + 'kf_other.png', D + 'kg_other2.png'); fs.copyFileSync(D + 'kf_other.png', D + 'kh_other3.png'); fs.writeFileSync(D + 'kf_other.txt', 'keep me');
   await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10); await page.evaluate(() => { if (!Datasetup.filt.has('dupes')) document.querySelector('#fChips [data-f="dupes"]').click(); }); await ready();
