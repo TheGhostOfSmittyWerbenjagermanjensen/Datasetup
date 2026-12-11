@@ -6,17 +6,17 @@
 
    What is translated: everything written in the page itself (labels, buttons, headings, notes, choices, hints in
    empty boxes) and the descriptions. Text that parts of the program make as they go is English until it goes
-   through t(), which is the next step. A text is replaced only while it is still what was last put there, so that
+   through lt(), which is the next step. A text is replaced only while it is still what was last put there, so that
    something the program has since written is never overwritten. */
 const I18N = { code: 'en', text: null, tips: null, nodes: [], names: { en: 'English', es: 'Español', ja: '日本語', zh: '简体中文' } };
-function t(s) { return (I18N.text && I18N.text[s]) || s; }
-/* A text with places to fill: tf('Renamed {n} images.', { n }). The English text, braces and all, is what is looked up. */
-function tf(s, v) { return t(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); }
-/* One of two texts by a number, as English needs: tn(n, '{n} image', '{n} images'). Each is looked up by itself, so
+function lt(s) { return (I18N.text && I18N.text[s]) || s; }
+/* A text with places to fill: ltf('Renamed {n} images.', { n }). The English text, braces and all, is what is looked up. */
+function ltf(s, v) { return lt(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); }
+/* One of two texts by a number, as English needs: ltn(n, '{n} image', '{n} images'). Each is looked up by itself, so
    a language with other rules for numbers translates both as it needs; {n} is the number. */
-function tn(n, one, many, v) { return tf(n === 1 ? one : many, Object.assign({ n }, v)); }
-/* Marks a text kept in a table for the list of texts to translate; the place that shows it calls t(). */
-function tx(s) { return s; }
+function ltn(n, one, many, v) { return ltf(n === 1 ? one : many, Object.assign({ n }, v)); }
+/* Marks a text kept in a table for the list of texts to translate; the place that shows it calls lt(). */
+function ltx(s) { return s; }
 function tipText(key, en) { return (I18N.tips && I18N.tips[key]) || en; }
 function langWanted() {
   const s = S.lang; if (s && s !== 'auto') return I18N.names[s] ? s : 'en';
@@ -45,7 +45,7 @@ function langRead(n) { const tidy = (s) => s.replace(/\s+/g, ' ').trim(); return
 function langApply() {
   for (const n of I18N.nodes) {
     if (langRead(n) !== n.shown) continue;                 // the program has written something else there since
-    const now = t(n.en); if (now === n.shown) continue;
+    const now = lt(n.en); if (now === n.shown) continue;
     if (n.attr) n.el.setAttribute(n.attr, now); else if (n.html) n.el.innerHTML = now; else n.node.nodeValue = n.node.nodeValue.replace(/\S[\s\S]*\S|\S/, now);
     n.shown = n.attr ? now : langRead(n);
   }
@@ -61,7 +61,7 @@ function langSet() {
   if (code === 'en') { I18N.code = 'en'; I18N.text = I18N.tips = null; langApply(); return Promise.resolve(); }
   return new Promise((done) => {
     const s = document.createElement('script'); s.src = 'lang/' + code + '.js?' + Date.now();
-    s.onload = () => { const L = window.DATASETUP_LANG; s.remove(); if (L && L.code === code && langWanted() === code) { I18N.code = code; I18N.text = L.text || {}; I18N.tips = L.tips || {}; langApply(); } done(); };
+    s.onload = () => { const L = window.DATASETUP_LANG; s.remove(); if (L && L.code === code && langWanted() === code) { I18N.code = code; I18N.text = Object.assign({}, L.msgs, L.text); I18N.tips = L.tips || {}; langApply(); } done(); };
     s.onerror = () => { s.remove(); toast(`The file lang/${code}.js was not found beside datasetup.html, so the page stays in English.`, true); done(); };
     document.head.append(s);
   });

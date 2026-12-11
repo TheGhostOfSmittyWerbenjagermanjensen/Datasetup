@@ -32,8 +32,8 @@ function paintPicked() {
   const bar = $('selBar'); bar.hidden = !many;
   if (many) {
     const list = pickedEntries(), at = list.indexOf(curEntry());
-    $('selCount').textContent = showAll ? `${list.length} selected` : `${at + 1} of ${list.length} selected`;
-    $('selName').textContent = showAll ? 'click one to open it on its own' : (curEntry() || {}).rel || '';
+    $('selCount').textContent = showAll ? ltf('{n} selected', { n: list.length }) : ltf('{i} of {n} selected', { i: at + 1, n: list.length });
+    $('selName').textContent = showAll ? lt('click one to open it on its own') : (curEntry() || {}).rel || '';
     $('bSelPrev').disabled = showAll || at <= 0; $('bSelNext').disabled = showAll || at >= list.length - 1;
     $('bShowOne').classList.toggle('on', !showAll); $('bShowAll').classList.toggle('on', showAll);
   } else showAll = false;
@@ -167,20 +167,20 @@ function loadAllTexts() {
         let n = 0;
         for (const e of state.entries) {
           if (era !== textsEra) return;
-          if (e.has && (e.has.tags || e.has.caption)) { try { await loadTexts(e); } catch (err) {} if (++n % 25 === 0) $('tfCount').textContent = `Reading text files… ${n}`; }
+          if (e.has && (e.has.tags || e.has.caption)) { try { await loadTexts(e); } catch (err) {} if (++n % 25 === 0) $('tfCount').textContent = lt('Reading text files…') + ' ' + n; }
           else { const t = textState(e); for (const kind in TEXT_KINDS) t[kind].loaded = true; }
         }
       }
       if (era === textsEra) allTextsState = 2;
-    } catch (err) { console.error(err); if (era === textsEra) { allTextsState = 0; toast('Could not read the text files for the filter: ' + (err.message || err), true); } }
+    } catch (err) { console.error(err); if (era === textsEra) { allTextsState = 0; toast(ltf('Could not read the text files for the filter: {error}', { error: err.message || err }), true); } }
   })();
   return allTextsPromise;
 }
 function filterCount() {
   const el = $('tfCount'); if (!el) return;
-  if (allTextsState === 1) { if (!/^Reading/.test(el.textContent)) el.textContent = 'Reading text files…'; return; }
+  if (allTextsState === 1) { if (!el.textContent.startsWith(lt('Reading text files…'))) el.textContent = lt('Reading text files…'); return; }
   const vis = state.entries.filter(e => !e.hide).length;
-  el.textContent = state.entries.length ? `${vis}/${state.entries.length}` : ''; el.title = el.textContent ? `${vis} of the ${state.entries.length} images are listed.` : '';
+  el.textContent = state.entries.length ? `${vis}/${state.entries.length}` : ''; el.title = el.textContent ? ltf('{shown} of the {n} images are listed.', { shown: vis, n: state.entries.length }) : '';
 }
 function wireList() {
   $('bList').onclick = () => setSetting('listMode', 'list'); $('bGrid').onclick = () => setSetting('listMode', 'grid');

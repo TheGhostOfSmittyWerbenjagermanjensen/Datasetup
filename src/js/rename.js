@@ -32,35 +32,36 @@ async function renMoves(plan) {
   const groups = new Map(); for (const m of moves) { if (!groups.has(m.key)) groups.set(m.key, []); groups.get(m.key).push(m); }
   for (const [key, g] of groups) {
     const here = new Set(cache.get(key).map(n => n.toLowerCase())), src = new Set(), dst = new Set();
-    for (const m of g) { const f = m.from.toLowerCase(); if (src.has(f)) throw new Error(`Two images here share the name ${splitExt(m.from)[0]}, and so share files. Rename one of them by hand first.`); src.add(f); }
+    for (const m of g) { const f = m.from.toLowerCase(); if (src.has(f)) throw new Error(ltf('Two images here share the name {name}, and so share files. Rename one of them by hand first.', { name: splitExt(m.from)[0] })); src.add(f); }
     for (const m of g) {
       const t = m.to.toLowerCase();
-      if (dst.has(t)) throw new Error(`Two files would be named ${m.to}.`); dst.add(t);
-      if (here.has(t) && !src.has(t)) throw new Error(`${m.to} is already there${m.place ? ' (in ' + m.place + ')' : ''}, and is not one of the images being renamed. Choose another name or number to start at.`);
+      if (dst.has(t)) throw new Error(ltf('Two files would be named {name}.', { name: m.to })); dst.add(t);
+      if (here.has(t) && !src.has(t)) throw new Error(m.place ? ltf('{name} is already there (in {place}), and is not one of the images being renamed. Choose another name or number to start at.', { name: m.to, place: m.place }) : ltf('{name} is already there, and is not one of the images being renamed. Choose another name or number to start at.', { name: m.to }));
       if (src.has(t)) m.via = true;                           // its new name is still in use: go by way of a spare name
     }
     if (g.some(m => m.via)) for (const m of g) m.via = true;
     g.src = src;
   }
-  for (const c of claims) if (!(groups.get(c.key) && groups.get(c.key).src.has(c.name.toLowerCase()))) throw new Error(`${c.name} is already there${c.place ? ' (in ' + c.place + ')' : ''}, and is not one of the images being renamed: it would pass for a renamed image’s own file. Choose another name or number to start at.`);
+  for (const c of claims) if (!(groups.get(c.key) && groups.get(c.key).src.has(c.name.toLowerCase()))) throw new Error(c.place ? ltf('{name} is already there (in {place}), and is not one of the images being renamed: it would pass for a renamed image’s own file. Choose another name or number to start at.', { name: c.name, place: c.place }) : ltf('{name} is already there, and is not one of the images being renamed: it would pass for a renamed image’s own file. Choose another name or number to start at.', { name: c.name }));
   return moves;
 }
 /* Carry out a plan. -> whether it was done. */
 async function renRun(plan, what) {
-  let moves; try { moves = await renMoves(plan); } catch (err) { await ask(`Nothing was renamed: ${err.message || err}`, [['ok', 'OK', true]]); return false; }
+  let moves; try { moves = await renMoves(plan); } catch (err) { await ask(ltf('Nothing was renamed: {error}', { error: err.message || err }), [['ok', lt('OK'), true]]); return false; }
   const stemOf = new Map(plan.map(p => [p.e.rel, p.stem])), i0 = state.cur, cur = curEntry(), curRel = cur ? cur.rel : '';
-  let ok = true;
-  await withBusy(what, async () => {
+  let ok = true; const back = what !== 'Renaming:';          // which of the two tasks this is, for what is shown meanwhile
+  const prog = (n) => back ? ltf('Putting the names back: {n} of {total} files', { n, total: moves.length }) : ltf('Renaming: {n} of {total} files', { n, total: moves.length });
+  await withBusy(lt(what), async () => {
     const done = [], step = async (m, from, to) => { await cropFs.move(m.e, [m.place, from], [m.place, to]); done.push([m, from, to]); };
     try {
       let n = 0; const spare = (m, i) => '~ren' + i + '~' + m.from;
-      for (const [i, m] of moves.entries()) { if (m.via) await step(m, m.from, spare(m, i)); if (++n % 20 === 0) { $('busy').textContent = `${what} ${n} of ${moves.length} files`; await nextFrame(); } }
-      for (const [i, m] of moves.entries()) { await step(m, m.via ? spare(m, i) : m.from, m.to); if (++n % 20 === 0) { $('busy').textContent = `${what} ${Math.min(n, moves.length)} of ${moves.length} files`; await nextFrame(); } }
+      for (const [i, m] of moves.entries()) { if (m.via) await step(m, m.from, spare(m, i)); if (++n % 20 === 0) { $('busy').textContent = prog(n); await nextFrame(); } }
+      for (const [i, m] of moves.entries()) { await step(m, m.via ? spare(m, i) : m.from, m.to); if (++n % 20 === 0) { $('busy').textContent = prog(Math.min(n, moves.length)); await nextFrame(); } }
     } catch (err) {
       let undone = true;
       for (const [m, from, to] of done.reverse()) { try { await cropFs.move(m.e, [m.place, to], [m.place, from]); } catch (e2) { undone = false; console.error(e2); } }
       await loadListing(backend); ok = false;
-      await ask(`The renaming stopped: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : 'Some steps could not be taken back. Files whose names begin with “~ren” are files caught half way; the rest of each name is the name they had.'), [['ok', 'OK', true]]);
+      await ask(ltf('The renaming stopped: {error}', { error: err.message || err }) + '\n\n' + (undone ? lt('Every step already taken has been taken back: the folder is as it was.') : lt('Some steps could not be taken back. Files whose names begin with “~ren” are files caught half way; the rest of each name is the name they had.')), [['ok', lt('OK'), true]]);
       return;
     }
     for (const { e, stem } of plan) rekeyHere(e.rel, dirOf(e) + stem + e.name.slice(e.stem.length));
@@ -76,8 +77,8 @@ function renLast() { try { const r = JSON.parse(localStorage.getItem(REN_KEY) ||
 function renShow() {
   if ($('popRename').hidden) return;
   const some = picked.size > 1, sel = $('renWho'), shown = state.entries.filter(e => !e.hide).length;
-  sel.querySelector('option[value="listed"]').textContent = shown === state.entries.length ? `All ${shown} images` : `The ${shown} images the filter shows`;
-  sel.querySelector('option[value="picked"]').textContent = `The ${picked.size} chosen images`; sel.querySelector('option[value="picked"]').hidden = !some;
+  sel.querySelector('option[value="listed"]').textContent = shown === state.entries.length ? ltf('All {n} images', { n: shown }) : ltf('The {n} images the filter shows', { n: shown });
+  sel.querySelector('option[value="picked"]').textContent = ltf('The {n} chosen images', { n: picked.size }); sel.querySelector('option[value="picked"]').hidden = !some;
   if (!some) sel.value = 'listed';
   const name = $('renName').value.trim(), start = Math.max(0, Math.floor(+$('renStart').value || 0)), digits = clamp(Math.floor(+S.renDigits || 3), 1, 8), list = renWho();
   const good = renNameOk(name); let plan = good ? renPlan(list, name, start, digits) : [];
@@ -85,24 +86,24 @@ function renShow() {
   if (asMask) plan = [];
   const line = (p) => { const a = document.createElement('div'), b = document.createElement('b'); a.textContent = p.e.rel + ' → '; b.textContent = dirOf(p.e) + p.stem + p.e.name.slice(p.e.stem.length); a.append(b); return a; };
   const box = $('renList'); box.textContent = '';
-  if (!good) box.textContent = 'A name cannot hold \\ / : * ? " < > | or begin with a dot or a space.';
-  else if (asMask) box.textContent = `These names would end in “${maskSuffix()}”, which is how mask files are told apart. Choose another name.`;
-  else if (!plan.length) box.textContent = list.length ? 'These images have these names already.' : 'No image to rename.';
-  else { for (const p of plan.slice(0, 4)) box.append(line(p)); if (plan.length > 5) { const d = document.createElement('div'); d.textContent = `… ${plan.length - 5} more`; box.append(d); } if (plan.length > 4) box.append(line(plan[plan.length - 1])); }
+  if (!good) box.textContent = lt('A name cannot hold \\ / : * ? " < > | or begin with a dot or a space.');
+  else if (asMask) box.textContent = ltf('These names would end in “{suffix}”, which is how mask files are told apart. Choose another name.', { suffix: maskSuffix() });
+  else if (!plan.length) box.textContent = list.length ? lt('These images have these names already.') : lt('No image to rename.');
+  else { for (const p of plan.slice(0, 4)) box.append(line(p)); if (plan.length > 5) { const d = document.createElement('div'); d.textContent = ltf('… {n} more', { n: plan.length - 5 }); box.append(d); } if (plan.length > 4) box.append(line(plan[plan.length - 1])); }
   const deep = list.some(e => e.rel.includes('/'));
-  $('renNote').textContent = (deep ? (S.renOne ? 'The numbers run on through the sub-folders. ' : 'Each sub-folder is numbered by itself. ') + 'Settings can change that. ' : '') + 'Tags, captions, masks and backups keep to their images. “Undo the last renaming” in the same menu puts the old names back.';
-  $('bRenGo').disabled = !plan.length; $('bRenGo').textContent = plan.length ? `Rename ${plan.length} image${plan.length === 1 ? '' : 's'}` : 'Rename';
+  $('renNote').textContent = (deep ? (S.renOne ? lt('The numbers run on through the sub-folders.') : lt('Each sub-folder is numbered by itself.')) + ' ' + lt('Settings can change that.') + ' ' : '') + lt('Tags, captions, masks and backups keep to their images. “Undo the last renaming” in the same menu puts the old names back.');
+  $('bRenGo').disabled = !plan.length; $('bRenGo').textContent = plan.length ? ltn(plan.length, 'Rename {n} image', 'Rename {n} images') : lt('Rename');
   ren.plan = plan;
 }
 function renOpen() {
   exMenu(false);
-  if (!backend || !state.entries.length) { toast('Open a folder first.', true); return; }
+  if (!backend || !state.entries.length) { toast(lt('Open a folder first.'), true); return; }
   closePops(); $('popRename').hidden = false; $('renName').value = S.renName || ''; $('renStart').value = 1; $('renWho').value = picked.size > 1 ? 'picked' : 'listed';
   renShow(); $('renName').focus();
 }
 async function renSaved() {
   if (!anyDirty()) return true;
-  const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]);
+  const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]);
   if (a !== 'save') return false; await saveAll(); return !anyDirty();
 }
 async function renGo() {
@@ -113,9 +114,9 @@ async function renGo() {
     if (!(await renSaved())) return;
     const pairs = plan.map(p => [p.e.rel, dirOf(p.e) + p.stem + p.e.name.slice(p.e.stem.length)]);
     setSetting('renName', $('renName').value.trim()); $('popRename').hidden = true;
-    if (!(await renRun(plan, 'Renaming:'))) return;
-    try { localStorage.setItem(REN_KEY, JSON.stringify({ folder: folderKey(), when: Date.now(), pairs })); } catch (e) { toast(`Renamed ${plan.length} image${plan.length === 1 ? '' : 's'}. The old names could not be kept, so this cannot be undone from the menu.`, true); return; }
-    toast(`Renamed ${plan.length} image${plan.length === 1 ? '' : 's'}. “Undo the last renaming” is in the menu on Save all.`);
+    if (!(await renRun(plan, ltx('Renaming:')))) return;
+    try { localStorage.setItem(REN_KEY, JSON.stringify({ folder: folderKey(), when: Date.now(), pairs })); } catch (e) { toast(ltn(plan.length, 'Renamed {n} image.', 'Renamed {n} images.') + ' ' + lt('The old names could not be kept, so this cannot be undone from the menu.'), true); return; }
+    toast(ltn(plan.length, 'Renamed {n} image.', 'Renamed {n} images.') + ' ' + lt('“Undo the last renaming” is in the menu on Save all.'));
   } finally { ren.busy = false; }
 }
 async function renUndo() {
@@ -123,15 +124,15 @@ async function renUndo() {
   const byRel = new Map(state.entries.map(e => [e.rel, e])), plan = [];
   for (const [was, now] of last.pairs) { const e = byRel.get(now); if (e) plan.push({ e, stem: splitExt(was.slice(was.lastIndexOf('/') + 1))[0] }); }
   const gone = last.pairs.length - plan.length;
-  if (!plan.length) { await ask('None of the renamed images is in the list any more (sub-folders or a filter of the list may be why), so there is nothing to put back.', [['ok', 'OK', true]]); return; }
-  const a = await ask(`Give ${plan.length === 1 ? 'the image' : 'the ' + plan.length + ' images'} renamed on ${new Date(last.when).toLocaleString()} ${plan.length === 1 ? 'its old name' : 'their old names'} back?\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}${plan.length > 1 ? '\n… and ' + (plan.length - 1) + ' more' : ''}` + (gone ? `\n\n${gone} of them ${gone === 1 ? 'is' : 'are'} not in the list now and ${gone === 1 ? 'stays' : 'stay'} as ${gone === 1 ? 'it is' : 'they are'}.` : ''), [['yes', 'Put the old names back', true], ['no', 'Cancel']]);
+  if (!plan.length) { await ask(lt('None of the renamed images is in the list any more (sub-folders or a filter of the list may be why), so there is nothing to put back.'), [['ok', lt('OK'), true]]); return; }
+  const a = await ask(ltn(plan.length, 'Give the image renamed on {when} its old name back?', 'Give the {n} images renamed on {when} their old names back?', { when: new Date(last.when).toLocaleString() }) + `\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}` + (plan.length > 1 ? '\n' + ltf('… and {n} more', { n: plan.length - 1 }) : '') + (gone ? '\n\n' + ltn(gone, '{n} of them is not in the list now and stays as it is.', '{n} of them are not in the list now and stay as they are.') : ''), [['yes', lt('Put the old names back'), true], ['no', lt('Cancel')]]);
   if (a !== 'yes') return;
   ren.busy = true;
   try {
     if (!(await renSaved())) return;
-    if (!(await renRun(plan, 'Putting the names back:'))) return;
+    if (!(await renRun(plan, ltx('Putting the names back:')))) return;
     try { localStorage.removeItem(REN_KEY); } catch (e) {}
-    toast(`${plan.length} image${plan.length === 1 ? ' has its old name' : 's have their old names'} again.`);
+    toast(ltn(plan.length, '{n} image has its old name again.', '{n} images have their old names again.'));
   } finally { ren.busy = false; }
 }
 function wireRename() {

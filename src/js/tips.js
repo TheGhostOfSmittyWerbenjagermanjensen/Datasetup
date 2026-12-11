@@ -336,6 +336,6 @@ function applyTips() {
     document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { const c = el.closest('.c'); (c && !c.classList.contains('col') && !c.querySelector('button') ? c : el).title = text; });
   }
   document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(tipText('tool.' + b.dataset.tool, TOOL_TIPS[b.dataset.tool]), 'tool.' + b.dataset.tool); });
-  document.querySelectorAll('.card .rst').forEach(b => { b.title = t('Put this group’s settings back to your defaults.'); });
+  document.querySelectorAll('.card .rst').forEach(b => { b.title = lt('Put this group’s settings back to your defaults.'); });
 }
 

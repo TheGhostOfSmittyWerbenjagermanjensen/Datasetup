@@ -3,16 +3,16 @@
 /* Icons in this part that come from Lucide are covered by the notices at the top of the page (src/page.html). */
 /* A ring of eight actions at the pointer, opened by holding a key: move towards one and let go to run it. S.wheel is
    a list of layers, each eight action ids clockwise from the top ('' = an empty place). */
-const WHEEL_POS = ['Top', 'Top right', 'Right', 'Bottom right', 'Bottom', 'Bottom left', 'Left', 'Top left'];
+const WHEEL_POS = [ltx('Top of the wheel'), ltx('Top right of the wheel'), ltx('Right of the wheel'), ltx('Bottom right of the wheel'), ltx('Bottom of the wheel'), ltx('Bottom left of the wheel'), ltx('Left of the wheel'), ltx('Top left of the wheel')];
 const WHEEL_GRID = [7, 0, 1, 6, -1, 2, 5, 4, 3];            // where each place sits in the editor's 3 x 3 grid
 const WHEEL_EXTRA = {                                        // actions the wheel can hold that have no key of their own
-  'mask.invert': ['Invert the whole mask', () => $('bInvert').click()], 'mask.clear': ['Clear the whole mask', () => $('bClear').click()],
-  'mask.fill': ['Fill the whole mask', () => $('bFillAll').click()], 'mask.blur': ['Blur', () => $('bBlur').click()], 'mask.bw': ['Black and white', () => $('bThr').click()],
+  'mask.invert': [ltx('Invert the whole mask'), () => $('bInvert').click()], 'mask.clear': [ltx('Clear the whole mask'), () => $('bClear').click()],
+  'mask.fill': [ltx('Fill the whole mask'), () => $('bFillAll').click()], 'mask.blur': [ltx('Blur'), () => $('bBlur').click()], 'mask.bw': [ltx('Black and white'), () => $('bThr').click()],
 };
-const WHEEL_SHORT = { 'tool.swap': 'Brush / eraser', 'size.down': 'Smaller', 'size.up': 'Larger', 'soft.down': 'Harder', 'soft.up': 'Softer', 'img.prev': 'Previous', 'img.next': 'Next',
-  'view.cycle': 'Next view', 'view.peek': 'Show / hide', 'view.fit': 'Fit', 'save': 'Save', 'saveall': 'Save all', 'copy': 'Copy mask', 'paste': 'Paste mask', 'pasteprev': 'Paste previous',
-  'smooth': 'Smooth', 'specks': 'Specks', 'sel.invert': 'Invert sel.', 'sel.erase': 'Erase in sel.', 'sam.detect': 'Detect', 'box.clear': 'Clear sel.',
-  'mask.invert': 'Invert mask', 'mask.clear': 'Clear mask', 'mask.fill': 'Fill mask', 'mask.bw': 'B & W' };
+const WHEEL_SHORT = { 'tool.swap': ltx('Brush / eraser'), 'size.down': ltx('Smaller'), 'size.up': ltx('Larger'), 'soft.down': ltx('Harder'), 'soft.up': ltx('Softer'), 'img.prev': ltx('Previous'), 'img.next': ltx('Next'),
+  'view.cycle': ltx('Next view'), 'view.peek': ltx('Show / hide'), 'view.fit': ltx('Fit'), 'save': ltx('Save'), 'saveall': ltx('Save all'), 'copy': ltx('Copy mask'), 'paste': ltx('Paste mask'), 'pasteprev': ltx('Paste previous'),
+  'smooth': ltx('Smooth'), 'specks': ltx('Specks'), 'sel.invert': ltx('Invert sel.'), 'sel.erase': ltx('Erase in sel.'), 'sam.detect': ltx('Detect'), 'box.clear': ltx('Clear sel.'),
+  'mask.invert': ltx('Invert mask'), 'mask.clear': ltx('Clear mask'), 'mask.fill': ltx('Fill mask'), 'mask.bw': ltx('B & W') };
 const WHEEL_AMOUNT = { 'grow': ['growPx', 1, 500], 'shrink': ['growPx', 1, 500], 'smooth': ['smoothPx', 1, 200], 'holes': ['cleanPx', 1, 500], 'specks': ['cleanPx', 1, 500], 'mask.blur': ['blurPx', 0, 200] };
 const WHEEL_ICON = {
   'grow': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'shrink': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
@@ -42,16 +42,16 @@ function wheelDraw() {
   ring.querySelectorAll('.wslot').forEach(b => b.remove());
   ids.forEach((id, i) => {
     const b = document.createElement('button'), a = i * Math.PI / 4, label = wheelLabel(id);
-    b.className = 'wslot' + (label ? '' : ' empty'); b.dataset.i = i; b.disabled = !label; b.title = label || 'Empty';
+    b.className = 'wslot' + (label ? '' : ' empty'); b.dataset.i = i; b.disabled = !label; b.title = label ? lt(label) : lt('Empty');
     b.style.left = (178 + 120 * Math.sin(a)) + 'px'; b.style.top = (178 - 120 * Math.cos(a)) + 'px';
     if (WHEEL_ICON[id]) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + WHEEL_ICON[id] + '</svg>';
-    const t = document.createElement('span'); t.textContent = label ? (WHEEL_SHORT[id] || label) : '·'; b.append(t);
+    const sp = document.createElement('span'); sp.textContent = label ? lt(WHEEL_SHORT[id] || label) : '·'; b.append(sp);
     b.onclick = (e) => { e.stopPropagation(); if (wheel) { wheel.pick = i; wheelRun(); } };
     ring.append(b);
   });
   const n = wheelLayers().length;
   const lk = [S.wheelPrev, S.wheelNext].filter(Boolean).map(prettyKey).join(' / ');
-  $('wheelHint').textContent = 'Move towards an action and let go of the key to run it · the mouse wheel changes its amount · Esc cancels' + (n > 1 ? ' · ' + (lk ? lk + ' or ' : '') + 'right-click: other layers' : '');
+  $('wheelHint').textContent = lt('Move towards an action and let go of the key to run it · the mouse wheel changes its amount · Esc cancels') + (n > 1 ? ' · ' + (lk ? ltf('{keys} or right-click: other layers', { keys: lk }) : lt('right-click: other layers')) : '');
   wheelShow();
 }
 function wheelShow() {
@@ -60,8 +60,8 @@ function wheelShow() {
   $('wheelRing').querySelectorAll('.wslot').forEach(b => b.classList.toggle('on', +b.dataset.i === wheel.pick));
   mid.textContent = '';
   const line = (t, big) => { const el = document.createElement(big ? 'b' : 'span'); el.textContent = t; mid.append(el); };
-  if (id) { line(WHEEL_SHORT[id] || wheelLabel(id)); if (WHEEL_AMOUNT[id]) { line(S[WHEEL_AMOUNT[id][0]] + ' px', true); line('wheel: amount'); } else if (keyOf(id)) line(prettyKey(keyOf(id))); }
-  else { line(n > 1 ? `Layer ${wheel.layer + 1} of ${n}` : 'Action wheel'); line(wheel.sticky ? 'click an action' : 'let go here to cancel'); }
+  if (id) { line(lt(WHEEL_SHORT[id] || wheelLabel(id))); if (WHEEL_AMOUNT[id]) { line(S[WHEEL_AMOUNT[id][0]] + ' px', true); line(lt('wheel: amount')); } else if (keyOf(id)) line(prettyKey(keyOf(id))); }
+  else { line(n > 1 ? ltf('Layer {i} of {n}', { i: wheel.layer + 1, n }) : lt('Action wheel')); line(wheel.sticky ? lt('click an action') : lt('let go here to cancel')); }
 }
 function wheelAim() {
   const dx = mouse.x - wheel.x, dy = mouse.y - wheel.y, ids = wheelLayers()[wheel.layer];
@@ -100,7 +100,7 @@ $('wheel').addEventListener('wheel', (e) => {
 $('wheel').addEventListener('pointerdown', (e) => { if (!e.target.closest('.wslot')) { e.preventDefault(); if (e.button === 2) wheelLayer(1); else wheelClose(); } });
 $('wheel').addEventListener('contextmenu', (e) => e.preventDefault());
 /* The two keys that move between layers while the wheel is open: click one, then press its new key. */
-function showWheelKeys() { for (const k of ['wheelPrev', 'wheelNext']) { const b = document.querySelector(`[data-wk="${k}"]`); b.textContent = wheelRebind === k ? 'Press a key…' : (prettyKey(S[k]) || 'none'); } }
+function showWheelKeys() { for (const k of ['wheelPrev', 'wheelNext']) { const b = document.querySelector(`[data-wk="${k}"]`); b.textContent = wheelRebind === k ? lt('Press a key…') : (prettyKey(S[k]) || lt('none')); } }
 function wheelRebindKey(e) {
   e.preventDefault(); e.stopPropagation();
   const k = e.key.toLowerCase(), which = wheelRebind;
@@ -109,8 +109,8 @@ function wheelRebindKey(e) {
   if (k === 'escape') { showWheelKeys(); return; }
   if (k === 'backspace' || k === 'delete') { setSetting(which, ''); showWheelKeys(); return; }
   const other = which === 'wheelPrev' ? 'wheelNext' : 'wheelPrev', open = keyOf('wheel').split('+').pop();
-  if (k === open) toast('That key opens the wheel, so it cannot also change layer.', true);
-  else if (/^[1-4]$/.test(k) || k === 'enter') toast('That key already does something while the wheel is open.', true);
+  if (k === open) toast(lt('That key opens the wheel, so it cannot also change layer.'), true);
+  else if (/^[1-4]$/.test(k) || k === 'enter') toast(lt('That key already does something while the wheel is open.'), true);
   else { if (S[other] === k) setSetting(other, ''); setSetting(which, k === ' ' ? 'space' : k); }
   showWheelKeys();
 }
@@ -120,14 +120,14 @@ function renderWheelEditor() {
   box.textContent = '';
   layers.forEach((ids, li) => {
     const card = document.createElement('div'); card.className = 'wlayer';
-    const head = document.createElement('div'); head.className = 'head'; head.append('Layer ' + (li + 1));
-    if (layers.length > 1) { const del = document.createElement('button'); del.textContent = 'Remove'; del.title = 'Remove this layer from the wheel.'; del.onclick = () => { layers.splice(li, 1); setSetting('wheel', layers); renderWheelEditor(); }; head.append(del); }
+    const head = document.createElement('div'); head.className = 'head'; head.append(ltf('Layer {n}', { n: li + 1 }));
+    if (layers.length > 1) { const del = document.createElement('button'); del.textContent = lt('Remove'); del.title = lt('Remove this layer from the wheel.'); del.onclick = () => { layers.splice(li, 1); setSetting('wheel', layers); renderWheelEditor(); }; head.append(del); }
     const grid = document.createElement('div'); grid.className = 'wgrid';
     for (const pos of WHEEL_GRID) {
-      if (pos < 0) { const mid = document.createElement('div'); mid.className = 'mid'; mid.textContent = 'centre'; grid.append(mid); continue; }
-      const sel = document.createElement('select'); sel.title = WHEEL_POS[pos] + ' of the wheel'; sel.dataset.layer = li; sel.dataset.pos = pos;
-      const none = document.createElement('option'); none.value = ''; none.textContent = '(empty)'; sel.append(none);
-      for (const [id, label] of acts) { const o = document.createElement('option'); o.value = id; o.textContent = label; sel.append(o); }
+      if (pos < 0) { const mid = document.createElement('div'); mid.className = 'mid'; mid.textContent = lt('centre'); grid.append(mid); continue; }
+      const sel = document.createElement('select'); sel.title = lt(WHEEL_POS[pos]); sel.dataset.layer = li; sel.dataset.pos = pos;
+      const none = document.createElement('option'); none.value = ''; none.textContent = lt('(empty)'); sel.append(none);
+      for (const [id, label] of acts) { const o = document.createElement('option'); o.value = id; o.textContent = lt(label); sel.append(o); }
       sel.value = wheelLabel(ids[pos]) ? ids[pos] : '';
       sel.onchange = () => { layers[li][pos] = sel.value; setSetting('wheel', layers); };
       grid.append(sel);

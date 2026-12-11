@@ -41,9 +41,9 @@ function acSampling() {
 async function captionOne(e) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }, acSampling())) });
-  if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || 'The server answered ' + r.status); err.fatal = r.status !== 400; throw err; }
+  if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
   const j = await r.json(), text = stripThink(j.text);
-  if (!text) throw new Error(j.finish === 'length' ? 'the model used up its length before writing anything (it may have spent it thinking): raise Length' : 'the model wrote nothing');
+  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Length') : lt('the model wrote nothing'));
   return text;
 }
 /* The caption text after a new one is taken in, by the rule for images that already have one. */
@@ -56,18 +56,18 @@ function acSet(e, text, items) {
 }
 async function acGo() {
   if (acRun) return;
-  if (!MS) { toast('Captions are written through Datasetup’s server.', true); return; }
+  if (!MS) { toast(lt('Captions are written through Datasetup’s server.'), true); return; }
   if (!cnInfo) await cnRefresh(true);
   if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
   if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
-    if (await ask(`The model’s server is at ${cnInfo.url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?`, [['yes', 'Send them', true], ['no', 'Cancel']]) !== 'yes') return;
+    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('acRemoteOk', cnInfo.url);
   }
-  let list = acTargets(); if (!list.length) { toast('There are no images to caption.', true); return; }
-  await withBusy('Reading the text files…', async () => { for (const e of list) { const t = textState(e); if (!t.tags.loaded || !t.caption.loaded) { try { await loadTexts(e); } catch (err) {} } } });
+  let list = acTargets(); if (!list.length) { toast(lt('There are no images to caption.'), true); return; }
+  await withBusy(lt('Reading the text files…'), async () => { for (const e of list) { const t = textState(e); if (!t.tags.loaded || !t.caption.loaded) { try { await loadTexts(e); } catch (err) {} } } });
   const how = S.acHave, total = list.length;
   if (how === 'skip') list = list.filter(e => !textState(e).caption.text.trim());
-  if (!list.length) { toast(total === 1 ? 'This image already has a caption. Change “If captioned” to replace it or add to it.' : `All ${total} images already have a caption. Change “If captioned” to replace them or add to them.`); return; }
+  if (!list.length) { toast(total === 1 ? lt('This image already has a caption. Change “If captioned” to replace it or add to it.') : ltf('All {n} images already have a caption. Change “If captioned” to replace them or add to them.', { n: total })); return; }
   let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
   const run = acRun = { n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
   drawPanels();
@@ -81,55 +81,55 @@ async function acGo() {
     run.i++; showPanels();
   }
   acRun = null;
-  if (run.items.length) { bulkUndo.push({ label: 'Captions from the model', items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
+  if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
   drawPanels();
-  const ok = run.i - run.failed, many = (n) => `${n} caption${n === 1 ? '' : 's'}`;
-  if (fatal) { toast('The captioner stopped: ' + fatal + (ok ? ` ${many(ok)} had been written.` : ''), true); cnRefresh(false); }
-  else toast(`${run.stop ? 'Stopped. ' : ''}${many(ok)} written` + (S.acReview ? ', waiting for your review.' : S.acSave ? ' and saved.' : '. Nothing is written to disk until you save.') + (run.failed ? ` ${run.failed} failed (${last}).` : ''), !!run.failed);
+  const ok = run.i - run.failed;
+  if (fatal) { toast(ltf('The captioner stopped: {why}', { why: fatal }) + (ok ? ' ' + ltn(ok, '{n} caption had been written.', '{n} captions had been written.') : ''), true); cnRefresh(false); }
+  else toast((run.stop ? lt('Stopped.') + ' ' : '') + (S.acReview ? ltn(ok, '{n} caption written, waiting for your review.', '{n} captions written, waiting for your review.') : S.acSave ? ltn(ok, '{n} caption written and saved.', '{n} captions written and saved.') : ltn(ok, '{n} caption written. Nothing is written to disk until you save.', '{n} captions written. Nothing is written to disk until you save.')) + (run.failed ? ' ' + ltf('{n} failed ({last}).', { n: run.failed, last }) : ''), !!run.failed);
 }
 /* Take reviewed captions into the caption text: of this image with the rule given, or of every image waiting. */
 async function acApply(entries, how, sure) {
   const list = entries.filter(e => capNew.has(e.rel)); if (!list.length) return;
-  const n = await applyBulk(list.length === 1 ? 'Caption from the model' : 'Captions from the model', list, 'caption', (text, e) => acJoin(text, capNew.get(e.rel), how), sure);
+  const n = await applyBulk(list.length === 1 ? lt('Caption from the model') : lt('Captions from the model'), list, 'caption', (text, e) => acJoin(text, capNew.get(e.rel), how), sure);
   if (n || list.every(e => acJoin(textState(e).caption.text, capNew.get(e.rel), how) === textState(e).caption.text)) { for (const e of list) capNew.delete(e.rel); showPanels(); }
 }
 function drawCap() {
   if (capEra !== textsEra) { capNew.clear(); capEra = textsEra; }
   const cur = curEntry(), n = { image: cur ? 1 : 0, selected: pickedEntries().length, filtered: state.entries.filter(e => !e.hide).length, all: state.entries.length };
-  for (const [id, k, word] of [['bAcImage', 'image', 'This image'], ['bAcSelected', 'selected', 'Selected'], ['bAcFiltered', 'filtered', 'Filtered'], ['bAcAll', 'all', 'All']]) { $(id).classList.toggle('on', S.acScope === k); $(id).textContent = k === 'image' ? word : `${word} (${n[k]})`; }
+  for (const [id, k, word] of [['bAcImage', 'image', lt('This image')], ['bAcSelected', 'selected', ltf('Selected ({n})', { n: n.selected })], ['bAcFiltered', 'filtered', ltf('Filtered ({n})', { n: n.filtered })], ['bAcAll', 'all', ltf('All ({n})', { n: n.all })]]) { $(id).classList.toggle('on', S.acScope === k); $(id).textContent = word; }
   const st = $('acState'), j = cnInfo;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(!MS ? 'Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.'
-    : !j ? 'Checking the captioner…' : j.fixed ? 'Ready: ' + j.fixed : j.ready ? j.using + (j.remote ? ' (not on this computer)' : '') : (j.problems || [])[0] || 'The captioner is not set up yet.');
+  st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
+    : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
-  const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = 'Advanced: sampling, penalties, seed, thinking' + (set ? ` (${set} set)` : '');
+  const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = set ? ltf('Advanced: sampling, penalties, seed, thinking ({n} set)', { n: set }) : lt('Advanced: sampling, penalties, seed, thinking');
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
-  $('bAcRun').textContent = targets.length > 1 ? `Write captions (${S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length})` : 'Write a caption';
+  $('bAcRun').textContent = targets.length > 1 ? ltf('Write captions ({n})', { n: S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length }) : lt('Write a caption');
   const pr = $('acProg'); pr.textContent = '';
   if (acRun) {
     const bar = document.createElement('progress'); bar.max = acRun.n; bar.value = acRun.i; pr.append(bar);
     const left = acRun.i ? (Date.now() - acRun.began) / acRun.i * (acRun.n - acRun.i) / 1000 : 0;
-    pr.append(acRun.i ? `${acRun.i} of ${acRun.n}` + (acRun.n - acRun.i > 0 && left >= 5 ? ` · about ${left >= 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s'} left` : '') : acRun.n > 1 ? `1 of ${acRun.n}: the first takes longer while the model loads…` : 'Writing… the first takes longer while the model loads');
-  } else if (waiting.length && targets.length > 1) pr.append(`${waiting.length} waiting for review`);
+    pr.append(acRun.i ? (acRun.n - acRun.i > 0 && left >= 5 ? (left >= 90 ? ltf('{i} of {n} · about {min} min left', { i: acRun.i, n: acRun.n, min: Math.round(left / 60) }) : ltf('{i} of {n} · about {s} s left', { i: acRun.i, n: acRun.n, s: Math.round(left) })) : ltf('{i} of {n}', { i: acRun.i, n: acRun.n })) : acRun.n > 1 ? ltf('1 of {n}: the first takes longer while the model loads…', { n: acRun.n }) : lt('Writing… the first takes longer while the model loads'));
+  } else if (waiting.length && targets.length > 1) pr.append(ltf('{n} waiting for review', { n: waiting.length }));
   const mine = cur && capNew.has(cur.rel), box = $('acNew'), T = cur && texts.get(cur.rel), now = T && T.caption.loaded ? T.caption.text : '';
   $('acNewSec').hidden = !mine;
   if (mine && document.activeElement !== box) box.value = capNew.get(cur.rel);
-  $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? 'Replace caption' : 'Use as caption';
-  $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = `Apply all ${waiting.length}`;
-  $('acNow').textContent = now.trim() || (cur ? 'This image has no caption yet.' : ''); $('acNow').classList.toggle('none', !now.trim());
+  $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? lt('Replace caption') : lt('Use as caption');
+  $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
+  $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
 }
 /* ----- setting the captioner up: the address of a server, or a model's files and a Python that can run them */
 function openCaptioner() { closePops(); $('popCap').hidden = false; cnTyped = false; cnRefresh(true); }
 async function cnRefresh(probe) {
   const state = $('cnState');
   $('cnNoServer').hidden = !!MS; $('cnBody').style.display = MS ? '' : 'none';
-  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append('This page was opened straight from disk.'); return; }
+  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append(lt('This page was opened straight from disk.')); return; }
   try { cnShow(await samApi('/api/captioner' + (probe ? '?probe=1' : ''))); }
-  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
+  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append(ltf('The server did not answer: {why}', { why: e.message })); }
 }
 function cnMode() { return $('bCnLlama').classList.contains('on') ? 'llama' : $('bCnHf').classList.contains('on') ? 'hf' : 'server'; }
 function cnShowMode(m) { if (m !== 'llama' && m !== 'hf') m = 'server'; for (const [b, box, k] of [['bCnServer', 'cnServer', 'server'], ['bCnLlama', 'cnLlama', 'llama'], ['bCnHf', 'cnHf', 'hf']]) { $(b).classList.toggle('on', m === k); $(box).hidden = m !== k; } }
@@ -137,39 +137,39 @@ function cnShow(j) {
   cnInfo = j;
   const state = $('cnState'), fixed = !!j.fixed;
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
-  state.append(fixed ? 'Ready: ' + j.fixed + ' (chosen when the server was started).' : j.ready ? 'Ready: ' + j.using + '.' + (j.how ? ' Loaded with ' + j.how + '.' : j.mode === 'hf' && j.hf_device ? ' It will run on ' + deviceWords(j.hf_device === 'mps' ? 'Apple silicon' : j.hf_device) + '.' : '') : 'Not ready yet.');
+  state.append(fixed ? ltf('Ready: {what} (chosen when the server was started).', { what: j.fixed }) : j.ready ? ltf('Ready: {what}.', { what: j.using }) + (j.how ? ' ' + ltf('Loaded with {how}.', { how: j.how }) : j.mode === 'hf' && j.hf_device ? ' ' + ltf('It will run on {device}.', { device: deviceWords(j.hf_device === 'mps' ? lt('Apple silicon') : j.hf_device) }) : '') : lt('Not ready yet.'));
   $('cnBody').style.display = fixed ? 'none' : '';
   const typing = cnTyped || $('popCap').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
   if (!typing) {
     cnShowMode(j.mode);
-    $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? 'a key is saved; type a new one to replace it' : 'only if the server asks for one';
+    $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
     $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
-  const hs = $('cnHandler'), was = typing ? hs.value : j.handler || ''; hs.textContent = ''; hs.append(new Option(j.own_template === false ? 'Automatic (from the file name)' : 'Automatic (the model’s own template)', ''));
+  const hs = $('cnHandler'), was = typing ? hs.value : j.handler || ''; hs.textContent = ''; hs.append(new Option(j.own_template === false ? lt('Automatic (from the file name)') : lt('Automatic (the model’s own template)'), ''));
   for (const h of new Set((j.handlers || []).concat(was ? [was] : []))) hs.append(new Option(h, h)); hs.value = was;
   $('cnRemote').hidden = !j.remote;
   const prob = $('cnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
   for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
-  if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = `The server offers ${j.models.length} model${j.models.length === 1 ? '' : 's'}: ${j.models.slice(0, 6).join(', ')}${j.models.length > 6 ? '…' : ''}`; prob.append(d); }
+  if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltn(j.models.length, 'The server offers {n} model: {list}', 'The server offers {n} models: {list}', { list: j.models.slice(0, 6).join(', ') + (j.models.length > 6 ? '…' : '') }); prob.append(d); }
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
   const job = j.job || {}, jb = $('cnJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
-  if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
-  else if (job.error) jb.append('Stopped: ' + job.error); else if (job.done) jb.append('Done. Datasetup’s own llama-cpp-python is in place' + (j.ready ? '.' : '; now give the model’s two files above.'));
+  if (job.running) { jb.append((job.step || lt('Working')) + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
+  else if (job.error) jb.append(ltf('Stopped: {why}', { why: job.error })); else if (job.done) jb.append(j.ready ? lt('Done. Datasetup’s own llama-cpp-python is in place.') : lt('Done. Datasetup’s own llama-cpp-python is in place; now give the model’s two files above.'));
   jb.style.color = job.error && !job.running ? 'var(--warn)' : '';
   $('bCnCancel').style.display = job.running ? '' : 'none'; $('bCnUse').disabled = !!job.running;
   const vs = $('cnVersion'), had = vs.value, list = [''].concat((cnVersions || []).filter(v => v !== j.llama_version));
-  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? v + (v === (cnVersions || [])[0] ? ' (the newest)' : '') : `${j.llama_version} (tested with Datasetup)`, v)); vs.value = list.includes(had) ? had : ''; }
+  if (vs.options.length !== list.length) { vs.textContent = ''; for (const v of list) vs.append(new Option(v ? (v === (cnVersions || [])[0] ? ltf('{version} (the newest)', { version: v }) : v) : ltf('{version} (tested with Datasetup)', { version: j.llama_version }), v)); vs.value = list.includes(had) ? had : ''; }
   cnOwnShow();
-  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb} GB)` : '');
+  $('bCnRemove').style.display = j.own_exists && !job.running ? '' : 'none'; $('bCnRemove').textContent = j.own_gb ? ltf('Remove Datasetup’s own set-up (frees {gb} GB)', { gb: j.own_gb }) : lt('Remove Datasetup’s own set-up');
   $('bCnUnload').hidden = !(j.mode !== 'server' && j.loaded);
   clearTimeout(cnPoll);
   if (job.running) cnPoll = setTimeout(() => cnRefresh(false), 700);
-  else if (cnWas) { cnWas = false; if (job.done) toast('The captioner’s set-up finished.'); else if (job.error) toast('The captioner’s set-up stopped: ' + job.error, true); cnRefresh(true); return; }
+  else if (cnWas) { cnWas = false; if (job.done) toast(lt('The captioner’s set-up finished.')); else if (job.error) toast(ltf('The captioner’s set-up stopped: {why}', { why: job.error }), true); cnRefresh(true); return; }
   cnWas = !!job.running;
   if (panelMode === 'caption') showPanels();
 }
@@ -181,46 +181,46 @@ async function cnUse(extra) {
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
     flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
-  await withBusy('Checking…', async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
-  if (cnInfo && cnInfo.ready) toast('The captioner is ready.');
+  await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
+  if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
 }
 /* What the own set-up's button would do, given the version chosen beside it. */
 function cnOwnShow() {
   const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
-  $('bCnOwn').textContent = !j.own_ready ? 'Set up inside Datasetup' : other ? `Change from ${j.own_version} to ${want}` : j.uses_own ? `Datasetup’s own set-up is in use (${j.own_version || want})` : 'Use Datasetup’s own set-up';
+  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
   $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
 }
 async function cnLook() {
-  await withBusy('Asking GitHub…', async () => { const r = await samApi('/api/captioner/versions', 'POST'); if (r.error) { toast(r.error, true); return; } cnVersions = r.versions || []; if (cnInfo) cnShow(cnInfo);
-    toast(cnVersions.length ? (cnVersions[0] === r.tested ? 'The tested version is the newest.' : `${cnVersions.length} versions have a build for this computer; the newest is ${cnVersions[0]}.`) : 'No version has a ready-made build for this computer and this Python.', !cnVersions.length); });
+  await withBusy(lt('Asking GitHub…'), async () => { const r = await samApi('/api/captioner/versions', 'POST'); if (r.error) { toast(r.error, true); return; } cnVersions = r.versions || []; if (cnInfo) cnShow(cnInfo);
+    toast(cnVersions.length ? (cnVersions[0] === r.tested ? lt('The tested version is the newest.') : ltf('{n} versions have a build for this computer; the newest is {newest}.', { n: cnVersions.length, newest: cnVersions[0] })) : lt('No version has a ready-made build for this computer and this Python.'), !cnVersions.length); });
 }
 async function cnOwn() {
   if (!MS) return;
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
-    if (await ask(`Replace llama-cpp-python ${j.own_version} in Datasetup’s own set-up with ${want}?` + (version ? ' That version has not been tried with Datasetup; you can change back afterwards.' : ''), [['yes', 'Change it', true], ['no', 'Cancel']]) !== 'yes') return;
-  } else if (await ask('Datasetup will make a Python environment in its own folder and install llama-cpp-python ' + want + (version ? ' (not the version tested with Datasetup)' : '') + ' into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB). On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
-  try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+  try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
-  if (await ask('Delete the Python environment that Datasetup set up for GGUF models' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? Your model files are not touched.' + (j.uses_own ? ' Captions from a GGUF file will stop working until you name a program’s folder or set it up again.' : ''), [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false;
-  await withBusy('Deleting…', async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast('Datasetup’s own set-up for GGUF models was deleted.'); } catch (e) { await cnRefresh(true); throw e; } });
+  await withBusy(lt('Deleting…'), async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast(lt('Datasetup’s own set-up for GGUF models was deleted.')); } catch (e) { await cnRefresh(true); throw e; } });
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
-  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast('All of them are left to the model again.'); };
+  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
-  $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast('The model was unloaded. It loads again with the next caption.'); } catch (e) { toast(e.message, true); } };
+  $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
   for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
   $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
-  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast('The instructions are back to the usual ones.'); };
+  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast(lt('The instructions are back to the usual ones.')); };
   $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; } };
   $('acNew').oninput = () => { const c = curEntry(); if (c && capNew.has(c.rel)) capNew.set(c.rel, $('acNew').value); };
   $('bAcUse').onclick = () => acApply([curEntry()], 'replace'); $('bAcAdd').onclick = () => acApply([curEntry()], 'append');

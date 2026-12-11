@@ -70,7 +70,7 @@ async function impLoad() {
     if (!MS) { imp.files.set(id, null); continue; }
     try {
       const r = await fetch('/api/know/read?' + new URLSearchParams(id === 'file' ? { path: S.impFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
-      if (!r.ok) { imp.files.set(id, null); if (id === 'file' && r.status !== 404) toast('Your list of implications could not be read: ' + (await r.text()).slice(0, 200), true); }
+      if (!r.ok) { imp.files.set(id, null); if (id === 'file' && r.status !== 404) toast(ltf('Your list of implications could not be read: {error}', { error: (await r.text()).slice(0, 200) }), true); }
       else imp.files.set(id, impParse(await r.text()));
     } catch (e) { imp.files.set(id, null); }
   }
@@ -80,36 +80,38 @@ function impShowSettings() {
   const want = impWanted(), files = (imp.info && imp.info.files) || {}, missing = want.filter(id => id !== 'file' && !imp.files.get(id));
   $('impFileRow').style.display = S.impList === 'file' ? '' : 'none';
   const n = imp.map.size.toLocaleString('en');
-  $('impState').textContent = S.impList === 'off' ? 'Implied tags are not marked.'
-    : S.impList === 'file' ? (imp.files.get('file') ? `Your list is in use: ${n} tags imply others.` : MS ? (String(S.impFile).trim() ? 'That file could not be read, or holds no implications.' : 'Choose your file.') : 'Choose your file; it is kept until this page closes.')
-    : !MS ? 'The lists are fetched by Datasetup’s server. Opened as a file, use a file of your own.'
-    : missing.length ? (missing.length < want.length ? 'One of the two lists is not on this computer yet.' : want.length > 1 ? 'The lists are not on this computer yet.' : 'The list is not on this computer yet.')
-    : `In use: ${n} tags imply others.`;
+  $('impState').textContent = S.impList === 'off' ? lt('Implied tags are not marked.')
+    : S.impList === 'file' ? (imp.files.get('file') ? ltf('Your list is in use: {n} tags imply others.', { n }) : MS ? (String(S.impFile).trim() ? lt('That file could not be read, or holds no implications.') : lt('Choose your file.')) : lt('Choose your file; it is kept until this page closes.'))
+    : !MS ? lt('The lists are fetched by Datasetup’s server. Opened as a file, use a file of your own.')
+    : missing.length ? (missing.length < want.length ? lt('One of the two lists is not on this computer yet.') : want.length > 1 ? lt('The lists are not on this computer yet.') : lt('The list is not on this computer yet.'))
+    : ltf('In use: {n} tags imply others.', { n });
   $('bImpGet').style.display = MS && missing.length ? '' : 'none';
-  $('bImpGet').textContent = 'Download ' + (missing.length > 1 ? 'the lists' : 'the list') + ' (' + missing.reduce((a, id) => a + ((files[id] || {}).mb || 0), 0).toFixed(1) + ' MB)';
+  const mb = missing.reduce((a, id) => a + ((files[id] || {}).mb || 0), 0).toFixed(1);
+  $('bImpGet').textContent = missing.length > 1 ? ltf('Download the lists ({mb} MB)', { mb }) : ltf('Download the list ({mb} MB)', { mb });
   for (const id of ['bBulkImplied', 'bBulkImplyAdd']) $(id).disabled = !impActive();
 }
 async function impGet() {
   const missing = impWanted().filter(id => id !== 'file' && !imp.files.get(id)); if (!MS || !missing.length) return;
-  const both = missing.length > 1, what = both ? 'Danbooru’s and e621’s lists' : missing[0] === 'imp-e621' ? 'e621’s list' : 'Danbooru’s list';
-  const from = missing.map(id => id === 'imp-e621' ? 'DraconicDragon’s archive on GitHub (e621’s export of May 2025)' : 'the deepghs collection on Hugging Face (Danbooru, June 2024)').join(' and ');
-  if (await ask(`Download ${what} of tag implications? ${both ? 'They come' : 'It comes'} from ${from}, and ${both ? 'are' : 'is'} kept on this computer. Nothing about your images is sent.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  const both = missing.length > 1, e6 = missing[0] === 'imp-e621';
+  const what = both ? lt('Download Danbooru’s and e621’s lists of tag implications?') : e6 ? lt('Download e621’s list of tag implications?') : lt('Download Danbooru’s list of tag implications?');
+  const from = both ? lt('They come from the deepghs collection on Hugging Face (Danbooru, June 2024) and DraconicDragon’s archive on GitHub (e621’s export of May 2025), and are kept on this computer.') : e6 ? lt('It comes from DraconicDragon’s archive on GitHub (e621’s export of May 2025), and is kept on this computer.') : lt('It comes from the deepghs collection on Hugging Face (Danbooru, June 2024), and is kept on this computer.');
+  if (await ask(what + ' ' + from + ' ' + lt('Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bImpGet');
-  try { await withBusy('Downloading…', async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast('The list of implications is ready.'); }
+  try { await withBusy(lt('Downloading…'), async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast(lt('The list of implications is ready.')); }
   catch (e) { toast(e.message || String(e), true); }
 }
 /* Under the Tags box, when asked for: the implied tags this image does not have, each a click away. */
 function impShowMiss() {
-  const box = $('impMissBox'), e = curEntry(), t = e && texts.get(e.rel);
-  const miss = S.impMiss && ws === 'tags' && t && t.tags.loaded && !$('tagText').readOnly ? impMissing(tagsOf(t.tags.text)) : [];
+  const box = $('impMissBox'), e = curEntry(), T = e && texts.get(e.rel);
+  const miss = S.impMiss && ws === 'tags' && T && T.tags.loaded && !$('tagText').readOnly ? impMissing(tagsOf(T.tags.text)) : [];
   box.hidden = !miss.length; box.textContent = ''; if (!miss.length) return;
-  const lead = document.createElement('span'); lead.textContent = 'Implied, not here:'; box.append(lead);
-  for (const m of miss.slice(0, 12)) { const b = document.createElement('button'); b.textContent = '+ ' + m; b.title = `Add “${m}” to this image’s tags.`; b.onclick = () => setTagText(joinTags(tagsOf(texts.get(curEntry().rel).tags.text).concat(m))); box.append(b); }
-  if (miss.length > 12) { const more = document.createElement('span'); more.textContent = `and ${miss.length - 12} more`; box.append(more); }
+  const lead = document.createElement('span'); lead.textContent = lt('Implied, not here:'); box.append(lead);
+  for (const m of miss.slice(0, 12)) { const b = document.createElement('button'); b.textContent = '+ ' + m; b.title = ltf('Add “{tag}” to this image’s tags.', { tag: m }); b.onclick = () => setTagText(joinTags(tagsOf(texts.get(curEntry().rel).tags.text).concat(m))); box.append(b); }
+  if (miss.length > 12) { const more = document.createElement('span'); more.textContent = ltf('and {n} more', { n: miss.length - 12 }); box.append(more); }
 }
 function wireImplies() {
   $('bImpGet').onclick = impGet;
-  $('bImpFile').onclick = async () => { if (!MS) { $('impFilePick').click(); return; } try { const j = await samApi('/api/pick?what=knowfile&start=', 'POST'); if (j.path) setSetting('impFile', j.path); else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.'); } catch (e) { toast(e.message || String(e), true); } };
-  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; imp.own = impParse(await f.text()); await impLoad(); toast('Your list is in use until this page closes.'); };
+  $('bImpFile').onclick = async () => { if (!MS) { $('impFilePick').click(); return; } try { const j = await samApi('/api/pick?what=knowfile&start=', 'POST'); if (j.path) setSetting('impFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(e.message || String(e), true); } };
+  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; imp.own = impParse(await f.text()); await impLoad(); toast(lt('Your list is in use until this page closes.')); };
   (async () => { if (MS) { try { imp.info = await samApi('/api/know'); } catch (e) {} } await impLoad(); })();
 }

@@ -5,7 +5,7 @@
    common first. A tag's other names are searched too. One key takes the top suggestion (Tab unless changed); the
    arrow keys choose another; anything else just keeps typing. Nothing is ever completed unasked. */
 const tcLists = new Map();          // 'danbooru' | 'e621' | 'file' -> { names, kinds, counts, alias } or null while missing
-const TC_KINDS = { danbooru: { 0: '', 1: 'artist', 3: 'copyright', 4: 'character', 5: 'meta' }, e621: { 0: '', 1: 'artist', 3: 'copyright', 4: 'character', 5: 'species', 7: 'meta', 8: 'lore' } };
+const TC_KINDS = { danbooru: { 0: '', 1: ltx('artist'), 3: ltx('copyright'), 4: ltx('character'), 5: ltx('meta') }, e621: { 0: '', 1: ltx('artist'), 3: ltx('copyright'), 4: ltx('character'), 5: ltx('species'), 7: ltx('meta'), 8: ltx('lore') } };
 const TC_BOXES = { tagText: true, allText: true, bulkAdd: true, bulkRemove: true, bulkTo: true, bulkFront: true, bulkFrom: false, bulkAnchor: false };   // true: takes several tags
 let tcOpen = null, tcTimer = 0, tcInfo = null, tcMemo = null;
 /* Read a list: lines of  name,category,count,"other,names"  (quotes doubled inside quotes), or simply one tag a line. */
@@ -24,7 +24,7 @@ function parseTagList(text, src) {
     }
     while (i < n && text[i] !== '\n') i++; i++;
     const name = row[0].trim().replace(/\r$/, ''); if (!name || (names.length === 0 && /^(tag|name)$/i.test(name))) continue;
-    const c = parseInt(row[1], 10); names.push(name.toLowerCase()); kinds.push(isNaN(c) ? '' : c in map ? map[c] : 'other');
+    const c = parseInt(row[1], 10); names.push(name.toLowerCase()); kinds.push(isNaN(c) ? '' : c in map ? map[c] : ltx('other'));
     counts.push(parseInt(row[2], 10) || 0); alias.push((row[3] || '').replace(/\r$/, '').toLowerCase());
   }
   return { names, kinds, counts, alias };
@@ -40,7 +40,7 @@ async function tcLoad() {
     try {
       const r = await fetch('/api/taglist?' + new URLSearchParams(id === 'file' ? { path: S.tcFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
       if (r.status === 404) tcLists.set(id, null);
-      else if (!r.ok) { tcLists.set(id, null); if (id === 'file') toast('Your tag list could not be read: ' + (await r.text()).slice(0, 200), true); }
+      else if (!r.ok) { tcLists.set(id, null); if (id === 'file') toast(ltf('Your tag list could not be read: {error}', { error: (await r.text()).slice(0, 200) }), true); }
       else tcLists.set(id, parseTagList(await r.text(), id));
     } catch (e) { tcLists.set(id, null); }
   }
@@ -87,6 +87,7 @@ function tcLook(el) {
     tcOpen = { el, items, sel: 0 }; tcDraw(t);
   }, 70);
 }
+function tcKind(k) { return lt(k); }                  // a kind's name as shown; tcDraw has a t of its own
 function tcDraw(t) {
   const box = $('tc'), o = tcOpen; box.textContent = '';
   o.items.forEach((it, i) => {
@@ -94,7 +95,7 @@ function tcDraw(t) {
     const name = document.createElement('span'); name.className = 'tcname'; name.textContent = it.write; row.append(name);
     if (it.via) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = '← ' + tcWrite(it.via); row.append(via); }
     else { const w = trOf(it.name); if (w) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = w.split(', ')[0]; row.append(via); } }
-    const info = document.createElement('i'); info.textContent = it.kind === 'here' ? `in ${it.count} here` : (it.kind ? it.kind + ' · ' : '') + (it.count ? tcCount(it.count) : ''); row.append(info);
+    const info = document.createElement('i'); info.textContent = it.kind === 'here' ? ltf('in {n} here', { n: it.count }) : (it.kind ? tcKind(it.kind) + ' · ' : '') + (it.count ? tcCount(it.count) : ''); row.append(info);
     row.onmousedown = (e) => { e.preventDefault(); o.sel = i; tcAccept(); };
     box.append(row);
   });
@@ -131,26 +132,28 @@ function tcShowSettings() {
   const line = $('tcState'); if (!line) return;
   const want = tcWanted(), lists = (tcInfo && tcInfo.lists) || {}, missing = want.filter(id => id !== 'file' && !tcLists.get(id));
   $('tcFileRow').style.display = S.tcList === 'file' ? '' : 'none'; $('bTcFile').hidden = !MS; $('tcFilePick').hidden = !!MS; document.querySelector('[data-k="tcFile"]').hidden = !MS;
-  const have = want.filter(id => tcLists.get(id)).map(id => `${tcLists.get(id).names.length.toLocaleString('en')} tags` + (want.length > 1 ? ` (${id})` : ''));
-  line.textContent = !S.tcOn ? '' : S.tcList === 'none' ? 'Suggestions come from the tags your dataset already uses.'
-    : S.tcList === 'file' ? (tcLists.get('file') ? 'Your list is in use: ' + have[0] + '.' : MS ? (String(S.tcFile).trim() ? 'That file could not be read.' : 'Choose your file.') : 'Choose your file; it is kept until this page is closed.')
-    : !MS ? 'The Danbooru and e621 lists are fetched by Datasetup’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.'
-    : missing.length ? 'Not downloaded yet. Until then, suggestions come from your dataset’s tags.' : 'In use: ' + have.join(', ') + '.';
+  const have = want.filter(id => tcLists.get(id)).map(id => ltf('{n} tags', { n: tcLists.get(id).names.length.toLocaleString('en') }) + (want.length > 1 ? ` (${id})` : ''));
+  line.textContent = !S.tcOn ? '' : S.tcList === 'none' ? lt('Suggestions come from the tags your dataset already uses.')
+    : S.tcList === 'file' ? (tcLists.get('file') ? ltf('Your list is in use: {tags}.', { tags: have[0] }) : MS ? (String(S.tcFile).trim() ? lt('That file could not be read.') : lt('Choose your file.')) : lt('Choose your file; it is kept until this page is closed.'))
+    : !MS ? lt('The Danbooru and e621 lists are fetched by Datasetup’s server. Without it, suggestions come from your dataset’s tags, or a file of your own.')
+    : missing.length ? lt('Not downloaded yet. Until then, suggestions come from your dataset’s tags.') : ltf('In use: {lists}.', { lists: have.join(', ') });
   $('bTcGet').style.display = MS && missing.length ? '' : 'none';
-  $('bTcGet').textContent = 'Download ' + (missing.length > 1 ? 'the lists' : 'the list') + ' (' + missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1) + ' MB)';
+  $('bTcGet').textContent = missing.length > 1 ? ltf('Download the lists ({mb} MB)', { mb: missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1) }) : ltf('Download the list ({mb} MB)', { mb: missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1) });
 }
 async function tcGet() {
   const missing = tcWanted().filter(id => id !== 'file' && !tcLists.get(id)), lists = (tcInfo && tcInfo.lists) || {}; if (!MS || !missing.length) return;
   const mb = missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1);
-  if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Datasetup’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  const q = missing.length > 1 ? ltf('Download the Danbooru and e621 tag lists ({mb} MB) for autocomplete? They come from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from Danbooru and e621, and include adult terms. They are kept beside Datasetup’s server and used only on this computer.', { mb })
+    : ltf('Download the {site} tag list ({mb} MB) for autocomplete? It comes from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from {site}, and include adult terms. It is kept beside Datasetup’s server and used only on this computer.', { mb, site: missing[0] === 'e621' ? 'e621' : 'Danbooru' });
+  if (await ask(q, [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bTcGet');
-  await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
-  toast('The tag list is ready.');
+  await withBusy(lt('Downloading…'), async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
+  toast(lt('The tag list is ready.'));
 }
 function wireComplete() {
   for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
   $('bTcGet').onclick = tcGet;
-  $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.'); } catch (e) { toast('Type or paste the path instead.'); } };
-  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; tcLists.set('file', parseTagList(await f.text(), 'file')); tcMemo = null; tcShowSettings(); toast('Your list is in use until this page is closed.'); };
+  $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
+  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; tcLists.set('file', parseTagList(await f.text(), 'file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
   (async () => { if (MS) { try { tcInfo = await samApi('/api/taglists'); } catch (e) {} } await tcLoad(); })();
 }

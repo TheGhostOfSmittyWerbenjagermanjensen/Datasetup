@@ -87,11 +87,11 @@ function renderLines(focus) {
   const live = () => [...box.querySelectorAll('.tl:not(.add) input')];
   const row = (value, add) => {
     const r = document.createElement('div'); r.className = 'tl' + (add ? ' add' : '');
-    const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = add ? '+' : '⋮⋮'; if (!add) grip.title = 'Drag to move this tag.';
-    const inp = document.createElement('input'); inp.type = 'text'; inp.value = value; inp.spellcheck = false; inp.readOnly = ro; inp.title = add ? 'Type a tag to add. Several may be given, separated by commas.' : 'This tag. Enter adds one after it; emptying it removes it.';
-    if (add) inp.placeholder = 'add a tag…'; else { const c = chipColor(value); if (c) inp.style.color = c; }
+    const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = add ? '+' : '⋮⋮'; if (!add) grip.title = lt('Drag to move this tag.');
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = value; inp.spellcheck = false; inp.readOnly = ro; inp.title = add ? lt('Type a tag to add. Several may be given, separated by commas.') : lt('This tag. Enter adds one after it; emptying it removes it.');
+    if (add) inp.placeholder = lt('add a tag…'); else { const c = chipColor(value); if (c) inp.style.color = c; }
     r.append(grip, inp);
-    if (!add) { const del = document.createElement('button'); del.className = 'ic2'; del.innerHTML = ICON_X; del.title = 'Remove this tag.'; del.disabled = ro; del.onclick = () => { r.remove(); commitLines(true); renderLines(); }; r.append(del); }
+    if (!add) { const del = document.createElement('button'); del.className = 'ic2'; del.innerHTML = ICON_X; del.title = lt('Remove this tag.'); del.disabled = ro; del.onclick = () => { r.remove(); commitLines(true); renderLines(); }; r.append(del); }
     const rows = () => [...box.querySelectorAll('.tl')];
     inp.addEventListener('input', () => {
       if (inp.value.includes(',')) { const at = rows().indexOf(r), parts = tagsOf(inp.value); if (add) { r.classList.remove('add'); } inp.value = parts.join(','); spreadRow(r, parts); commitLines(true); renderLines(at + parts.length); return; }
@@ -151,8 +151,8 @@ function wireMoves() {
   ta.addEventListener('contextmenu', redunMenu);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').hidden && !e.target.closest('#ctx')) $('ctx').hidden = true; }, true);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.stopPropagation(); } }, true);
-  $('bRedunScalesReset').onclick = () => { resetKeys(['redunScales', 'redunColours', 'redunColourOf']); toast('The built-in scales and colours are back.'); };
-  $('bRedunReset').onclick = () => { const n = Object.keys(S.redunHere || {}).length; setSetting('redunHere', {}); toast(n ? `Forgotten for ${n} image${n === 1 ? '' : 's'}.` : 'There were none.'); };
+  $('bRedunScalesReset').onclick = () => { resetKeys(['redunScales', 'redunColours', 'redunColourOf']); toast(lt('The built-in scales and colours are back.')); };
+  $('bRedunReset').onclick = () => { const n = Object.keys(S.redunHere || {}).length; setSetting('redunHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   $('redunList').onchange = () => { const list = []; for (const line of $('redunList').value.split('\n')) { const [a, b] = line.split('|'); if (a && b && normText(a) && normText(b)) list.push(pairKey(a, b)); } setSetting('redunOk', [...new Set(list)]); };
   showRedunList();
   showLines();

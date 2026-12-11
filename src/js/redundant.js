@@ -56,12 +56,12 @@ function redunMenuAt(e, tags, hit) {
   const mark = hit >= 0 ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
   e.preventDefault();
   const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
-  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? `“${me}” is implied by “${other}”.` : mark.kind === 'sure' ? `“${me}” is already said by “${other}”.` : `“${me}” and “${other}” may say the same thing.`; menu.append(head);
+  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? ltf('“{a}” is implied by “{b}”.', { a: me, b: other }) : mark.kind === 'sure' ? ltf('“{a}” is already said by “{b}”.', { a: me, b: other }) : ltf('“{a}” and “{b}” may say the same thing.', { a: me, b: other }); menu.append(head);
   const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
   const drop = (name) => setTagText(joinTags(tags.map(t => t.text).filter(t => t !== name)));
-  item(`Remove “${me}”`, () => drop(me)); item(`Remove “${other}”`, () => drop(other));
-  item('Both are right in this image', () => { const k = hereKey(curEntry()), all = Object.assign({}, S.redunHere); all[k] = (all[k] || []).concat(pairKey(me, other)); setSetting('redunHere', all); });
-  item('Never underline this pair, in any image', () => setSetting('redunOk', (S.redunOk || []).concat(pairKey(me, other))));
+  item(ltf('Remove “{tag}”', { tag: me }), () => drop(me)); item(ltf('Remove “{tag}”', { tag: other }), () => drop(other));
+  item(lt('Both are right in this image'), () => { const k = hereKey(curEntry()), all = Object.assign({}, S.redunHere); all[k] = (all[k] || []).concat(pairKey(me, other)); setSetting('redunHere', all); });
+  item(lt('Never underline this pair, in any image'), () => setSetting('redunOk', (S.redunOk || []).concat(pairKey(me, other))));
   menu.hidden = false;
   menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 6) + 'px';
 }

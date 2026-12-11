@@ -79,7 +79,7 @@ function bindControls() {
       onSetting(k);
     });
     const name = el.closest('.c') && el.closest('.c').querySelector('span');
-    if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast('Reset to ' + JSON.stringify(S[k]) + '.'); }); }
+    if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast(ltf('Reset to {value}.', { value: JSON.stringify(S[k]) })); }); }
   });
 }
 function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }

@@ -5,7 +5,7 @@
    "Restore original" can move them back at any time. With several images selected, one rectangle crops them all:
    it is kept as fractions of the image, so an image of another size is cropped at the same relative place. */
 let crop = null;                   // { x, y, w, h } in pixels of the image on screen, while the crop bar is open
-const CROP_ASPECTS = [['free', 'Free'], ['orig', 'As the image'], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', 'Other…']];
+const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other…')]];
 function cropSub() { const n = String(S.cropSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'originals'; }
 function cropRatio() {
   const v = $('cropAspect').value;
@@ -40,9 +40,9 @@ function cropShow() {
   if (!crop) return;
   for (const k of ['x', 'y', 'w', 'h']) { const el = $('crop' + k.toUpperCase()); if (document.activeElement !== el) el.value = crop[k]; }
   const n = cropTargets().length, e = curEntry();
-  $('cropInfo').textContent = `${crop.w} × ${crop.h}` + (n > 1 ? ` · ${n} images` : '');
+  $('cropInfo').textContent = `${crop.w} × ${crop.h}` + (n > 1 ? ' · ' + ltn(n, '{n} image', '{n} images') : '');
   $('cropCustom').hidden = $('cropAspect').value !== 'custom';
-  const back = restoreTargets().length; $('bCropRestore').hidden = !back; $('bCropRestore').textContent = back > 1 ? `Restore ${back} originals` : 'Restore original';
+  const back = restoreTargets().length; $('bCropRestore').hidden = !back; $('bCropRestore').textContent = back > 1 ? ltf('Restore {n} originals', { n: back }) : lt('Restore original');
   $('cropBar').style.top = manyPicked() ? '40px' : '0';
   setInset();
 }
@@ -136,7 +136,7 @@ async function cropPng(buf, x, y, w, h) {
    trusted where the browser hands back the pixels it was given (see canvasExact). */
 async function cropImage(e, blob, r, noisy) {
   if (/\.png$/i.test(e.name)) { const out = await cropPng(await blob.arrayBuffer(), r.x, r.y, r.w, r.h).catch(() => null); if (out) return out; }
-  if (!canvasExact() && !noisy) throw new Error(`${e.name} is not a PNG, and this browser adds privacy noise to pictures a page redraws, so it cannot be cropped here without being altered.`);
+  if (!canvasExact() && !noisy) throw new Error(ltf('{name} is not a PNG, and this browser adds privacy noise to pictures a page redraws, so it cannot be cropped here without being altered.', { name: e.name }));
   const bmp = await bitmap(blob, { colorSpaceConversion: 'default' }), c = new OffscreenCanvas(r.w, r.h), g = c.getContext('2d');
   g.drawImage(bmp, -r.x, -r.y); bmp.close();
   if (typeof CompressionStream === 'undefined') return c.convertToBlob({ type: 'image/png' });
@@ -167,7 +167,7 @@ const cropFs = {
     if (backend.kind === 'http') { await api('/api/new?rel=' + encodeURIComponent(relOf(e, sub, name)), { method: 'POST', body: blob }); return; }
     const d = await subHandle(e, sub, true);
     let there = true; try { await d.getFileHandle(name); } catch (err) { there = false; }
-    if (there) throw new Error(name + ' is already there.');
+    if (there) throw new Error(ltf('{name} is already there.', { name }));
     const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close();
   },
   /* from / to: [sub-folder or '', name] */
@@ -175,7 +175,7 @@ const cropFs = {
     if (backend.kind === 'http') { const path = ([s, n]) => relOf(e, s, n); await api('/api/move?from=' + encodeURIComponent(path(from)) + '&to=' + encodeURIComponent(path(to)), { method: 'POST' }); return; }
     const dir = ([s], make) => subHandle(e, s, make), a = await dir(from, false), b = await dir(to, true);
     let there = true; try { await b.getFileHandle(to[1]); } catch (err) { there = false; }
-    if (there) throw new Error(to[1] + ' is already there.');
+    if (there) throw new Error(ltf('{name} is already there.', { name: to[1] }));
     const src = await a.getFileHandle(from[1]), w = await (await b.getFileHandle(to[1], { create: true })).createWritable();
     await w.write(await src.getFile()); await w.close(); await a.removeEntry(from[1]);
   },
@@ -207,52 +207,52 @@ function filesOf(stem, names, lane) {
 async function cropApply() {
   if (!crop || !doc) return;
   const ref = { iw: doc.iw, ih: doc.ih }, frac = { x: crop.x / ref.iw, y: crop.y / ref.ih, w: crop.w / ref.iw, h: crop.h / ref.ih }, cur = curEntry(), sub = cropSub();
-  if (crop.w === ref.iw && crop.h === ref.ih) { toast('The rectangle is the whole image: there is nothing to crop.'); return; }
-  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved before cropping.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  await withBusy('Checking the images…', async () => {
+  if (crop.w === ref.iw && crop.h === ref.ih) { toast(lt('The rectangle is the whole image: there is nothing to crop.')); return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved before cropping.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  await withBusy(lt('Checking the images…'), async () => {
     // ---- 1. check
     let jobs = []; const bad = [], dirNames = new Map(), claimed = new Map();
     const namesIn = async (e) => { const k = dirOf(e); if (!dirNames.has(k)) dirNames.set(k, await cropFs.names(e, '')); return dirNames.get(k); };
     for (const e of cropTargets()) {
       const j = { e, newStem: /-crop$/i.test(e.stem) ? e.stem : e.stem + '-crop', also: [] };
       try { j.blob = await backend.readImage(e); const bmp = await bitmap(j.blob); j.iw = bmp.width; j.ih = bmp.height; bmp.close(); }
-      catch (err) { bad.push({ j, why: 'it could not be read as a picture', force: false }); continue; }
+      catch (err) { bad.push({ j, why: lt('it could not be read as a picture'), force: false }); continue; }
       const same = j.iw === ref.iw && j.ih === ref.ih, r = same ? { x: crop.x, y: crop.y, w: crop.w, h: crop.h } : { x: Math.round(frac.x * j.iw), y: Math.round(frac.y * j.ih), w: Math.max(1, Math.round(frac.w * j.iw)), h: Math.max(1, Math.round(frac.h * j.ih)) };
       r.x = clamp(r.x, 0, j.iw - 1); r.y = clamp(r.y, 0, j.ih - 1); r.w = Math.min(r.w, j.iw - r.x); r.h = Math.min(r.h, j.ih - r.y); j.r = r;
       const key = (dirOf(e) + j.newStem).toLowerCase(), here = await namesIn(e);
-      if (claimed.has(key)) { bad.push({ j, why: `its crop would have the same name as that of ${claimed.get(key)}`, force: false }); continue; }
+      if (claimed.has(key)) { bad.push({ j, why: ltf('its crop would have the same name as that of {name}', { name: claimed.get(key) }), force: false }); continue; }
       claimed.set(key, e.name);
-      if (r.w === j.iw && r.h === j.ih) { bad.push({ j, why: 'the rectangle covers all of it, so there is nothing to crop', force: false }); continue; }
+      if (r.w === j.iw && r.h === j.ih) { bad.push({ j, why: lt('the rectangle covers all of it, so there is nothing to crop'), force: false }); continue; }
       const inWay = [];
       if (j.newStem !== e.stem) for (const lane of fileLanes()) for (const n of filesOf(j.newStem, lane ? await cropFs.names(e, lane) : here, lane)) inWay.push([lane, n]);
-      if (inWay.length) { j.also = inWay; bad.push({ j, why: `${j.newStem}.png is already there from an earlier crop`, force: true, how: 'the earlier crop is moved into the originals folder as well' }); continue; }
-      if (!/\.png$/i.test(e.name) && !canvasExact()) { j.noisy = true; bad.push({ j, why: 'it is not a PNG, and this browser adds privacy noise to pictures it redraws', force: true, how: 'it is cropped with that slight noise in its pixels' }); continue; }
+      if (inWay.length) { j.also = inWay; bad.push({ j, why: ltf('{name} is already there from an earlier crop', { name: j.newStem + '.png' }), force: true, how: lt('the earlier crop is moved into the originals folder as well') }); continue; }
+      if (!/\.png$/i.test(e.name) && !canvasExact()) { j.noisy = true; bad.push({ j, why: lt('it is not a PNG, and this browser adds privacy noise to pictures it redraws'), force: true, how: lt('it is cropped with that slight noise in its pixels') }); continue; }
       jobs.push(j);
     }
     $('busy').style.display = 'none';
     if (bad.length) {
-      const list = bad.slice(0, 8).map(b => `${b.j.e.name}: ${b.why}.`).join('\n') + (bad.length > 8 ? `\n… and ${bad.length - 8} more` : ''), canForce = bad.every(b => b.force), hows = [...new Set(bad.filter(b => b.force).map(b => b.how))];
-      const buttons = []; if (jobs.length) buttons.push(['rest', `Crop the other ${jobs.length}`, true]);
-      if (canForce) buttons.push(['force', bad.length + jobs.length === 1 ? 'Crop it anyway' : `Crop all ${bad.length + jobs.length} anyway`, !jobs.length]);
-      buttons.push(['cancel', 'Cancel']);
-      const a = await ask(`${bad.length === 1 ? 'One image' : bad.length + ' images'} cannot be cropped as things are. Nothing has been changed.\n\n${list}` + (canForce ? `\n\n“Anyway” means: ${hows.join('; ')}.` : '') + '\n\nCancel to change the rectangle or the selection.', buttons);
+      const list = bad.slice(0, 8).map(b => ltf('{name}: {why}.', { name: b.j.e.name, why: b.why })).join('\n') + (bad.length > 8 ? '\n' + ltf('… and {n} more', { n: bad.length - 8 }) : ''), canForce = bad.every(b => b.force), hows = [...new Set(bad.filter(b => b.force).map(b => b.how))];
+      const buttons = []; if (jobs.length) buttons.push(['rest', ltf('Crop the other {n}', { n: jobs.length }), true]);
+      if (canForce) buttons.push(['force', bad.length + jobs.length === 1 ? lt('Crop it anyway') : ltf('Crop all {n} anyway', { n: bad.length + jobs.length }), !jobs.length]);
+      buttons.push(['cancel', lt('Cancel')]);
+      const a = await ask(ltn(bad.length, 'One image cannot be cropped as things are. Nothing has been changed.', '{n} images cannot be cropped as things are. Nothing has been changed.') + '\n\n' + list + (canForce ? '\n\n' + ltf('“Anyway” means: {hows}.', { hows: hows.join('; ') }) : '') + '\n\n' + lt('Cancel to change the rectangle or the selection.'), buttons);
       if (a === 'force') jobs = jobs.concat(bad.map(b => b.j)); else if (a !== 'rest') return;
     }
     if (!jobs.length) return;
-    const lines = jobs.slice(0, 12).map(j => `${j.e.name}: ${j.iw} × ${j.ih} → ${j.r.w} × ${j.r.h}`).join('\n') + (jobs.length > 12 ? `\n… and ${jobs.length - 12} more` : '');
-    const a = await ask(`Crop ${jobs.length === 1 ? 'this image' : 'these ' + jobs.length + ' images'}?\n\n${lines}\n\nEach becomes “name-crop.png”, with its mask, tags and caption. The image it came from and its files are moved, unchanged, into the folder “${sub}”, from where “Restore original” brings them back.`, [['yes', 'Crop', true], ['no', 'Cancel']]);
+    const lines = jobs.slice(0, 12).map(j => `${j.e.name}: ${j.iw} × ${j.ih} → ${j.r.w} × ${j.r.h}`).join('\n') + (jobs.length > 12 ? '\n' + ltf('… and {n} more', { n: jobs.length - 12 }) : '');
+    const a = await ask(ltn(jobs.length, 'Crop this image?', 'Crop these {n} images?') + '\n\n' + lines + '\n\n' + ltf('Each becomes “name-crop.png”, with its mask, tags and caption. The image it came from and its files are moved, unchanged, into the folder “{sub}”, from where “Restore original” brings them back.', { sub }), [['yes', lt('Crop'), true], ['no', lt('Cancel')]]);
     if (a !== 'yes') return;
     // ---- 2. make everything, touching nothing
     $('busy').style.display = 'block';
     let n = 0;
     for (const j of jobs) {
-      $('busy').textContent = `Cropping ${++n} of ${jobs.length}…`; await nextFrame();
+      $('busy').textContent = ltf('Cropping {i} of {n}…', { i: ++n, n: jobs.length }); await nextFrame();
       const e = j.e; j.out = [[j.newStem + '.png', await cropImage(e, j.blob, j.r, j.noisy)]]; j.blob = null;
       if (e.hasMask) { const m = await readMaskFile(await backend.readMask(e), j.iw, j.ih), cut = new Uint8Array(j.r.w * j.r.h); for (let y = 0; y < j.r.h; y++) cut.set(m.subarray((j.r.y + y) * j.iw + j.r.x, (j.r.y + y) * j.iw + j.r.x + j.r.w), y * j.r.w); j.out.push([maskNameFor(j.newStem), await encodeGrayPng(cut, j.r.w, j.r.h), maskLane()]); }
       for (const kind in TEXT_KINDS) { const t = await backend.readText(e, extOf(kind)); if (t.exists) j.out.push([j.newStem + extOf(kind), new Blob([t.text])]); }
     }
     // ---- 3. move and write, keeping note of each step so that it can be taken back
-    $('busy').textContent = 'Writing…';
+    $('busy').textContent = lt('Writing…');
     const done = []; let shown = null;
     try {
       for (const j of jobs) {
@@ -268,14 +268,14 @@ async function cropApply() {
       let undone = true;
       for (const step of done.reverse()) { try { if (step[0] === 'write') await cropFs.discard(step[1], step[2], step[3]); else await cropFs.move(step[1], step[3], step[2]); } catch (e2) { undone = false; console.error(e2); } }
       cropClose(); await loadListing(backend);
-      await ask(`The crop could not be finished: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was, and no image was cropped.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
+      await ask(ltf('The crop could not be finished: {why}', { why: err.message || err }) + '\n\n' + (undone ? lt('Every step already taken has been taken back: the folder is as it was, and no image was cropped.') : ltf('Some steps could not be taken back. Look in “{sub}” for the files that were moved there.', { sub })), [['ok', lt('OK'), true]]);
       return;
     }
     for (const j of jobs) rekeyHere(j.e.rel, dirOf(j.e) + j.newStem + '.png');       // what was chosen for an image alone goes with it
     cropClose();
     await loadListing(backend);
     const i = state.entries.findIndex(e => e.rel === shown); if (i > 0) await gotoIndex(i);
-    toast(`Cropped ${jobs.length} image${jobs.length === 1 ? '' : 's'}. The original${jobs.length === 1 ? ' is' : 's are'} in “${sub}”.`);
+    toast(ltn(jobs.length, 'Cropped {n} image. The original is in “{sub}”.', 'Cropped {n} images. The originals are in “{sub}”.', { sub }));
   });
 }
 /* Put back the images that crops came from: the crop in view, or every crop among the selected images. An
@@ -304,30 +304,31 @@ async function cropRestore() {
     }
     keys.push([e.rel, dirOf(e) + orig]); if (e === cur) shown = dirOf(e) + orig;
   }
-  if (missing.length && !plan.length) { toast(missing.length === 1 ? `The original of ${missing[0]} is not in “${sub}”.` : `None of the originals is in “${sub}”.`, true); return; }
-  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  const n = keys.length, lack = missing.length ? `\n\nLeft as ${missing.length === 1 ? 'it is' : 'they are'}, because the original is not in “${sub}”: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ' and ' + (missing.length - 6) + ' more' : ''}.` : '';
-  const q = n === 1 ? `Bring back the original of ${keys[0][0].split('/').pop()}? The cropped image and its mask move into “${sub}”; the tags and caption stay as they are now.` : `Bring back the originals of these ${n} crops? The cropped images and their masks move into “${sub}”; the tags and captions stay as they are now.`;
-  if (await ask(q + lack, [['yes', n === 1 ? 'Restore original' : `Restore ${n} originals`, true], ['no', 'Cancel']]) !== 'yes') return;
-  await withBusy('Restoring…', async () => {
+  if (missing.length && !plan.length) { toast(missing.length === 1 ? ltf('The original of {name} is not in “{sub}”.', { name: missing[0], sub }) : ltf('None of the originals is in “{sub}”.', { sub }), true); return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  const n = keys.length, left = missing.length > 6 ? ltf('{names} and {n} more', { names: missing.slice(0, 6).join(', '), n: missing.length - 6 }) : missing.slice(0, 6).join(', ');
+  const lack = missing.length ? '\n\n' + ltn(missing.length, 'Left as it is, because the original is not in “{sub}”: {names}.', 'Left as they are, because the original is not in “{sub}”: {names}.', { sub, names: left }) : '';
+  const q = n === 1 ? ltf('Bring back the original of {name}? The cropped image and its mask move into “{sub}”; the tags and caption stay as they are now.', { name: keys[0][0].split('/').pop(), sub }) : ltf('Bring back the originals of these {n} crops? The cropped images and their masks move into “{sub}”; the tags and captions stay as they are now.', { n, sub });
+  if (await ask(q + lack, [['yes', n === 1 ? lt('Restore original') : ltf('Restore {n} originals', { n }), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  await withBusy(lt('Restoring…'), async () => {
     const done = [];
     try { for (const [e, from, to] of plan) { await cropFs.move(e, from, to); done.push([e, from, to]); } }
     catch (err) {
       let undone = true;
       for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, to, from); } catch (e2) { undone = false; console.error(e2); } }
       cropClose(); await loadListing(backend);
-      await ask(`The originals could not be brought back: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
+      await ask(ltf('The originals could not be brought back: {why}', { why: err.message || err }) + '\n\n' + (undone ? lt('Every step already taken has been taken back: the folder is as it was.') : ltf('Some steps could not be taken back. Look in “{sub}” for the files that were moved there.', { sub })), [['ok', lt('OK'), true]]);
       return;
     }
     for (const [was, now] of keys) rekeyHere(was, now);
     cropClose();
     await loadListing(backend);
     const i = state.entries.findIndex(x => x.rel === shown); if (i > 0) await gotoIndex(i);
-    toast(n === 1 ? 'The original is back.' : `${n} originals are back.`);
+    toast(n === 1 ? lt('The original is back.') : ltf('{n} originals are back.', { n }));
   });
 }
 function wireCrop() {
-  const sel = $('cropAspect'); for (const [v, label] of CROP_ASPECTS) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o); }
+  const sel = $('cropAspect'); for (const [v, label] of CROP_ASPECTS) { const o = document.createElement('option'); o.value = v; o.textContent = lt(label); sel.append(o); }
   $('bCrop').onclick = () => crop ? cropClose() : cropOpen();
   $('bCropGo').onclick = cropApply; $('bCropCancel').onclick = cropClose; $('bCropRestore').onclick = cropRestore;
   /* A typed number is kept as typed where it can be: a new X or Y shortens the rectangle sooner than move it back. */

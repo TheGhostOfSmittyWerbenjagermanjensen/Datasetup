@@ -58,21 +58,21 @@ let lasso = null;                    // {mode, pts, erase, dragging, purpose: 'f
 function lassoOutline(l) { return l.mode === 'spline' ? splinePoints(l.pts) : l.pts; }
 function cancelLasso() { if (lasso) { lasso = null; requestDraw(); } }
 function lassoHint() {
-  $('lassoHint').textContent = S.lassoMode === 'free' ? 'Drag around an area. Right-drag erases it.'
-    : 'Click to place points; right-click the first point to erase instead. Enter or double-click closes · Backspace removes a point · Esc cancels.';
-  $('selHint').textContent = { rect: 'Drag a box.', free: 'Drag around an area.', poly: 'Click points; Enter or double-click closes.', spline: 'Click points; Enter or double-click closes.',
-    objects: 'Click a masked area to select all of it.' }[S.selMode] + (S.selMode === 'objects' ? ' Shift-click adds or removes one.' : ' Shift adds another. Drag a selection or its handles to adjust it.')
-    + (S.selMode === 'poly' || S.selMode === 'spline' ? ' Click its outline to add a point; Alt-click a point to remove it.' : '') + ' Actions and SAM then apply only there.';
+  $('lassoHint').textContent = S.lassoMode === 'free' ? lt('Drag around an area. Right-drag erases it.')
+    : lt('Click to place points; right-click the first point to erase instead. Enter or double-click closes · Backspace removes a point · Esc cancels.');
+  $('selHint').textContent = lt({ rect: ltx('Drag a box.'), free: ltx('Drag around an area.'), poly: ltx('Click points; Enter or double-click closes.'), spline: ltx('Click points; Enter or double-click closes.'),
+    objects: ltx('Click a masked area to select all of it.') }[S.selMode]) + ' ' + (S.selMode === 'objects' ? lt('Shift-click adds or removes one.') : lt('Shift adds another. Drag a selection or its handles to adjust it.'))
+    + (S.selMode === 'poly' || S.selMode === 'spline' ? ' ' + lt('Click its outline to add a point; Alt-click a point to remove it.') : '') + ' ' + lt('Actions and SAM then apply only there.');
 }
 async function finishLasso() {
   const l = lasso, d = doc; lasso = null; requestDraw();
   if (!l || !d || l.pts.length < 3) return;
   if (l.purpose === 'select') { addShape(d, { kind: l.mode === 'free' ? 'free' : l.mode, pts: l.pts }, l.add); return; }
-  await withBusy('Filling…', () => {
+  await withBusy(lt('Filling…'), () => {
     let sel = rasterPolygon(lassoOutline(l), d.w, d.h);
     if (!S.lassoAA) for (let i = 0; i < sel.length; i++) sel[i] = sel[i] >= 128 ? 255 : 0;
     if (S.lassoFeather > 0) sel = gaussBlur(sel, d.w, d.h, S.lassoFeather);
-    if (!applySelection(d, sel, l.erase ? 0 : S.grey, S.strength / 100, S.blend)) toast('Nothing changed: that area already has this value.');
+    if (!applySelection(d, sel, l.erase ? 0 : S.grey, S.strength / 100, S.blend)) toast(lt('Nothing changed: that area already has this value.'));
   });
 }
 function lassoDown(p, right, e, mode, purpose, add) {

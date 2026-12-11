@@ -50,12 +50,12 @@ async function applyBulk(label, entries, kind, fn, sure) {
     if (!T.loaded) { try { await loadTexts(e); } catch (err) { continue; } }
     const after = fn(T.text, e); if (after !== T.text) items.push({ e, kind, before: T.text, after });
   }
-  if (!items.length) { toast('Nothing to change: ' + label.toLowerCase() + ' makes no difference to ' + (entries.length === 1 ? 'that image.' : 'those images.')); return 0; }
-  if (sure && items.length > 1 && await ask(`${label}: this will change ${items.length} image${items.length === 1 ? '' : 's'}. Nothing is written until you save, and Undo takes it back.`, [['yes', 'Do it', true], ['no', 'Cancel']]) !== 'yes') return 0;
+  if (!items.length) { toast(ltn(entries.length, 'Nothing to change: {label} makes no difference to that image.', 'Nothing to change: {label} makes no difference to those images.', { label: label.toLowerCase() })); return 0; }
+  if (sure && items.length > 1 && await ask(ltn(items.length, '{label}: this will change {n} image. Nothing is written until you save, and Undo takes it back.', '{label}: this will change {n} images. Nothing is written until you save, and Undo takes it back.', { label }), [['yes', lt('Do it'), true], ['no', lt('Cancel')]]) !== 'yes') return 0;
   for (const it of items) { const T = textState(it.e)[it.kind]; T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = it.after; }
   bulkUndo.push({ label, items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0;
   afterBulk(items);
-  toast(`${label}: ${items.length} image${items.length === 1 ? '' : 's'} changed.`);
+  toast(ltn(items.length, '{label}: {n} image changed.', '{label}: {n} images changed.', { label }));
   return items.length;
 }
 function afterBulk(items) {
@@ -75,7 +75,8 @@ function bulkStep(redo) {
     b.push({ text: was, c: 0 }); T.text = now; T.at = 0;
   }
   to.push(op); afterBulk(op.items);
-  toast(`${redo ? 'Redid' : 'Undid'} “${op.label}”` + (skipped ? `; ${skipped} image${skipped === 1 ? ' was' : 's were'} left alone because the text had changed since.` : '.'));
+  toast(redo ? (skipped ? ltn(skipped, 'Redid “{label}”; {n} image was left alone because the text had changed since.', 'Redid “{label}”; {n} images were left alone because the text had changed since.', { label: op.label }) : ltf('Redid “{label}”.', { label: op.label }))
+    : (skipped ? ltn(skipped, 'Undid “{label}”; {n} image was left alone because the text had changed since.', 'Undid “{label}”; {n} images were left alone because the text had changed since.', { label: op.label }) : ltf('Undid “{label}”.', { label: op.label })));
 }
 
 /* Counts of tags: over the chosen images, and over the whole dataset. Key: the tag in lower case with spaces. */
@@ -99,7 +100,7 @@ function renderChips(box, list, total, which, find, sort, none) {
     const b = document.createElement('button'); b.className = 'chip' + (pick.has(o.key) ? ' on' : ''); b.dataset.key = o.key;
     const c = chipColor(o.label); if (c) b.style.color = c;
     b.append(o.label); const i = document.createElement('i'); i.textContent = o.badge || (which === 'some' ? `${o.n}/${total}` : o.n); b.append(i);
-    b.title = o.tip || `“${o.label}” is on ${o.n} of ${total} image${total === 1 ? '' : 's'}. Click to choose it, Ctrl-click to choose several, then use a button below.`;
+    b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, Ctrl-click to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, Ctrl-click to choose several, then use a button below.', { label: o.label, count: o.n });
     b.onclick = (e) => {
       if (e.ctrlKey || e.metaKey) { if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key); }
       else { const only = pick.size === 1 && pick.has(o.key); pick.clear(); if (!only) pick.add(o.key); }
@@ -107,16 +108,16 @@ function renderChips(box, list, total, which, find, sort, none) {
     };
     box.append(b);
   }
-  if (more) { const n = document.createElement('span'); n.className = 'note'; n.textContent = `+ ${more} more: search to narrow them down`; box.append(n); }
-  else if (!rows.length) { const n = document.createElement('span'); n.className = 'note'; n.textContent = none !== undefined ? none : q ? 'No tag matches that search.' : which === 'some' ? 'The selected images have exactly the same tags.' : 'No tags yet.'; box.append(n); }
+  if (more) { const n = document.createElement('span'); n.className = 'note'; n.textContent = ltf('+ {more} more: search to narrow them down', { more }); box.append(n); }
+  else if (!rows.length) { const n = document.createElement('span'); n.className = 'note'; n.textContent = none !== undefined ? none : q ? lt('No tag matches that search.') : which === 'some' ? lt('The selected images have exactly the same tags.') : lt('No tags yet.'); box.append(n); }
 }
 /* The bar under the chips: what is chosen on the first line, then one row of buttons of equal width. */
 function actBar(el, chosen, note, buttons) {
   el.textContent = ''; el.hidden = !chosen.length; if (!chosen.length) return;
   const head = document.createElement('div'); head.className = 'acthead';
-  const b = document.createElement('b'); b.textContent = chosen.length === 1 ? chosen[0].label : `${chosen.length} tags`; b.title = chosen.map(o => o.label).join(', ');
+  const b = document.createElement('b'); b.textContent = chosen.length === 1 ? chosen[0].label : ltn(chosen.length, '{n} tag', '{n} tags'); b.title = chosen.map(o => o.label).join(', ');
   const n = document.createElement('span'); n.className = 'note'; n.textContent = note;
-  const x = document.createElement('button'); x.className = 'ic2'; x.innerHTML = ICON_X; x.title = 'Choose none.'; x.onclick = () => { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); };
+  const x = document.createElement('button'); x.className = 'ic2'; x.innerHTML = ICON_X; x.title = lt('Choose none.'); x.onclick = () => { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); };
   head.append(b, n, x); el.append(head);
   const row = document.createElement('div'); row.className = 'actrow';
   for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const btn = document.createElement('button'); btn.textContent = label; btn.title = tip; if (primary) btn.className = 'primary'; btn.onclick = fn; row.append(btn); }
@@ -124,12 +125,12 @@ function actBar(el, chosen, note, buttons) {
 }
 function filterBy(labels) {
   const f = $('tFilter'), terms = [].concat(labels).map(l => l.includes(',') ? `"${l}"` : l).join(', ');
-  f.value = f.value.trim() ? f.value.replace(/[\s,]+$/, '') + ', ' + terms : terms; applyFilter(); toast('Added to the filter.');
+  f.value = f.value.trim() ? f.value.replace(/[\s,]+$/, '') + ', ' + terms : terms; applyFilter(); toast(lt('Added to the filter.'));
 }
 async function renameTag(label, entries, sure) {
-  const to = await askText(`Rename the tag “${label}”. Several tags may be given, separated by commas; they take its place.`, label, 'Rename'); if (to === null) return;
+  const to = await askText(ltf('Rename the tag “{label}”. Several tags may be given, separated by commas; they take its place.', { label }), label, lt('Rename')); if (to === null) return;
   const list = tagsOf(to); if (!list.length || (list.length === 1 && list[0] === label)) return;
-  await applyBulk(`Rename “${label}”`, entries, 'tags', tagFns.replace(label, list), sure);
+  await applyBulk(ltf('Rename “{label}”', { label }), entries, 'tags', tagFns.replace(label, list), sure);
 }
 
 function setPanelMode(m) { if (m === 'selected' && !manyPicked()) m = 'image'; keepImage = m === 'image' && manyPicked(); panelMode = m; showPanels(); }
@@ -164,19 +165,19 @@ function drawSelected(ready) {
   const order = cur && texts.get(cur.rel) && texts.get(cur.rel).tags.loaded ? tagsOf(texts.get(cur.rel).tags.text).map(normText) : [];
   const all = [...counts.values()].filter(o => o.n === N).sort((a, b) => (order.indexOf(a.key) + 1 || 1e9) - (order.indexOf(b.key) + 1 || 1e9));
   const some = [...counts.values()].filter(o => o.n < N);
-  $('allInfo').textContent = ready ? `${all.length} · type here to change all ${N} images, then press Enter` : 'Reading text files…';
+  $('allInfo').textContent = ready ? ltf('{count} · type here to change all {n} images, then press Enter', { count: all.length, n: N }) : lt('Reading text files…');
   const ta = $('allText');
   if (document.activeElement !== ta) { ta.value = joinTags(all.map(o => o.label)); ta._keys = all.map(o => o.key); ta._labels = all.map(o => o.label); ta.readOnly = !ready; renderBackEl(ta); }
   $('someInfo').textContent = ready ? String(some.length) : '';
   renderChips($('someChips'), some, N, 'some', $('someFind').value, $('someSort').value);
   const chosen = some.filter(x => chipPick.some.has(x.key)), names = chosen.map(o => o.label), keys = new Set(chosen.map(o => o.key)), one = chosen.length === 1 ? chosen[0] : null;
   const tagsIn = (e) => new Set(tagCounts([e]).keys()), withAny = list.filter(e => { const t = tagsIn(e); return [...keys].some(k => t.has(k)); }), lacking = list.filter(e => { const t = tagsIn(e); return [...keys].some(k => !t.has(k)); });
-  const what = one ? `“${one.label}”` : `${chosen.length} tags`;
-  actBar($('someAct'), chosen, one ? `on ${one.n} of ${N}` : 'Ctrl-click chooses more', chosen.length ? [
-    [`Add to ${lacking.length}`, `Add ${one ? 'this tag' : 'these tags'}, at the end, to the ${lacking.length} selected image${lacking.length === 1 ? '' : 's'} that ${lacking.length === 1 ? 'does' : 'do'} not have ${one ? 'it' : 'them all'}.`, () => applyBulk(`Add ${what}`, list, 'tags', tagFns.add(names, 'end')), true],
-    [`Remove from ${withAny.length}`, `Remove ${one ? 'this tag' : 'these tags'} from the ${withAny.length} selected image${withAny.length === 1 ? '' : 's'} that ${withAny.length === 1 ? 'has' : 'have'} ${one ? 'it' : 'any of them'}.`, () => applyBulk(`Remove ${what}`, list, 'tags', tagFns.remove(names))],
-    [one ? 'Rename…' : '', 'Give this tag another name on the selected images that have it.', () => renameTag(one.label, withAny)],
-    ['Filter by', `Add ${one ? 'this tag' : 'these tags'} to the filter of the image list.`, () => filterBy(names)],
+  const what = one ? `“${one.label}”` : ltn(chosen.length, '{n} tag', '{n} tags');
+  actBar($('someAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: N }) : lt('Ctrl-click chooses more'), chosen.length ? [
+    [ltf('Add to {n}', { n: lacking.length }), one ? ltn(lacking.length, 'Add this tag, at the end, to the {n} selected image that does not have it.', 'Add this tag, at the end, to the {n} selected images that do not have it.') : ltn(lacking.length, 'Add these tags, at the end, to the {n} selected image that does not have them all.', 'Add these tags, at the end, to the {n} selected images that do not have them all.'), () => applyBulk(ltf('Add {what}', { what }), list, 'tags', tagFns.add(names, 'end')), true],
+    [ltf('Remove from {n}', { n: withAny.length }), one ? ltn(withAny.length, 'Remove this tag from the {n} selected image that has it.', 'Remove this tag from the {n} selected images that have it.') : ltn(withAny.length, 'Remove these tags from the {n} selected image that has any of them.', 'Remove these tags from the {n} selected images that have any of them.'), () => applyBulk(ltf('Remove {what}', { what }), list, 'tags', tagFns.remove(names))],
+    [one ? lt('Rename…') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
+    [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
 /* The "Tags in all" box was edited: work out what was taken out and what was put in, and do that to every image. */
@@ -187,57 +188,57 @@ async function commitAll() {
   ta._keys = null;
   if (!gone.length && !fresh.length) { showPanels(); return; }
   let fn, label;
-  if (gone.length === 1 && fresh.length === 1 && was.length === now.length) { fn = tagFns.replace(gone[0], fresh); label = `Rename “${gone[0]}” to “${fresh[0]}”`; }
-  else { const rem = tagFns.remove(gone), add = tagFns.add(fresh, 'end'); fn = (t) => add(gone.length ? rem(t) : t); label = [gone.length ? `Remove ${gone.length} tag${gone.length === 1 ? '' : 's'}` : '', fresh.length ? `add ${fresh.length}` : ''].filter(Boolean).join(', ').replace(/^add/, 'Add'); }
+  if (gone.length === 1 && fresh.length === 1 && was.length === now.length) { fn = tagFns.replace(gone[0], fresh); label = ltf('Rename “{from}” to “{to}”', { from: gone[0], to: fresh[0] }); }
+  else { const rem = tagFns.remove(gone), add = tagFns.add(fresh, 'end'); fn = (t) => add(gone.length ? rem(t) : t); label = gone.length && fresh.length ? ltn(gone.length, 'Remove {n} tag, add {more}', 'Remove {n} tags, add {more}', { more: fresh.length }) : gone.length ? ltn(gone.length, 'Remove {n} tag', 'Remove {n} tags') : ltf('Add {n}', { n: fresh.length }); }
   await applyBulk(label, list, 'tags', fn);
   showPanels();
 }
 function drawBulk() {
   const n = { selected: pickedEntries().length, filtered: state.entries.filter(e => !e.hide).length, all: state.entries.length };
-  for (const k of ['selected', 'filtered', 'all']) { const b = $('bScope' + k[0].toUpperCase() + k.slice(1)); b.classList.toggle('on', bulkScope === k); b.textContent = `${k[0].toUpperCase() + k.slice(1)} (${n[k]})`; }
+  for (const k of ['selected', 'filtered', 'all']) { const b = $('bScope' + k[0].toUpperCase() + k.slice(1)); b.classList.toggle('on', bulkScope === k); b.textContent = k === 'selected' ? ltf('Selected ({n})', { n: n[k] }) : k === 'filtered' ? ltf('Filtered ({n})', { n: n[k] }) : ltf('All ({n})', { n: n[k] }); }
   const cap = bulkIn === 'caption';
   $('bInTags').classList.toggle('on', !cap); $('bInCap').classList.toggle('on', cap);
-  $('bInTags').textContent = `Tags (${extOf('tags')})`; $('bInCap').textContent = `Captions (${extOf('caption')})`;
+  $('bInTags').textContent = ltf('Tags ({ext})', { ext: extOf('tags') }); $('bInCap').textContent = ltf('Captions ({ext})', { ext: extOf('caption') });
   $('bulkAnchorRow').hidden = cap || $('bulkPos').value !== 'after';
   $('bulkPos').querySelector('[value=after]').hidden = cap; if (cap && $('bulkPos').value === 'after') $('bulkPos').value = 'end';
   for (const el of document.querySelectorAll('.tagsOnly')) el.hidden = cap;
-  $('bulkAdd').placeholder = cap ? 'words to add to each caption' : 'tags to add, separated by commas';
-  $('bulkRemove').placeholder = cap ? 'a word or phrase to take out' : 'tags to remove, separated by commas';
-  $('bulkFrom').placeholder = cap ? 'this word or phrase' : 'this tag'; $('bulkTo').placeholder = cap ? 'that' : 'that (one tag or several)';
+  $('bulkAdd').placeholder = cap ? lt('words to add to each caption') : lt('tags to add, separated by commas');
+  $('bulkRemove').placeholder = cap ? lt('a word or phrase to take out') : lt('tags to remove, separated by commas');
+  $('bulkFrom').placeholder = cap ? lt('this word or phrase') : lt('this tag'); $('bulkTo').placeholder = cap ? lt('that') : lt('that (one tag or several)');
 }
 async function bulkRun(what) {
   const entries = bulkTargets(), kind = bulkIn === 'caption' ? 'caption' : 'tags', sure = bulkScope !== 'selected' || entries.length > 1, v = (id) => $(id).value.trim();
-  if (!entries.length) { toast('There are no images to change.', true); return; }
+  if (!entries.length) { toast(lt('There are no images to change.'), true); return; }
   let fn, label;
   if (kind === 'tags') {
-    if (what === 'add') { const tags = tagsOf(v('bulkAdd')), pos = $('bulkPos').value; if (!tags.length) return need('bulkAdd'); if (pos === 'after' && !v('bulkAnchor')) return need('bulkAnchor'); fn = tagFns.add(tags, pos, v('bulkAnchor')); label = `Add ${tags.length === 1 ? '“' + tags[0] + '”' : tags.length + ' tags'}`; }
-    if (what === 'remove') { const tags = tagsOf(v('bulkRemove')); if (!tags.length) return need('bulkRemove'); fn = tagFns.remove(tags); label = `Remove ${tags.length === 1 ? '“' + tags[0] + '”' : tags.length + ' tags'}`; }
-    if (what === 'replace') { const from = tagsOf(v('bulkFrom'))[0], to = tagsOf(v('bulkTo')); if (!from) return need('bulkFrom'); if (!to.length) return need('bulkTo'); fn = tagFns.replace(from, to); label = `Replace “${from}”`; }
-    if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = 'Move to the front'; }
-    if (what === 'dedupe') { fn = tagFns.dedupe(); label = 'Remove duplicate tags'; }
-    if (what === 'redundant') { fn = tagFns.redundant(); label = 'Remove redundant tags'; }
-    if (what === 'implied') { fn = tagFns.implied(); label = 'Remove implied tags'; }
-    if (what === 'implyAdd') { fn = tagFns.implyAdd(); label = 'Add implied tags'; }
+    if (what === 'add') { const tags = tagsOf(v('bulkAdd')), pos = $('bulkPos').value; if (!tags.length) return need('bulkAdd'); if (pos === 'after' && !v('bulkAnchor')) return need('bulkAnchor'); fn = tagFns.add(tags, pos, v('bulkAnchor')); label = ltf('Add {what}', { what: tags.length === 1 ? '“' + tags[0] + '”' : ltn(tags.length, '{n} tag', '{n} tags') }); }
+    if (what === 'remove') { const tags = tagsOf(v('bulkRemove')); if (!tags.length) return need('bulkRemove'); fn = tagFns.remove(tags); label = ltf('Remove {what}', { what: tags.length === 1 ? '“' + tags[0] + '”' : ltn(tags.length, '{n} tag', '{n} tags') }); }
+    if (what === 'replace') { const from = tagsOf(v('bulkFrom'))[0], to = tagsOf(v('bulkTo')); if (!from) return need('bulkFrom'); if (!to.length) return need('bulkTo'); fn = tagFns.replace(from, to); label = ltf('Replace “{from}”', { from }); }
+    if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = lt('Move to the front'); }
+    if (what === 'dedupe') { fn = tagFns.dedupe(); label = lt('Remove duplicate tags'); }
+    if (what === 'redundant') { fn = tagFns.redundant(); label = lt('Remove redundant tags'); }
+    if (what === 'implied') { fn = tagFns.implied(); label = lt('Remove implied tags'); }
+    if (what === 'implyAdd') { fn = tagFns.implyAdd(); label = lt('Add implied tags'); }
   } else {
-    if (what === 'add') { if (!v('bulkAdd')) return need('bulkAdd'); fn = capFns.add(v('bulkAdd'), $('bulkPos').value); label = 'Add to captions'; }
-    if (what === 'remove') { if (!v('bulkRemove')) return need('bulkRemove'); fn = capFns.remove(v('bulkRemove')); label = `Remove “${v('bulkRemove')}” from captions`; }
-    if (what === 'replace') { if (!v('bulkFrom')) return need('bulkFrom'); fn = capFns.replace(v('bulkFrom'), v('bulkTo')); label = `Replace “${v('bulkFrom')}” in captions`; }
+    if (what === 'add') { if (!v('bulkAdd')) return need('bulkAdd'); fn = capFns.add(v('bulkAdd'), $('bulkPos').value); label = lt('Add to captions'); }
+    if (what === 'remove') { if (!v('bulkRemove')) return need('bulkRemove'); fn = capFns.remove(v('bulkRemove')); label = ltf('Remove “{words}” from captions', { words: v('bulkRemove') }); }
+    if (what === 'replace') { if (!v('bulkFrom')) return need('bulkFrom'); fn = capFns.replace(v('bulkFrom'), v('bulkTo')); label = ltf('Replace “{words}” in captions', { words: v('bulkFrom') }); }
   }
   if (fn) await applyBulk(label, entries, kind, fn, sure);
 }
 function lowShown() { return S.lowTab === 'tags'; }
-function need(id) { $(id).focus(); toast('Fill in the highlighted box first.', true); }
+function need(id) { $(id).focus(); toast(lt('Fill in the highlighted box first.'), true); }
 function drawDataTags(ready) {
   const total = state.entries.length, counts = ready ? tagCounts(state.entries) : new Map(), list = [...counts.values()];
-  $('dataInfo').textContent = !lowShown() ? '' : ready ? String(list.length) : 'Reading…'; $('dataInfo').title = `${list.length} different tags across ${total} image${total === 1 ? '' : 's'}`;
+  $('dataInfo').textContent = !lowShown() ? '' : ready ? String(list.length) : lt('Reading…'); $('dataInfo').title = ltn(total, '{count} different tags across {n} image', '{count} different tags across {n} images', { count: list.length });
   renderChips($('dataChips'), list, total, 'data', $('dataFind').value, $('dataSort').value);
   const chosen = list.filter(x => chipPick.data.has(x.key)), names = chosen.map(o => o.label), keys = new Set(chosen.map(o => o.key)), one = chosen.length === 1 ? chosen[0] : null, sel = pickedEntries();
-  const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? `“${one.label}”` : `${chosen.length} tags`;
-  actBar($('dataAct'), chosen, one ? `on ${one.n} of ${total}` : 'Ctrl-click chooses more', chosen.length ? [
-    [sel.length > 1 ? `Add to selected (${sel.length})` : sel.length ? 'Add to this image' : '', `Add ${one ? 'this tag' : 'these tags'}, at the end, to the selected images that do not have ${one ? 'it' : 'them'}.`, () => applyBulk(`Add ${what}`, sel, 'tags', tagFns.add(names, 'end')), true],
-    [one ? 'Rename…' : '', 'Give this tag another name on every image that has it.', () => renameTag(one.label, has, true)],
-    [`Remove from ${has.length}…`, `Remove ${one ? 'this tag' : 'these tags'} from every image that has ${one ? 'it' : 'any of them'}.`, () => applyBulk(`Remove ${what} everywhere`, has, 'tags', tagFns.remove(names), true)],
-    ['Filter by', `Add ${one ? 'this tag' : 'these tags'} to the filter of the image list.`, () => filterBy(names)],
+  const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? `“${one.label}”` : ltn(chosen.length, '{n} tag', '{n} tags');
+  actBar($('dataAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: total }) : lt('Ctrl-click chooses more'), chosen.length ? [
+    [sel.length > 1 ? ltf('Add to selected ({n})', { n: sel.length }) : sel.length ? lt('Add to this image') : '', one ? lt('Add this tag, at the end, to the selected images that do not have it.') : lt('Add these tags, at the end, to the selected images that do not have them.'), () => applyBulk(ltf('Add {what}', { what }), sel, 'tags', tagFns.add(names, 'end')), true],
+    [one ? lt('Rename…') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
+    [ltf('Remove from {n}…', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
+    [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
 function wirePanels() {

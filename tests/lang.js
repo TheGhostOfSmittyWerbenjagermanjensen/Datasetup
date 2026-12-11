@@ -3,7 +3,7 @@
 // covers it and keeps the markup, and the page changes language, back and forth, without disturbing what the
 // program itself has written.   node lang.js --write   rewrites src/lang/keys.json from the page as it is.
 const { chromium } = require('playwright');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), { collect } = require('./lang_msgs.js');
 let fails = 0;
 const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
 const L = path.join(__dirname, '..', 'src', 'lang'), CODES = ['es', 'ja', 'zh'];
@@ -12,10 +12,13 @@ const L = path.join(__dirname, '..', 'src', 'lang'), CODES = ['es', 'ja', 'zh'];
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: 'en-US' }), page = await ctx.newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => window.Datasetup && Datasetup.doc && Datasetup.doc.bmp);
-  const keys = await page.evaluate(() => Datasetup.langKeys());
-  if (process.argv.includes('--write')) { fs.writeFileSync(path.join(L, 'keys.json'), JSON.stringify(keys, null, 1) + '\n'); console.log('Wrote src/lang/keys.json:', keys.text.length, 'texts,', Object.keys(keys.tips).length, 'descriptions.'); await browser.close(); process.exit(0); }
+  const keys = await page.evaluate(() => Datasetup.langKeys()); const code = collect(path.join(__dirname, '..', 'src', 'js')); keys.msgs = code.msgs.filter(s => !keys.text.includes(s));
+  if (process.argv.includes('--write')) { fs.writeFileSync(path.join(L, 'keys.json'), JSON.stringify(keys, null, 1) + '\n'); console.log('Wrote src/lang/keys.json:', keys.text.length, 'texts,', Object.keys(keys.tips).length, 'descriptions,', keys.msgs.length, 'texts made in code.'); await browser.close(); process.exit(0); }
   const kept = JSON.parse(fs.readFileSync(path.join(L, 'keys.json'), 'utf8'));
   const gone = kept.text.filter(s => !keys.text.includes(s)), fresh = keys.text.filter(s => !kept.text.includes(s)), tipsOff = Object.keys(keys.tips).filter(k => kept.tips[k] !== keys.tips[k]).concat(Object.keys(kept.tips).filter(k => !(k in keys.tips)));
+  const msgsOff = keys.msgs.filter(s => !(kept.msgs || []).includes(s)).concat((kept.msgs || []).filter(s => !keys.msgs.includes(s)));
+  ok(!code.bad.length, 'every text made in code is given to lt, ltf, ltn or ltx as a plain literal, so that it can be collected', code.bad.slice(0, 5));
+  ok(!msgsOff.length, 'and src/lang/keys.json lists those too', msgsOff.slice(0, 5));
   ok(!gone.length && !fresh.length && !tipsOff.length, 'src/lang/keys.json lists the page’s texts as they are now (else: node lang.js --write, then translate what is new)', { gone: gone.slice(0, 5), fresh: fresh.slice(0, 5), tips: tipsOff.slice(0, 8) });
 
   // ---------------- every language file
@@ -27,6 +30,9 @@ const L = path.join(__dirname, '..', 'src', 'lang'), CODES = ['es', 'ja', 'zh'];
     ok(!extra.length, `${code}: and nothing is left over from texts that are gone`, extra.slice(0, 5));
     const broken = keys.text.filter(s => j.text[s] && (marks(s) !== marks(j.text[s]) || codes(s) !== codes(j.text[s]))).concat(Object.keys(keys.tips).filter(k => j.tips[k] && marks(keys.tips[k]) !== marks(j.tips[k])));
     ok(!broken.length, `${code}: the markup, the code and the placeholders in a text are kept as they are`, broken.slice(0, 4));
+    const M = j.msgs || {}, noMsg = keys.msgs.filter(s => !M[s] && !j.text[s]), lost = keys.msgs.filter(s => M[s] && (marks(s) !== marks(M[s]) || (s.match(/\{\w+\}/g) || []).sort().join() !== (M[s].match(/\{\w+\}/g) || []).sort().join())), over = Object.keys(M).filter(s => !keys.msgs.includes(s));
+    ok(!noMsg.length, `${code}: every text made in code has a translation`, { n: noMsg.length, first: noMsg.slice(0, 4) });
+    ok(!lost.length && !over.length, `${code}: with its places to fill and its markup kept, and nothing left over`, lost.slice(0, 3).concat(over.slice(0, 3)));
   }
 
   // ---------------- the page changes language

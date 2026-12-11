@@ -119,7 +119,7 @@ function tokOver(e) {
 let tokSaid = false, tokAgain = 0;
 function tokLongReady() {
   const k = tokKind(); if (!k) return false;
-  if (!tok[k]) { tokFetch(k); if (k === 't5' && tok.asked.t5 && !tokSaid) { tokSaid = true; setTimeout(() => { if (!tok.t5 && tokLongOn()) toast('T5’s vocabulary is not on this computer yet. Settings offers to download it.', true); }, 600); } return false; }
+  if (!tok[k]) { tokFetch(k); if (k === 't5' && tok.asked.t5 && !tokSaid) { tokSaid = true; setTimeout(() => { if (!tok.t5 && tokLongOn()) toast(lt('T5’s vocabulary is not on this computer yet. Settings offers to download it.'), true); }, 600); } return false; }
   if (allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2 && tokLongOn()) applyFilter(); }); return false; }
   return true;
 }
@@ -131,9 +131,10 @@ function tokNote(text) {
   const n = tokCount(text); if (n === null) return '';
   const clip = S.tokKind === 'clip', max = clip ? S.tokMaxClip : S.tokMaxT5, over = max > 0 && n > max;
   const runs = clip && n > 75 ? Math.ceil(n / 75) : 0, of = max > 0 ? Math.ceil(max / 75) : 0;      // CLIP reads 75 at a time
-  const tail = over ? ` (over ${max})` : runs ? ` · ${runs}${of >= runs ? ' of ' + of : ''} runs` : '';
-  const tip = `${clip ? 'CLIP' : 'T5'} tokens, without the start and end markers a trainer adds.` + (runs ? ' CLIP reads 75 tokens at a time; a trainer that joins runs cuts the text where the orange marks are.' : '') + (over ? ` More than the ${max} set in Settings.` : '');
-  return ` · <span class="tok${over ? ' over' : ''}" title="${tip}">${n} token${n === 1 ? '' : 's'}${tail}</span>`;
+  const count = ltn(n, '{n} token', '{n} tokens');
+  const shown = over ? ltf('{count} (over {max})', { count, max }) : runs ? (of >= runs ? ltf('{count} · {runs} of {of} runs', { count, runs, of }) : ltf('{count} · {runs} runs', { count, runs })) : count;
+  const tip = (clip ? lt('CLIP tokens, without the start and end markers a trainer adds.') : lt('T5 tokens, without the start and end markers a trainer adds.')) + (runs ? ' ' + lt('CLIP reads 75 tokens at a time; a trainer that joins runs cuts the text where the orange marks are.') : '') + (over ? ' ' + ltf('More than the {max} set in Settings.', { max }) : '');
+  return ` · <span class="tok${over ? ' over' : ''}" title="${tip}">${shown}</span>`;
 }
 function tokShow() {
   const k = S.tokKind, row = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
@@ -141,13 +142,13 @@ function tokShow() {
   const note = $('tokState'); if (!note) return;
   const need = MS && k === 't5' && tok.asked.t5 && !tok.t5;
   $('bTokGet').style.display = $('bTokGet').parentElement.style.display = need ? '' : 'none';
-  note.textContent = !MS ? 'Tokens are counted through Datasetup’s server, which hands the page the vocabulary. Opened as a file, the page shows no count.'
-    : k === 'clip' && tok.asked.clip && !tok.clip ? 'CLIP’s vocabulary was not found: it is in the folder sam_engine/clip_tokenizer, beside the server.'
-    : need ? 'T5’s vocabulary is not on this computer yet. It is one file of 0.8 MB, from Google’s T5 v1.1 on Hugging Face (Apache License 2.0).' : '';
+  note.textContent = !MS ? lt('Tokens are counted through Datasetup’s server, which hands the page the vocabulary. Opened as a file, the page shows no count.')
+    : k === 'clip' && tok.asked.clip && !tok.clip ? lt('CLIP’s vocabulary was not found: it is in the folder sam_engine/clip_tokenizer, beside the server.')
+    : need ? lt('T5’s vocabulary is not on this computer yet. It is one file of 0.8 MB, from Google’s T5 v1.1 on Hugging Face (Apache License 2.0).') : '';
   note.style.display = note.textContent ? '' : 'none';
 }
 async function tokGet() {
-  try { await withBusy('Downloading…', async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
+  try { await withBusy(lt('Downloading…'), async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
   catch (e) { toast(e.message || String(e), true); }
 }
 function wireTokens() { $('bTokGet').onclick = tokGet; tokShow(); if (tokKind()) tokFetch(tokKind()); }

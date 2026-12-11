@@ -45,7 +45,7 @@ function erShow(j) {
   erInfo = j; const job = j.job || {};
   clearTimeout(erPoll);
   if (job.running) erPoll = setTimeout(erRefresh, 700);
-  else if (erWas) { if (job.done) toast(j.ready ? 'Erasing is ready.' : 'The set-up finished.'); else if (job.error) toast('The set-up stopped: ' + job.error, true); }
+  else if (erWas) { if (job.done) toast(j.ready ? lt('Erasing is ready.') : lt('The set-up finished.')); else if (job.error) toast(ltf('The set-up stopped: {error}', { error: job.error }), true); }
   erWas = !!job.running; inpShow();
 }
 /* Called with every redraw: bring the card and bars up to date when what they depend on has changed. */
@@ -55,35 +55,37 @@ function inpTick() { const d = doc, k = [d ? d.entry.rel : '', inpAny(d), !!(d &
 function inpShow() {
   const j = erInfo, job = (j && j.job) || {}, st = $('erState'); if (!st) return;
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : ''}"></span>`;
-  st.append(!MS ? 'Erasing runs through Datasetup’s server.' : !j ? 'Checking…' : job.running ? (job.step || 'Working') + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
-    : j.ready ? 'Ready (LaMa).' : !j.python && !j.model ? 'Not set up yet.' : !j.model ? 'The model is not downloaded yet.' : 'No Python with onnxruntime yet.');
+  st.append(!MS ? lt('Erasing runs through Datasetup’s server.') : !j ? lt('Checking…') : job.running ? (job.step || lt('Working')) + (job.detail ? ': ' + job.detail : '') + (job.percent != null ? ` (${Math.round(job.percent)}%)` : '')
+    : j.ready ? lt('Ready (LaMa).') : !j.python && !j.model ? lt('Not set up yet.') : !j.model ? lt('The model is not downloaded yet.') : lt('No Python with onnxruntime yet.'));
   $('bErSetup').style.display = MS && j && !j.ready && !job.running && !j.fixed ? '' : 'none'; $('bErCancel').style.display = job.running ? '' : 'none';
   $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
   const d = doc, area = d && (inpAny(d) || d.sel);
-  $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? 'Erase more' : 'Erase';
+  $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? lt('Erase more') : lt('Erase');
   $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d;
-  $('erNote').textContent = !d ? '' : inpAny(d) ? 'The green strokes will be erased.' : d.sel ? 'The selection will be erased.' : 'Paint over what should go, or make a selection.';
+  $('erNote').textContent = !d ? '' : inpAny(d) ? lt('The green strokes will be erased.') : d.sel ? lt('The selection will be erased.') : lt('Paint over what should go, or make a selection.');
   $('inpBar').hidden = !inpPending || ws === 'tags' || (doc && inpPending.rel !== doc.entry.rel);
 }
 async function erSetup() {
   if (!MS) return; const j = erInfo || {};
-  const what = [j.python ? '' : 'make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms)', j.model ? '' : `download the LaMa model (${j.mb || 208} MB)`].filter(Boolean).join(' and ');
-  if (await ask('Datasetup will ' + what + ', into its own folder.' + (j.model ? '' : ' LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.') + ' This needs an internet connection.', [['yes', 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
-  try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+  const what = !j.python && !j.model ? ltf('Datasetup will make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms) and download the LaMa model ({mb} MB), into its own folder.', { mb: j.mb || 208 })
+    : !j.python ? lt('Datasetup will make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms), into its own folder.')
+    : !j.model ? ltf('Datasetup will download the LaMa model ({mb} MB), into its own folder.', { mb: j.mb || 208 }) : 'Datasetup will , into its own folder.';
+  if (await ask(what + (j.model ? '' : ' ' + lt('LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.')) + ' ' + lt('This needs an internet connection.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast(ltf('Could not start: {error}', { error: e.message }), true); }
 }
 async function inpErase() {
   const d = doc; if (!d) return;
-  if (!MS) { toast('Erasing runs through Datasetup’s server. Start Datasetup with its launcher.', true); return; }
+  if (!MS) { toast(lt('Erasing runs through Datasetup’s server. Start Datasetup with its launcher.'), true); return; }
   if (!erInfo) await erRefresh();
-  if (!erInfo || !erInfo.ready) { if (erInfo && erInfo.job && erInfo.job.running) toast('The set-up is still running.'); else erSetup(); return; }
-  const area = inpArea(d); if (!area) { toast('Mark what to erase first: paint over it with the Inpaint brush, or make a selection.', true); return; }
+  if (!erInfo || !erInfo.ready) { if (erInfo && erInfo.job && erInfo.job.running) toast(lt('The set-up is still running.')); else erSetup(); return; }
+  const area = inpArea(d); if (!area) { toast(lt('Mark what to erase first: paint over it with the Inpaint brush, or make a selection.'), true); return; }
   const e = d.entry;
-  await withBusy('Erasing… the first time takes longer while the model loads', async () => {
+  await withBusy(lt('Erasing… the first time takes longer while the model loads'), async () => {
     const img = inpPending && inpPending.rel === e.rel ? inpPending.blob : await backend.readImage(e), mask = await encodeGrayPng(area, d.w, d.h);
     const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(4 + ib.length + mb.length);
     new DataView(body.buffer).setUint32(0, ib.length); body.set(ib, 4); body.set(mb, 4 + ib.length);
     const r = await fetch('/api/erase?grow=' + (S.inpGrow | 0) + '&level=' + (S.pngLevel | 0), { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
-    if (!r.ok) throw new Error((await r.text()).slice(0, 300) || 'The server answered ' + r.status);
+    if (!r.ok) throw new Error((await r.text()).slice(0, 300) || ltf('The server answered {status}', { status: r.status }));
     await inpTake(d, e, await r.blob());
   });
   inpShow(); requestDraw();
@@ -110,70 +112,73 @@ async function gnMask(area, w, h) {
 function openGen() { closePops(); $('popGen').hidden = false; gnTyped = false; gnRefresh(true); }
 async function gnRefresh(probe) {
   $('gnNoServer').hidden = !!MS; $('gnBody').style.display = MS ? '' : 'none'; if (!MS) return;
-  try { gnShow(await erApi('/api/comfy' + (probe ? '?probe=1' : ''))); } catch (e) { $('gnState').textContent = 'The server did not answer: ' + e.message; }
+  try { gnShow(await erApi('/api/comfy' + (probe ? '?probe=1' : ''))); } catch (e) { $('gnState').textContent = ltf('The server did not answer: {error}', { error: e.message }); }
 }
 function gnShow(j) {
   gnInfo = j; const st = $('gnState');
   st.innerHTML = `<span class="dot ${j.ready && j.reached !== false ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(j.ready ? (j.reached ? `ComfyUI answers${j.version ? ' (version ' + j.version + ')' : ''}. ` : '') + `The workflow has ${j.nodes} nodes; found: ${j.found.map(f => 'MS ' + f).join(', ')}.` : 'Not ready yet.');
+  st.append(j.ready ? (j.reached ? (j.version ? ltf('ComfyUI answers (version {version}).', { version: j.version }) : lt('ComfyUI answers.')) + ' ' : '') + ltf('The workflow has {nodes} nodes; found: {found}.', { nodes: j.nodes, found: j.found.map(f => 'MS ' + f).join(', ') }) : lt('Not ready yet.'));
   if (!gnTyped && !$('popGen').contains(document.activeElement)) { $('gnUrl').value = j.url || ''; $('gnFile').value = j.workflow || ''; }
   const prob = $('gnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
-  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = 'Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'; prob.append(d); }
+  if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = lt('Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'); prob.append(d); }
   $('gnRemote').hidden = !j.remote;
   $('bGnGo').disabled = !!gnRun;
 }
 async function gnUse() {
   gnTyped = false; if (document.activeElement && $('popGen').contains(document.activeElement)) document.activeElement.blur();
-  await withBusy('Checking…', async () => { gnShow(await (await api('/api/comfy/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: $('gnUrl').value, workflow: $('gnFile').value }) })).json()); });
+  await withBusy(lt('Checking…'), async () => { gnShow(await (await api('/api/comfy/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: $('gnUrl').value, workflow: $('gnFile').value }) })).json()); });
 }
 async function inpGenerate() {
   const d = doc; if (!d || gnRun) return;
-  if (!MS) { toast('Generating runs through Datasetup’s server.', true); return; }
+  if (!MS) { toast(lt('Generating runs through Datasetup’s server.'), true); return; }
   if (gnTyped || !gnInfo) await gnUse();
-  if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || 'ComfyUI is not set up yet.', true); return; }
-  const area = inpArea(d); if (!area) { toast('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.', true); return; }
+  if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || lt('ComfyUI is not set up yet.'), true); return; }
+  const area = inpArea(d); if (!area) { toast(lt('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.'), true); return; }
   if (gnInfo.remote && S.gnRemoteOk !== gnInfo.url) {
-    if (await ask(`ComfyUI is at ${gnInfo.url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?`, [['yes', 'Send them', true], ['no', 'Cancel']]) !== 'yes') return;
+    if (await ask(ltf('ComfyUI is at {url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?', { url: gnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('gnRemoteOk', gnInfo.url);
   }
   const e = d.entry; closePops();
-  const run = gnRun = { began: Date.now(), timer: 0 }, bar = $('genBar'), say = $('genSay'); bar.hidden = false; $('bGenStop').disabled = false; say.textContent = 'Sending the picture to ComfyUI…';
-  run.timer = setInterval(async () => { try { const p = await erApi('/api/comfy?progress=1'); if (gnRun === run && p.busy) say.textContent = (p.stage ? p.stage[0].toUpperCase() + p.stage.slice(1) : 'Working') + '… ' + Math.round((Date.now() - run.began) / 1000) + ' s'; } catch (err) {} }, 1000);
+  const run = gnRun = { began: Date.now(), timer: 0 }, bar = $('genBar'), say = $('genSay'); bar.hidden = false; $('bGenStop').disabled = false; say.textContent = lt('Sending the picture to ComfyUI…');
+  run.timer = setInterval(async () => { try { const p = await erApi('/api/comfy?progress=1'); if (gnRun === run && p.busy) say.textContent = ltf('{stage}… {seconds} s', { stage: p.stage ? p.stage[0].toUpperCase() + p.stage.slice(1) : lt('Working'), seconds: Math.round((Date.now() - run.began) / 1000) }); } catch (err) {} }, 1000);
   try {
     const img = inpPending && inpPending.rel === e.rel ? inpPending.blob : await backend.readImage(e), mask = await gnMask(area, d.w, d.h);
     const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: inpPending && inpPending.rel === e.rel ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
     const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(8 + meta.length + ib.length + mb.length), dv = new DataView(body.buffer);
     dv.setUint32(0, meta.length); body.set(meta, 4); dv.setUint32(4 + meta.length, ib.length); body.set(ib, 8 + meta.length); body.set(mb, 8 + meta.length + ib.length);
     const r = await fetch('/api/generate', { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
-    if (!r.ok) throw new Error((await r.text()).slice(0, 500) || 'The server answered ' + r.status);
+    if (!r.ok) throw new Error((await r.text()).slice(0, 500) || ltf('The server answered {status}', { status: r.status }));
     const note = r.headers.get('X-MS-Note') || '';
     await inpTake(d, e, await r.blob());
     if (note) toast(note);
-  } catch (err) { toast(/^Stopped/.test(err.message) ? 'Stopped. Nothing was changed.' : 'ComfyUI: ' + err.message, !/^Stopped/.test(err.message)); }
+  } catch (err) { toast(/^Stopped/.test(err.message) ? lt('Stopped. Nothing was changed.') : 'ComfyUI: ' + err.message,!/^Stopped/.test(err.message)); }
   finally { clearInterval(run.timer); gnRun = null; bar.hidden = true; inpShow(); requestDraw(); }
 }
 /* Throw the filled picture away and show the image as it is on disk. */
 function inpDiscard(quiet) {
   const p = inpPending; if (!p) return; inpPending = null;
   if (doc && doc.entry.rel === p.rel) { if (doc.bmp && doc.bmp !== p.orig) doc.bmp.close(); doc.bmp = p.orig; doc.rgba = null; doc.samBlob = null; } else if (p.orig) { try { p.orig.close(); } catch (e) {} }
-  inpShow(); requestDraw(); if (!quiet) toast('Discarded: the image is as it was.');
+  inpShow(); requestDraw(); if (!quiet) toast(lt('Discarded: the image is as it was.'));
 }
 function inpPeek(on) { const p = inpPending; if (!p || !doc || doc.entry.rel !== p.rel) return; if (on && !p.shown) { p.shown = doc.bmp; doc.bmp = p.orig; } else if (!on && p.shown) { doc.bmp = p.shown; p.shown = null; } requestDraw(); }
 /* Write the filled picture as name.png in the image's place. */
 async function inpKeep() {
   const p = inpPending, d = doc; if (!p || !d || d.entry.rel !== p.rel) return; inpPeek(false);
   const e = d.entry, to = e.stem + '.png', other = to !== e.name;
-  const where = S.backup ? `The image as it is now is kept ${bakWords(e.name)}` + (other ? '' : ', unless a copy is there already') + '.' : 'Backups are switched off, so the image as it is now will be gone.';
-  if (await ask(`Write the erased picture as ${to}` + (other ? `, in place of ${e.name}` : '') + `? ${where}`, [['yes', 'Write it', true], ['no', 'Not yet']]) !== 'yes') return;
-  await withBusy('Writing…', async () => {
+  const sub = bakSub(), bak = { sub, name: e.name || 'name' };
+  const where = !S.backup ? lt('Backups are switched off, so the image as it is now will be gone.')
+    : sub ? (other ? ltf('The image as it is now is kept in the folder “{sub}”.', bak) : ltf('The image as it is now is kept in the folder “{sub}”, unless a copy is there already.', bak))
+    : (other ? ltf('The image as it is now is kept as {name}.bak.', bak) : ltf('The image as it is now is kept as {name}.bak, unless a copy is there already.', bak));
+  if (await ask((other ? ltf('Write the erased picture as {to}, in place of {name}?', { to, name: e.name }) : ltf('Write the erased picture as {to}?', { to })) + ' ' + where, [['yes', lt('Write it'), true], ['no', lt('Not yet')]]) !== 'yes') return;
+  await withBusy(lt('Writing…'), async () => {
     const name = await backend.replaceImage(e, p.blob, !!S.backup); dup.info.delete(e.rel);
     if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
     inpPending = null;
     if (name !== e.name) inpRename(e, name);
     updateRow(e); if (e.thumb) { thumbQueue.push(e); pumpThumbs(); }
   });
-  inpShow(); updateUi(); requestDraw(); toast(`Written as ${e.name}.`);
+  inpShow(); updateUi(); requestDraw(); toast(ltf('Written as {name}.', { name: e.name }));
 }
 /* An image changed its ending: everything remembered under its old name moves to the new one. */
 function inpRename(e, name) {
@@ -186,12 +191,12 @@ function inpRename(e, name) {
 function wireInpaint() {
   $('bInpErase').onclick = inpErase; $('bInpClear').onclick = inpClear;
   $('bErSetup').onclick = erSetup; $('bErCancel').onclick = async () => { try { erShow(await erApi('/api/eraser/cancel', 'POST')); } catch (e) {} };
-  $('bErRemove').onclick = async () => { if (await ask('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.', [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
+  $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
   $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
   const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
   $('bGenStop').onclick = async () => { $('bGenStop').disabled = true; try { await api('/api/comfy/stop', { method: 'POST' }); } catch (e) {} };
-  $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.'); } catch (e) { toast('Type or paste the path instead.'); } };
+  $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
   for (const id of ['gnUrl', 'gnFile']) { $(id).oninput = () => { gnTyped = true; }; $(id).onkeydown = (e) => { if (e.key === 'Enter') gnUse(); }; }
   for (const [id, k] of [['gnPrompt', 'gnPrompt'], ['gnNeg', 'gnNeg']]) { $(id).value = S[k]; $(id).onchange = () => setSetting(k, $(id).value); }
   erRefresh();
