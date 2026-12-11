@@ -121,6 +121,48 @@ const D = 'data2/';
   r = await page.evaluate(() => { const missing = []; document.querySelectorAll('button, [data-k], #fText, #fKind, #tFilter').forEach(el => { if (el.closest('#keyList, #dlg') || !el.offsetParent) return; const t = el.title || (el.closest('.c') || {}).title; if (!t) missing.push(el.id || el.dataset.k || el.textContent); }); return missing; });
   ok(r.length === 0, 'every control shown has a description', r);
 
+  // ---------------- the filter's richer language
+  await page.evaluate(() => Datasetup.setWorkspace('tags')); await page.waitForTimeout(200);
+  await page.fill('#fText', ''); await page.evaluate(() => { Datasetup.setFilters([]); Datasetup.setSetting('filtMode', 'all'); Datasetup.setSetting('filtMatch', 'tag'); });
+  ok(await filt('red dress | blue dress') === '01,02,03', '“|” between terms means either');
+  ok(await filt('red dress OR blue dress, hat') === '01', 'so does OR, and a comma still adds a condition', await vis());
+  ok(await filt('blue dress OR red dress AND short hair') === '02,03', 'AND joins terms within one alternative', await vis());
+  ok(await filt('mychar, NOT hat') === '02,03' && await filt('mychar AND -red dress') === '03', 'NOT, like the minus, means absent', await vis());
+  ok(await filt('* dress') === '01,02,03' && await filt('* hair') === '01,02' && await filt('sh*') === '02', '* stands for any run of characters in a tag', await vis());
+  ok(await filt('?lue dress') === '03' && await filt('re? dress') === '01,02', '? stands for one character', await vis());
+  ok(await filt('smil*') === '02' && await filt('port*') === '03', 'and both work on the words of a caption', await vis());
+  ok(await filt('"*"') === '' && await filt('or') === '' && await filt('red dress or hat') === '', 'quotes take the signs as written, and the words count only in capitals', await vis());
+  await page.evaluate(() => Datasetup.setSetting('filtMode', 'any'));
+  ok(await filt('hat, short hair') === '01,02' && await filt('hat AND long hair, blue dress') === '01,03' && await filt('hat, short hair, -red dress') === '', 'with Any, the conditions between commas are alternatives, and an absent term still holds for all', await vis());
+  await page.evaluate(() => Datasetup.setSetting('filtMode', 'all')); await filt('');
+  ok(/OR/.test(await page.getAttribute('#tFilter', 'title')) && /\*/.test(await page.getAttribute('#tFilter', 'title')), 'the box’s description names them');
+
+  // ---------------- the order of the list
+  const order = () => page.evaluate(() => Datasetup.state.entries.map(e => e.rel.slice(0, 2)).join()), rowsNow = () => page.evaluate(() => [...document.querySelectorAll('#list .row')].map(r => r._entry.rel.slice(0, 2)).join());
+  const sortTo = async (id) => { await page.click('#bSort'); await page.click(`#sortMenu [data-s="${id}"]`); await page.waitForTimeout(500); };
+  await page.click('#bSort');
+  r = await page.evaluate(() => ({ items: [...document.querySelectorAll('#sortMenu button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(), on: document.getElementById('bSort').classList.contains('on'), tip: document.getElementById('bSort').title, inside: document.getElementById('sortMenu').getBoundingClientRect().left >= 0 }));
+  ok(r.items === 'Name*,Date changed,Image size,File size,Number of tags,Caption length,Reversed' && !r.on && /by name/.test(r.tip) && r.inside, 'the two arrows above the list open the orders to choose from', r.items);
+  await page.keyboard.press('Escape'); ok(await page.evaluate(() => document.getElementById('sortMenu').hidden), 'Escape closes the menu');
+  await page.evaluate(() => Datasetup.gotoIndex(1)); await page.waitForTimeout(300);
+  await sortTo('pixels');
+  ok(await order() === '04,01,02,03' && await rowsNow() === '04,01,02,03', 'by image size: fewest pixels first, equal ones by name', await order());
+  r = await page.evaluate(() => [Datasetup.doc.entry.rel.slice(0, 2), Datasetup.state.cur, document.querySelector('#list .row.cur')._entry.rel.slice(0, 2), document.getElementById('bSort').classList.contains('on'), document.getElementById('bSort').title]);
+  ok(r[0] === '02' && r[1] === 2 && r[2] === '02' && r[3] && /image size/.test(r[4]), 'the open image stays open, and the button shows that an order is chosen', r);
+  await page.keyboard.press('d'); await page.waitForTimeout(400); ok(await page.evaluate(() => Datasetup.doc.entry.rel.slice(0, 2)) === '03', 'D goes to the next image in that order');
+  await page.click('#bSort'); await page.click('#bSortRev'); await page.waitForTimeout(400);
+  ok(await order() === '03,01,02,04' && await page.evaluate(() => document.getElementById('bSortRev').classList.contains('on')), 'reversed: the largest first', await order());
+  await page.click('#bSort'); await page.click('#bSortRev'); await sortTo('tags');
+  ok(await order() === '04,02,03,01', 'by number of tags: none first, then fewest', await order());
+  await sortTo('cap'); ok(await order() === '04,03,01,02', 'by caption length', await order());
+  await sortTo('bytes'); r = await page.evaluate(() => Datasetup.state.entries.map(e => Datasetup.ov.sizes.get(e.rel).bytes)); ok(r.every((v, i) => !i || r[i - 1] <= v) && r[0] > 0, 'by file size', r);
+  fs.utimesSync(D + '03_bigger.jpg', new Date(2001, 0, 1), new Date(2001, 0, 1)); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(600);
+  ok((await order()).split(',').length === 4 && await page.evaluate(() => Datasetup.S.sortBy) === 'bytes', 'the order chosen is kept for the next time');
+  await sortTo('date'); ok((await order()).startsWith('03'), 'by date changed: the oldest first', await order());
+  await page.evaluate(() => Datasetup.setWorkspace('tags')); await page.waitForTimeout(200);
+  await filt('red dress'); ok(await vis() === '01,02', 'the filter works in any order', await vis()); await filt('');
+  await sortTo('name'); ok(await order() === '01,02,03,04' && !(await page.evaluate(() => document.getElementById('bSort').classList.contains('on'))), 'and by name again');
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

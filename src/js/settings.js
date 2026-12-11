@@ -24,7 +24,7 @@ const FACTORY = {
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
-  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
+  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
 const DEFAULTS = FACTORY;
@@ -98,6 +98,7 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'sortBy' || k === 'sortRev') sortApply();
   if (k === 'renDigits' || k === 'renOne') renShow();
   if (k === 'exSize' || k === 'exSide' || k === 'exFmt' || k === 'exQ' || k.startsWith('ov')) exShapeShow();
   if (FILL_LIVE.includes(k)) refill();

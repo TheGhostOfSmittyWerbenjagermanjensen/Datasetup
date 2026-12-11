@@ -321,6 +321,10 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
 #saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
 #saveMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;padding:5px 8px} #saveMenu button:hover{background:#2f3645}
+#sortSplit{position:relative;display:inline-flex}
+#sortMenu{position:absolute;right:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column;min-width:150px} #sortMenu[hidden]{display:none}
+#sortMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;text-align:left;padding:5px 8px 5px 24px;position:relative} #sortMenu button:hover{background:#2f3645}
+#sortMenu button.on::before{content:"✓";position:absolute;left:8px;color:var(--accent)} #sortSep{border-top:1px solid var(--line);margin:3px 0}
 #renList{border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:5px 8px;font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere} #renList b{color:var(--text);font-weight:400}
 #fChips{align-items:center;gap:3px;flex-wrap:wrap} #fChips .fc.ov.on{background:#7a5a20;border-color:#ffb454;color:#fff} #fChips .fc{padding:3px 3px} #fChips .fc svg{width:15px;height:15px} #fChips .fc.on{background:var(--accent2);border-color:var(--accent);color:#fff} #fChips .fc.mode.on{background:#5b3fa8;border-color:#7d5fd0}
 #fChips .fgap{width:1px;height:18px;background:var(--line);flex:none} #fChips [hidden]{display:none}
@@ -497,7 +501,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="bar">
     <span class="seg"><button id="bList" class="ic on"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bGrid" class="ic"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/> <rect width="7" height="7" x="14" y="3" rx="1"/> <rect width="7" height="7" x="14" y="14" rx="1"/> <rect width="7" height="7" x="3" y="14" rx="1"/></svg></button></span>
     <input type="range" id="gridSize" data-k="gridSize" min="56" max="320" step="4" aria-label="Thumbnail size">
-    <span class="grow"></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
+    <span class="grow"></span><span id="sortSplit"><button id="bSort" class="ic"><svg viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/> <path d="M7 20V4"/> <path d="m21 8-4-4-4 4"/> <path d="M17 4v16"/></svg></button><span id="sortMenu" hidden><span id="sortSep"></span><button id="bSortRev">Reversed</button></span></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
   </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
@@ -1053,7 +1057,7 @@ const FACTORY = {
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
-  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', filtMatch: 'tag',
+  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
 const DEFAULTS = FACTORY;
@@ -1127,6 +1131,7 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'sortBy' || k === 'sortRev') sortApply();
   if (k === 'renDigits' || k === 'renOne') renShow();
   if (k === 'exSize' || k === 'exSide' || k === 'exFmt' || k === 'exQ' || k.startsWith('ov')) exShapeShow();
   if (FILL_LIVE.includes(k)) refill();
@@ -1419,6 +1424,7 @@ async function loadListing(be) {
   $('empty').style.display = out.length ? 'none' : 'flex';
   if (!out.length) { toast('No images found in that folder.', true); updateUi(); requestDraw(); return; }
   await gotoIndex(0);
+  if (sortBy() !== 'name' || S.sortRev) sortApply();       // the order chosen for the list, once what it needs is read
   recCheck();                                              // unsaved work kept from an earlier time, if any
 }
 function okToLeave() { if (!anyDirty()) return true; if (!confirm('There are unsaved changes. Open another folder and discard them?')) return false; recForget(); return true; }
@@ -1468,7 +1474,7 @@ function buildList() {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
     const tags = document.createElement('div'); tags.className = 'tags';
     row.append(c, nm, tags); e.row = row; e.thumb = c;
-    row.addEventListener('click', (ev) => rowClick(i, ev));
+    row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
     list.append(row); thumbObserver.observe(row); updateRow(e);
   });
   applyFilter();
@@ -3810,13 +3816,35 @@ function applyListMode(rebuild) {
 
 /* The filter of Tags & captions: words and tags separated by commas. A term with a minus in front must be absent;
    a term in double quotes may hold a comma. It looks in the tags and in the caption, unsaved edits included. */
+/* The text filter's language. Commas (or lines) separate conditions, joined by All or Any. Within one condition,
+   "|" or the word OR gives alternatives and the word AND joins terms, AND binding tighter; a minus or the word NOT
+   in front means absent. The words count as such only in capitals. "*" stands for any run of characters and "?"
+   for one. Inside double quotes everything is taken as written: commas, these words, and the two signs.
+   -> { parts: [[[{ text, neg, wild }]]] (conditions > alternatives > terms), inc, exc (all terms, for counting) } */
 function parseQuery(q) {
-  const terms = []; let cur = '', quoted = false;
-  for (const ch of String(q)) { if (ch === '"') quoted = !quoted; else if ((ch === ',' || ch === '\n') && !quoted) { terms.push(cur); cur = ''; } else cur += ch; }
-  terms.push(cur);
-  const inc = [], exc = [];
-  for (let t of terms) { t = t.trim(); const neg = t.length > 1 && t[0] === '-'; if (neg) t = t.slice(1); t = normText(t); if (t) (neg ? exc : inc).push(t); }
-  return { inc, exc };
+  const kept = []; let masked = '', cur = '', quoted = false;
+  for (const ch of String(q)) {
+    if (ch === '"') { if (quoted) { masked += '\u0001' + kept.length + '\u0001'; kept.push(cur); } else { masked += cur; } cur = ''; quoted = !quoted; }
+    else cur += ch;
+  }
+  masked += cur;                                           // a quote left open counts as not there
+  const parts = [], inc = [], exc = [];
+  for (const cond of masked.split(/[,\n]/)) {
+    const alts = [];
+    for (const alt of cond.split(/\||(?<=^|\s)OR(?=\s|$)/)) {
+      const terms = [];
+      for (let raw of alt.split(/(?<=^|\s)AND(?=\s|$)/)) {
+        raw = raw.trim(); let neg = false;
+        if (/^NOT\s/.test(raw)) { neg = true; raw = raw.slice(3).trim(); } else if (raw.length > 1 && raw[0] === '-') { neg = true; raw = raw.slice(1); }
+        const literal = raw.includes('\u0001'), text = normText(raw.replace(/\u0001(\d+)\u0001/g, (m, n) => kept[+n]));
+        if (!text) continue;
+        const t = { text, neg, wild: !literal && /[*?]/.test(text) }; terms.push(t); (neg ? exc : inc).push(text);
+      }
+      if (terms.length) alts.push(terms);
+    }
+    if (alts.length) parts.push(alts);
+  }
+  return { parts, inc, exc };
 }
 function normText(s) { return String(s).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim(); }
 const wordRes = new Map();
@@ -3825,16 +3853,32 @@ function wordRe(term) {
   if (!re) { re = new RegExp('(?<![\\p{L}\\p{N}])' + term.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u'); if (wordRes.size > 500) wordRes.clear(); wordRes.set(term, re); }
   return re;
 }
+/* A term with * or ? as a pattern: "whole" for a whole tag, "word" between word boundaries, "part" anywhere. */
+function wildRe(term, how) {
+  const key = how + '\n' + term; let re = wordRes.get(key);
+  if (!re) {
+    const body = term.replace(/[.+^${}()|[\]\\\/]/g, '\\$&').replace(/\*/g, '[^,]*').replace(/\?/g, '[^,]');
+    re = new RegExp(how === 'whole' ? '^' + body + '$' : how === 'word' ? '(?<![\\p{L}\\p{N}])' + body + '(?![\\p{L}\\p{N}])' : body, 'u');
+    if (wordRes.size > 500) wordRes.clear(); wordRes.set(key, re);
+  }
+  return re;
+}
 function textMatch(e, q) {
   const t = texts.get(e.rel);
   const tagList = t && t.tags.loaded ? t.tags.text.toLowerCase().replace(/_/g, ' ').split(/[,\n]/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
-  const tagText = tagList.join(', '), cap = t && t.caption.loaded ? normText(t.caption.text) : '';
-  const hit = S.filtMatch === 'part' ? (term) => tagText.includes(term) || cap.includes(term)
-    : S.filtMatch === 'word' ? (term) => wordRe(term).test(tagText) || wordRe(term).test(cap)
+  const tagText = tagList.join(', '), cap = t && t.caption.loaded ? normText(t.caption.text) : '', how = S.filtMatch;
+  const plain = how === 'part' ? (term) => tagText.includes(term) || cap.includes(term)
+    : how === 'word' ? (term) => wordRe(term).test(tagText) || wordRe(term).test(cap)
     : (term) => tagList.includes(term) || wordRe(term).test(cap);
-  if (q.exc.some(hit)) return false;
-  if (!q.inc.length) return true;
-  return S.filtMode === 'any' ? q.inc.some(hit) : q.inc.every(hit);
+  const wild = how === 'part' ? (term) => wildRe(term, 'part').test(tagText) || wildRe(term, 'part').test(cap)
+    : how === 'word' ? (term) => wildRe(term, 'word').test(tagText) || wildRe(term, 'word').test(cap)
+    : (term) => { const re = wildRe(term, 'whole'); return tagList.some(x => re.test(x)) || wildRe(term, 'word').test(cap); };
+  const holds = (alts) => alts.some(terms => terms.every(x => (x.wild ? wild(x.text) : plain(x.text)) !== x.neg));
+  /* A condition that is one absent term must hold whether All or Any is chosen, as it always has. */
+  const bans = q.parts.filter(a => a.length === 1 && a[0].length === 1 && a[0][0].neg), rest = q.parts.filter(a => !bans.includes(a));
+  if (!bans.every(holds)) return false;
+  if (!rest.length) return true;
+  return S.filtMode === 'any' ? rest.some(holds) : rest.every(holds);
 }
 /* Read every text file once, so the filter can look through them. */
 function loadAllTexts() {
@@ -5205,14 +5249,14 @@ async function ovGather() {
   try {
     if (backend.kind === 'http' && todo.length) {
       const j = await (await api('/api/sizes?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')))).json();
-      for (const e of todo) { const g = j.sizes[e.rel]; if (g && g[0] > 0) { ov.sizes.set(e.rel, { w: g[0], h: g[1], bytes: g[2] }); ov.done++; } }
+      for (const e of todo) { const g = j.sizes[e.rel]; if (g && g[0] > 0) { ov.sizes.set(e.rel, { w: g[0], h: g[1], bytes: g[2], t: g[3] || 0 }); ov.done++; } }
     }
     for (const e of state.entries) {                       // what the first bytes did not tell: decode the picture
       if (era !== ov.era) return; if (ov.sizes.has(e.rel)) continue;
       try {
         const blob = await backend.readImage(e); let wh = ovHeaderSize(new Uint8Array(await blob.slice(0, 262144).arrayBuffer()));
         if (!wh || !(wh[0] > 0 && wh[1] > 0)) { const bmp = await bitmap(blob); wh = [bmp.width, bmp.height]; bmp.close(); }
-        ov.sizes.set(e.rel, { w: wh[0], h: wh[1], bytes: blob.size });
+        ov.sizes.set(e.rel, { w: wh[0], h: wh[1], bytes: blob.size, t: blob.lastModified || 0 });
       } catch (err) { ov.sizes.set(e.rel, { w: 0, h: 0, bytes: 0 }); }
       if (++ov.done % 10 === 0) ovRender();
     }
@@ -5853,6 +5897,55 @@ function wireSections() {
   let was = ''; try { was = localStorage.getItem('datasetup.setSec') || ''; } catch (e) {}
   secShow(was); $('setQ').addEventListener('input', secFind);
   $('bSettings').addEventListener('click', () => { if (!$('popSettings').hidden && $('setQ').value) secShow(secCur); });
+}
+/* ============================================================ the order of the image list */
+/* The button with two arrows above the list opens a short menu: by name (as the folder is read), by the date the
+   file was last changed, by the image's size in pixels or the file's in bytes, by how many tags an image has, or
+   by the length of its caption; and the other way round. The order is that of state.entries itself, so everything
+   that goes through the list (A and D, a range chosen with Shift, numbering when renaming) follows it. Dates and
+   sizes come from the overview's reading of the files; tags and captions from the texts, as they are when the
+   order is chosen: editing does not move an image while you work on it. */
+const SORTS = { name: 'Name', date: 'Date changed', pixels: 'Image size', bytes: 'File size', tags: 'Number of tags', cap: 'Caption length' };
+const SORT_TIPS = { name: 'By file name, numbers in their natural order: the order the folder is read in.', date: 'By when each image file was last changed, oldest first.', pixels: 'By the number of pixels (width × height), smallest first.',
+  bytes: 'By the size of the image file, smallest first.', tags: 'By how many tags each image has, fewest first: those without any come first.', cap: 'By the length of the caption, shortest first: those without one come first.' };
+let sortEra = 0;
+function sortBy() { return SORTS[S.sortBy] ? S.sortBy : 'name'; }
+function sortName(a, b) { return a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }); }
+async function sortApply() {
+  const by = sortBy(), list = state.entries, era = ++sortEra; sortShow();
+  if (!list.length) return;
+  try {
+    if (by === 'date' || by === 'pixels' || by === 'bytes') await exSizes();
+    if (by === 'tags' || by === 'cap') await loadAllTexts();
+  } catch (e) { console.error(e); }
+  if (era !== sortEra || list !== state.entries) return;                 // another order was chosen, or another folder opened
+  const size = (e) => ov.sizes.get(e.rel) || { w: 0, h: 0, bytes: 0, t: 0 }, text = (e, kind) => { const t = texts.get(e.rel); return t && t[kind].loaded ? t[kind].text : ''; };
+  const key = by === 'date' ? (e) => size(e).t || 0 : by === 'pixels' ? (e) => size(e).w * size(e).h : by === 'bytes' ? (e) => size(e).bytes
+    : by === 'tags' ? (e) => text(e, 'tags').split(/[,\n]/).filter(x => x.trim()).length : by === 'cap' ? (e) => text(e, 'caption').trim().length : null;
+  const k = new Map(); if (key) for (const e of list) k.set(e, key(e));
+  const dir = S.sortRev ? -1 : 1, cur = curEntry();
+  list.sort((a, b) => key ? dir * (k.get(a) - k.get(b)) || sortName(a, b) : dir * sortName(a, b));
+  state.cur = cur ? list.indexOf(cur) : -1; pickAnchor = state.cur;
+  const box = $('list'); for (const e of list) if (e.row) box.append(e.row);
+  applyFilter(); updateUi();
+  if (cur && cur.row) cur.row.scrollIntoView({ block: 'nearest' });
+}
+function sortShow() {
+  const by = sortBy(), plain = by === 'name' && !S.sortRev;
+  $('bSort').classList.toggle('on', !plain);
+  $('bSort').title = (plain ? 'The order of the list: by name.' : `The order of the list: by ${SORTS[by].toLowerCase()}${S.sortRev ? ', reversed' : ''}.`) + ' Click to change it.';
+  for (const b of $('sortMenu').querySelectorAll('[data-s]')) b.classList.toggle('on', b.dataset.s === by);
+  $('bSortRev').classList.toggle('on', !!S.sortRev);
+}
+function sortMenu(open) { $('sortMenu').hidden = !open; }
+function wireSort() {
+  const menu = $('sortMenu');
+  for (const [id, name] of Object.entries(SORTS)) { const b = document.createElement('button'); b.dataset.s = id; b.textContent = name; b.title = SORT_TIPS[id]; b.onclick = () => { sortMenu(false); setSetting('sortBy', id); }; menu.insertBefore(b, $('sortSep')); }
+  $('bSortRev').onclick = () => { sortMenu(false); setSetting('sortRev', !S.sortRev); };
+  $('bSort').onclick = (e) => { e.stopPropagation(); sortMenu(menu.hidden); };
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#sortSplit')) sortMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) sortMenu(false); });
+  sortShow();
 }
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
@@ -6877,6 +6970,7 @@ const TIPS = {
   bSave: 'Save this image: its mask as a PNG beside it (name-masklabel.png unless the ending was changed in Settings), and its tags and caption if they have changed.',
   bSaveMore: 'More: export the dataset for training.',
   setQ: 'Type part of a setting’s name or of its description, and every setting that has it is shown, from all sections. Empty the box, or click a section, to go back.',
+  bSortRev: 'Turn the order round: last first.',
   bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
   bRenUndo: 'Put back the names the images had before the last renaming.',
   bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',
@@ -7062,7 +7156,7 @@ const TIPS = {
   bRedunReset: 'Forget every “both are right in this image”, so that those pairs are underlined again there.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
   gridSize: 'The size of the thumbnails in the grid.',
-  tFilter: 'Show only images whose tags or caption hold these words. Separate terms with commas. Put a minus in front of a term that must be absent, and double quotes around a term that contains a comma. Unsaved edits count.',
+  tFilter: 'Show only images whose tags or caption hold these words. Commas separate conditions. A minus, or NOT, in front of a term means it must be absent. “|” or OR between terms means either will do; AND joins terms inside such a choice. * stands for any run of characters and ? for one. Double quotes take everything inside them as written. Unsaved edits count.',
   bFiltAll: 'An image must match every term.', bFiltAny: 'An image may match any one of the terms.',
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
   bSelPrev: 'The previous of the selected images [Left arrow, or the Previous image key].', bSelNext: 'The next of the selected images [Right arrow, or the Next image key].',
@@ -7116,7 +7210,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {

@@ -13,7 +13,7 @@ function buildList() {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
     const tags = document.createElement('div'); tags.className = 'tags';
     row.append(c, nm, tags); e.row = row; e.thumb = c;
-    row.addEventListener('click', (ev) => rowClick(i, ev));
+    row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
     list.append(row); thumbObserver.observe(row); updateRow(e);
   });
   applyFilter();

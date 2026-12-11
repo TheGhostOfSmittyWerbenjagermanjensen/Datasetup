@@ -339,10 +339,18 @@ Three things narrow the image list, and they work together: an image is listed o
 The box "Filter by tags or words" shows only the images whose tags or caption hold what you type. Unsaved edits
 count, and nothing is written.
 
-- Separate terms with commas: `red dress, smile`.
-- A minus in front means the term must be absent: `red dress, -hat`.
-- Double quotes keep a comma inside a term: `"a portrait, indoors"`.
-- **All** needs every term; **Any** needs one.
+- Separate conditions with commas: `red dress, smile`. **All** needs every condition; **Any** needs one.
+- A minus in front means the term must be absent: `red dress, -hat`. The word `NOT` does the same: `NOT hat`.
+  An absent term holds whether All or Any is chosen.
+- `|` between terms, or the word `OR`, means either will do: `red dress | blue dress, smile` finds smiling
+  images with either dress.
+- The word `AND` joins terms inside such a choice, and binds tighter than OR:
+  `red dress AND hat OR blue dress AND scarf`.
+- `*` stands for any run of characters and `?` for exactly one: `* hair` finds every tag that ends in " hair",
+  `blue*` every tag that begins with "blue", `?girl` finds `1girl`.
+- `OR`, `AND` and `NOT` count only in capitals; written small they are ordinary words.
+- Double quotes take what is inside as written, a comma, these words and the two signs included:
+  `"a portrait, indoors"`, `"rock AND roll"`.
 - Any words can be typed, not only tags, and nothing is completed or replaced as you type.
 - Letter case never matters, and a space and an underscore count as the same.
 
@@ -353,6 +361,18 @@ The menu beside All / Any sets how a term must match:
 | Whole tags | the tag `hat`, and the word "hat" in a caption |
 | Whole words | also the tag `red hat` |
 | Any part | also `that` |
+
+### The order of the list
+
+The button with two arrows above the list sets the order: by **name** (as the folder is read), **date changed**
+(oldest first), **image size** in pixels, **file size**, **number of tags**, or **caption length**, each from
+the smallest up; **Reversed** turns it round. Images that are equal stay in the order of their names. The
+button is filled while an order other than by name is chosen, and the choice is kept for the next time.
+
+Everything that goes through the list follows the order: A and D, a range chosen with Shift, and the numbers
+given by [Rename and number](#rename-and-number). The orders by tags and by caption take the texts as they are
+when the order is chosen; an image does not move while you edit it. Choose the order again to bring it up to
+date.
 
 ### The overview
 

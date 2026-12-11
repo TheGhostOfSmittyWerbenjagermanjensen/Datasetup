@@ -592,16 +592,17 @@ def recover_clear():
 
 
 def picture_sizes(recursive, skip=""):
-    """Width, height and file size of every listed picture, for the overview: {rel: [w, h, bytes]}. A size that the
+    """Width, height and file size of every listed picture, for the overview and the list's order: {rel: [w, h, bytes, changed (ms)]}. A size that the
     file's first bytes do not give is 0, and the page then finds it by opening the picture."""
     out = {}
     for e in list_folder(recursive, (), skip):
         path = inside(e["rel"])
         size = picture_size(path) or (0, 0)
         try:
-            out[e["rel"]] = [int(size[0]), int(size[1]), os.path.getsize(path)]
+            st = os.stat(path)
+            out[e["rel"]] = [int(size[0]), int(size[1]), st.st_size, int(st.st_mtime * 1000)]
         except OSError:
-            out[e["rel"]] = [0, 0, 0]
+            out[e["rel"]] = [0, 0, 0, 0]
     return out
 
 
