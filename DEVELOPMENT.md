@@ -198,6 +198,12 @@ Things that are easy to get wrong:
   boxes that are otherwise shown only for "set it myself". The place for masks is the dialog's own and need
   not be the setting's; `flat` puts sub-folders' masks in the one folder at the top, and `fill` writes a white
   mask (`white_png`, sized by `picture_size`) for an image that has none. Suite `exp.js`.
+  **Smaller images and other formats** are the page's work in both modes, since the server cannot read pictures:
+  `exTodo` names the images that need it (sizes from the overview's `ov.sizes`, awaited by `exSizes`), `exRemake`
+  draws one (`exDraw` halves in steps, then a canvas writes the file) and `exMaskAt` resamples its mask. With the
+  server, those images go in the request as `remake`; the server leaves them out of its copying, remembers where
+  each belongs (`_export_later`) and takes them at `POST /api/export/put` (`what=image|mask`, or `asis` when the
+  browser could not read the picture, which copies the original after all).
 - **The list's switches** (`filelist.js`). `filt` is the set of switches that are on; `filtOffered(k)` says which the
   workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
   line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set

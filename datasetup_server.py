@@ -446,6 +446,7 @@ def list_folder(recursive, texts=(), skip=""):
 
 
 _export = {"busy": False, "done": 0, "total": 0}
+_export_later = {}                 # rel -> what the page is still to hand over for the last export (see export_put)
 
 
 def picture_size(path):
@@ -604,15 +605,21 @@ def picture_sizes(recursive, skip=""):
     return out
 
 
-def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False, fill=False):
+def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False, fill=False, remake=None):
     """Copy the open folder's pictures, with their text files and masks, into `dest` as a trainer wants them. The
     masks go `where` this export asks: "beside" each picture with the ending `name`, in a "folder" called `name`
     inside each folder of pictures, or "outside", in a folder beside `dest` whose name is dest's with `name` added.
     With `flat`, the masks of pictures in sub-folders go into the one folder of masks at the top as well, which is
     where ai-toolkit looks for them. With `fill`, a picture without a mask gets a white one, since kohya's scripts
     stop when a mask is missing. Nothing in the open folder is changed. Without `force`, a destination that already
-    holds something is only reported. -> what was copied."""
+    holds something is only reported. -> what was copied.
+
+    `remake` names pictures the page will hand over itself, made smaller or as another kind of file (this server
+    cannot read pictures): rel -> {"ext": the ending the new file has, "mask": whether its mask comes anew as well}.
+    Those are not copied here; where they belong is remembered for export_put."""
     root = _state["folder"]
+    remake = remake if isinstance(remake, dict) else {}
+    later = {}
     if not root:
         raise ValueError("No folder is open.")
     dest = clean_path(dest)
@@ -641,7 +648,18 @@ def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False,
     for e in list_folder(recursive, texts, skip):
         src = inside(e["rel"])
         folder, sub = os.path.dirname(src), os.path.dirname(e["rel"].replace("/", os.sep))
-        plan.append((src, os.path.join(dest, sub, e["name"])))
+        job = remake.get(e["rel"])
+        asis = []                                            # what would have been copied, should the page give up on it
+        if isinstance(job, dict):
+            ext = str(job.get("ext", "")).lower()
+            if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+                raise ValueError("Pictures can be written as PNG, JPEG or WebP.")
+            later[e["rel"]] = {"image": os.path.join(dest, sub, e["stem"] + ext), "mask": None, "asis": asis}
+            plan.append((None, later[e["rel"]]["image"]))    # only so that two wanting one name are noticed
+            asis.append((src, os.path.join(dest, sub, e["name"])))
+        else:
+            job = None
+            plan.append((src, os.path.join(dest, sub, e["name"])))
         counts["images"] += 1
         for t in e["texts"]:
             tfolder, tname, there = text_path(e["rel"], t)
@@ -654,12 +672,24 @@ def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False,
         if e["mask"]:
             mext = os.path.splitext(e["mask"])[1]
             to = place(e["stem"] + (name if where == "beside" else "") + mext)
-            plan.append((os.path.join(mask_home(folder), e["mask"]), to))
+            if job and job.get("mask"):
+                later[e["rel"]]["mask"] = place(e["stem"] + (name if where == "beside" else "") + ".png")
+                plan.append((None, later[e["rel"]]["mask"]))
+                asis.append((os.path.join(mask_home(folder), e["mask"]), to))
+            else:
+                plan.append((os.path.join(mask_home(folder), e["mask"]), to))
             counts["masks"] += 1
         elif fill:
             size = picture_size(src)
-            if size and 0 < size[0] <= 32768 and 0 < size[1] <= 32768:
-                plan.append((size, place(e["stem"] + (name if where == "beside" else "") + ".png")))
+            to = place(e["stem"] + (name if where == "beside" else "") + ".png")
+            if job and job.get("mask"):                      # the white one has to have the new size
+                later[e["rel"]]["mask"] = to
+                plan.append((None, to))
+                if size and 0 < size[0] <= 32768 and 0 < size[1] <= 32768:
+                    asis.append((size, to))
+                counts["filled"] += 1
+            elif size and 0 < size[0] <= 32768 and 0 < size[1] <= 32768:
+                plan.append((size, to))
                 counts["filled"] += 1
             else:
                 counts["unfilled"] += 1
@@ -675,7 +705,10 @@ def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False,
         return {"nonempty": True, "dest": dest}
     if _export["busy"]:
         raise ValueError("An export is already running.")
+    plan = [p for p in plan if p[0] is not None]
     _export.update(busy=True, done=0, total=len(plan))
+    _export_later.clear()
+    _export_later.update(later)
     try:
         for src, dst in plan:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -691,6 +724,38 @@ def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False,
     finally:
         _export["busy"] = False
     return dict(counts, dest=dest, masks_in=mroot or "")
+
+
+def export_put(rel, what, body):
+    """The page hands over a picture it made for the last export ("image"), its mask ("mask"), or gives up on the
+    picture ("asis"), which is then copied as it is."""
+    job = _export_later.get(rel)
+    if not job:
+        raise ValueError("That picture is not part of the last export.")
+    try:
+        if what == "asis":
+            for src, dst in job["asis"]:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                if isinstance(src, tuple):
+                    with open(dst + ".part", "wb") as f:
+                        f.write(white_png(*src))
+                else:
+                    shutil.copyfile(src, dst + ".part")
+                os.replace(dst + ".part", dst)
+            _export_later.pop(rel, None)
+            return {"ok": True}
+        dst = job.get(what) if what in ("image", "mask") else None
+        if not dst or not body:
+            raise ValueError("Nothing to write for that picture.")
+        if what == "mask" and not body.startswith(PNG_SIG):
+            raise ValueError("The mask must be a PNG.")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst + ".part", "wb") as f:
+            f.write(body)
+        os.replace(dst + ".part", dst)
+    except OSError as err:
+        raise ValueError(f"A file could not be written into the export ({err.strerror or err}).")
+    return {"ok": True}
 
 
 def write_mask(rel, body, backup, sub=""):
@@ -3451,7 +3516,9 @@ class Handler(BaseHTTPRequestHandler):
                     want = json.loads(self._body().decode("utf-8") or "{}")
                     return self._json(export_dataset(want.get("dest", ""), want.get("where", ""), want.get("name", ""), bool(want.get("sub")),
                                                      [text_ext(t) for t in want.get("texts", [])], str(want.get("skip", "")), q.get("force") == "1",
-                                                     flat=bool(want.get("flat")), fill=bool(want.get("fill"))))
+                                                     flat=bool(want.get("flat")), fill=bool(want.get("fill")), remake=want.get("remake")))
+                if url.path == "/api/export/put":
+                    return self._json(export_put(q.get("rel", ""), q.get("what", ""), self._body()))
                 if url.path == "/api/recover/put":
                     return self._json(recover_put(q.get("rel", ""), q.get("kind", ""), self._body()))
                 if url.path == "/api/recover/del":

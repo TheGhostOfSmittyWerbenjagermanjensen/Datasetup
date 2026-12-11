@@ -871,6 +871,19 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
   at the top, where ai-toolkit looks. Unticked, each folder of images gets its own, as kohya's scripts take them.
   Two images of one name in different sub-folders cannot share one folder; the export says so and copies nothing.
 - **Give images without a mask a white one:** for kohya's scripts, which stop when a mask is missing.
+- **Image size:** *As they are* copies each image untouched. *No larger than the training size* brings an image
+  with more pixels than the training size of [the overview](#the-overview) down to that many, in its own shape;
+  *Longest side at most* brings the longer side down to a number of pixels you give. No image is ever made
+  larger. Where the trainer would shrink the images anyway, this saves disk space and loading time.
+- **Image format:** *As they are*, or every image as PNG, JPEG or WebP, with a quality for the last two (95 to
+  begin with). PNG keeps each pixel exactly; JPEG has no transparency, so see-through parts turn white. An image
+  already of the chosen kind, and not made smaller, is copied untouched.
+- **What changes with them:** a mask is made smaller along with its image, and so is a white mask made for an
+  image without one. An image written anew holds the picture only: camera data and generation settings in the
+  file are not carried over, the colours are written as sRGB at 8 bits per channel, and a PNG always has an
+  alpha channel, opaque where the image was. The line under the choices says how many images will be written
+  anew. Two images of one name and different kinds, such as `a.png` and `a.jpg`, cannot both become `a.jpg`; the
+  export says so and copies nothing. The browser does this work, so a few hundred large images take a while.
 - **A destination that already holds files** is not written to at once. You are told, and can choose **Export
   anyway**, which replaces files of the same names and leaves everything else there as it is, or cancel.
 - **Unsaved changes** are saved first if you agree, so that the copy holds them.

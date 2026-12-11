@@ -40,7 +40,7 @@ function exOpen() {
   $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
   $('exDest').placeholder = exServer() ? 'the folder to copy into' : 'press Choose…';
   $('exFor').value = EX_FOR[S.exFor] || S.exFor === 'custom' ? S.exFor : 'onetrainer';
-  exApply();
+  exApply(); exShapeShow();
 }
 function exKind(fresh) {
   const k = $('exMasks').value; $('exNameLbl').textContent = EX_NAME[k][0]; if (fresh !== false) $('exName').value = EX_NAME[k][1]();
@@ -50,6 +50,86 @@ function exKind(fresh) {
   const n = state.entries.length, c = (f) => state.entries.filter(f).length, tags = c(e => e.has && e.has.tags), caps = c(e => e.has && e.has.caption), masks = c(e => e.hasMask), bare = n - masks, fill = $('exFill').checked && bare;
   const many = (x, one, more) => `${x} ${x === 1 ? one : more}`;
   $('exNote').textContent = `${many(n, 'image', 'images')}, ${many(tags, 'tag file', 'tag files')}, ${many(caps, 'caption', 'captions')} and ${many(masks, 'mask', 'masks')} will be copied` + (fill ? `, and ${many(bare, 'white mask', 'white masks')} made` : '') + `. The folders “${cropSub()}”, “${dupSub()}”${bakSub() ? ' and “' + bakSub() + '”' : ''} are left out. Nothing in the open folder is changed.`;
+}
+/* ---- making the exported images smaller, or of one kind ----
+   The server copies files and cannot read pictures, so this is done here: the page reads each image that needs it,
+   draws it at the new size, and hands the result over (to the server, or into the folder the browser gave). An
+   image that needs neither is copied as before. A mask is resized with its image. */
+const EX_TYPE = { png: ['image/png', '.png'], jpg: ['image/jpeg', '.jpg'], webp: ['image/webp', '.webp'] };
+function exShape() { return { size: S.exSize, side: clamp(+S.exSide || 1024, 64, 16384), area: ovArea(), fmt: EX_TYPE[S.exFmt] ? S.exFmt : 'keep', q: clamp(+S.exQ || 95, 1, 100) / 100 }; }
+/* The size an image of w × h is to have: never larger than it is. */
+function exTarget(w, h, sh) {
+  let f = 1;
+  if (sh.size === 'area') f = Math.sqrt(sh.area / (w * h)); else if (sh.size === 'side') f = sh.side / Math.max(w, h);
+  if (!(f < 1)) return [w, h];
+  return [Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f))];
+}
+function exKindOf(name) { const x = splitExt(name)[1].toLowerCase(); return x === '.jpeg' ? '.jpg' : x; }
+/* What is to be done to each image: -> Map rel -> { resize, ext } for those that are not simply copied. */
+function exTodo(sh) {
+  const out = new Map();
+  if (sh.size === 'keep' && sh.fmt === 'keep') return out;
+  for (const e of state.entries) {
+    const g = ov.sizes.get(e.rel), t = g && g.w > 0 ? exTarget(g.w, g.h, sh) : null, resize = !!t && (t[0] !== g.w || t[1] !== g.h);
+    const ext = sh.fmt !== 'keep' ? EX_TYPE[sh.fmt][1] : exKindOf(e.name), convert = ext !== exKindOf(e.name);
+    if (resize || convert) out.set(e.rel, { resize, ext: convert ? ext : splitExt(e.name)[1] });
+  }
+  return out;
+}
+/* Draw a picture at a smaller size. Halving first keeps fine detail from turning to noise when the step is large. */
+function exDraw(src, w, h) {
+  let cur = src, cw = src.width, ch = src.height;
+  while (cw / 2 >= w && ch / 2 >= h && cw > 1 && ch > 1) {
+    const nw = Math.max(w, Math.round(cw / 2)), nh = Math.max(h, Math.round(ch / 2)), c = new OffscreenCanvas(nw, nh), g = c.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, nw, nh); cur = c; cw = nw; ch = nh;
+  }
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, h);
+  return c;
+}
+/* One image made anew: -> { blob, ext, w, h, w0, h0 }. JPEG has no transparency, so what was see-through turns white. */
+async function exRemake(e, job, sh) {
+  const bmp = await bitmap(await backend.readImage(e)), w0 = bmp.width, h0 = bmp.height, [w, h] = job.resize ? exTarget(w0, h0, sh) : [w0, h0];
+  try {
+    const kind = Object.values(EX_TYPE).find(t => t[1] === (job.ext.toLowerCase() === '.jpeg' ? '.jpg' : job.ext.toLowerCase()));
+    if (!kind) throw new Error('This kind of image cannot be written by the browser.');
+    const c = exDraw(bmp, w, h);
+    if (kind[0] === 'image/jpeg') { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+    const blob = await c.convertToBlob({ type: kind[0], quality: sh.q });
+    if (blob.type !== kind[0]) throw new Error('This browser cannot write ' + job.ext + ' files.');
+    return { blob, ext: job.ext, w, h, w0, h0 };
+  } finally { bmp.close(); }
+}
+/* Its mask at the new size (or a white one). */
+async function exMaskAt(file, r) {
+  if (!file) return encodeGrayPng(new Uint8Array(r.w * r.h).fill(255), r.w, r.h);
+  return encodeGrayPng(await readMaskFile(file, r.w, r.h), r.w, r.h);
+}
+/* The sizes of all images, from the overview's own reading of them. One wait, shared by whoever asks: a reading
+   may be under way already, and it must be given time to finish. */
+function exSizes() {
+  if (!ex.sizes) ex.sizes = (async () => { await null; try { while (!ovSizesKnown()) { await ovGather(); if (!ovSizesKnown()) await new Promise(r => setTimeout(r, 150)); } } finally { ex.sizes = null; } })();
+  return ex.sizes;
+}
+/* Two images of one name and different kinds (a.png, a.jpg) cannot both become a.jpg. */
+function exClash(todo) {
+  const seen = new Map();
+  for (const e of state.entries) { const j = todo.get(e.rel), k = (dirOf(e) + e.stem + (j ? j.ext : splitExt(e.name)[1])).toLowerCase(); if (seen.has(k)) return [seen.get(k), e.name]; seen.set(k, e.name); }
+  return null;
+}
+/* The rows for size and kind, and the line under them saying what will happen. */
+function exShapeShow() {
+  if ($('popExport').hidden) return;
+  const sh = exShape(), side = Math.round(Math.sqrt(sh.area));
+  $('exSideRow').style.display = sh.size === 'side' ? '' : 'none'; $('exQRow').style.display = sh.fmt === 'jpg' || sh.fmt === 'webp' ? '' : 'none';
+  const note = $('exShapeNote');
+  if (sh.size === 'keep' && sh.fmt === 'keep') { note.textContent = 'Images are copied exactly as they are.'; return; }
+  if (sh.size !== 'keep' && !ovSizesKnown()) { note.textContent = 'Reading the sizes of the images…'; exSizes().then(exShapeShow); return; }
+  const todo = exTodo(sh), small = [...todo.values()].filter(j => j.resize).length, n = todo.size, all = state.entries.length;
+  const lead = !n ? 'No image needs changing; all are copied as they are.' : n === all ? (all === 1 ? 'The image' : `All ${all} images`) + ' will be written anew' + (small === n ? ', smaller.' : small ? `, ${small} of them smaller.` : '.')
+    : `${n} of ${all} images will be written anew` + (small === n ? ', smaller' : small ? `, ${small} of them smaller` : '') + '; the rest are copied as they are.';
+  note.textContent = lead
+    + (small ? ' A mask is made smaller with its image.' : '') + (n ? ' Written anew, a file holds the picture only, without camera data or generation settings.' : '')
+    + (sh.fmt === 'jpg' ? ' JPEG has no transparency: see-through parts turn white.' : '') + (sh.size === 'area' ? ` The training size is ${S.ovUnit === 'mp' ? (+S.ovMP || 1) + ' megapixels' : side + ' × ' + side}, set in the overview.` : '');
 }
 function exNameOk(kind, name) { return kind === 'beside' ? maskSuffixOk(name) : kind === 'folder' ? maskDirOk(name) : subNameOk(name); }
 async function exChoose() {
@@ -69,7 +149,11 @@ async function exGo() {
   ex.busy = true;
   try {
     const run = exServer() ? exRunServer : exRunHere;
-    const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked };
+    const sh = exShape();
+    if (sh.size !== 'keep') await exSizes();
+    const todo = exTodo(sh), clash = exClash(todo);
+    if (clash) { toast(`${clash[0]} and ${clash[1]} would both be written under one name in this format. Rename one, or keep the image format as it is.`, true); return; }
+    const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked, todo, sh };
     let r = await run(dest, kind, name, false, opt);
     if (r.nonempty) {
       const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
@@ -78,7 +162,7 @@ async function exGo() {
     }
     if (exServer()) setSetting('exDest', dest);
     $('popExport').hidden = true;
-    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.filled ? `, and made ${r.filled} white mask${r.filled === 1 ? '' : 's'}` : '') + (r.dest ? ', to ' + r.dest : '') + '.' + (r.unfilled ? ` ${r.unfilled} image${r.unfilled === 1 ? '' : 's'} could not be given a mask: the size of ${r.unfilled === 1 ? 'that file' : 'those files'} could not be read.` : ''), !!r.unfilled);
+    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.filled ? `, and made ${r.filled} white mask${r.filled === 1 ? '' : 's'}` : '') + (r.dest ? ', to ' + r.dest : '') + '.' + (r.remade ? ` ${r.remade} image${r.remade === 1 ? ' was' : 's were'} written anew` + (r.smaller ? `, ${r.smaller} smaller` : '') + '.' : '') + (r.asis ? ` ${r.asis} could not be read by the browser and ${r.asis === 1 ? 'was' : 'were'} copied as ${r.asis === 1 ? 'it is' : 'they are'}.` : '') + (r.unfilled ? ` ${r.unfilled} image${r.unfilled === 1 ? '' : 's'} could not be given a mask: the size of ${r.unfilled === 1 ? 'that file' : 'those files'} could not be read.` : ''), !!r.unfilled);
   } catch (e) { $('busy').style.display = 'none'; await ask('The export stopped: ' + (e.message || e) + '\n\nWhat was copied before that is in the destination folder. The open folder is unchanged.', [['ok', 'OK', true]]); }
   finally { ex.busy = false; }
 }
@@ -88,8 +172,23 @@ async function exRunServer(dest, kind, name, force, opt) {
     const tick = setInterval(async () => { try { const p = await samApi('/api/export'); if (p.busy && p.total) $('busy').textContent = `Exporting: ${p.done} of ${p.total} files`; } catch (e) {} }, 700);
     try {
       out = await (await api('/api/export?force=' + (force ? 1 : 0), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts(), flat: opt.flat, fill: opt.fill }) })).json();
+        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts(), flat: opt.flat, fill: opt.fill,
+          remake: Object.fromEntries([...opt.todo].map(([rel, j]) => [rel, { ext: j.ext, mask: j.resize }])) }) })).json();
     } catch (e) { failed = e; } finally { clearInterval(tick); }
+    if (failed || out.nonempty || !opt.todo.size) return;
+    out.remade = out.smaller = out.asis = 0; let n = 0;                  // now the images this page makes itself
+    const hand = (rel, what, body) => api('/api/export/put?rel=' + encodeURIComponent(rel) + '&what=' + what, { method: 'POST', body });
+    try {
+      for (const e of state.entries) {
+        const job = opt.todo.get(e.rel); if (!job) continue;
+        $('busy').textContent = `Exporting: writing image ${++n} of ${opt.todo.size} anew`;
+        let made = null; try { made = await exRemake(e, job, opt.sh); } catch (err) { console.error(err); }
+        let mask = null; if (made && job.resize && (e.hasMask || opt.fill)) { try { mask = await exMaskAt(e.hasMask ? await backend.readMask(e) : null, made); } catch (err) { console.error(err); made = null; } }
+        if (!made) { await hand(e.rel, 'asis'); out.asis++; continue; }
+        await hand(e.rel, 'image', made.blob); if (mask) await hand(e.rel, 'mask', mask);
+        out.remade++; if (job.resize) out.smaller++;
+      }
+    } catch (e) { failed = e; }
   });
   if (failed) throw failed;
   return out;
@@ -109,9 +208,15 @@ async function exRunHere(dest, kind, name, force, opt) {
     for (const e of state.entries) {
       if (++n % 5 === 0) { $('busy').textContent = `Exporting: ${n} of ${state.entries.length} images`; await nextFrame(); }
       const dir = dirOf(e);
-      await put(dir, e.name, await e.imgHandle.getFile()); out.images++;
+      const job = opt.todo.get(e.rel); let made = null, mask;
+      if (job) {
+        try { made = await exRemake(e, job, opt.sh); if (job.resize && (e.hasMask || opt.fill)) mask = await exMaskAt(e.hasMask && e.maskHandle ? await e.maskHandle.getFile() : null, made); } catch (err) { console.error(err); made = null; }
+        if (made) { out.remade = (out.remade || 0) + 1; if (job.resize) out.smaller = (out.smaller || 0) + 1; } else out.asis = (out.asis || 0) + 1;
+      }
+      await put(dir, made ? e.stem + made.ext : e.name, made ? made.blob : await e.imgHandle.getFile()); out.images++;
       for (const k in TEXT_KINDS) { const ext = extOf(k), nm = e.textNames && e.textNames[ext]; if (nm) { await put(dir, nm, await (await e.dir.getFileHandle(nm)).getFile()); out.texts++; } }
-      if (e.hasMask && e.maskHandle) { await put(place(e), named(e, splitExt(e.maskName)[1]), await e.maskHandle.getFile()); out.masks++; }
+      if (made && mask) { await put(place(e), named(e, '.png'), mask); if (e.hasMask) out.masks++; else out.filled++; }
+      else if (e.hasMask && e.maskHandle) { await put(place(e), named(e, splitExt(e.maskName)[1]), await e.maskHandle.getFile()); out.masks++; }
       else if (opt.fill) { try { const bmp = await bitmap(await e.imgHandle.getFile()), w = bmp.width, h = bmp.height; bmp.close(); await put(place(e), named(e, '.png'), await encodeGrayPng(new Uint8Array(w * h).fill(255), w, h)); out.filled++; } catch (err) { out.unfilled++; } }
     }
   } catch (e) { failed = e; } });
