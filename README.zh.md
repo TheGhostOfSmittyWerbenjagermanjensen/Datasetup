@@ -199,8 +199,8 @@ python datasetup_server.py --open
   并在文本中标出每段 75 个 CLIP token 结束的位置。
 - **可能冗余的标签**会加下划线：与 `red dress` 并存的 `dress`。
 
-详见[完整指南](docs/guide.md#tags-and-captions)（指南为英文），其中还介绍了
-[自动打标](docs/guide.md#auto-tagging)和[自动描述](docs/guide.md#auto-captioning)。
+详见[完整指南](docs/guide.zh.md#标签和描述)，其中还介绍了
+[自动打标](docs/guide.zh.md#自动打标)和[自动描述](docs/guide.zh.md#自动描述)。
 
 ## 查找图像：筛选与重复项
 
@@ -221,7 +221,7 @@ python datasetup_server.py --open
 
 *重复项：一组图像并排显示。程序会建议保留其中一张；其余的连同其标签、描述和蒙版移入 `duplicates` 文件夹。*
 
-详见指南：[筛选](docs/guide.md#the-filter)和[查找重复项](docs/guide.md#finding-duplicates)。
+详见指南：[筛选](docs/guide.zh.md#筛选)和[查找重复项](docs/guide.zh.md#查找重复项)。
 
 ## 导出训练集
 
@@ -235,7 +235,7 @@ ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过�
 <img src="docs/images/export.png" alt="导出对话框：目标文件夹、副本面向的训练器及应如何设置它，以及将要复制内容的计数" width="420">
 
 有些训练器（ai-toolkit 就是其中之一）会把图像文件夹内的每个文件夹都当作图像读取，导出功能正是为此而设。
-详见指南：[导出](docs/guide.md#exporting-for-training)和[蒙版保存位置](docs/guide.md#where-masks-are-kept)。
+详见指南：[导出](docs/guide.zh.md#导出训练集)和[蒙版保存位置](docs/guide.zh.md#蒙版保存位置)。
 
 ## 蒙版工具
 
@@ -246,7 +246,7 @@ ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过�
 | **套索** | 勾勒一个区域的轮廓并填充它：手绘、直线或平滑曲线 |
 | **选择** | 把面板的操作和 SAM 限制在一个区域内 |
 | **SAM 点击** | 点击一个对象为它生成蒙版（需要 [SAM](#sam-31可选)） |
-| **修补** | 在图像本身上标记要擦除或重新生成的位置（见[指南](docs/guide.md#erasing-from-the-image-inpainting)） |
+| **修补** | 在图像本身上标记要擦除或重新生成的位置（见[指南](docs/guide.zh.md#从图像中擦除修补)） |
 | **平移** | 移动视图 |
 
 右侧面板作用于整个蒙版，或作用于你的选区：
@@ -258,9 +258,9 @@ ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过�
 - **模糊**、**黑白**、**反相**、**清空**、**全部填充**和**删除文件**。
 
 **裁剪**位于两个工作区的顶栏中，用同一个矩形裁剪屏幕上的图像或所有选中的图像，并保留原图
-（[指南](docs/guide.md#cropping)）。
+（[指南](docs/guide.zh.md#裁剪)）。
 
-各工具的选项在[完整指南](docs/guide.md#tools)中有说明。
+各工具的选项在[完整指南](docs/guide.zh.md#工具)中有说明。
 
 ## 选择操作和 SAM 的作用范围
 
@@ -272,7 +272,7 @@ ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过�
 - **取消选区：** 按 Esc，或点击面板顶行的 ✕。
 - **查看选区：** 选区带有流动的虚线轮廓；其颜色可在“设置”中更改。
 
-选区从不限制绘制工具。详见[完整指南](docs/guide.md#selections)。
+选区从不限制绘制工具。详见[完整指南](docs/guide.zh.md#选区)。
 
 ## 操作轮盘
 
@@ -285,7 +285,7 @@ ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过�
 - **快速轻按：** 轻按 Q 会让轮盘保持打开，以便改为点击某个操作。
 - **你自己的轮盘：** **快捷键 → 自定义操作轮盘…** 可设置各个操作的位置、添加层，以及更改换层键。
 
-详见[完整指南](docs/guide.md#the-action-wheel)。
+详见[完整指南](docs/guide.zh.md#操作轮盘)。
 
 <img src="docs/images/wheel-editor.png" alt="轮盘编辑器：每一层是一个按轮盘样式排列的选项网格" width="420">
 
@@ -309,7 +309,7 @@ ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过�
 | 右键点击 | 与工具相反的操作：用画笔时擦除，用 SAM 点击时去除 |
 
 光标在文本框中时，字母键用于输入，因此在那里只有 Ctrl+S、Ctrl+Z 之类的组合键起作用，
-Page Up 和 Page Down 则用于切换图像。其余的见[完整列表](docs/guide.md#keys)。
+Page Up 和 Page Down 则用于切换图像。其余的见[完整列表](docs/guide.zh.md#快捷键)。
 
 ## SAM 3.1（可选）
 
@@ -326,14 +326,14 @@ SAM 3.1 模型文件。请通过服务器启动 Datasetup，并打开**设置 �
    使用 NVIDIA 显卡时约需 5 GB。模型归 Meta 所有，采用 Meta 的 SAM License，该许可限制某些用途；
    Datasetup 会在下载前显示其条款。
 
-面板会说明它找到了什么，或还缺什么。[SAM 页面](docs/sam.md)介绍了每种程序应填写哪个文件夹、
+面板会说明它找到了什么，或还缺什么。[SAM 页面](docs/sam.zh.md)介绍了每种程序应填写哪个文件夹、
 各条消息的含义，以及如何让“SAM 点击”得到更好的结果。
 
 ## 更多
 
-- [完整指南](docs/guide.md)：深入介绍标签和描述、自动打标和自动描述、每个工具的选项、所有快捷键、设置、
+- [完整指南](docs/guide.zh.md)：深入介绍标签和描述、自动打标和自动描述、每个工具的选项、所有快捷键、设置、
   保存了什么以及保存在哪里，还有隐私保护措施。
-- [SAM 3.1](docs/sam.md)：详细的配置说明，以及如何使用 SAM。
+- [SAM 3.1](docs/sam.zh.md)：详细的配置说明，以及如何使用 SAM。
 - [开发说明](DEVELOPMENT.md)：它是如何构建和测试的。
 - [安全策略](SECURITY.md)。
 
