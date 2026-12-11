@@ -394,6 +394,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
 #popExport{width:540px;gap:6px}
+#popTr{width:540px}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
 #convTable table{border-collapse:collapse;width:100%;font-size:13px} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}
 </style>
@@ -629,6 +630,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
       <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
       <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
+      <div class="brow"><span>Language</span><button id="bBulkTr">Translate…</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
@@ -811,6 +813,11 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="impState" class="note"></div>
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
+  <h3>Translations</h3>
+  <label class="c two"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
+  <label class="c two" id="trLangRow"><span>In the language</span><input type="text" data-k="trLang" spellcheck="false"></label>
+  <div id="trState" class="note"></div>
+  <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
   <h3>Converting tag names</h3>
   <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
   <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
@@ -989,6 +996,16 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note" id="renNote"></div>
   <div class="btns"><button id="bRenCancel">Cancel</button><button id="bRenGo" class="primary">Rename</button></div>
 </div>
+<div id="popTr" class="pop" hidden>
+  <h3>Translate</h3>
+  <div class="note" id="trWhat"></div>
+  <label class="c two"><span>Into</span><input type="text" id="trInto" spellcheck="false" placeholder="for example Simplified Chinese"></label>
+  <label class="c two"><span>Write it as</span><select id="trHow"><option value="file">A second file for each image</option><option value="line">A second line in the same file</option><option value="replace">The text itself, in place of it</option></select></label>
+  <label class="c two" id="trEndRow"><span>The file’s name adds</span><input type="text" id="trEnd" spellcheck="false"></label>
+  <label class="c chk" id="trDictRow"><input type="checkbox" id="trDict" checked><span>Take tags from the Japanese dictionary where it has them</span></label>
+  <div class="note" id="trNote"></div>
+  <div class="btns"><button id="bTrCancel">Cancel</button><button id="bTrGo" class="primary">Translate</button></div>
+</div>
 <div id="popConvert" class="pop" hidden>
   <h3>Convert tag names</h3>
   <div class="note">Renames tags from one site’s names to the other’s, in the images Bulk applies to. Nothing is written until you save, and Undo takes it back.</div>
@@ -1079,7 +1096,7 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
@@ -1160,6 +1177,7 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'trFrom' || k === 'trLang') trLoad();
   if (k === 'impList' || k === 'impFile') impLoad(); else if (k === 'impMiss') impShowMiss();
   if (k === 'sortBy' || k === 'sortRev') sortApply();
   if (k === 'renDigits' || k === 'renOne') renShow();
@@ -4758,6 +4776,7 @@ function tcCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M
 function tcFind(typed, most) {
   const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), take = (o) => { const k = normText(o.name); if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
   if (!q) return out;
+  for (const o of trFind(typed, most)) { o.write = tcWrite(o.name); take(o); }
   if (!tcMemo || tcMemo.era !== textsEra || tcMemo.n !== texts.size) tcMemo = { era: textsEra, n: texts.size, tags: [...tagCounts(state.entries).values()].sort((a, b) => b.n - a.n) };
   const mine = tcMemo.tags, lists = tcWanted().map(id => tcLists.get(id)).filter(Boolean);
   for (const o of mine) { if (out.length >= Math.min(5, most)) break; if (o.key.startsWith(q)) take({ name: o.label, write: o.label, kind: 'here', count: o.n }); }
@@ -4786,7 +4805,7 @@ function tcLook(el) {
   if (!S.tcOn || (el.id.startsWith('bulk') && bulkIn !== 'tags')) return tcClose();
   tcTimer = setTimeout(() => {
     if (document.activeElement !== el) return tcClose();
-    const t = tcToken(el); if (!t || t.text.trim().length < 2) return tcClose();
+    const t = tcToken(el); if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
     const items = tcFind(t.text, 8); if (!items.length) return tcClose();
     tcOpen = { el, items, sel: 0 }; tcDraw(t);
   }, 70);
@@ -4797,6 +4816,7 @@ function tcDraw(t) {
     const row = document.createElement('div'); row.className = 'tcrow' + (i === o.sel ? ' on' : '') + (it.kind ? ' k-' + it.kind : '');
     const name = document.createElement('span'); name.className = 'tcname'; name.textContent = it.write; row.append(name);
     if (it.via) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = '← ' + tcWrite(it.via); row.append(via); }
+    else { const w = trOf(it.name); if (w) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = w.split(', ')[0]; row.append(via); } }
     const info = document.createElement('i'); info.textContent = it.kind === 'here' ? `in ${it.count} here` : (it.kind ? it.kind + ' · ' : '') + (it.count ? tcCount(it.count) : ''); row.append(info);
     row.onmousedown = (e) => { e.preventDefault(); o.sel = i; tcAccept(); };
     box.append(row);
@@ -6294,6 +6314,149 @@ function wireConvert() {
   $('bConvAll').onclick = () => { for (const r of conv.rows) r.on = true; convShow(); }; $('bConvNone').onclick = () => { for (const r of conv.rows) r.on = false; convShow(); };
   $('bConvGo').onclick = convGo; $('bConvCancel').onclick = () => { $('popConvert').hidden = true; };
 }
+/* ============================================================ translations */
+/* Two things. As a help in reading and finding: what a tag is called in another language, shown when the pointer
+   rests on it and beside the suggestions while typing; typing in that language finds the tag. And as text for
+   training models that take prompts in two languages: Bulk's "Translate…" writes the tags or captions of many
+   images in another language, as a second file, a second line, or in place.
+
+   The translations come from a dictionary (Japanese names for Danbooru's tags, fetched by the server when asked) or
+   from the user's own language model, the one set up for captions, which is asked for each tag once: what it says
+   is kept (tr.memo, in the browser's storage) per language. */
+const tr = { dict: null, rev: null, info: null, memo: new Map(), busy: false, stop: false };
+const TR_KEY = 'datasetup.translations';
+function trOn() { return S.trFrom === 'ja' ? !!tr.dict : S.trFrom === 'llm'; }
+function trLang() { return String(S.trLang || '').trim() || 'Simplified Chinese'; }
+/* What is known for a tag now, without asking anyone: -> text or ''. */
+function trOf(tag) {
+  const k = normText(tag); if (!k) return '';
+  if (S.trFrom === 'ja') { const n = tr.dict && tr.dict.get(k); return n ? n.join(', ') : ''; }
+  if (S.trFrom === 'llm') return tr.memo.get(trLang().toLowerCase() + '\n' + k) || '';
+  return '';
+}
+function trMemoSave() { try { const all = [...tr.memo]; localStorage.setItem(TR_KEY, JSON.stringify(all.slice(-20000))); } catch (e) {} }
+async function trLoad() {
+  if (S.trFrom === 'ja' && !tr.dict && MS) {
+    try {
+      const r = await fetch('/api/know/read?id=ja', { headers: { 'X-MS-Token': MS.token } });
+      if (r.ok) { const d = new Map(), rev = new Map(); for (const line of (await r.text()).split('\n')) { const c = line.split('\t'); if (c.length < 2) continue; const k = normText(c[0]); d.set(k, c.slice(1)); for (const n of c.slice(1)) if (!rev.has(n)) rev.set(n, k); } tr.dict = d; tr.rev = rev; }
+    } catch (e) {}
+  }
+  trShowSettings();
+}
+function trShowSettings() {
+  const files = (tr.info && tr.info.files) || {}, need = S.trFrom === 'ja' && !tr.dict;
+  $('trLangRow').style.display = S.trFrom === 'llm' ? '' : 'none';
+  $('trState').textContent = S.trFrom === 'off' ? 'Tags are not translated.'
+    : S.trFrom === 'ja' ? (tr.dict ? `In use: Japanese names for ${tr.dict.size.toLocaleString('en')} tags.` : MS ? 'The dictionary is not on this computer yet.' : 'The dictionary is fetched by Datasetup’s server.')
+    : `Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate…” or run it. ${[...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en')} tags are known in ${trLang()} so far.`;
+  $('bTrGet').style.display = MS && need ? '' : 'none'; $('bTrGet').textContent = `Download the dictionary (${((files.ja || {}).mb || 6.9).toFixed(1)} MB)`;
+  $('bTrKnown').style.display = S.trFrom === 'llm' ? '' : 'none';
+}
+async function trGet() {
+  if (!MS) return;
+  if (await ask('Download the dictionary of Japanese names for Danbooru’s tags (6.9 MB)? It comes from p1atdev’s dataset on Hugging Face (October 2024; the names were gathered and filled in by a language model, without review by a person), and is kept on this computer. Nothing about your images is sent.', [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSettings').hidden = false; secReveal('bTrGet');
+  try { await withBusy('Downloading…', async () => { tr.info = await (await api('/api/know/get?id=ja', { method: 'POST' })).json(); await trLoad(); }); toast('The dictionary is ready.'); } catch (e) { toast(e.message || String(e), true); }
+}
+/* One question to the user's language model, text only. */
+async function trAsk(system, user, max) {
+  const j = await (await api('/api/caption', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system, user, max_tokens: max, temperature: 0.2, think: 'off' }) })).json();
+  return String(j.text || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+}
+/* Translations for tags, asking the model for those not known yet, some at a time. -> Map tag (as normText) -> text */
+async function trTags(tags, lang, useDict, onStep) {
+  const out = new Map(), todo = [], pre = lang.toLowerCase() + '\n';
+  for (const t of new Set(tags.map(normText))) {
+    const d = useDict && tr.dict && tr.dict.get(t); if (d) { out.set(t, d[0]); continue; }
+    const m = tr.memo.get(pre + t); if (m) out.set(t, m); else todo.push(t);
+  }
+  for (let i = 0; i < todo.length && !tr.stop; i += 30) {
+    const part = todo.slice(i, i + 30); if (onStep) onStep(i, todo.length);
+    const text = await trAsk(`You translate short tags that describe images (the kind used on image boards) into ${lang}. Give the usual ${lang} word or short phrase for each. Keep names of people, characters and works as they are usually written in ${lang}. Answer with one line for each tag, in the same order, in the form "number. translation", and nothing else.`,
+      part.map((t, k) => `${k + 1}. ${t}`).join('\n'), 60 + part.length * 24);
+    for (const line of text.split('\n')) { const m = line.match(/^\s*(\d+)\s*[.)、：:]\s*(.+?)\s*$/); if (!m) continue; const t = part[+m[1] - 1]; if (t && !out.has(t)) { out.set(t, m[2]); tr.memo.set(pre + t, m[2]); } }
+    trMemoSave();
+  }
+  return out;
+}
+async function trCaption(text, lang) {
+  return trAsk(`You translate captions that describe images into ${lang}. Translate faithfully and completely, in natural ${lang}, keeping the order of what is described. Keep names and any word in quotation marks as they are. Answer with the translation only.`, text, Math.min(4000, 200 + text.length * 2));
+}
+/* The pointer rests on a tag: its translation as the box's tooltip. */
+function trHover(e) {
+  const ta = $('tagText'); if (!trOn() || linesOn()) { if (ta.dataset.tr) { ta.title = ''; delete ta.dataset.tr; } return; }
+  const hit = tagRects().find(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom)), text = hit ? trOf(hit.text) : '';
+  const tip = text ? hit.text + ' · ' + text : ''; if ((ta.dataset.tr || '') !== tip) { ta.title = tip; if (tip) ta.dataset.tr = tip; else delete ta.dataset.tr; }
+}
+/* For the suggestions while typing: tags whose name in the other language begins with, or holds, what was typed. */
+function trFind(typed, most) {
+  const out = []; if (S.trFrom !== 'ja' || !tr.rev || !/[^\u0000-ɏ]/.test(typed)) return out;
+  const q = typed.trim(); for (const [name, tag] of tr.rev) { if (name.startsWith(q)) { out.push({ name: tag.replace(/ /g, '_'), kind: '', count: 0, via: name }); if (out.length >= most) return out; } }
+  if (q.length >= 2) for (const [name, tag] of tr.rev) { if (!name.startsWith(q) && name.includes(q)) { out.push({ name: tag.replace(/ /g, '_'), kind: '', count: 0, via: name }); if (out.length >= most) break; } }
+  return out;
+}
+/* ---- Bulk: write translations */
+function trOpen() {
+  if (!state.entries.length) { toast('Open a folder first.', true); return; }
+  if (!MS) { toast('Translating runs through Datasetup’s server.', true); return; }
+  closePops(); $('popTr').hidden = false; $('trInto').value = trLang(); trShow();
+}
+function trShow() {
+  if ($('popTr').hidden) return;
+  const cap = bulkIn === 'caption', n = bulkTargets().length, how = $('trHow').value;
+  $('trWhat').textContent = (cap ? 'The captions' : 'The tags') + ` of ${n} image${n === 1 ? '' : 's'} (Bulk’s “Apply to” and “In”)`;
+  $('trHow').querySelector('option[value="line"]').disabled = !cap; if (!cap && how === 'line') $('trHow').value = 'file';
+  $('trEndRow').style.display = $('trHow').value === 'file' ? '' : 'none';
+  const lang = $('trInto').value.trim().toLowerCase(), code = { 'simplified chinese': 'zh', chinese: 'zh', 'traditional chinese': 'zh-tw', japanese: 'ja', spanish: 'es', korean: 'ko', french: 'fr', german: 'de', english: 'en' }[lang] || lang.replace(/[^a-z0-9]+/g, '-').slice(0, 12) || 'xx';
+  if (!$('trEnd').dataset.typed) $('trEnd').value = code;
+  const ext = extOf(cap ? 'caption' : 'tags'), end = '.' + ($('trEnd').value.trim().replace(/^\.+/, '') || code) + ext;
+  $('trDictRow').style.display = !cap && tr.dict ? '' : 'none';
+  $('trNote').textContent = ($('trHow').value === 'file' ? `Each image gets a second file, name${end}, written at once; the ${cap ? 'caption' : 'tags'} file itself is not touched. A file of that name that is there already is replaced.`
+    : $('trHow').value === 'line' ? 'The translation is added as a second line of the caption, for trainers that take one line at random. Nothing is written until you save, and Undo takes it back.'
+    : 'The translation takes the place of the text. Nothing is written until you save, and Undo takes it back.') + ' The translating is done by the language model set up for captions' + (!cap && tr.dict && $('trDict').checked ? ', for the tags the dictionary does not have.' : '.');
+}
+async function trGo() {
+  if (tr.busy) return;
+  const cap = bulkIn === 'caption', kind = cap ? 'caption' : 'tags', lang = $('trInto').value.trim(), how = $('trHow').value, entries = bulkTargets();
+  if (!lang) { toast('Name the language to translate into.', true); return; }
+  const end = ($('trEnd').value.trim().replace(/^\.+/, '') || 'xx');
+  if (how === 'file' && !/^[a-z0-9_-]{1,16}$/i.test(end)) { toast('The ending can hold letters, digits, - and _ only.', true); return; }
+  setSetting('trLang', lang); tr.busy = true; tr.stop = false; $('popTr').hidden = true;
+  const made = new Map(); let failed = null;
+  await withBusy('Translating…', async () => {
+    try {
+      await loadAllTexts();
+      const src = entries.map(e => { const t = texts.get(e.rel); return [e, t && t[kind].loaded ? t[kind].text : '']; }).filter(([, text]) => text.trim());
+      if (!cap) {
+        const all = src.flatMap(([, text]) => tagsOf(text)), map = await trTags(all, lang, $('trDict').checked && !!tr.dict, (i, n) => { $('busy').textContent = `Translating: tag ${i + 1} of ${n} not known yet`; });
+        for (const [e, text] of src) made.set(e, joinTags(tagsOf(text).map(t => map.get(normText(t)) || t)));
+      } else {
+        let i = 0; for (const [e, text] of src) { $('busy').textContent = `Translating: caption ${++i} of ${src.length}`; const first = how === 'line' ? text.split('\n')[0] : text; const out = await trCaption(first, lang); if (out) made.set(e, out); }
+      }
+      if (how === 'file') { const ext = '.' + end.toLowerCase() + extOf(kind); let n = 0; for (const [e, text] of made) { $('busy').textContent = `Writing file ${++n} of ${made.size}`; await backend.writeText(e, ext, text, false); } }
+    } catch (e) { failed = e; }
+  });
+  tr.busy = false; trShowSettings();
+  if (failed) { await ask('The translating stopped: ' + (failed.message || failed) + (how === 'file' && made.size ? '\n\nThe files written before that are in the folder.' : '\n\nNothing was changed.'), [['ok', 'OK', true]]); return; }
+  if (!made.size) { toast('There was nothing to translate.'); return; }
+  if (how === 'file') { toast(`Wrote ${made.size} file${made.size === 1 ? '' : 's'} ending in .${end.toLowerCase()}${extOf(kind)}.`); return; }
+  await applyBulk(`Translate into ${lang}`, [...made.keys()], kind, (text, e) => how === 'line' ? text.split('\n')[0].replace(/\s+$/, '') + '\n' + made.get(e) : made.get(e), false);
+}
+function wireTranslate() {
+  try { for (const [k, v] of JSON.parse(localStorage.getItem(TR_KEY) || '[]')) tr.memo.set(k, v); } catch (e) {}
+  $('bTrGet').onclick = trGet; $('bBulkTr').onclick = trOpen; $('bTrGo').onclick = trGo; $('bTrCancel').onclick = () => { $('popTr').hidden = true; };
+  $('bTrKnown').onclick = async () => {
+    if (!state.entries.length) { toast('Open a folder first.', true); return; }
+    await loadAllTexts(); const all = state.entries.flatMap(e => { const t = texts.get(e.rel); return t && t.tags.loaded ? tagsOf(t.tags.text) : []; }), n = new Set(all.map(normText)).size;
+    try { await withBusy('Translating…', async () => { await trTags(all, trLang(), false, (i, m) => { $('busy').textContent = `Translating: tag ${i + 1} of ${m} not known yet`; }); }); toast(`This folder’s ${n} tags are known in ${trLang()} now.`); } catch (e) { toast(e.message || String(e), true); }
+    trShowSettings();
+  };
+  for (const id of ['trInto', 'trEnd']) $(id).addEventListener('input', (e) => { if (id === 'trEnd') $('trEnd').dataset.typed = '1'; trShow(); });
+  $('trHow').onchange = trShow; $('trDict').onchange = trShow;
+  $('tagText').addEventListener('mousemove', trHover);
+  (async () => { if (MS) { try { tr.info = await samApi('/api/know'); } catch (e) {} } await trLoad(); })();
+}
 /* ============================================================ moving tags: by dragging in the box, or one per line */
 /* Where each tag of the Tags box sits: its place in the text and its rectangles on screen, taken from the coloured
    copy under the box, which is laid out exactly like it. */
@@ -7269,6 +7432,16 @@ const TIPS = {
   convFind: 'Show only the rows that hold this.', bConvAll: 'Tick every row.', bConvNone: 'Untick every row.',
   bConvGo: 'Rename the ticked tags. Nothing is written until you save, and Undo takes it back.', bConvCancel: 'Close this without changing anything.',
   convMine: 'Pairs the sites’ lists do not know, or that you want otherwise. The first two are there as examples; change or add to them as you find useful.',
+  trFrom: 'A help in reading and finding tags: with a source chosen, resting the pointer on a tag shows what it is called in the other language, and the suggestions while typing show it too. With the Japanese dictionary, typing Japanese finds the tag. The tag files are not changed by this.',
+  trLang: 'The language your own model translates into, written out: Simplified Chinese, Spanish, German…',
+  bTrGet: 'Fetch the dictionary from the internet, once. It is kept on this computer, and nothing about your images is sent.',
+  bTrKnown: 'Ask your language model now for every tag of this folder it has not translated yet, so that the translations are there when the pointer rests on a tag.',
+  bBulkTr: 'Write the tags or captions of the images Bulk applies to in another language, with the language model set up for captions: as a second file for each image, as a second line, or in place of the text. For models that take prompts in two languages.',
+  trInto: 'The language to translate into, written out: Simplified Chinese, Japanese, Spanish…',
+  trHow: 'A second file leaves your text as it is and suits trainers that read one caption per file: point the trainer at one ending or the other. A second line suits trainers that take a line at random. In place replaces the text.',
+  trEnd: 'What the second file’s name adds before the usual ending: “zh” gives name.zh.txt beside name.txt.',
+  trDict: 'Tags the dictionary has are taken from it, which is quick and the same every time; the model is asked only for the rest. Unticked, the model translates every tag.',
+  bTrGo: 'Start translating. It can take a while: the model is asked once for each caption, or once for every thirty tags it has not seen.', bTrCancel: 'Close this without translating anything.',
   bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
   bRenUndo: 'Put back the names the images had before the last renaming.',
   bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',
@@ -7506,11 +7679,11 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -7575,7 +7748,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { secShow, secReveal, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

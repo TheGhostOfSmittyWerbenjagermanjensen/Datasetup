@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.16.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.17.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -54,6 +54,8 @@ Everything is kept as plain files beside your images, the way trainers read them
   are put away in a folder, never deleted.
 - **Marks implied tags** (`animal ears` beside `cat ears`), from Danbooru's or e621's implications, and removes
   or adds them in bulk.
+- **Translates:** shows what tags are called in Japanese (a dictionary) or any language (your own language
+  model), and writes translated tags or captions for models that take prompts in two languages.
 - **Converts tag names** between Danbooru's and e621's, showing every change first.
 - **Renames and numbers** the images, with everything that belongs to them, and can undo it.
 - **Crops** one image or many with one rectangle, keeping the originals.

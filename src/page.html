@@ -268,6 +268,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
       <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
       <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
+      <div class="brow"><span>Language</span><button id="bBulkTr">Translate…</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
@@ -450,6 +451,11 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="impState" class="note"></div>
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
+  <h3>Translations</h3>
+  <label class="c two"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
+  <label class="c two" id="trLangRow"><span>In the language</span><input type="text" data-k="trLang" spellcheck="false"></label>
+  <div id="trState" class="note"></div>
+  <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
   <h3>Converting tag names</h3>
   <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
   <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
@@ -627,6 +633,16 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="renList"></div>
   <div class="note" id="renNote"></div>
   <div class="btns"><button id="bRenCancel">Cancel</button><button id="bRenGo" class="primary">Rename</button></div>
+</div>
+<div id="popTr" class="pop" hidden>
+  <h3>Translate</h3>
+  <div class="note" id="trWhat"></div>
+  <label class="c two"><span>Into</span><input type="text" id="trInto" spellcheck="false" placeholder="for example Simplified Chinese"></label>
+  <label class="c two"><span>Write it as</span><select id="trHow"><option value="file">A second file for each image</option><option value="line">A second line in the same file</option><option value="replace">The text itself, in place of it</option></select></label>
+  <label class="c two" id="trEndRow"><span>The file’s name adds</span><input type="text" id="trEnd" spellcheck="false"></label>
+  <label class="c chk" id="trDictRow"><input type="checkbox" id="trDict" checked><span>Take tags from the Japanese dictionary where it has them</span></label>
+  <div class="note" id="trNote"></div>
+  <div class="btns"><button id="bTrCancel">Cancel</button><button id="bTrGo" class="primary">Translate</button></div>
 </div>
 <div id="popConvert" class="pop" hidden>
   <h3>Convert tag names</h3>

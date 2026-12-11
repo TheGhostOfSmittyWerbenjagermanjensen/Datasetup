@@ -53,6 +53,7 @@ function tcCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M
 function tcFind(typed, most) {
   const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), take = (o) => { const k = normText(o.name); if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
   if (!q) return out;
+  for (const o of trFind(typed, most)) { o.write = tcWrite(o.name); take(o); }
   if (!tcMemo || tcMemo.era !== textsEra || tcMemo.n !== texts.size) tcMemo = { era: textsEra, n: texts.size, tags: [...tagCounts(state.entries).values()].sort((a, b) => b.n - a.n) };
   const mine = tcMemo.tags, lists = tcWanted().map(id => tcLists.get(id)).filter(Boolean);
   for (const o of mine) { if (out.length >= Math.min(5, most)) break; if (o.key.startsWith(q)) take({ name: o.label, write: o.label, kind: 'here', count: o.n }); }
@@ -81,7 +82,7 @@ function tcLook(el) {
   if (!S.tcOn || (el.id.startsWith('bulk') && bulkIn !== 'tags')) return tcClose();
   tcTimer = setTimeout(() => {
     if (document.activeElement !== el) return tcClose();
-    const t = tcToken(el); if (!t || t.text.trim().length < 2) return tcClose();
+    const t = tcToken(el); if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
     const items = tcFind(t.text, 8); if (!items.length) return tcClose();
     tcOpen = { el, items, sel: 0 }; tcDraw(t);
   }, 70);
@@ -92,6 +93,7 @@ function tcDraw(t) {
     const row = document.createElement('div'); row.className = 'tcrow' + (i === o.sel ? ' on' : '') + (it.kind ? ' k-' + it.kind : '');
     const name = document.createElement('span'); name.className = 'tcname'; name.textContent = it.write; row.append(name);
     if (it.via) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = '← ' + tcWrite(it.via); row.append(via); }
+    else { const w = trOf(it.name); if (w) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = w.split(', ')[0]; row.append(via); } }
     const info = document.createElement('i'); info.textContent = it.kind === 'here' ? `in ${it.count} here` : (it.kind ? it.kind + ' · ' : '') + (it.count ? tcCount(it.count) : ''); row.append(info);
     row.onmousedown = (e) => { e.preventDefault(); o.sel = i; tcAccept(); };
     box.append(row);

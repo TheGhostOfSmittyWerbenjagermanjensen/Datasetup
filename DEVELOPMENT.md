@@ -225,6 +225,14 @@ Things that are easy to get wrong:
   the marks, the menu and the dismissed pairs (`redunOk`, `redunHere`) are shared. `tiny_parquet.py` is a small
   Parquet reader in plain Python for the tag dictionary, which is only published in that form; it was checked
   against pyarrow on all of that file's rows. Suite `imp.js`.
+- **Translations** (`src/js/translate.js`). The dictionary is `KNOW["ja"]`, a Parquet file the server turns into
+  lines of tag and names with `tiny_parquet` (`/api/know/read?id=ja`, cached beside it); `tr.dict` and `tr.rev`
+  hold it both ways. The user's model is reached through `/api/caption` without a picture (`cap_caption` then
+  sends words only); `trTags` asks for thirty tags at a time and keeps the answers in `tr.memo` (`localStorage`).
+  Bulk's Translate writes a second file with `backend.writeText` under an ending such as `.zh.txt` (which
+  `text_ext` now allows), or goes through `applyBulk`. Suite `tr.js`, with a small Parquet file in
+  `tests/fixtures` and a stand-in model server; it runs under `--test-sam` so that the server does not put its
+  own stand-in captioner in the way. Not tried with a real model.
 - **Converting tag names** (`src/js/convert.js`). `convIndex` turns an autocomplete list into name and
   other-name maps; `convOne` finds a tag's name on the other site and says whether it is sure (the target site
   lists the name itself, or the link is mutual) or a guess (found only through the source site's other names);

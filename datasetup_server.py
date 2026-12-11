@@ -252,7 +252,8 @@ TEXT_MAX = 2 * 1024 * 1024
 def text_ext(ext):
     """A file ending the page may read and write text under (".txt", ".caption", ...), or ValueError."""
     ext = str(ext or "").strip().lower()
-    if not re.fullmatch(r"\.[a-z0-9_-]{1,16}", ext) or ext in IMG_EXT or ext in TEXT_EXT_NO:
+    last = ext[ext.rfind("."):]                   # ".zh.txt" is a text file's ending too: a translation beside the original
+    if not re.fullmatch(r"(\.[a-z0-9_-]{1,16}){1,2}", ext) or last in IMG_EXT or last in TEXT_EXT_NO or ext in TEXT_EXT_NO:
         raise ValueError(f"Text files cannot end in {ext or 'nothing'}.")
     return ext
 
@@ -3334,8 +3335,8 @@ def cap_caption(body):
     the model. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
     try:
         req = json.loads(body.decode("utf-8"))
-        image = str(req["image"])
-        assert image.startswith("data:image/")
+        image = str(req.get("image") or "")                  # none: a question in words only (translating)
+        assert not image or image.startswith("data:image/")
     except (ValueError, KeyError, AssertionError):
         raise ValueError("Send the instructions and the picture as JSON.")
     e = cap_effective()
@@ -3345,8 +3346,11 @@ def cap_caption(body):
     messages = []
     if str(req.get("system") or "").strip():
         messages.append({"role": "system", "content": str(req["system"])})
-    messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
-                                                 {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
+    if image:
+        messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
+                                                     {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
+    else:
+        messages.append({"role": "user", "content": str(req.get("user") or "")})
     ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
            "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
     for k, (lo, hi) in CAP_SAMPLING.items():

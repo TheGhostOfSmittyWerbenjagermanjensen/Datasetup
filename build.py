@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, "datasetup.html")
 PARTS = [
     "settings", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
     "selection", "cleanup", "lasso", "morphology", "copymask", "save", "inpaint", "sam", "pointer", "texts", "colourpicker",
-    "list", "bulk", "autotag", "caption", "complete", "tokens", "dupes", "overview", "recover", "export", "rename", "sections", "sort", "redundant", "implies", "convert", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
+    "list", "bulk", "autotag", "caption", "complete", "tokens", "dupes", "overview", "recover", "export", "rename", "sections", "sort", "redundant", "implies", "convert", "translate", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
     "wiring",
 ]
 MARKS = {"/* @build style.css */\n": "css", "/* @build js */\n": "js"}

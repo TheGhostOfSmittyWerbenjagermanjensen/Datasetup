@@ -560,6 +560,40 @@ site's names to the other's, in the images Bulk applies to.
   there to begin with (`1girl > female`, `1boy > male`); change them and add what you find useful.
 - It is one step for Undo, and nothing is written until you save.
 
+### Translations
+
+There are two uses, and both are set up under Settings → Tag help → **Translations**.
+
+**As a help in reading and finding tags.** Choose a source for "Show what tags mean":
+
+- **From the Japanese dictionary:** Japanese names for about 151,000 of Danbooru's tags (36,000 general tags,
+  the rest characters and series). The server fetches it once, when you ask (6.9 MB, from p1atdev's dataset on
+  Hugging Face, October 2024). The names come from Danbooru's wiki, with gaps filled in by a language model and
+  no review by a person, so some are off.
+- **From my own language model:** the model set up for captions is asked, once for each tag, in the language
+  you name. **Translate this folder's tags now** asks for all of them at once; what it answers is kept in the
+  browser's storage.
+
+Then resting the pointer on a tag in the Tags box shows what it is called, and the suggestions while typing show
+it beside each tag. With the dictionary, typing Japanese finds the tag, which is written in its own name. Your
+tag files are not changed by any of this.
+
+**As text for training.** Some models take prompts in two languages (Qwen-Image, Z-Image, Kolors, HunyuanDiT,
+HunyuanImage 2.1, Wan and CogView4 say so for English and Chinese). Whether captions in the second language help
+a LoRA is not settled: no model's authors and no trainer's documentation say which language to caption in, and no
+comparison was found. **Bulk → Language → Translate…** makes it possible to try:
+
+- It translates the tags or the captions (Bulk's "In") of the images Bulk applies to, into the language you
+  name, with the language model set up for captions. Tags the dictionary has can be taken from it instead.
+- **A second file for each image** (the usual choice): `name.zh.txt` beside `name.txt`, or `name.zh.caption`.
+  Your own text is not touched. Point the trainer at one ending or the other, or at both as two datasets. These
+  files are written at once, and one that is there already is replaced.
+- **A second line in the same file** (captions only): for trainers that take one line of a caption file at
+  random (kohya's scripts with `enable_wildcard`, OneTrainer, SimpleTuner).
+- **In place of the text:** as an unsaved change that Undo takes back.
+- It needs the server, and a language model that answers questions in words alone. Each caption is one
+  question; tags go thirty to a question, and a tag is asked for only once.
+
 ### Saving
 
 Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
