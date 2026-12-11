@@ -93,7 +93,7 @@ function trShow() {
   $('trWhat').textContent = (cap ? 'The captions' : 'The tags') + ` of ${n} image${n === 1 ? '' : 's'} (Bulk’s “Apply to” and “In”)`;
   $('trHow').querySelector('option[value="line"]').disabled = !cap; if (!cap && how === 'line') $('trHow').value = 'file';
   $('trEndRow').style.display = $('trHow').value === 'file' ? '' : 'none';
-  const lang = $('trInto').value.trim().toLowerCase(), code = { 'simplified chinese': 'zh', chinese: 'zh', 'traditional chinese': 'zh-tw', japanese: 'ja', spanish: 'es', korean: 'ko', french: 'fr', german: 'de', english: 'en' }[lang] || lang.replace(/[^a-z0-9]+/g, '-').slice(0, 12) || 'xx';
+  const lang = $('trInto').value.trim().toLowerCase(), code = { 'simplified chinese': 'zh', chinese: 'zh', 'traditional chinese': 'zh-tw', japanese: 'ja', '简体中文': 'zh', '中文': 'zh', '中国語': 'zh', '簡体字中国語': 'zh', '中国語（簡体字）': 'zh', '日本語': 'ja', '日语': 'ja', 'español': 'es', 'chino simplificado': 'zh', 'japonés': 'ja', '西班牙语': 'es', 'スペイン語': 'es', spanish: 'es', korean: 'ko', french: 'fr', german: 'de', english: 'en' }[lang] || lang.replace(/[^a-z0-9]+/g, '-').slice(0, 12) || 'xx';
   if (!$('trEnd').dataset.typed) $('trEnd').value = code;
   const ext = extOf(cap ? 'caption' : 'tags'), end = '.' + ($('trEnd').value.trim().replace(/^\.+/, '') || code) + ext;
   $('trDictRow').style.display = !cap && tr.dict ? '' : 'none';

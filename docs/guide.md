@@ -722,6 +722,14 @@ The box above them finds a setting wherever it is: type part of its name or of i
 when the pointer rests on it), and every setting that has it is listed, under the name of its section. Empty the
 box, or click a section, to go back. The section last open is the one shown the next time.
 
+**Language.** Settings → General → **Language** puts Datasetup's own words in English, Spanish (Español),
+Japanese (日本語) or Simplified Chinese (简体中文). Left on Automatic, it follows your browser's language. The
+buttons, labels, choices and the descriptions shown when the pointer rests on a control are translated; messages
+the program writes as it goes (notices, questions, counts) are still in English in every language, and so is
+this guide. The translations were made with the help of AI and have not been reviewed by native speakers:
+corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
+language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
+
 Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
 current values as your own defaults and reset everything to them, or to the original values. To reset less:
 double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a

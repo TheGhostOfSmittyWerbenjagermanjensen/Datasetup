@@ -35,6 +35,7 @@ run data  ren.js         "rename and number"                 --keep-running
 run data2 imp.js         "tag implications"                  --keep-running
 run data2 conv.js        "converting tag names"              --keep-running
 run data2 tr.js          "translations"                      --keep-running
+run data2 lang.js        "the interface in other languages"  --keep-running
 run data2 inp.js         "erasing from the image"            --keep-running
 run data2 gen.js         "generating through ComfyUI"        --keep-running
 run data2 auto.js        "auto-tagging"                      --keep-running
