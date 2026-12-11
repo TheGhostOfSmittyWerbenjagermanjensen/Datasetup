@@ -47,6 +47,7 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 | `datasetup.html` | The whole editor in one file, no dependencies. **Built** from `src/` by `build.py`: do not edit it by hand |
 | `src/`, `build.py` | The page's source in parts, and the script that joins them (see [How the page is organised](#how-the-page-is-organised)) |
 | `datasetup_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
+| `tiny_parquet.py` | A small reader for Parquet files, used by the server for the tag dictionary |
 | `datasetup_sam_worker.py` | The process that holds the SAM model; started by the server |
 | `datasetup_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
 | `datasetup_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
@@ -217,6 +218,27 @@ Things that are easy to get wrong:
   file; `renRun` moves them, by way of spare names (`~renN~name`) when a new name is still another image's, and
   takes everything back if a move fails. The last renaming's pairs are in `localStorage` (`datasetup.renamed`,
   with `folderKey()`), which is what "Undo the last renaming" reads. Suite `ren.js`.
+- **Tag implications** (`src/js/implies.js`). The server fetches the offered files (`KNOW`: a fixed revision and
+  a SHA-256 each; `/api/know`, `/api/know/get|remove|read`), unpacks a `.gz`, and hands the text over; the page
+  parses it (`impParse`: the sites' CSV, JSON, or arrow lines) into `imp.map`. `impOf` follows chains, `impMarks`
+  gives the implied tags of one image, and `redundancy()` reports them as kind `implied` beside its own kinds, so
+  the marks, the menu and the dismissed pairs (`redunOk`, `redunHere`) are shared. `tiny_parquet.py` is a small
+  Parquet reader in plain Python for the tag dictionary, which is only published in that form; it was checked
+  against pyarrow on all of that file's rows. Suite `imp.js`.
+- **Translations** (`src/js/translate.js`). The dictionary is `KNOW["ja"]`, a Parquet file the server turns into
+  lines of tag and names with `tiny_parquet` (`/api/know/read?id=ja`, cached beside it); `tr.dict` and `tr.rev`
+  hold it both ways. The user's model is reached through `/api/caption` without a picture (`cap_caption` then
+  sends words only); `trTags` asks for thirty tags at a time and keeps the answers in `tr.memo` (`localStorage`).
+  Bulk's Translate writes a second file with `backend.writeText` under an ending such as `.zh.txt` (which
+  `text_ext` now allows), or goes through `applyBulk`. Suite `tr.js`, with a small Parquet file in
+  `tests/fixtures` and a stand-in model server; it runs under `--test-sam` so that the server does not put its
+  own stand-in captioner in the way. Not tried with a real model.
+- **Converting tag names** (`src/js/convert.js`). `convIndex` turns an autocomplete list into name and
+  other-name maps; `convOne` finds a tag's name on the other site and says whether it is sure (the target site
+  lists the name itself, or the link is mutual) or a guess (found only through the source site's other names);
+  `convMine` reads the user's pairs. The table's ticked rows become one `applyBulk` step. Tried on the real
+  lists: of Danbooru's 5,000 most used tags, 2,968 are the same on e621, 680 convert as sure and 198 as guesses.
+  Suite `conv.js`.
 - **The text filter's language** (`parseQuery`, `textMatch` in `src/js/list.js`): conditions (commas) hold
   alternatives (`|`, `OR`) of terms (`AND`), each term possibly absent (`-`, `NOT`) or a pattern (`*`, `?`,
   made a regular expression by `wildRe`). Quoted text is masked out before the splitting, so nothing in it counts.

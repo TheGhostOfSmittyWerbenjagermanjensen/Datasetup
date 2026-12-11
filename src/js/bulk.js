@@ -30,7 +30,9 @@ const tagFns = {
     const list = tagsOf(text), keys = tags.map(normText), moved = keys.map(k => list.find(t => normText(t) === k)).filter(Boolean); if (!moved.length) return text;
     const out = moved.concat(list.filter(t => !keys.includes(normText(t)))); return out.join('\n') === list.join('\n') ? text : joinTags(out);
   },
-  redundant: () => (text, e) => { const list = tagsOf(text), marks = redundancy(list, e), kept = list.filter((t, i) => !(marks[i] && marks[i].kind === 'sure')); return kept.length === list.length ? text : joinTags(kept); },
+  implied: () => (text, e) => { const list = tagsOf(text), marks = redundancy(list, e, 'implied'), kept = list.filter((t, i) => !marks[i]); return kept.length === list.length ? text : joinTags(kept); },
+  implyAdd: () => (text) => { const list = tagsOf(text), miss = impMissing(list); return miss.length ? joinTags(list.concat(miss)) : text; },
+  redundant: () => (text, e) => { const list = tagsOf(text), marks = redundancy(list, e, 'classic'), kept = list.filter((t, i) => !(marks[i] && marks[i].kind === 'sure')); return kept.length === list.length ? text : joinTags(kept); },
   dedupe: () => (text) => { const seen = new Set(), list = tagsOf(text), kept = list.filter(t => !seen.has(normText(t)) && seen.add(normText(t))); return kept.length === list.length ? text : joinTags(kept); },
 };
 const capFns = {
@@ -214,6 +216,8 @@ async function bulkRun(what) {
     if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = 'Move to the front'; }
     if (what === 'dedupe') { fn = tagFns.dedupe(); label = 'Remove duplicate tags'; }
     if (what === 'redundant') { fn = tagFns.redundant(); label = 'Remove redundant tags'; }
+    if (what === 'implied') { fn = tagFns.implied(); label = 'Remove implied tags'; }
+    if (what === 'implyAdd') { fn = tagFns.implyAdd(); label = 'Add implied tags'; }
   } else {
     if (what === 'add') { if (!v('bulkAdd')) return need('bulkAdd'); fn = capFns.add(v('bulkAdd'), $('bulkPos').value); label = 'Add to captions'; }
     if (what === 'remove') { if (!v('bulkRemove')) return need('bulkRemove'); fn = capFns.remove(v('bulkRemove')); label = `Remove “${v('bulkRemove')}” from captions`; }
@@ -247,7 +251,7 @@ function wirePanels() {
   for (const k of ['selected', 'filtered', 'all']) $('bScope' + k[0].toUpperCase() + k.slice(1)).onclick = () => { bulkScope = k; showPanels(); };
   $('bInTags').onclick = () => { bulkIn = 'tags'; showPanels(); }; $('bInCap').onclick = () => { bulkIn = 'caption'; showPanels(); };
   $('bulkPos').onchange = showPanels;
-  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe'], ['bBulkRedundant', 'redundant']]) $(id).onclick = () => bulkRun(what);
+  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe'], ['bBulkRedundant', 'redundant'], ['bBulkImplied', 'implied'], ['bBulkImplyAdd', 'implyAdd']]) $(id).onclick = () => bulkRun(what);
   for (const [id, btn] of [['bulkAdd', 'bBulkAdd'], ['bulkAnchor', 'bBulkAdd'], ['bulkRemove', 'bBulkRemove'], ['bulkFrom', 'bBulkReplace'], ['bulkTo', 'bBulkReplace'], ['bulkFront', 'bBulkFront']]) $(id).onkeydown = (e) => { if (e.key === 'Enter') $(btn).click(); };
   dragSize($('tgripAll'), 'allBoxH', 'y', 1, 50, 600); dragSize($('tgripSome'), 'someH', 'y', 1, 60, 900);
 }

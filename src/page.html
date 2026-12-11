@@ -234,6 +234,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea><div id="tagBar" hidden></div><div id="tagLines" hidden></div></div>
+    <div id="impMissBox" hidden></div>
   </section>
   <div class="hgrip" id="tgripTags"></div>
   <section class="tsec">
@@ -265,6 +266,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow"><span>Replace</span><input type="text" id="bulkFrom" spellcheck="false" aria-label="Replace this"><span class="note">with</span><input type="text" id="bulkTo" spellcheck="false" aria-label="With this"><button id="bBulkReplace">Replace</button></div>
       <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
+      <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
+      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
+      <div class="brow"><span>Language</span><button id="bBulkTr">Translate…</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
@@ -441,6 +445,20 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
+  <h3>Tag implications</h3>
+  <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
+  <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
+  <div id="impState" class="note"></div>
+  <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
+  <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
+  <h3>Translations</h3>
+  <label class="c two"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
+  <label class="c two" id="trLangRow"><span>In the language</span><input type="text" data-k="trLang" spellcheck="false"></label>
+  <div id="trState" class="note"></div>
+  <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
+  <h3>Converting tag names</h3>
+  <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
+  <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
   <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
@@ -615,6 +633,25 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="renList"></div>
   <div class="note" id="renNote"></div>
   <div class="btns"><button id="bRenCancel">Cancel</button><button id="bRenGo" class="primary">Rename</button></div>
+</div>
+<div id="popTr" class="pop" hidden>
+  <h3>Translate</h3>
+  <div class="note" id="trWhat"></div>
+  <label class="c two"><span>Into</span><input type="text" id="trInto" spellcheck="false" placeholder="for example Simplified Chinese"></label>
+  <label class="c two"><span>Write it as</span><select id="trHow"><option value="file">A second file for each image</option><option value="line">A second line in the same file</option><option value="replace">The text itself, in place of it</option></select></label>
+  <label class="c two" id="trEndRow"><span>The file’s name adds</span><input type="text" id="trEnd" spellcheck="false"></label>
+  <label class="c chk" id="trDictRow"><input type="checkbox" id="trDict" checked><span>Take tags from the Japanese dictionary where it has them</span></label>
+  <div class="note" id="trNote"></div>
+  <div class="btns"><button id="bTrCancel">Cancel</button><button id="bTrGo" class="primary">Translate</button></div>
+</div>
+<div id="popConvert" class="pop" hidden>
+  <h3>Convert tag names</h3>
+  <div class="note">Renames tags from one site’s names to the other’s, in the images Bulk applies to. Nothing is written until you save, and Undo takes it back.</div>
+  <label class="c two"><span>From → to</span><select id="convDir"><option value="d2e">Danbooru → e621</option><option value="e2d">e621 → Danbooru</option></select></label>
+  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Tick all</button><button id="bConvNone">Untick all</button></span></div>
+  <div id="convTable"><table><thead><tr><th></th><th>Tag now</th><th>Becomes</th><th class="n">Images</th></tr></thead><tbody id="convRows"></tbody></table></div>
+  <div class="note" id="convNote"></div>
+  <div class="btns"><button id="bConvCancel">Cancel</button><button id="bConvGo" class="primary">Convert</button></div>
 </div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>

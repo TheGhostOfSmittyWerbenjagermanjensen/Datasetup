@@ -514,6 +514,86 @@ dresses of different colours are not marked). A button brings the built-in ones 
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
   a bar or an edge to put it back to its usual size.
 
+### Implied tags
+
+On the sites the tags come from, some tags imply others: `cat ears` implies `animal ears`, and a character
+implies the series it is from. Training rarely needs both: the narrower tag carries the wider one, and a LoRA
+trained with both can come to want both in the prompt. So an implied tag that stands beside the tag implying it
+is underlined with green dots.
+
+- **Right-click** the tag for what to do: remove it, remove the other, say that both are right in this image,
+  or never mark that pair again. These are the same choices as for a redundant tag.
+- **Bulk → Implied → Remove implied tags** takes them out of the selected, filtered or all images. Pairs you
+  have said are fine are left. **Add implied tags** does the opposite, for training with every implied tag
+  written out: it adds the ones an image lacks, at the end.
+- **Whose implications:** Settings → Tag help → **Tag implications** offers Danbooru's (21,241 implications, as
+  of June 2024), e621's (52,868, as of May 2025), both, or a file of your own. The server fetches a list once,
+  when you ask, and keeps it; nothing about your images is sent. Tags the sites have added since those dates
+  have no implications here.
+- **A file of your own** can be lines such as `cat ears -> animal ears`, a CSV with the columns
+  `antecedent_name` and `consequent_name`, or a JSON object of `"tag": ["implied", …]`. Opened as a file,
+  without the server, only this is on offer.
+- Implications are followed along a chain: `kitsune` implies `fox ears`, which implies `animal ears`.
+- **Under the Tags box, list implied tags the image does not have** (off to begin with) shows the missing ones
+  as buttons that add them.
+
+### Converting tag names between Danbooru and e621
+
+The two sites name many things alike and some differently: `thighhighs` on Danbooru is `thigh highs` on e621,
+`large breasts` is `big breasts`. **Bulk → Names → Convert tag names…** renames a dataset's tags from one
+site's names to the other's, in the images Bulk applies to.
+
+- **What it goes by:** the two tag lists that autocomplete uses, each with its tags' other names. If they are
+  not on the computer yet, you are asked before they are fetched.
+- **The table** shows every tag that would change, the name it would get and how many images it is in, most
+  used first. Every ticked row is converted; untick what you do not want. A box finds a tag, and two buttons
+  tick or untick all.
+- **Sure and guessed:** a row is ticked to begin with when the other site itself lists the tag's name as
+  another name for one of its tags, or when each site lists the other's name. A row found only through the
+  tag's other names on its own site is marked **a guess** and left unticked, because those names are often
+  wider or narrower words. Some sure rows lose detail all the same, where the other site has no such tag and
+  sends the name to a wider one (`multiple girls` becomes `female` on e621): look the table over.
+- **What stays:** tags that are the same on both sites, and tags the other site does not know. The line under
+  the table says how many of the latter there are.
+- **Pairs of your own** (Settings → Tag help → **Converting tag names**) come first: one to a line, Danbooru's
+  name on the left, `a = b` for both ways, `a > b, c` only towards e621, `a < b` only towards Danbooru. Two are
+  there to begin with (`1girl > female`, `1boy > male`); change them and add what you find useful.
+- It is one step for Undo, and nothing is written until you save.
+
+### Translations
+
+There are two uses, and both are set up under Settings → Tag help → **Translations**.
+
+**As a help in reading and finding tags.** Choose a source for "Show what tags mean":
+
+- **From the Japanese dictionary:** Japanese names for about 151,000 of Danbooru's tags (36,000 general tags,
+  the rest characters and series). The server fetches it once, when you ask (6.9 MB, from p1atdev's dataset on
+  Hugging Face, October 2024). The names come from Danbooru's wiki, with gaps filled in by a language model and
+  no review by a person, so some are off.
+- **From my own language model:** the model set up for captions is asked, once for each tag, in the language
+  you name. **Translate this folder's tags now** asks for all of them at once; what it answers is kept in the
+  browser's storage.
+
+Then resting the pointer on a tag in the Tags box shows what it is called, and the suggestions while typing show
+it beside each tag. With the dictionary, typing Japanese finds the tag, which is written in its own name. Your
+tag files are not changed by any of this.
+
+**As text for training.** Some models take prompts in two languages (Qwen-Image, Z-Image, Kolors, HunyuanDiT,
+HunyuanImage 2.1, Wan and CogView4 say so for English and Chinese). Whether captions in the second language help
+a LoRA is not settled: no model's authors and no trainer's documentation say which language to caption in, and no
+comparison was found. **Bulk → Language → Translate…** makes it possible to try:
+
+- It translates the tags or the captions (Bulk's "In") of the images Bulk applies to, into the language you
+  name, with the language model set up for captions. Tags the dictionary has can be taken from it instead.
+- **A second file for each image** (the usual choice): `name.zh.txt` beside `name.txt`, or `name.zh.caption`.
+  Your own text is not touched. Point the trainer at one ending or the other, or at both as two datasets. These
+  files are written at once, and one that is there already is replaced.
+- **A second line in the same file** (captions only): for trainers that take one line of a caption file at
+  random (kohya's scripts with `enable_wildcard`, OneTrainer, SimpleTuner).
+- **In place of the text:** as an unsaved change that Undo takes back.
+- It needs the server, and a language model that answers questions in words alone. Each caption is one
+  question; tags go thirty to a question, and a tag is asked for only once.
+
 ### Saving
 
 Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the

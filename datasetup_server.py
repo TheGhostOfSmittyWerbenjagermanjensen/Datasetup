@@ -36,6 +36,7 @@ one-time `.bak` of a mask it is about to replace) inside the folder you give it.
 import argparse
 import atexit
 import collections
+import gzip
 import hashlib
 import http.client
 import json
@@ -183,6 +184,18 @@ T5_SHA256 = "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
 LISTS_URL = "https://raw.githubusercontent.com/DraconicDragon/dbr-e621-lists-archive/main/tag-lists/"
 TAG_LISTS = {"danbooru": ("danbooru/danbooru_2026-10-01_pt20-ia-dd.csv", 5.6),
              "e621": ("e621/e621_2026-10-01_pt20-ia-ed.csv", 3.8)}
+# What is known about tags beyond their names, each a file fetched when the user asks and checked against the copy
+# this was written for: which tags imply which (Danbooru's and e621's lists), and Japanese names for Danbooru's tags.
+# id -> (address at a fixed revision, megabytes, the ending it is kept under, SHA-256)
+KNOW = {"imp-danbooru": ("https://huggingface.co/datasets/deepghs/danbooru_wikis_full/resolve/"
+                         "34b306815f64f046d5b08fcee65e962f87f32593/tag_implications.csv", 2.5, ".csv",
+                         "47c23b17c0145b721be22e48e4686caba137650f10333a2b973d219b5fccf4d5"),
+        "imp-e621": ("https://raw.githubusercontent.com/DraconicDragon/dbr-e621-lists-archive/main/raw/e621/"
+                     "2025-05-01_07-47/tag_implications-2025-05-01.csv.gz", 1.0, ".csv.gz",
+                     "af64fdb346548c77e5a069e1bb7f93cc3c8535f66f59d638bc0af1de4b34ce9c"),
+        "ja": ("https://huggingface.co/datasets/p1atdev/danbooru-ja-tag-pair-20241015/resolve/"
+               "846b9a569c8595ba5fdde77a06af92d589e94692/data/train-00000-of-00001.parquet", 6.9, ".parquet",
+               "2aaadab9b9d0c40a4d77187bd842a9e0ecb816540cbe2e85751ca54a4ce18f65")}
 CAP_FILE = os.path.join(DATA, "local_caption.json")  # how captions are written: a server's address, or a model's files
 CAP_WORKER = os.path.join(HERE, "datasetup_caption_worker.py")
 CAP_ENV = os.path.join(DATA, "cap_env")               # the Python environment Datasetup sets up for GGUF models
@@ -239,7 +252,8 @@ TEXT_MAX = 2 * 1024 * 1024
 def text_ext(ext):
     """A file ending the page may read and write text under (".txt", ".caption", ...), or ValueError."""
     ext = str(ext or "").strip().lower()
-    if not re.fullmatch(r"\.[a-z0-9_-]{1,16}", ext) or ext in IMG_EXT or ext in TEXT_EXT_NO:
+    last = ext[ext.rfind("."):]                   # ".zh.txt" is a text file's ending too: a translation beside the original
+    if not re.fullmatch(r"(\.[a-z0-9_-]{1,16}){1,2}", ext) or last in IMG_EXT or last in TEXT_EXT_NO or ext in TEXT_EXT_NO:
         raise ValueError(f"Text files cannot end in {ext or 'nothing'}.")
     return ext
 
@@ -851,6 +865,7 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the fol
                "tagger": "Choose the folder of a program whose Python has onnxruntime",
                "tagmodel": "Choose the tagger's model file (model.onnx)",
                "taglist": "Choose your tag list (a .csv or .txt file)",
+               "knowfile": "Choose your file (.csv, .tsv, .txt or .json)",
                "workflow": "Choose the workflow you exported from ComfyUI (a .json file)",
                "llama": "Choose the folder of a program whose Python has llama-cpp-python",
                "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
@@ -866,7 +881,7 @@ def pick_path(start="", what="dataset"):
     if test is not None:
         return None if test == "unavailable" else test
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
-    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist", "workflow") else "folder"
+    kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist", "knowfile", "workflow") else "folder"
     start = start if start and os.path.isdir(start) else ""
     tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
     if sys.platform == "win32":
@@ -2406,6 +2421,98 @@ def taglist_remove(lid):
     return taglists_status()
 
 
+# --------------------------------------------------------------------------------------------- what is known about tags
+def know_status():
+    return {"files": {kid: {"have": os.path.isfile(os.path.join(LISTS_DIR, kid + ext)), "mb": mb}
+                      for kid, (_, mb, ext, _) in KNOW.items()}}
+
+
+def know_get(kid):
+    """Download one of the offered files, unless it is there already. It is kept only if it is the very file this
+    was written for."""
+    if kid not in KNOW:
+        raise ValueError("That is not a file Datasetup offers.")
+    url, mb, ext, sha = KNOW[kid]
+    out = os.path.join(LISTS_DIR, kid + ext)
+    if not os.path.isfile(out):
+        os.makedirs(LISTS_DIR, exist_ok=True)
+        test = os.environ.get("DATASETUP_TEST_TAGLISTS")     # for the automated checks: a folder standing in for the download
+        try:
+            if test:
+                shutil.copyfile(os.path.join(test, kid + ext), out + ".part")
+            else:
+                req = urllib.request.Request(url, headers={"User-Agent": "Datasetup"})
+                h = hashlib.sha256()
+                with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
+                    while True:
+                        chunk = r.read(1 << 18)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        h.update(chunk)
+                        if f.tell() > 80 * 1024 * 1024:
+                            raise ValueError("The file is far larger than expected, so it was not kept.")
+                if h.hexdigest() != sha:
+                    os.remove(out + ".part")
+                    raise ValueError("The file that came is not the one Datasetup expects, so it was not kept.")
+        except OSError as err:
+            raise ValueError(f"The file could not be downloaded ({getattr(err, 'reason', err)}). Check the internet connection.")
+        os.replace(out + ".part", out)
+    return know_status()
+
+
+def know_remove(kid):
+    if kid not in KNOW:
+        raise ValueError("That is not a file Datasetup offers.")
+    for name in (kid + KNOW[kid][2], kid + ".tsv"):
+        try:
+            os.remove(os.path.join(LISTS_DIR, name))
+        except OSError:
+            pass
+    return know_status()
+
+
+def know_read(kid, path):
+    """The text of a downloaded file, or of one of the user's own at `path`, for the page to read: a .gz is
+    unpacked, and the dictionary (a Parquet file) is turned into lines of "tag<TAB>name<TAB>name"."""
+    if kid:
+        if kid not in KNOW:
+            raise ValueError("That is not a file Datasetup offers.")
+        full = os.path.join(LISTS_DIR, kid + KNOW[kid][2])
+    else:
+        full = clean_path(path)
+        if not full.lower().endswith((".csv", ".txt", ".json", ".tsv", ".gz", ".parquet")):
+            raise ValueError("A file of your own must be a .csv, .tsv, .txt, .json or .parquet file.")
+    if not os.path.isfile(full):
+        return None
+    if os.path.getsize(full) > 80 * 1024 * 1024:
+        raise ValueError("That file is too large.")
+    if full.lower().endswith(".parquet"):
+        made = os.path.join(LISTS_DIR, kid + ".tsv") if kid else ""
+        if made and os.path.isfile(made) and os.path.getmtime(made) >= os.path.getmtime(full):
+            with open(made, "rb") as f:
+                return f.read()
+        import tiny_parquet
+        try:
+            cols = tiny_parquet.read_columns(full, ["title", "other_names.list.element"])
+        except (ValueError, KeyError, IndexError, struct.error) as err:
+            raise ValueError(f"That file could not be read as a dictionary of tags ({err}).")
+        data = "".join(t + "\t" + "\t".join(n.replace("\t", " ").replace("\n", " ") for n in names) + "\n"
+                       for t, names in zip(cols["title"], cols["other_names.list.element"]) if t and names).encode("utf-8")
+        if made:
+            with open(made + ".part", "wb") as f:
+                f.write(data)
+            os.replace(made + ".part", made)
+        return data
+    with open(full, "rb") as f:
+        data = f.read()
+    if full.lower().endswith(".gz"):
+        data = gzip.decompress(data)
+        if len(data) > 200 * 1024 * 1024:
+            raise ValueError("That file is too large.")
+    return data
+
+
 # --------------------------------------------------------------------------------------------- token counts
 # The page counts tokens itself; this only hands it the vocabulary. CLIP's merge table comes with the SAM engine.
 # T5's vocabulary is a SentencePiece model file, downloaded on request and read here into "piece<tab>score" lines.
@@ -3228,8 +3335,8 @@ def cap_caption(body):
     the model. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
     try:
         req = json.loads(body.decode("utf-8"))
-        image = str(req["image"])
-        assert image.startswith("data:image/")
+        image = str(req.get("image") or "")                  # none: a question in words only (translating)
+        assert not image or image.startswith("data:image/")
     except (ValueError, KeyError, AssertionError):
         raise ValueError("Send the instructions and the picture as JSON.")
     e = cap_effective()
@@ -3239,8 +3346,11 @@ def cap_caption(body):
     messages = []
     if str(req.get("system") or "").strip():
         messages.append({"role": "system", "content": str(req["system"])})
-    messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
-                                                 {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
+    if image:
+        messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
+                                                     {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
+    else:
+        messages.append({"role": "user", "content": str(req.get("user") or "")})
     ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
            "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
     for k, (lo, hi) in CAP_SAMPLING.items():
@@ -3399,6 +3509,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"sizes": picture_sizes(q.get("sub") == "1", q.get("skip", ""))})
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
+                if url.path == "/api/know":
+                    return self._json(know_status())
+                if url.path == "/api/know/read":
+                    data = know_read(q.get("id", ""), q.get("path", ""))
+                    if data is None:
+                        return self._text(404, "That file is not there.")
+                    return self._send(200, data, "text/plain; charset=utf-8")
                 if url.path == "/api/tokens":
                     data = tokens_read(q.get("kind", ""))
                     if data is None:
@@ -3537,6 +3654,12 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/taglist/remove":
                     self._body()
                     return self._json(taglist_remove(q.get("id", "")))
+                if url.path == "/api/know/get":
+                    self._body()
+                    return self._json(know_get(q.get("id", "")))
+                if url.path == "/api/know/remove":
+                    self._body()
+                    return self._json(know_remove(q.get("id", "")))
                 if url.path == "/api/captioner/use":
                     return self._json(cap_use(self._body()))
                 if url.path == "/api/captioner/setup":

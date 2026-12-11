@@ -344,6 +344,9 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 @media (max-width:760px){#ovBody{grid-template-columns:1fr} #ovBody .full{grid-column:1} .ovtiles{grid-template-columns:repeat(3,1fr)} .ovsize{grid-template-columns:1fr}}
 .tok.over{color:#ffb454} .tag.over{color:#ffb454;border-color:#7a5a20} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
+.rd.implied{text-decoration:underline dotted #58c4b0;text-decoration-thickness:2px;text-decoration-skip-ink:none;text-underline-offset:3px}
+#impMissBox{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);padding:4px 2px 0} #impMissBox[hidden]{display:none}
+#impMissBox button{border:1px dashed #58c4b0;border-radius:10px;padding:0 8px;background:none;font-size:12px;line-height:1.6}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
 #ctx button{justify-content:flex-start;text-align:left;white-space:normal}
@@ -391,6 +394,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
 #popExport{width:540px;gap:6px}
+#popTr{width:540px}
+#popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+#convTable table{border-collapse:collapse;width:100%;font-size:13px} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}
 </style>
 </head>
 <body>
@@ -590,6 +596,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea><div id="tagBar" hidden></div><div id="tagLines" hidden></div></div>
+    <div id="impMissBox" hidden></div>
   </section>
   <div class="hgrip" id="tgripTags"></div>
   <section class="tsec">
@@ -621,6 +628,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
       <div class="brow"><span>Replace</span><input type="text" id="bulkFrom" spellcheck="false" aria-label="Replace this"><span class="note">with</span><input type="text" id="bulkTo" spellcheck="false" aria-label="With this"><button id="bBulkReplace">Replace</button></div>
       <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
+      <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
+      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
+      <div class="brow"><span>Language</span><button id="bBulkTr">Translate…</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
@@ -797,6 +807,20 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
+  <h3>Tag implications</h3>
+  <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
+  <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
+  <div id="impState" class="note"></div>
+  <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
+  <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
+  <h3>Translations</h3>
+  <label class="c two"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
+  <label class="c two" id="trLangRow"><span>In the language</span><input type="text" data-k="trLang" spellcheck="false"></label>
+  <div id="trState" class="note"></div>
+  <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
+  <h3>Converting tag names</h3>
+  <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
+  <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
   <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
@@ -972,6 +996,25 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="note" id="renNote"></div>
   <div class="btns"><button id="bRenCancel">Cancel</button><button id="bRenGo" class="primary">Rename</button></div>
 </div>
+<div id="popTr" class="pop" hidden>
+  <h3>Translate</h3>
+  <div class="note" id="trWhat"></div>
+  <label class="c two"><span>Into</span><input type="text" id="trInto" spellcheck="false" placeholder="for example Simplified Chinese"></label>
+  <label class="c two"><span>Write it as</span><select id="trHow"><option value="file">A second file for each image</option><option value="line">A second line in the same file</option><option value="replace">The text itself, in place of it</option></select></label>
+  <label class="c two" id="trEndRow"><span>The file’s name adds</span><input type="text" id="trEnd" spellcheck="false"></label>
+  <label class="c chk" id="trDictRow"><input type="checkbox" id="trDict" checked><span>Take tags from the Japanese dictionary where it has them</span></label>
+  <div class="note" id="trNote"></div>
+  <div class="btns"><button id="bTrCancel">Cancel</button><button id="bTrGo" class="primary">Translate</button></div>
+</div>
+<div id="popConvert" class="pop" hidden>
+  <h3>Convert tag names</h3>
+  <div class="note">Renames tags from one site’s names to the other’s, in the images Bulk applies to. Nothing is written until you save, and Undo takes it back.</div>
+  <label class="c two"><span>From → to</span><select id="convDir"><option value="d2e">Danbooru → e621</option><option value="e2d">e621 → Danbooru</option></select></label>
+  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Tick all</button><button id="bConvNone">Untick all</button></span></div>
+  <div id="convTable"><table><thead><tr><th></th><th>Tag now</th><th>Becomes</th><th class="n">Images</th></tr></thead><tbody id="convRows"></tbody></table></div>
+  <div class="note" id="convNote"></div>
+  <div class="btns"><button id="bConvCancel">Cancel</button><button id="bConvGo" class="primary">Convert</button></div>
+</div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>
   <div id="gnNoServer" class="note" hidden>Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.</div>
@@ -1053,7 +1096,7 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {},
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
@@ -1134,6 +1177,8 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'trFrom' || k === 'trLang') trLoad();
+  if (k === 'impList' || k === 'impFile') impLoad(); else if (k === 'impMiss') impShowMiss();
   if (k === 'sortBy' || k === 'sortRev') sortApply();
   if (k === 'renDigits' || k === 'renOne') renShow();
   if (k === 'exRep' || k === 'exRepName') { if (!$('popExport').hidden) exApply(); }
@@ -3453,7 +3498,7 @@ function hlWords() {
 }
 function escHtml(s) { return s.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'); }
 /* The coloured copy of the text that sits under a text box: the box itself is see-through apart from its caret. */
-function renderBack(kind) { renderBackEl(textBox(kind)); }
+function renderBack(kind) { renderBackEl(textBox(kind)); if (kind === 'tags') impShowMiss(); }
 function renderBackEl(ta) {
   if (ta.id === 'tagText' && linesOn() && !linesBusy) renderLines();
   const back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
@@ -3466,7 +3511,7 @@ function renderBackEl(ta) {
       if (c) cuts.push([m.index, m.index + m[0].length, c, '']);
     }
   }
-  if (ta.id === 'tagText' && S.redunMark) { const spans = tagSpans(text), marks = redundancy(spans.map(t => t.text), curEntry()); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
+  if (ta.id === 'tagText' && marksOn()) { const spans = tagSpans(text), marks = shownMarks(spans.map(t => t.text), curEntry()); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
   const runs = new Set(ta.id === 'tagText' || ta.id === 'capText' ? tokRuns(text) : []);      // where a further run of 75 tokens begins
   const edges = [...new Set([0, text.length, ...runs, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
   let out = '';
@@ -3962,7 +4007,9 @@ const tagFns = {
     const list = tagsOf(text), keys = tags.map(normText), moved = keys.map(k => list.find(t => normText(t) === k)).filter(Boolean); if (!moved.length) return text;
     const out = moved.concat(list.filter(t => !keys.includes(normText(t)))); return out.join('\n') === list.join('\n') ? text : joinTags(out);
   },
-  redundant: () => (text, e) => { const list = tagsOf(text), marks = redundancy(list, e), kept = list.filter((t, i) => !(marks[i] && marks[i].kind === 'sure')); return kept.length === list.length ? text : joinTags(kept); },
+  implied: () => (text, e) => { const list = tagsOf(text), marks = redundancy(list, e, 'implied'), kept = list.filter((t, i) => !marks[i]); return kept.length === list.length ? text : joinTags(kept); },
+  implyAdd: () => (text) => { const list = tagsOf(text), miss = impMissing(list); return miss.length ? joinTags(list.concat(miss)) : text; },
+  redundant: () => (text, e) => { const list = tagsOf(text), marks = redundancy(list, e, 'classic'), kept = list.filter((t, i) => !(marks[i] && marks[i].kind === 'sure')); return kept.length === list.length ? text : joinTags(kept); },
   dedupe: () => (text) => { const seen = new Set(), list = tagsOf(text), kept = list.filter(t => !seen.has(normText(t)) && seen.add(normText(t))); return kept.length === list.length ? text : joinTags(kept); },
 };
 const capFns = {
@@ -4146,6 +4193,8 @@ async function bulkRun(what) {
     if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = 'Move to the front'; }
     if (what === 'dedupe') { fn = tagFns.dedupe(); label = 'Remove duplicate tags'; }
     if (what === 'redundant') { fn = tagFns.redundant(); label = 'Remove redundant tags'; }
+    if (what === 'implied') { fn = tagFns.implied(); label = 'Remove implied tags'; }
+    if (what === 'implyAdd') { fn = tagFns.implyAdd(); label = 'Add implied tags'; }
   } else {
     if (what === 'add') { if (!v('bulkAdd')) return need('bulkAdd'); fn = capFns.add(v('bulkAdd'), $('bulkPos').value); label = 'Add to captions'; }
     if (what === 'remove') { if (!v('bulkRemove')) return need('bulkRemove'); fn = capFns.remove(v('bulkRemove')); label = `Remove “${v('bulkRemove')}” from captions`; }
@@ -4179,7 +4228,7 @@ function wirePanels() {
   for (const k of ['selected', 'filtered', 'all']) $('bScope' + k[0].toUpperCase() + k.slice(1)).onclick = () => { bulkScope = k; showPanels(); };
   $('bInTags').onclick = () => { bulkIn = 'tags'; showPanels(); }; $('bInCap').onclick = () => { bulkIn = 'caption'; showPanels(); };
   $('bulkPos').onchange = showPanels;
-  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe'], ['bBulkRedundant', 'redundant']]) $(id).onclick = () => bulkRun(what);
+  for (const [id, what] of [['bBulkAdd', 'add'], ['bBulkRemove', 'remove'], ['bBulkReplace', 'replace'], ['bBulkFront', 'front'], ['bBulkDedupe', 'dedupe'], ['bBulkRedundant', 'redundant'], ['bBulkImplied', 'implied'], ['bBulkImplyAdd', 'implyAdd']]) $(id).onclick = () => bulkRun(what);
   for (const [id, btn] of [['bulkAdd', 'bBulkAdd'], ['bulkAnchor', 'bBulkAdd'], ['bulkRemove', 'bBulkRemove'], ['bulkFrom', 'bBulkReplace'], ['bulkTo', 'bBulkReplace'], ['bulkFront', 'bBulkFront']]) $(id).onkeydown = (e) => { if (e.key === 'Enter') $(btn).click(); };
   dragSize($('tgripAll'), 'allBoxH', 'y', 1, 50, 600); dragSize($('tgripSome'), 'someH', 'y', 1, 60, 900);
 }
@@ -4727,6 +4776,7 @@ function tcCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M
 function tcFind(typed, most) {
   const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), take = (o) => { const k = normText(o.name); if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
   if (!q) return out;
+  for (const o of trFind(typed, most)) { o.write = tcWrite(o.name); take(o); }
   if (!tcMemo || tcMemo.era !== textsEra || tcMemo.n !== texts.size) tcMemo = { era: textsEra, n: texts.size, tags: [...tagCounts(state.entries).values()].sort((a, b) => b.n - a.n) };
   const mine = tcMemo.tags, lists = tcWanted().map(id => tcLists.get(id)).filter(Boolean);
   for (const o of mine) { if (out.length >= Math.min(5, most)) break; if (o.key.startsWith(q)) take({ name: o.label, write: o.label, kind: 'here', count: o.n }); }
@@ -4755,7 +4805,7 @@ function tcLook(el) {
   if (!S.tcOn || (el.id.startsWith('bulk') && bulkIn !== 'tags')) return tcClose();
   tcTimer = setTimeout(() => {
     if (document.activeElement !== el) return tcClose();
-    const t = tcToken(el); if (!t || t.text.trim().length < 2) return tcClose();
+    const t = tcToken(el); if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
     const items = tcFind(t.text, 8); if (!items.length) return tcClose();
     tcOpen = { el, items, sel: 0 }; tcDraw(t);
   }, 70);
@@ -4766,6 +4816,7 @@ function tcDraw(t) {
     const row = document.createElement('div'); row.className = 'tcrow' + (i === o.sel ? ' on' : '') + (it.kind ? ' k-' + it.kind : '');
     const name = document.createElement('span'); name.className = 'tcname'; name.textContent = it.write; row.append(name);
     if (it.via) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = '← ' + tcWrite(it.via); row.append(via); }
+    else { const w = trOf(it.name); if (w) { const via = document.createElement('span'); via.className = 'tcvia'; via.textContent = w.split(', ')[0]; row.append(via); } }
     const info = document.createElement('i'); info.textContent = it.kind === 'here' ? `in ${it.count} here` : (it.kind ? it.kind + ' · ' : '') + (it.count ? tcCount(it.count) : ''); row.append(info);
     row.onmousedown = (e) => { e.preventDefault(); o.sel = i; tcAccept(); };
     box.append(row);
@@ -5988,10 +6039,13 @@ function rekeyHere(was, now) {
 }
 function pairKey(a, b) { return [normText(a), normText(b)].sort().join('|'); }
 function hereKey(e) { return (MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '') + '|' + e.rel; }
-function redundancy(tags, e) {
+/* `only`: 'implied' for the marks of implications alone, 'classic' for the others alone. */
+function redundancy(tags, e, only) {
   const w = tags.map(t => normText(t).split(' ')), out = tags.map(() => null), ok = new Set((S.redunOk || []).concat(e && S.redunHere ? S.redunHere[hereKey(e)] || [] : []));
-  const set = (i, kind, other) => { if (!out[i] || (kind === 'sure' && out[i].kind !== 'sure')) out[i] = { kind, other }; };
-  for (let i = 0; i < w.length; i++) for (let j = 0; j < w.length; j++) {
+  const rank = { maybe: 1, implied: 2, sure: 3 }, set = (i, kind, other) => { if (!out[i] || rank[kind] > rank[out[i].kind]) out[i] = { kind, other }; };
+  const classic = only !== 'implied';
+  if (only !== 'classic') impMarks(tags).forEach((j, i) => { if (j >= 0 && !ok.has(pairKey(tags[i], tags[j]))) set(i, 'implied', j); });
+  if (classic) for (let i = 0; i < w.length; i++) for (let j = 0; j < w.length; j++) {
     if (i === j || ok.has(pairKey(tags[i], tags[j]))) continue;
     const a = w[i], b = w[j];
     if (a.length < b.length && a.every((x, k) => x === b[b.length - a.length + k])) {         // a ends b
@@ -6003,20 +6057,23 @@ function redundancy(tags, e) {
   }
   return out;
 }
+/* The marks to show, by what is switched on: the underlining of redundant tags, the list of implications, or both. */
+function marksOn() { return !!S.redunMark || impActive(); }
+function shownMarks(tags, e) { return !marksOn() ? tags.map(() => null) : redundancy(tags, e, S.redunMark ? (impActive() ? '' : 'classic') : 'implied'); }
 function showRedunList() { const el = $('redunList'); if (el && document.activeElement !== el) el.value = (S.redunOk || []).map(k => k.replace('|', ' | ')).join('\n'); }
 /* A right-click on a marked tag: what can be done about it. Shift with the right-click gives the browser's own menu. */
 function redunMenu(e) {
-  const ta = $('tagText'); if (!S.redunMark || e.shiftKey || ta.readOnly) return;
+  const ta = $('tagText'); if (!marksOn() || e.shiftKey || ta.readOnly) return;
   const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
   redunMenuAt(e, tags, hit);
 }
 /* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. */
 function redunMenuAt(e, tags, hit) {
-  if (!S.redunMark || e.shiftKey || $('tagText').readOnly) return;
-  const mark = hit >= 0 ? redundancy(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
+  if (!marksOn() || e.shiftKey || $('tagText').readOnly) return;
+  const mark = hit >= 0 ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
   e.preventDefault();
   const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
-  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'sure' ? `“${me}” is already said by “${other}”.` : `“${me}” and “${other}” may say the same thing.`; menu.append(head);
+  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? `“${me}” is implied by “${other}”.` : mark.kind === 'sure' ? `“${me}” is already said by “${other}”.` : `“${me}” and “${other}” may say the same thing.`; menu.append(head);
   const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
   const drop = (name) => setTagText(joinTags(tags.map(t => t.text).filter(t => t !== name)));
   item(`Remove “${me}”`, () => drop(me)); item(`Remove “${other}”`, () => drop(other));
@@ -6026,6 +6083,380 @@ function redunMenuAt(e, tags, hit) {
   menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 6) + 'px';
 }
 
+/* ============================================================ tag implications */
+/* On the sites the tags come from, some tags imply others: "cat ears" implies "animal ears", a character implies
+   the series it is from. A model learns the narrower tag well enough by itself, so the implied one beside it is
+   usually not wanted in training: it is underlined (dotted) like a redundant tag, with the same menu, and Bulk can
+   remove such tags, or add the implied ones that are missing, for those who train the other way.
+
+   The lists are Danbooru's and e621's, fetched by the server when asked, or a file of the user's own. A list is
+   read into imp.map (tag -> the tags it implies directly); impOf follows the chain. */
+const imp = { map: new Map(), memo: new Map(), files: new Map(), info: null, own: null };
+function impWanted() { return S.impList === 'both' ? ['imp-danbooru', 'imp-e621'] : S.impList === 'danbooru' ? ['imp-danbooru'] : S.impList === 'e621' ? ['imp-e621'] : S.impList === 'file' ? ['file'] : []; }
+function impActive() { return imp.map.size > 0 && S.impList !== 'off'; }
+/* Pairs out of any of the forms such a list comes in: the sites' own CSV (columns antecedent_name, consequent_name
+   and status, of which only "active" counts), a JSON object { tag: [implied, …] }, or lines "tag -> implied",
+   "tag => implied", "tag<TAB>implied" or "tag,implied". */
+function impParse(text) {
+  const out = [], t = String(text).replace(/^﻿/, '');
+  if (/^\s*\{/.test(t)) { try { const j = JSON.parse(t); for (const k in j) for (const v of [].concat(j[k])) out.push([k, String(v)]); return out; } catch (e) {} }
+  const lines = t.split(/\r?\n/), head = lines[0].split(','), a = head.indexOf('antecedent_name'), b = head.indexOf('consequent_name'), st = head.indexOf('status');
+  if (a >= 0 && b >= 0) {                                   // a real CSV: a field in quotes may hold commas and line ends
+    let row = [], cur = '', quoted = false, first = true;
+    const end = () => { row.push(cur); cur = ''; if (!first && row.length === head.length && (st < 0 || row[st] === 'active')) out.push([row[a], row[b]]); first = false; row = []; };
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (quoted) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else quoted = false; } else cur += ch; }
+      else if (ch === '"') quoted = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n') end(); else if (ch !== '\r') cur += ch;
+    }
+    if (cur || row.length) end();
+    return out;
+  }
+  for (const line of lines) { const m = line.match(/^\s*(.+?)\s*(?:->|=>|\t|,)\s*(.+?)\s*$/); if (m && m[1][0] !== '#') out.push([m[1], m[2]]); }
+  return out;
+}
+function impBuild() {
+  imp.map = new Map(); imp.memo = new Map();
+  for (const id of impWanted()) for (const [x, y] of imp.files.get(id) || []) {
+    const k = normText(x), v = normText(y); if (!k || !v || k === v) continue;
+    if (!imp.map.has(k)) imp.map.set(k, new Set()); imp.map.get(k).add(v);
+  }
+  renderBack('tags'); impShowMiss(); impShowSettings();
+}
+/* Everything a tag implies, however many steps away. */
+function impOf(tag) {
+  const k = normText(tag); let all = imp.memo.get(k);
+  if (!all) {
+    all = new Set(); const todo = [k];
+    while (todo.length) { const n = imp.map.get(todo.pop()); if (n) for (const v of n) if (v !== k && !all.has(v)) { all.add(v); todo.push(v); } }
+    if (imp.memo.size > 50000) imp.memo.clear(); imp.memo.set(k, all);
+  }
+  return all;
+}
+/* For the tags of one image: -> for each, the number of the tag that implies it, or -1. */
+function impMarks(tags) {
+  const out = tags.map(() => -1); if (!impActive()) return out;
+  const norm = tags.map(normText), at = new Map(norm.map((t, i) => [t, i]));
+  for (let j = 0; j < norm.length; j++) for (const v of impOf(norm[j])) { const i = at.get(v); if (i !== undefined && i !== j && out[i] < 0) out[i] = j; }
+  return out;
+}
+/* The implied tags an image does not have, in the order found. */
+function impMissing(tags) {
+  if (!impActive()) return [];
+  const have = new Set(tags.map(normText)), out = [];
+  for (const t of tags) for (const v of impOf(t)) if (!have.has(v)) { have.add(v); out.push(v); }
+  return out;
+}
+async function impLoad() {
+  for (const id of impWanted()) {
+    if (id === 'file') { if (!MS) { imp.files.set('file', imp.own); continue; } imp.files.delete('file'); if (!String(S.impFile).trim()) continue; }
+    else if (imp.files.get(id)) continue;
+    if (!MS) { imp.files.set(id, null); continue; }
+    try {
+      const r = await fetch('/api/know/read?' + new URLSearchParams(id === 'file' ? { path: S.impFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
+      if (!r.ok) { imp.files.set(id, null); if (id === 'file' && r.status !== 404) toast('Your list of implications could not be read: ' + (await r.text()).slice(0, 200), true); }
+      else imp.files.set(id, impParse(await r.text()));
+    } catch (e) { imp.files.set(id, null); }
+  }
+  impBuild();
+}
+function impShowSettings() {
+  const want = impWanted(), files = (imp.info && imp.info.files) || {}, missing = want.filter(id => id !== 'file' && !imp.files.get(id));
+  $('impFileRow').style.display = S.impList === 'file' ? '' : 'none';
+  const n = imp.map.size.toLocaleString('en');
+  $('impState').textContent = S.impList === 'off' ? 'Implied tags are not marked.'
+    : S.impList === 'file' ? (imp.files.get('file') ? `Your list is in use: ${n} tags imply others.` : MS ? (String(S.impFile).trim() ? 'That file could not be read, or holds no implications.' : 'Choose your file.') : 'Choose your file; it is kept until this page closes.')
+    : !MS ? 'The lists are fetched by Datasetup’s server. Opened as a file, use a file of your own.'
+    : missing.length ? (missing.length < want.length ? 'One of the two lists is not on this computer yet.' : want.length > 1 ? 'The lists are not on this computer yet.' : 'The list is not on this computer yet.')
+    : `In use: ${n} tags imply others.`;
+  $('bImpGet').style.display = MS && missing.length ? '' : 'none';
+  $('bImpGet').textContent = 'Download ' + (missing.length > 1 ? 'the lists' : 'the list') + ' (' + missing.reduce((a, id) => a + ((files[id] || {}).mb || 0), 0).toFixed(1) + ' MB)';
+  for (const id of ['bBulkImplied', 'bBulkImplyAdd']) $(id).disabled = !impActive();
+}
+async function impGet() {
+  const missing = impWanted().filter(id => id !== 'file' && !imp.files.get(id)); if (!MS || !missing.length) return;
+  const both = missing.length > 1, what = both ? 'Danbooru’s and e621’s lists' : missing[0] === 'imp-e621' ? 'e621’s list' : 'Danbooru’s list';
+  const from = missing.map(id => id === 'imp-e621' ? 'DraconicDragon’s archive on GitHub (e621’s export of May 2025)' : 'the deepghs collection on Hugging Face (Danbooru, June 2024)').join(' and ');
+  if (await ask(`Download ${what} of tag implications? ${both ? 'They come' : 'It comes'} from ${from}, and ${both ? 'are' : 'is'} kept on this computer. Nothing about your images is sent.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSettings').hidden = false; secReveal('bImpGet');
+  try { await withBusy('Downloading…', async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast('The list of implications is ready.'); }
+  catch (e) { toast(e.message || String(e), true); }
+}
+/* Under the Tags box, when asked for: the implied tags this image does not have, each a click away. */
+function impShowMiss() {
+  const box = $('impMissBox'), e = curEntry(), t = e && texts.get(e.rel);
+  const miss = S.impMiss && ws === 'tags' && t && t.tags.loaded && !$('tagText').readOnly ? impMissing(tagsOf(t.tags.text)) : [];
+  box.hidden = !miss.length; box.textContent = ''; if (!miss.length) return;
+  const lead = document.createElement('span'); lead.textContent = 'Implied, not here:'; box.append(lead);
+  for (const m of miss.slice(0, 12)) { const b = document.createElement('button'); b.textContent = '+ ' + m; b.title = `Add “${m}” to this image’s tags.`; b.onclick = () => setTagText(joinTags(tagsOf(texts.get(curEntry().rel).tags.text).concat(m))); box.append(b); }
+  if (miss.length > 12) { const more = document.createElement('span'); more.textContent = `and ${miss.length - 12} more`; box.append(more); }
+}
+function wireImplies() {
+  $('bImpGet').onclick = impGet;
+  $('bImpFile').onclick = async () => { if (!MS) { $('impFilePick').click(); return; } try { const j = await samApi('/api/pick?what=knowfile&start=', 'POST'); if (j.path) setSetting('impFile', j.path); else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.'); } catch (e) { toast(e.message || String(e), true); } };
+  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; imp.own = impParse(await f.text()); await impLoad(); toast('Your list is in use until this page closes.'); };
+  (async () => { if (MS) { try { imp.info = await samApi('/api/know'); } catch (e) {} } await impLoad(); })();
+}
+/* ============================================================ Danbooru's tag names and e621's */
+/* The two sites name many things alike and some differently ("thighhighs" there, "thigh highs" here). Bulk's
+   "Convert tag names…" renames a dataset's tags from one site's names to the other's. What it goes by:
+     1. the user's own pairs (S.convMine), which win;
+     2. the two autocomplete lists, each with its tags' other names: a tag converts when its name, or one of its
+        other names on its own site, is a tag or another name of a tag on the other site.
+   A tag that is the same on both, or that nothing is known about, stays. Every change is shown first, with the
+   number of images it is in, and can be unticked. */
+const conv = { lists: new Map(), rows: [], dir: 'd2e' };
+/* A list as two maps: name -> row number, and other name -> row number (the most used tag wins a shared one). */
+function convIndex(list) {
+  const name = new Map(), other = new Map();
+  list.names.forEach((n, i) => name.set(normText(n), i));
+  list.names.forEach((n, i) => { for (const a of list.alias[i].split(',')) { const k = normText(a); if (!k || name.has(k)) continue; const was = other.get(k); if (was === undefined || list.counts[i] > list.counts[was]) other.set(k, i); } });
+  return { list, name, other };
+}
+/* The user's pairs, one a line: "a = b" both ways, "a > b, c" only from Danbooru to e621, "a < b" only the other
+   way; the Danbooru side is on the left. -> Map from -> [to, …] for the direction asked. */
+function convMine(dir) {
+  const out = new Map();
+  for (const line of String(S.convMine || '').split('\n')) {
+    const m = line.match(/^\s*([^#=<>][^=<>]*?)\s*([=<>])\s*(.+?)\s*$/); if (!m) continue;
+    const left = tagsOf(m[1]).map(normText), right = tagsOf(m[3]).map(normText); if (!left.length || !right.length) continue;
+    if (dir === 'd2e' && m[2] !== '<' && left.length === 1) out.set(left[0], right);
+    if (dir === 'e2d' && m[2] !== '>' && right.length === 1) out.set(right[0], left);
+  }
+  return out;
+}
+/* What `tag` is called on the other site: -> { to: [names], sure } or null when it stays as it is. It is sure
+   when the other site itself lists this tag's name among a tag's other names (its own rule for that name), or when
+   each site lists the other's name; found only through this site's other names, it is a guess: those are often
+   wider or narrower words, not the same thing. */
+function convOne(tag, from, to, mine) {
+  const k = normText(tag);
+  if (mine.has(k)) { const t = mine.get(k); return t.length === 1 && t[0] === k ? null : { to: t, sure: true, mine: true }; }
+  if (to.name.has(k)) return null;                                            // the same there
+  const row = from.name.has(k) ? from.name.get(k) : from.other.get(k), main = row === undefined ? k : normText(from.list.names[row]);
+  if (main !== k && to.name.has(main)) return { to: [main], sure: true };      // an old name here, for a tag that is the same there
+  const names = (list, r) => [normText(list.names[r]), ...list.alias[r].split(',').map(normText).filter(Boolean)];
+  const known = row === undefined ? [k] : names(from.list, row);
+  for (const n of [k, main]) { const r = to.other.get(n); if (r !== undefined) return { to: [normText(to.list.names[r])], sure: true }; }
+  let best = -1, mutual = false;
+  for (const n of known) {
+    const r = to.name.has(n) ? to.name.get(n) : to.other.get(n); if (r === undefined) continue;
+    const back = names(to.list, r).some(x => x === k || x === main);
+    if (best < 0 || (back && !mutual) || (back === mutual && to.list.counts[r] > to.list.counts[best])) { best = r; mutual = back; }
+  }
+  if (best < 0) return null;
+  const n = normText(to.list.names[best]); return n === k ? null : { to: [n], sure: mutual };
+}
+async function convLists() {
+  for (const id of ['danbooru', 'e621']) {
+    if (conv.lists.get(id)) continue;
+    const have = tcLists.get(id);
+    if (have) { conv.lists.set(id, convIndex(have)); continue; }
+    if (!MS) continue;
+    try { const r = await fetch('/api/taglist?' + new URLSearchParams({ id }), { headers: { 'X-MS-Token': MS.token } }); if (r.ok) conv.lists.set(id, convIndex(parseTagList(await r.text(), id))); } catch (e) {}
+  }
+  return ['danbooru', 'e621'].filter(id => !conv.lists.get(id));
+}
+async function convOpen() {
+  if (!state.entries.length) { toast('Open a folder first.', true); return; }
+  let missing = await convLists();
+  if (missing.length) {
+    if (!MS) { await ask('Converting goes by the two sites’ tag lists, which Datasetup’s server fetches. Start Datasetup with its server to use it.', [['ok', 'OK', true]]); return; }
+    const mb = missing.reduce((a, id) => a + (((tcInfo && tcInfo.lists) || {})[id] || {}).mb || 0, 0);
+    if (await ask(`Converting goes by Danbooru’s and e621’s tag lists, the ones autocomplete uses. ${missing.length > 1 ? 'Neither is' : (missing[0] === 'e621' ? 'e621’s' : 'Danbooru’s') + ' is not'} on this computer yet. Download ${missing.length > 1 ? 'them' : 'it'}${mb ? ' (' + mb.toFixed(1) + ' MB)' : ''} from DraconicDragon’s archive on GitHub? Nothing about your images is sent.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+    try { await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
+    tcShowSettings(); missing = await convLists(); if (missing.length) { toast('The lists could not be read.', true); return; }
+  }
+  await loadAllTexts();
+  closePops(); $('popConvert').hidden = false; $('convDir').value = conv.dir; $('convFind').value = ''; convBuild();
+}
+/* The table: every tag of the images in Bulk's scope that would get another name. */
+function convBuild() {
+  conv.dir = $('convDir').value;
+  const d = conv.lists.get('danbooru'), e = conv.lists.get('e621'), from = conv.dir === 'd2e' ? d : e, to = conv.dir === 'd2e' ? e : d, mine = convMine(conv.dir);
+  const count = new Map(), entries = bulkTargets(); let stay = 0;
+  for (const en of entries) { const t = texts.get(en.rel); if (!t || !t.tags.loaded) continue; for (const tag of new Set(tagsOf(t.tags.text).map(normText))) count.set(tag, (count.get(tag) || 0) + 1); }
+  const was = new Map(conv.rows.map(r => [r.from, r.on]));
+  conv.rows = [];
+  for (const [tag, n] of count) { const t = convOne(tag, from, to, mine); if (t) conv.rows.push({ from: tag, to: t.to, n, sure: t.sure, on: was.has(tag) ? was.get(tag) : t.sure, mine: !!t.mine }); else if (!to.name.has(tag)) stay++; }
+  conv.rows.sort((a, b) => b.n - a.n || a.from.localeCompare(b.from)); conv.stay = stay; conv.images = entries.length;
+  convShow();
+}
+function convShow() {
+  const q = normText($('convFind').value), body = $('convRows'); body.textContent = '';
+  for (const r of conv.rows) {
+    if (q && !r.from.includes(q) && !r.to.join(', ').includes(q)) continue;
+    const tr = document.createElement('tr'), td = () => { const c = document.createElement('td'); tr.append(c); return c; };
+    const box = document.createElement('input'); box.type = 'checkbox'; box.checked = r.on; box.setAttribute('aria-label', 'Convert ' + r.from); box.onchange = () => { r.on = box.checked; convCount(); }; td().append(box);
+    td().textContent = r.from; const t = td(); t.textContent = r.to.join(', '); if (r.mine || !r.sure) { const s = document.createElement('span'); s.className = 'note'; s.textContent = r.mine ? ' (your list)' : ' (a guess)'; if (!r.mine) s.title = 'Found only through another name this tag has on its own site. Such names are often wider or narrower words, so it is not ticked until you tick it.'; t.append(s); }
+    const n = td(); n.textContent = r.n; n.className = 'n'; body.append(tr);
+  }
+  convCount();
+}
+function convCount() {
+  const on = conv.rows.filter(r => r.on), scope = bulkScope === 'all' ? 'all images' : bulkScope === 'filtered' ? 'the images the list shows' : 'the selected images';
+  $('convNote').textContent = !conv.rows.length ? `No tag of ${scope} has another name on the other site.` + (conv.stay ? ` ${conv.stay} tag${conv.stay === 1 ? ' is' : 's are'} not known there and stay${conv.stay === 1 ? 's' : ''}.` : '')
+    : `${on.length} of ${conv.rows.length} tag${conv.rows.length === 1 ? '' : 's'} will be renamed in ${scope} (${conv.images}).` + (conv.rows.some(r => !r.sure) ? ' Guesses are not ticked to begin with.' : '') + (conv.stay ? ` ${conv.stay} other tag${conv.stay === 1 ? ' is' : 's are'} not known on the other site and stay${conv.stay === 1 ? 's' : ''} as ${conv.stay === 1 ? 'it is' : 'they are'}.` : '');
+  $('bConvGo').disabled = !on.length; $('bConvGo').textContent = on.length ? `Convert ${on.length} tag${on.length === 1 ? '' : 's'}` : 'Convert';
+}
+async function convGo() {
+  const map = new Map(conv.rows.filter(r => r.on).map(r => [r.from, r.to])); if (!map.size) return;
+  const fn = (text) => {
+    const list = tagsOf(text), out = [], have = new Set(); let changed = false;
+    for (const t of list) { const to = map.get(normText(t)); for (const x of to || [t]) { const k = normText(x); if (have.has(k)) { changed = true; continue; } have.add(k); out.push(x); } if (to) changed = true; }
+    return changed ? joinTags(out) : text;
+  };
+  $('popConvert').hidden = true;
+  await applyBulk(conv.dir === 'd2e' ? 'Convert to e621’s names' : 'Convert to Danbooru’s names', bulkTargets(), 'tags', fn, false);
+}
+function wireConvert() {
+  $('bBulkConvert').onclick = convOpen; $('convDir').onchange = () => { conv.rows = []; convBuild(); }; $('convFind').addEventListener('input', convShow);
+  $('bConvAll').onclick = () => { for (const r of conv.rows) r.on = true; convShow(); }; $('bConvNone').onclick = () => { for (const r of conv.rows) r.on = false; convShow(); };
+  $('bConvGo').onclick = convGo; $('bConvCancel').onclick = () => { $('popConvert').hidden = true; };
+}
+/* ============================================================ translations */
+/* Two things. As a help in reading and finding: what a tag is called in another language, shown when the pointer
+   rests on it and beside the suggestions while typing; typing in that language finds the tag. And as text for
+   training models that take prompts in two languages: Bulk's "Translate…" writes the tags or captions of many
+   images in another language, as a second file, a second line, or in place.
+
+   The translations come from a dictionary (Japanese names for Danbooru's tags, fetched by the server when asked) or
+   from the user's own language model, the one set up for captions, which is asked for each tag once: what it says
+   is kept (tr.memo, in the browser's storage) per language. */
+const tr = { dict: null, rev: null, info: null, memo: new Map(), busy: false, stop: false };
+const TR_KEY = 'datasetup.translations';
+function trOn() { return S.trFrom === 'ja' ? !!tr.dict : S.trFrom === 'llm'; }
+function trLang() { return String(S.trLang || '').trim() || 'Simplified Chinese'; }
+/* What is known for a tag now, without asking anyone: -> text or ''. */
+function trOf(tag) {
+  const k = normText(tag); if (!k) return '';
+  if (S.trFrom === 'ja') { const n = tr.dict && tr.dict.get(k); return n ? n.join(', ') : ''; }
+  if (S.trFrom === 'llm') return tr.memo.get(trLang().toLowerCase() + '\n' + k) || '';
+  return '';
+}
+function trMemoSave() { try { const all = [...tr.memo]; localStorage.setItem(TR_KEY, JSON.stringify(all.slice(-20000))); } catch (e) {} }
+async function trLoad() {
+  if (S.trFrom === 'ja' && !tr.dict && MS) {
+    try {
+      const r = await fetch('/api/know/read?id=ja', { headers: { 'X-MS-Token': MS.token } });
+      if (r.ok) { const d = new Map(), rev = new Map(); for (const line of (await r.text()).split('\n')) { const c = line.split('\t'); if (c.length < 2) continue; const k = normText(c[0]); d.set(k, c.slice(1)); for (const n of c.slice(1)) if (!rev.has(n)) rev.set(n, k); } tr.dict = d; tr.rev = rev; }
+    } catch (e) {}
+  }
+  trShowSettings();
+}
+function trShowSettings() {
+  const files = (tr.info && tr.info.files) || {}, need = S.trFrom === 'ja' && !tr.dict;
+  $('trLangRow').style.display = S.trFrom === 'llm' ? '' : 'none';
+  $('trState').textContent = S.trFrom === 'off' ? 'Tags are not translated.'
+    : S.trFrom === 'ja' ? (tr.dict ? `In use: Japanese names for ${tr.dict.size.toLocaleString('en')} tags.` : MS ? 'The dictionary is not on this computer yet.' : 'The dictionary is fetched by Datasetup’s server.')
+    : `Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate…” or run it. ${[...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en')} tags are known in ${trLang()} so far.`;
+  $('bTrGet').style.display = MS && need ? '' : 'none'; $('bTrGet').textContent = `Download the dictionary (${((files.ja || {}).mb || 6.9).toFixed(1)} MB)`;
+  $('bTrKnown').style.display = S.trFrom === 'llm' ? '' : 'none';
+}
+async function trGet() {
+  if (!MS) return;
+  if (await ask('Download the dictionary of Japanese names for Danbooru’s tags (6.9 MB)? It comes from p1atdev’s dataset on Hugging Face (October 2024; the names were gathered and filled in by a language model, without review by a person), and is kept on this computer. Nothing about your images is sent.', [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
+  $('popSettings').hidden = false; secReveal('bTrGet');
+  try { await withBusy('Downloading…', async () => { tr.info = await (await api('/api/know/get?id=ja', { method: 'POST' })).json(); await trLoad(); }); toast('The dictionary is ready.'); } catch (e) { toast(e.message || String(e), true); }
+}
+/* One question to the user's language model, text only. */
+async function trAsk(system, user, max) {
+  const j = await (await api('/api/caption', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system, user, max_tokens: max, temperature: 0.2, think: 'off' }) })).json();
+  return String(j.text || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+}
+/* Translations for tags, asking the model for those not known yet, some at a time. -> Map tag (as normText) -> text */
+async function trTags(tags, lang, useDict, onStep) {
+  const out = new Map(), todo = [], pre = lang.toLowerCase() + '\n';
+  for (const t of new Set(tags.map(normText))) {
+    const d = useDict && tr.dict && tr.dict.get(t); if (d) { out.set(t, d[0]); continue; }
+    const m = tr.memo.get(pre + t); if (m) out.set(t, m); else todo.push(t);
+  }
+  for (let i = 0; i < todo.length && !tr.stop; i += 30) {
+    const part = todo.slice(i, i + 30); if (onStep) onStep(i, todo.length);
+    const text = await trAsk(`You translate short tags that describe images (the kind used on image boards) into ${lang}. Give the usual ${lang} word or short phrase for each. Keep names of people, characters and works as they are usually written in ${lang}. Answer with one line for each tag, in the same order, in the form "number. translation", and nothing else.`,
+      part.map((t, k) => `${k + 1}. ${t}`).join('\n'), 60 + part.length * 24);
+    for (const line of text.split('\n')) { const m = line.match(/^\s*(\d+)\s*[.)、：:]\s*(.+?)\s*$/); if (!m) continue; const t = part[+m[1] - 1]; if (t && !out.has(t)) { out.set(t, m[2]); tr.memo.set(pre + t, m[2]); } }
+    trMemoSave();
+  }
+  return out;
+}
+async function trCaption(text, lang) {
+  return trAsk(`You translate captions that describe images into ${lang}. Translate faithfully and completely, in natural ${lang}, keeping the order of what is described. Keep names and any word in quotation marks as they are. Answer with the translation only.`, text, Math.min(4000, 200 + text.length * 2));
+}
+/* The pointer rests on a tag: its translation as the box's tooltip. */
+function trHover(e) {
+  const ta = $('tagText'); if (!trOn() || linesOn()) { if (ta.dataset.tr) { ta.title = ''; delete ta.dataset.tr; } return; }
+  const hit = tagRects().find(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom)), text = hit ? trOf(hit.text) : '';
+  const tip = text ? hit.text + ' · ' + text : ''; if ((ta.dataset.tr || '') !== tip) { ta.title = tip; if (tip) ta.dataset.tr = tip; else delete ta.dataset.tr; }
+}
+/* For the suggestions while typing: tags whose name in the other language begins with, or holds, what was typed. */
+function trFind(typed, most) {
+  const out = []; if (S.trFrom !== 'ja' || !tr.rev || !/[^\u0000-ɏ]/.test(typed)) return out;
+  const q = typed.trim(); for (const [name, tag] of tr.rev) { if (name.startsWith(q)) { out.push({ name: tag.replace(/ /g, '_'), kind: '', count: 0, via: name }); if (out.length >= most) return out; } }
+  if (q.length >= 2) for (const [name, tag] of tr.rev) { if (!name.startsWith(q) && name.includes(q)) { out.push({ name: tag.replace(/ /g, '_'), kind: '', count: 0, via: name }); if (out.length >= most) break; } }
+  return out;
+}
+/* ---- Bulk: write translations */
+function trOpen() {
+  if (!state.entries.length) { toast('Open a folder first.', true); return; }
+  if (!MS) { toast('Translating runs through Datasetup’s server.', true); return; }
+  closePops(); $('popTr').hidden = false; $('trInto').value = trLang(); trShow();
+}
+function trShow() {
+  if ($('popTr').hidden) return;
+  const cap = bulkIn === 'caption', n = bulkTargets().length, how = $('trHow').value;
+  $('trWhat').textContent = (cap ? 'The captions' : 'The tags') + ` of ${n} image${n === 1 ? '' : 's'} (Bulk’s “Apply to” and “In”)`;
+  $('trHow').querySelector('option[value="line"]').disabled = !cap; if (!cap && how === 'line') $('trHow').value = 'file';
+  $('trEndRow').style.display = $('trHow').value === 'file' ? '' : 'none';
+  const lang = $('trInto').value.trim().toLowerCase(), code = { 'simplified chinese': 'zh', chinese: 'zh', 'traditional chinese': 'zh-tw', japanese: 'ja', spanish: 'es', korean: 'ko', french: 'fr', german: 'de', english: 'en' }[lang] || lang.replace(/[^a-z0-9]+/g, '-').slice(0, 12) || 'xx';
+  if (!$('trEnd').dataset.typed) $('trEnd').value = code;
+  const ext = extOf(cap ? 'caption' : 'tags'), end = '.' + ($('trEnd').value.trim().replace(/^\.+/, '') || code) + ext;
+  $('trDictRow').style.display = !cap && tr.dict ? '' : 'none';
+  $('trNote').textContent = ($('trHow').value === 'file' ? `Each image gets a second file, name${end}, written at once; the ${cap ? 'caption' : 'tags'} file itself is not touched. A file of that name that is there already is replaced.`
+    : $('trHow').value === 'line' ? 'The translation is added as a second line of the caption, for trainers that take one line at random. Nothing is written until you save, and Undo takes it back.'
+    : 'The translation takes the place of the text. Nothing is written until you save, and Undo takes it back.') + ' The translating is done by the language model set up for captions' + (!cap && tr.dict && $('trDict').checked ? ', for the tags the dictionary does not have.' : '.');
+}
+async function trGo() {
+  if (tr.busy) return;
+  const cap = bulkIn === 'caption', kind = cap ? 'caption' : 'tags', lang = $('trInto').value.trim(), how = $('trHow').value, entries = bulkTargets();
+  if (!lang) { toast('Name the language to translate into.', true); return; }
+  const end = ($('trEnd').value.trim().replace(/^\.+/, '') || 'xx');
+  if (how === 'file' && !/^[a-z0-9_-]{1,16}$/i.test(end)) { toast('The ending can hold letters, digits, - and _ only.', true); return; }
+  setSetting('trLang', lang); tr.busy = true; tr.stop = false; $('popTr').hidden = true;
+  const made = new Map(); let failed = null;
+  await withBusy('Translating…', async () => {
+    try {
+      await loadAllTexts();
+      const src = entries.map(e => { const t = texts.get(e.rel); return [e, t && t[kind].loaded ? t[kind].text : '']; }).filter(([, text]) => text.trim());
+      if (!cap) {
+        const all = src.flatMap(([, text]) => tagsOf(text)), map = await trTags(all, lang, $('trDict').checked && !!tr.dict, (i, n) => { $('busy').textContent = `Translating: tag ${i + 1} of ${n} not known yet`; });
+        for (const [e, text] of src) made.set(e, joinTags(tagsOf(text).map(t => map.get(normText(t)) || t)));
+      } else {
+        let i = 0; for (const [e, text] of src) { $('busy').textContent = `Translating: caption ${++i} of ${src.length}`; const first = how === 'line' ? text.split('\n')[0] : text; const out = await trCaption(first, lang); if (out) made.set(e, out); }
+      }
+      if (how === 'file') { const ext = '.' + end.toLowerCase() + extOf(kind); let n = 0; for (const [e, text] of made) { $('busy').textContent = `Writing file ${++n} of ${made.size}`; await backend.writeText(e, ext, text, false); } }
+    } catch (e) { failed = e; }
+  });
+  tr.busy = false; trShowSettings();
+  if (failed) { await ask('The translating stopped: ' + (failed.message || failed) + (how === 'file' && made.size ? '\n\nThe files written before that are in the folder.' : '\n\nNothing was changed.'), [['ok', 'OK', true]]); return; }
+  if (!made.size) { toast('There was nothing to translate.'); return; }
+  if (how === 'file') { toast(`Wrote ${made.size} file${made.size === 1 ? '' : 's'} ending in .${end.toLowerCase()}${extOf(kind)}.`); return; }
+  await applyBulk(`Translate into ${lang}`, [...made.keys()], kind, (text, e) => how === 'line' ? text.split('\n')[0].replace(/\s+$/, '') + '\n' + made.get(e) : made.get(e), false);
+}
+function wireTranslate() {
+  try { for (const [k, v] of JSON.parse(localStorage.getItem(TR_KEY) || '[]')) tr.memo.set(k, v); } catch (e) {}
+  $('bTrGet').onclick = trGet; $('bBulkTr').onclick = trOpen; $('bTrGo').onclick = trGo; $('bTrCancel').onclick = () => { $('popTr').hidden = true; };
+  $('bTrKnown').onclick = async () => {
+    if (!state.entries.length) { toast('Open a folder first.', true); return; }
+    await loadAllTexts(); const all = state.entries.flatMap(e => { const t = texts.get(e.rel); return t && t.tags.loaded ? tagsOf(t.tags.text) : []; }), n = new Set(all.map(normText)).size;
+    try { await withBusy('Translating…', async () => { await trTags(all, trLang(), false, (i, m) => { $('busy').textContent = `Translating: tag ${i + 1} of ${m} not known yet`; }); }); toast(`This folder’s ${n} tags are known in ${trLang()} now.`); } catch (e) { toast(e.message || String(e), true); }
+    trShowSettings();
+  };
+  for (const id of ['trInto', 'trEnd']) $(id).addEventListener('input', (e) => { if (id === 'trEnd') $('trEnd').dataset.typed = '1'; trShow(); });
+  $('trHow').onchange = trShow; $('trDict').onchange = trShow;
+  $('tagText').addEventListener('mousemove', trHover);
+  (async () => { if (MS) { try { tr.info = await samApi('/api/know'); } catch (e) {} } await trLoad(); })();
+}
 /* ============================================================ moving tags: by dragging in the box, or one per line */
 /* Where each tag of the Tags box sits: its place in the text and its rectangles on screen, taken from the coloured
    copy under the box, which is laid out exactly like it. */
@@ -6105,8 +6536,8 @@ function commitLines(step) {
 }
 /* The underlines of tags that may be redundant, as in the other view: wavy, red for sure and orange for maybe. */
 function markLines() {
-  const inputs = [...$('tagLines').querySelectorAll('.tl:not(.add) input')], marks = S.redunMark ? redundancy(inputs.map(i => i.value.trim()), curEntry()) : [];
-  inputs.forEach((inp, i) => { const m = marks[i]; inp.classList.toggle('rd', !!m); inp.classList.toggle('sure', !!m && m.kind === 'sure'); inp.classList.toggle('maybe', !!m && m.kind === 'maybe'); });
+  const inputs = [...$('tagLines').querySelectorAll('.tl:not(.add) input')], marks = marksOn() ? shownMarks(inputs.map(i => i.value.trim()), curEntry()) : [];
+  inputs.forEach((inp, i) => { const m = marks[i]; inp.classList.toggle('rd', !!m); inp.classList.toggle('sure', !!m && m.kind === 'sure'); inp.classList.toggle('maybe', !!m && m.kind === 'maybe'); inp.classList.toggle('implied', !!m && m.kind === 'implied'); });
 }
 function renderLines(focus) {
   const box = $('tagLines'), ta = $('tagText'), ro = ta.readOnly, tags = tagsOf(ta.value);
@@ -6989,6 +7420,28 @@ const TIPS = {
   bSaveMore: 'More: export the dataset for training.',
   setQ: 'Type part of a setting’s name or of its description, and every setting that has it is shown, from all sections. Empty the box, or click a section, to go back.',
   bSortRev: 'Turn the order round: last first.',
+  impList: 'On the sites the tags come from, some tags imply others: “cat ears” implies “animal ears”, a character implies its series. An implied tag standing beside the tag that implies it is underlined with dots, since training rarely needs both; right-click it for what to do. Choose whose list of implications to go by.',
+  impFile: 'A list of your own: lines such as “cat ears -> animal ears”, a CSV with the columns antecedent_name and consequent_name, or a JSON object of tag: [implied tags].',
+  bImpFile: 'Choose the file with your implications.',
+  bImpGet: 'Fetch the list from the internet, once. It is kept on this computer, and nothing about your images is sent.',
+  impMiss: 'For training the other way round, with every implied tag written out: the implied tags an image lacks are listed under its Tags box, each added with a click.',
+  bBulkImplied: 'Remove every tag that another tag of the same image implies, such as “animal ears” beside “cat ears”. Pairs you have said are fine are left.',
+  bBulkImplyAdd: 'Add to each image the tags its tags imply and it does not have, at the end.',
+  bBulkConvert: 'Rename tags from Danbooru’s names to e621’s or back, in the images Bulk applies to. You see every tag that would change, with the number of images it is in, and can untick any before it happens.',
+  convDir: 'Which site’s names the tags have now, and which they are to get.',
+  convFind: 'Show only the rows that hold this.', bConvAll: 'Tick every row.', bConvNone: 'Untick every row.',
+  bConvGo: 'Rename the ticked tags. Nothing is written until you save, and Undo takes it back.', bConvCancel: 'Close this without changing anything.',
+  convMine: 'Pairs the sites’ lists do not know, or that you want otherwise. The first two are there as examples; change or add to them as you find useful.',
+  trFrom: 'A help in reading and finding tags: with a source chosen, resting the pointer on a tag shows what it is called in the other language, and the suggestions while typing show it too. With the Japanese dictionary, typing Japanese finds the tag. The tag files are not changed by this.',
+  trLang: 'The language your own model translates into, written out: Simplified Chinese, Spanish, German…',
+  bTrGet: 'Fetch the dictionary from the internet, once. It is kept on this computer, and nothing about your images is sent.',
+  bTrKnown: 'Ask your language model now for every tag of this folder it has not translated yet, so that the translations are there when the pointer rests on a tag.',
+  bBulkTr: 'Write the tags or captions of the images Bulk applies to in another language, with the language model set up for captions: as a second file for each image, as a second line, or in place of the text. For models that take prompts in two languages.',
+  trInto: 'The language to translate into, written out: Simplified Chinese, Japanese, Spanish…',
+  trHow: 'A second file leaves your text as it is and suits trainers that read one caption per file: point the trainer at one ending or the other. A second line suits trainers that take a line at random. In place replaces the text.',
+  trEnd: 'What the second file’s name adds before the usual ending: “zh” gives name.zh.txt beside name.txt.',
+  trDict: 'Tags the dictionary has are taken from it, which is quick and the same every time; the model is asked only for the rest. Unticked, the model translates every tag.',
+  bTrGo: 'Start translating. It can take a while: the model is asked once for each caption, or once for every thirty tags it has not seen.', bTrCancel: 'Close this without translating anything.',
   bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
   bRenUndo: 'Put back the names the images had before the last renaming.',
   bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',
@@ -7226,11 +7679,11 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -7295,7 +7748,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { secShow, secReveal, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

@@ -22,11 +22,11 @@ jobs:
         with:
           node-version: "22"
       - name: Python
-        run: python -m py_compile build.py datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py sam_engine/*.py tests/*.py
+        run: python -m py_compile build.py datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py tiny_parquet.py sam_engine/*.py tests/*.py
       - name: The page is what its parts build
         run: python build.py --check
       - name: Server runs on Python 3.8 syntax
-        run: python -c "import ast; [ast.parse(open(f).read(), feature_version=(3,8)) for f in ('datasetup_server.py', 'datasetup_sam_worker.py', 'datasetup_tag_worker.py', 'datasetup_caption_worker.py')]"
+        run: python -c "import ast; [ast.parse(open(f).read(), feature_version=(3,8)) for f in ('datasetup_server.py', 'datasetup_sam_worker.py', 'datasetup_tag_worker.py', 'datasetup_caption_worker.py', 'tiny_parquet.py')]"
       - name: JavaScript
         run: |
           python - <<'PY'

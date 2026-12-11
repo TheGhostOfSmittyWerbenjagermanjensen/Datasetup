@@ -79,7 +79,7 @@ function hlWords() {
 }
 function escHtml(s) { return s.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'); }
 /* The coloured copy of the text that sits under a text box: the box itself is see-through apart from its caret. */
-function renderBack(kind) { renderBackEl(textBox(kind)); }
+function renderBack(kind) { renderBackEl(textBox(kind)); if (kind === 'tags') impShowMiss(); }
 function renderBackEl(ta) {
   if (ta.id === 'tagText' && linesOn() && !linesBusy) renderLines();
   const back = ta.previousElementSibling, text = ta.value, { re, color } = hlWords();
@@ -92,7 +92,7 @@ function renderBackEl(ta) {
       if (c) cuts.push([m.index, m.index + m[0].length, c, '']);
     }
   }
-  if (ta.id === 'tagText' && S.redunMark) { const spans = tagSpans(text), marks = redundancy(spans.map(t => t.text), curEntry()); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
+  if (ta.id === 'tagText' && marksOn()) { const spans = tagSpans(text), marks = shownMarks(spans.map(t => t.text), curEntry()); marks.forEach((k, i) => { if (k) cuts.push([spans[i].start, spans[i].end, '', k.kind]); }); }
   const runs = new Set(ta.id === 'tagText' || ta.id === 'capText' ? tokRuns(text) : []);      // where a further run of 75 tokens begins
   const edges = [...new Set([0, text.length, ...runs, ...cuts.flatMap(c => [c[0], c[1]])])].sort((x, y) => x - y);
   let out = '';

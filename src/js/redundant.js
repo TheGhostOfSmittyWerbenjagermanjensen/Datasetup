@@ -22,10 +22,13 @@ function rekeyHere(was, now) {
 }
 function pairKey(a, b) { return [normText(a), normText(b)].sort().join('|'); }
 function hereKey(e) { return (MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '') + '|' + e.rel; }
-function redundancy(tags, e) {
+/* `only`: 'implied' for the marks of implications alone, 'classic' for the others alone. */
+function redundancy(tags, e, only) {
   const w = tags.map(t => normText(t).split(' ')), out = tags.map(() => null), ok = new Set((S.redunOk || []).concat(e && S.redunHere ? S.redunHere[hereKey(e)] || [] : []));
-  const set = (i, kind, other) => { if (!out[i] || (kind === 'sure' && out[i].kind !== 'sure')) out[i] = { kind, other }; };
-  for (let i = 0; i < w.length; i++) for (let j = 0; j < w.length; j++) {
+  const rank = { maybe: 1, implied: 2, sure: 3 }, set = (i, kind, other) => { if (!out[i] || rank[kind] > rank[out[i].kind]) out[i] = { kind, other }; };
+  const classic = only !== 'implied';
+  if (only !== 'classic') impMarks(tags).forEach((j, i) => { if (j >= 0 && !ok.has(pairKey(tags[i], tags[j]))) set(i, 'implied', j); });
+  if (classic) for (let i = 0; i < w.length; i++) for (let j = 0; j < w.length; j++) {
     if (i === j || ok.has(pairKey(tags[i], tags[j]))) continue;
     const a = w[i], b = w[j];
     if (a.length < b.length && a.every((x, k) => x === b[b.length - a.length + k])) {         // a ends b
@@ -37,20 +40,23 @@ function redundancy(tags, e) {
   }
   return out;
 }
+/* The marks to show, by what is switched on: the underlining of redundant tags, the list of implications, or both. */
+function marksOn() { return !!S.redunMark || impActive(); }
+function shownMarks(tags, e) { return !marksOn() ? tags.map(() => null) : redundancy(tags, e, S.redunMark ? (impActive() ? '' : 'classic') : 'implied'); }
 function showRedunList() { const el = $('redunList'); if (el && document.activeElement !== el) el.value = (S.redunOk || []).map(k => k.replace('|', ' | ')).join('\n'); }
 /* A right-click on a marked tag: what can be done about it. Shift with the right-click gives the browser's own menu. */
 function redunMenu(e) {
-  const ta = $('tagText'); if (!S.redunMark || e.shiftKey || ta.readOnly) return;
+  const ta = $('tagText'); if (!marksOn() || e.shiftKey || ta.readOnly) return;
   const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
   redunMenuAt(e, tags, hit);
 }
 /* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. */
 function redunMenuAt(e, tags, hit) {
-  if (!S.redunMark || e.shiftKey || $('tagText').readOnly) return;
-  const mark = hit >= 0 ? redundancy(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
+  if (!marksOn() || e.shiftKey || $('tagText').readOnly) return;
+  const mark = hit >= 0 ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
   e.preventDefault();
   const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
-  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'sure' ? `“${me}” is already said by “${other}”.` : `“${me}” and “${other}” may say the same thing.`; menu.append(head);
+  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? `“${me}” is implied by “${other}”.` : mark.kind === 'sure' ? `“${me}” is already said by “${other}”.` : `“${me}” and “${other}” may say the same thing.`; menu.append(head);
   const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
   const drop = (name) => setTagText(joinTags(tags.map(t => t.text).filter(t => t !== name)));
   item(`Remove “${me}”`, () => drop(me)); item(`Remove “${other}”`, () => drop(other));
