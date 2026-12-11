@@ -1223,9 +1223,20 @@ function onSetting(k) {
    through lt(), which is the next step. A text is replaced only while it is still what was last put there, so that
    something the program has since written is never overwritten. */
 const I18N = { code: 'en', text: null, tips: null, nodes: [], names: { en: 'English', es: 'Español', ja: '日本語', zh: '简体中文' } };
-function lt(s) { return (I18N.text && I18N.text[s]) || s; }
+/* What a text was made from, for the texts made last: so that one kept for later (the name of a step in Bulk's
+   undo list) can be said again in the language of that later time. */
+const langMade = new Map();
+function langNote(r, again) { if (langMade.size > 600) langMade.delete(langMade.keys().next().value); langMade.set(r, again); return r; }
+/* -> a function that says `text` again in the language then chosen, or null if it was not made by lt, ltf or ltn. */
+function langAgain(text) { return langMade.get(text) || null; }
+function langFind(s) { return (I18N.text && I18N.text[s]) || s; }
+function lt(s) { return langNote(langFind(s), () => lt(s)); }
 /* A text with places to fill: ltf('Renamed {n} images.', { n }). The English text, braces and all, is what is looked up. */
-function ltf(s, v) { return lt(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); }
+function ltf(s, v) {
+  const fill = (vals) => langFind(s).replace(/\{(\w+)\}/g, (m, k) => (vals && k in vals ? vals[k] : m));
+  const parts = {}; if (v) for (const k in v) parts[k] = (typeof v[k] === 'string' && langMade.get(v[k])) || v[k];       // a filled-in phrase that was itself made here
+  return langNote(fill(v), () => { const now = {}; for (const k in parts) now[k] = typeof parts[k] === 'function' ? parts[k]() : parts[k]; return langNote(fill(now), langMade.get(fill(now)) || (() => fill(now))); });
+}
 /* One of two texts by a number, as English needs: ltn(n, '{n} image', '{n} images'). Each is looked up by itself, so
    a language with other rules for numbers translates both as it needs; {n} is the number. */
 function ltn(n, one, many, v) { return ltf(n === 1 ? one : many, Object.assign({ n }, v)); }
@@ -1314,6 +1325,8 @@ async function withBusy(label, fn) {
   finally { $('busy').style.display = 'none'; }
 }
 
+/* A name or a tag inside a sentence, in the quotation marks of the language. */
+function lq(s) { return ltf('“{x}”', { x: new String(s) }); }      // as an object, so that a tag that happens to read like one of the page's own texts is never translated
 /* ============================================================ folder scan */
 const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.avif', '.gif'];
 const MASK_EXT = ['.png', '.webp', '.jpg', '.jpeg', '.bmp'];
@@ -4130,7 +4143,7 @@ async function applyBulk(label, entries, kind, fn, sure) {
   if (!items.length) { toast(ltn(entries.length, 'Nothing to change: {label} makes no difference to that image.', 'Nothing to change: {label} makes no difference to those images.', { label: label.toLowerCase() })); return 0; }
   if (sure && items.length > 1 && await ask(ltn(items.length, '{label}: this will change {n} image. Nothing is written until you save, and Undo takes it back.', '{label}: this will change {n} images. Nothing is written until you save, and Undo takes it back.', { label }), [['yes', lt('Do it'), true], ['no', lt('Cancel')]]) !== 'yes') return 0;
   for (const it of items) { const T = textState(it.e)[it.kind]; T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = it.after; }
-  bulkUndo.push({ label, items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0;
+  bulkUndo.push({ label, again: langAgain(label), items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0;
   afterBulk(items);
   toast(ltn(items.length, '{label}: {n} image changed.', '{label}: {n} images changed.', { label }));
   return items.length;
@@ -4152,8 +4165,8 @@ function bulkStep(redo) {
     b.push({ text: was, c: 0 }); T.text = now; T.at = 0;
   }
   to.push(op); afterBulk(op.items);
-  toast(redo ? (skipped ? ltn(skipped, 'Redid “{label}”; {n} image was left alone because the text had changed since.', 'Redid “{label}”; {n} images were left alone because the text had changed since.', { label: op.label }) : ltf('Redid “{label}”.', { label: op.label }))
-    : (skipped ? ltn(skipped, 'Undid “{label}”; {n} image was left alone because the text had changed since.', 'Undid “{label}”; {n} images were left alone because the text had changed since.', { label: op.label }) : ltf('Undid “{label}”.', { label: op.label })));
+  toast(redo ? (skipped ? ltn(skipped, 'Redid “{label}”; {n} image was left alone because the text had changed since.', 'Redid “{label}”; {n} images were left alone because the text had changed since.', { label: op.again ? op.again() : op.label }) : ltf('Redid “{label}”.', { label: op.again ? op.again() : op.label }))
+    : (skipped ? ltn(skipped, 'Undid “{label}”; {n} image was left alone because the text had changed since.', 'Undid “{label}”; {n} images were left alone because the text had changed since.', { label: op.again ? op.again() : op.label }) : ltf('Undid “{label}”.', { label: op.again ? op.again() : op.label })));
 }
 
 /* Counts of tags: over the chosen images, and over the whole dataset. Key: the tag in lower case with spaces. */
@@ -4249,7 +4262,7 @@ function drawSelected(ready) {
   renderChips($('someChips'), some, N, 'some', $('someFind').value, $('someSort').value);
   const chosen = some.filter(x => chipPick.some.has(x.key)), names = chosen.map(o => o.label), keys = new Set(chosen.map(o => o.key)), one = chosen.length === 1 ? chosen[0] : null;
   const tagsIn = (e) => new Set(tagCounts([e]).keys()), withAny = list.filter(e => { const t = tagsIn(e); return [...keys].some(k => t.has(k)); }), lacking = list.filter(e => { const t = tagsIn(e); return [...keys].some(k => !t.has(k)); });
-  const what = one ? `“${one.label}”` : ltn(chosen.length, '{n} tag', '{n} tags');
+  const what = one ? lq(one.label) : ltn(chosen.length, '{n} tag', '{n} tags');
   actBar($('someAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: N }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [ltf('Add to {n}', { n: lacking.length }), one ? ltn(lacking.length, 'Add this tag, at the end, to the {n} selected image that does not have it.', 'Add this tag, at the end, to the {n} selected images that do not have it.') : ltn(lacking.length, 'Add these tags, at the end, to the {n} selected image that does not have them all.', 'Add these tags, at the end, to the {n} selected images that do not have them all.'), () => applyBulk(ltf('Add {what}', { what }), list, 'tags', tagFns.add(names, 'end')), true],
     [ltf('Remove from {n}', { n: withAny.length }), one ? ltn(withAny.length, 'Remove this tag from the {n} selected image that has it.', 'Remove this tag from the {n} selected images that have it.') : ltn(withAny.length, 'Remove these tags from the {n} selected image that has any of them.', 'Remove these tags from the {n} selected images that have any of them.'), () => applyBulk(ltf('Remove {what}', { what }), list, 'tags', tagFns.remove(names))],
@@ -4288,8 +4301,8 @@ async function bulkRun(what) {
   if (!entries.length) { toast(lt('There are no images to change.'), true); return; }
   let fn, label;
   if (kind === 'tags') {
-    if (what === 'add') { const tags = tagsOf(v('bulkAdd')), pos = $('bulkPos').value; if (!tags.length) return need('bulkAdd'); if (pos === 'after' && !v('bulkAnchor')) return need('bulkAnchor'); fn = tagFns.add(tags, pos, v('bulkAnchor')); label = ltf('Add {what}', { what: tags.length === 1 ? '“' + tags[0] + '”' : ltn(tags.length, '{n} tag', '{n} tags') }); }
-    if (what === 'remove') { const tags = tagsOf(v('bulkRemove')); if (!tags.length) return need('bulkRemove'); fn = tagFns.remove(tags); label = ltf('Remove {what}', { what: tags.length === 1 ? '“' + tags[0] + '”' : ltn(tags.length, '{n} tag', '{n} tags') }); }
+    if (what === 'add') { const tags = tagsOf(v('bulkAdd')), pos = $('bulkPos').value; if (!tags.length) return need('bulkAdd'); if (pos === 'after' && !v('bulkAnchor')) return need('bulkAnchor'); fn = tagFns.add(tags, pos, v('bulkAnchor')); label = ltf('Add {what}', { what: tags.length === 1 ? lq(tags[0]) : ltn(tags.length, '{n} tag', '{n} tags') }); }
+    if (what === 'remove') { const tags = tagsOf(v('bulkRemove')); if (!tags.length) return need('bulkRemove'); fn = tagFns.remove(tags); label = ltf('Remove {what}', { what: tags.length === 1 ? lq(tags[0]) : ltn(tags.length, '{n} tag', '{n} tags') }); }
     if (what === 'replace') { const from = tagsOf(v('bulkFrom'))[0], to = tagsOf(v('bulkTo')); if (!from) return need('bulkFrom'); if (!to.length) return need('bulkTo'); fn = tagFns.replace(from, to); label = ltf('Replace “{from}”', { from }); }
     if (what === 'front') { const tags = tagsOf(v('bulkFront')); if (!tags.length) return need('bulkFront'); fn = tagFns.front(tags); label = lt('Move to the front'); }
     if (what === 'dedupe') { fn = tagFns.dedupe(); label = lt('Remove duplicate tags'); }
@@ -4310,7 +4323,7 @@ function drawDataTags(ready) {
   $('dataInfo').textContent = !lowShown() ? '' : ready ? String(list.length) : lt('Reading…'); $('dataInfo').title = ltn(total, '{count} different tags across {n} image', '{count} different tags across {n} images', { count: list.length });
   renderChips($('dataChips'), list, total, 'data', $('dataFind').value, $('dataSort').value);
   const chosen = list.filter(x => chipPick.data.has(x.key)), names = chosen.map(o => o.label), keys = new Set(chosen.map(o => o.key)), one = chosen.length === 1 ? chosen[0] : null, sel = pickedEntries();
-  const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? `“${one.label}”` : ltn(chosen.length, '{n} tag', '{n} tags');
+  const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? lq(one.label) : ltn(chosen.length, '{n} tag', '{n} tags');
   actBar($('dataAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: total }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [sel.length > 1 ? ltf('Add to selected ({n})', { n: sel.length }) : sel.length ? lt('Add to this image') : '', one ? lt('Add this tag, at the end, to the selected images that do not have it.') : lt('Add these tags, at the end, to the selected images that do not have them.'), () => applyBulk(ltf('Add {what}', { what }), sel, 'tags', tagFns.add(names, 'end')), true],
     [one ? lt('Rename…') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
@@ -4671,7 +4684,7 @@ async function acGo() {
     run.i++; showPanels();
   }
   acRun = null;
-  if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
+  if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), again: () => lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
   drawPanels();
   const ok = run.i - run.failed;
   if (fatal) { toast(ltf('The captioner stopped: {why}', { why: fatal }) + (ok ? ' ' + ltn(ok, '{n} caption had been written.', '{n} captions had been written.') : ''), true); cnRefresh(false); }
@@ -5509,7 +5522,7 @@ function ovRender() {
       if (rest.length) r.push([ltn(rest.length, '{n} more shape', '{n} more shapes'), rest.reduce((a, x) => a + x[1], 0), 'warn']);
       rows(s, r);
       const d = note(s, lt('The shape a trainer would resize each image to: sides in steps of 64, the area no more than the training size. Trainers differ in detail, so take the counts as a guide.') + ' ');
-      if (odd.length) d.append(link(ltn(odd.reduce((a, x) => a + x[1], 0), '{n} image is in a shape with only one or two', '{n} images are in a shape with only one or two'), () => ovGo(['odd']), lt('List them.')), '.');
+      if (odd.length) d.append(link(ltn(odd.reduce((a, x) => a + x[1], 0), '{n} image is in a shape with only one or two', '{n} images are in a shape with only one or two'), () => ovGo(['odd']), lt('List them.')), lt('.'));
     } }
   // tags
   { const s = section(lt('Tags'));
@@ -5534,7 +5547,7 @@ function ovRender() {
       for (const e of state.entries) { const t = texts.get(e.rel); if (!t) continue; const m = Math.max(...['tags', 'caption'].map(kind => t[kind].loaded && t[kind].text ? tokCount(t[kind].text) : 0)); bins[m <= steps[0] ? 0 : m <= steps[1] ? 1 : m <= steps[2] ? 2 : 3]++; if (max > 0 && m > max) over++; }
       rows(s, [[ltf('Up to {n}', { n: steps[0] }), bins[0], ''], [ltf('{a} to {b}', { a: steps[0] + 1, b: steps[1] }), bins[1], ''], [ltf('{a} to {b}', { a: steps[1] + 1, b: steps[2] }), bins[2], ''], [ltf('Over {n}', { n: steps[2] }), bins[3], 'warn']]);
       const d = note(s, lt('The longer of each image’s tags and caption.') + ' ');
-      if (over) d.append(link(ltn(over, '{n} is over the {max} set in Settings', '{n} are over the {max} set in Settings', { max }), () => ovGo(['long']), lt('List them.')), '.');
+      if (over) d.append(link(ltn(over, '{n} is over the {max} set in Settings', '{n} are over the {max} set in Settings', { max }), () => ovGo(['long']), lt('List them.')), lt('.'));
     } }
 }
 function ovShowSize() { $('ovSideRow').style.display = S.ovUnit === 'mp' ? 'none' : ''; $('ovMPRow').style.display = S.ovUnit === 'mp' ? '' : 'none'; }
@@ -5810,7 +5823,7 @@ async function exGo() {
     const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked, todo, sh };
     Object.assign(opt, opt0); let r = await run(into, kind, name, false, opt);
     if (r.nonempty) {
-      const a = await ask(ltf('The folder {folder} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.', { folder: exServer() ? r.dest : '“' + ex.handle.name + '”' }), [['go', lt('Export anyway'), true], ['cancel', lt('Cancel')]]);
+      const a = await ask(ltf('The folder {folder} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.', { folder: exServer() ? r.dest : lq(ex.handle.name) }), [['go', lt('Export anyway'), true], ['cancel', lt('Cancel')]]);
       if (a !== 'go') return;
       r = await run(into, kind, name, true, opt);
     }
@@ -6979,7 +6992,7 @@ async function cropApply() {
       const buttons = []; if (jobs.length) buttons.push(['rest', ltf('Crop the other {n}', { n: jobs.length }), true]);
       if (canForce) buttons.push(['force', bad.length + jobs.length === 1 ? lt('Crop it anyway') : ltf('Crop all {n} anyway', { n: bad.length + jobs.length }), !jobs.length]);
       buttons.push(['cancel', lt('Cancel')]);
-      const a = await ask(ltn(bad.length, 'One image cannot be cropped as things are. Nothing has been changed.', '{n} images cannot be cropped as things are. Nothing has been changed.') + '\n\n' + list + (canForce ? '\n\n' + ltf('“Anyway” means: {hows}.', { hows: hows.join('; ') }) : '') + '\n\n' + lt('Cancel to change the rectangle or the selection.'), buttons);
+      const a = await ask(ltn(bad.length, 'One image cannot be cropped as things are. Nothing has been changed.', '{n} images cannot be cropped as things are. Nothing has been changed.') + '\n\n' + list + (canForce ? '\n\n' + ltf('“Anyway” means: {hows}.', { hows: hows.join(lt('; ')) }) : '') + '\n\n' + lt('Cancel to change the rectangle or the selection.'), buttons);
       if (a === 'force') jobs = jobs.concat(bad.map(b => b.j)); else if (a !== 'rest') return;
     }
     if (!jobs.length) return;
@@ -7395,7 +7408,7 @@ function updateUi() {
     if (ws === 'tags') { $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b>', { iw: doc.iw, ih: doc.ih }); $('sHist').textContent = ''; }
     $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
   } else {
-    $('sName').textContent = backend ? ltf('{n} images', { n: state.entries.length }) : lt('No folder open');
+    $('sName').textContent = backend ? ltn(state.entries.length, '{n} image', '{n} images') : lt('No folder open');
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
   $('sMem').innerHTML = docs.size ? ltf('memory <b>{mb}</b>', { mb: fmtMB(memoryUsed()) }) : '';

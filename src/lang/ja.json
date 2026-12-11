@@ -1999,6 +1999,9 @@
   "Forget your saved defaults and put every setting, keys included, back to the original?": "保存した自分の既定値を消去し、キーを含むすべての設定を初期値に戻しますか？",
   "All settings are back to the original.": "すべての設定を初期値に戻しました。",
   "Press <b>Open</b> and choose your dataset folder, or paste its full path. The Datasetup server on this computer reads and saves the files.": "<b>開く</b>を押してデータセットのフォルダーを選ぶか、フルパスを貼り付けてください。ファイルの読み込みと保存は、このコンピューター上の Datasetup サーバーが行います。",
-  "<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder \"your folder\" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.": "<b>このブラウザーは単独ではフォルダーを開けません。</b><br><br><b>Firefox:</b> <code>Start Datasetup.bat</code>（または <code>python datasetup_server.py --folder \"your folder\" --open</code>）を起動し、開いたページを使ってください。<br><br><b>Brave:</b> <code>brave://flags/#file-system-access-api</code> を開いて Enabled に設定し、再起動してからこのページを再読み込みしてください。<br><br>Chrome と Edge はそのままで動作します。"
+  "<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder \"your folder\" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.": "<b>このブラウザーは単独ではフォルダーを開けません。</b><br><br><b>Firefox:</b> <code>Start Datasetup.bat</code>（または <code>python datasetup_server.py --folder \"your folder\" --open</code>）を起動し、開いたページを使ってください。<br><br><b>Brave:</b> <code>brave://flags/#file-system-access-api</code> を開いて Enabled に設定し、再起動してからこのページを再読み込みしてください。<br><br>Chrome と Edge はそのままで動作します。",
+  "“{x}”": "「{x}」",
+  ".": "。",
+  "; ": "、"
  }
 }

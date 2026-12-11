@@ -235,7 +235,7 @@ async function cropApply() {
       const buttons = []; if (jobs.length) buttons.push(['rest', ltf('Crop the other {n}', { n: jobs.length }), true]);
       if (canForce) buttons.push(['force', bad.length + jobs.length === 1 ? lt('Crop it anyway') : ltf('Crop all {n} anyway', { n: bad.length + jobs.length }), !jobs.length]);
       buttons.push(['cancel', lt('Cancel')]);
-      const a = await ask(ltn(bad.length, 'One image cannot be cropped as things are. Nothing has been changed.', '{n} images cannot be cropped as things are. Nothing has been changed.') + '\n\n' + list + (canForce ? '\n\n' + ltf('“Anyway” means: {hows}.', { hows: hows.join('; ') }) : '') + '\n\n' + lt('Cancel to change the rectangle or the selection.'), buttons);
+      const a = await ask(ltn(bad.length, 'One image cannot be cropped as things are. Nothing has been changed.', '{n} images cannot be cropped as things are. Nothing has been changed.') + '\n\n' + list + (canForce ? '\n\n' + ltf('“Anyway” means: {hows}.', { hows: hows.join(lt('; ')) }) : '') + '\n\n' + lt('Cancel to change the rectangle or the selection.'), buttons);
       if (a === 'force') jobs = jobs.concat(bad.map(b => b.j)); else if (a !== 'rest') return;
     }
     if (!jobs.length) return;

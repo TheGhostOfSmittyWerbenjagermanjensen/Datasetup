@@ -175,7 +175,7 @@ async function exGo() {
     const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked, todo, sh };
     Object.assign(opt, opt0); let r = await run(into, kind, name, false, opt);
     if (r.nonempty) {
-      const a = await ask(ltf('The folder {folder} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.', { folder: exServer() ? r.dest : '“' + ex.handle.name + '”' }), [['go', lt('Export anyway'), true], ['cancel', lt('Cancel')]]);
+      const a = await ask(ltf('The folder {folder} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.', { folder: exServer() ? r.dest : lq(ex.handle.name) }), [['go', lt('Export anyway'), true], ['cancel', lt('Cancel')]]);
       if (a !== 'go') return;
       r = await run(into, kind, name, true, opt);
     }

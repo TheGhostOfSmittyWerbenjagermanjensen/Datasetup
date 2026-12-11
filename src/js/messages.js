@@ -13,3 +13,5 @@ async function withBusy(label, fn) {
   finally { $('busy').style.display = 'none'; }
 }
 
+/* A name or a tag inside a sentence, in the quotation marks of the language. */
+function lq(s) { return ltf('“{x}”', { x: new String(s) }); }      // as an object, so that a tag that happens to read like one of the page's own texts is never translated

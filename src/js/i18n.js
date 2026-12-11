@@ -9,9 +9,20 @@
    through lt(), which is the next step. A text is replaced only while it is still what was last put there, so that
    something the program has since written is never overwritten. */
 const I18N = { code: 'en', text: null, tips: null, nodes: [], names: { en: 'English', es: 'Español', ja: '日本語', zh: '简体中文' } };
-function lt(s) { return (I18N.text && I18N.text[s]) || s; }
+/* What a text was made from, for the texts made last: so that one kept for later (the name of a step in Bulk's
+   undo list) can be said again in the language of that later time. */
+const langMade = new Map();
+function langNote(r, again) { if (langMade.size > 600) langMade.delete(langMade.keys().next().value); langMade.set(r, again); return r; }
+/* -> a function that says `text` again in the language then chosen, or null if it was not made by lt, ltf or ltn. */
+function langAgain(text) { return langMade.get(text) || null; }
+function langFind(s) { return (I18N.text && I18N.text[s]) || s; }
+function lt(s) { return langNote(langFind(s), () => lt(s)); }
 /* A text with places to fill: ltf('Renamed {n} images.', { n }). The English text, braces and all, is what is looked up. */
-function ltf(s, v) { return lt(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); }
+function ltf(s, v) {
+  const fill = (vals) => langFind(s).replace(/\{(\w+)\}/g, (m, k) => (vals && k in vals ? vals[k] : m));
+  const parts = {}; if (v) for (const k in v) parts[k] = (typeof v[k] === 'string' && langMade.get(v[k])) || v[k];       // a filled-in phrase that was itself made here
+  return langNote(fill(v), () => { const now = {}; for (const k in parts) now[k] = typeof parts[k] === 'function' ? parts[k]() : parts[k]; return langNote(fill(now), langMade.get(fill(now)) || (() => fill(now))); });
+}
 /* One of two texts by a number, as English needs: ltn(n, '{n} image', '{n} images'). Each is looked up by itself, so
    a language with other rules for numbers translates both as it needs; {n} is the number. */
 function ltn(n, one, many, v) { return ltf(n === 1 ? one : many, Object.assign({ n }, v)); }

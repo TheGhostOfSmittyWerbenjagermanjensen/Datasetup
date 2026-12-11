@@ -26,7 +26,7 @@ function updateUi() {
     if (ws === 'tags') { $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b>', { iw: doc.iw, ih: doc.ih }); $('sHist').textContent = ''; }
     $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
   } else {
-    $('sName').textContent = backend ? ltf('{n} images', { n: state.entries.length }) : lt('No folder open');
+    $('sName').textContent = backend ? ltn(state.entries.length, '{n} image', '{n} images') : lt('No folder open');
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
   $('sMem').innerHTML = docs.size ? ltf('memory <b>{mb}</b>', { mb: fmtMB(memoryUsed()) }) : '';

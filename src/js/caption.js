@@ -81,7 +81,7 @@ async function acGo() {
     run.i++; showPanels();
   }
   acRun = null;
-  if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
+  if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), again: () => lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
   drawPanels();
   const ok = run.i - run.failed;
   if (fatal) { toast(ltf('The captioner stopped: {why}', { why: fatal }) + (ok ? ' ' + ltn(ok, '{n} caption had been written.', '{n} captions had been written.') : ''), true); cnRefresh(false); }

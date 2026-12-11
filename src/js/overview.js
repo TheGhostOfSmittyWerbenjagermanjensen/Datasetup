@@ -160,7 +160,7 @@ function ovRender() {
       if (rest.length) r.push([ltn(rest.length, '{n} more shape', '{n} more shapes'), rest.reduce((a, x) => a + x[1], 0), 'warn']);
       rows(s, r);
       const d = note(s, lt('The shape a trainer would resize each image to: sides in steps of 64, the area no more than the training size. Trainers differ in detail, so take the counts as a guide.') + ' ');
-      if (odd.length) d.append(link(ltn(odd.reduce((a, x) => a + x[1], 0), '{n} image is in a shape with only one or two', '{n} images are in a shape with only one or two'), () => ovGo(['odd']), lt('List them.')), '.');
+      if (odd.length) d.append(link(ltn(odd.reduce((a, x) => a + x[1], 0), '{n} image is in a shape with only one or two', '{n} images are in a shape with only one or two'), () => ovGo(['odd']), lt('List them.')), lt('.'));
     } }
   // tags
   { const s = section(lt('Tags'));
@@ -185,7 +185,7 @@ function ovRender() {
       for (const e of state.entries) { const t = texts.get(e.rel); if (!t) continue; const m = Math.max(...['tags', 'caption'].map(kind => t[kind].loaded && t[kind].text ? tokCount(t[kind].text) : 0)); bins[m <= steps[0] ? 0 : m <= steps[1] ? 1 : m <= steps[2] ? 2 : 3]++; if (max > 0 && m > max) over++; }
       rows(s, [[ltf('Up to {n}', { n: steps[0] }), bins[0], ''], [ltf('{a} to {b}', { a: steps[0] + 1, b: steps[1] }), bins[1], ''], [ltf('{a} to {b}', { a: steps[1] + 1, b: steps[2] }), bins[2], ''], [ltf('Over {n}', { n: steps[2] }), bins[3], 'warn']]);
       const d = note(s, lt('The longer of each image’s tags and caption.') + ' ');
-      if (over) d.append(link(ltn(over, '{n} is over the {max} set in Settings', '{n} are over the {max} set in Settings', { max }), () => ovGo(['long']), lt('List them.')), '.');
+      if (over) d.append(link(ltn(over, '{n} is over the {max} set in Settings', '{n} are over the {max} set in Settings', { max }), () => ovGo(['long']), lt('List them.')), lt('.'));
     } }
 }
 function ovShowSize() { $('ovSideRow').style.display = S.ovUnit === 'mp' ? 'none' : ''; $('ovMPRow').style.display = S.ovUnit === 'mp' ? '' : 'none'; }
