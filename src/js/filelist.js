@@ -32,22 +32,22 @@ function updateRow(e) {
   const d = docs.get(e.rel);
   /* One badge per thing an image has. Green: its file is there and saved. Orange with a dot: unsaved changes.
      The things of the other workspace are shown only while they are unsaved. */
-  const badge = (label, dirty, what) => { const t = document.createElement('span'); t.className = 'tag ' + (dirty ? 'dirty' : 'mask'); t.textContent = (dirty ? '• ' : '') + label; t.title = dirty ? 'Unsaved changes to ' + what + '.' : 'This image has ' + what + '.'; tags.append(t); };
-  const t = texts.get(e.rel), md = isDirty(d), td = !!t && t.tags.text !== t.tags.saved, cd = !!t && t.caption.text !== t.caption.saved;
-  if (md || (ws !== 'tags' && e.hasMask)) badge('mask', md, md ? 'the mask' : 'a mask file');
-  if (td || (ws === 'tags' && e.has && e.has.tags)) badge('tags', td, td ? 'the tags' : 'a tags file');
-  if (cd || (ws === 'tags' && e.has && e.has.caption)) badge('caption', cd, cd ? 'the caption' : 'a caption file');
+  const badge = (label, dirty, tip) => { const s = document.createElement('span'); s.className = 'tag ' + (dirty ? 'dirty' : 'mask'); s.textContent = (dirty ? '• ' : '') + label; s.title = tip; tags.append(s); };
+  const T = texts.get(e.rel), md = isDirty(d), td = !!T && T.tags.text !== T.tags.saved, cd = !!T && T.caption.text !== T.caption.saved;
+  if (md || (ws !== 'tags' && e.hasMask)) badge(lt('mask'), md, md ? lt('Unsaved changes to the mask.') : lt('This image has a mask file.'));
+  if (td || (ws === 'tags' && e.has && e.has.tags)) badge(lt('tags'), td, td ? lt('Unsaved changes to the tags.') : lt('This image has a tags file.'));
+  if (cd || (ws === 'tags' && e.has && e.has.caption)) badge(lt('caption'), cd, cd ? lt('Unsaved changes to the caption.') : lt('This image has a caption file.'));
   e.tokShown = false;
-  if (tokLongOn()) { const over = tokOver(e); if (over) for (const kind in over) if (over[kind]) { const k = document.createElement('span'); k.className = 'tag over'; k.textContent = `${kind === 'tags' ? 'tags' : 'caption'} ${over[kind]}`; k.title = `Its ${kind === 'tags' ? 'tags are' : 'caption is'} ${over[kind]} tokens, above the ${tokLimit()} set in Settings.`; tags.append(k); e.tokShown = true; } }
-  if (dupKeeps(e)) { const k = document.createElement('span'); k.className = 'tag keep'; k.textContent = 'keep'; k.title = 'The one proposed to stay when the others of its set are put away.'; tags.append(k); }
+  if (tokLongOn()) { const over = tokOver(e); if (over) for (const kind in over) if (over[kind]) { const k = document.createElement('span'); k.className = 'tag over'; k.textContent = kind === 'tags' ? ltf('tags {n}', { n: over[kind] }) : ltf('caption {n}', { n: over[kind] }); k.title = kind === 'tags' ? ltf('Its tags are {n} tokens, above the {max} set in Settings.', { n: over[kind], max: tokLimit() }) : ltf('Its caption is {n} tokens, above the {max} set in Settings.', { n: over[kind], max: tokLimit() }); tags.append(k); e.tokShown = true; } }
+  if (dupKeeps(e)) { const k = document.createElement('span'); k.className = 'tag keep'; k.textContent = lt('keep'); k.title = lt('The one proposed to stay when the others of its set are put away.'); tags.append(k); }
   e.row.classList.toggle('cur', state.entries[state.cur] === e);
   e.row.classList.toggle('sel', manyPicked() && picked.has(e.rel));
 }
 /* The switches under "Filter by name": any number may be on, and an image is listed only if it passes every one.
    Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
 const filt = new Set();
-const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates',
-  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: () => `Under ${ovThinTags()} tags or ${ovThinWords()} caption words`, rare: 'A tag used once' };
+const FILT_NAMES = { mask: ltx('With mask'), nomask: ltx('No mask'), notags: ltx('No tags'), nocap: ltx('No caption'), dirty: ltx('Unsaved'), long: () => ltf('Over {max} tokens', { max: tokLimit() }), dupes: ltx('Duplicates'),
+  small: () => ltf('Much too small for {size}', { size: ovSizeWords() }), odd: ltx('Unusual shape'), thin: () => ltf('Under {tags} tags or {words} caption words', { tags: ovThinTags(), words: ovThinWords() }), rare: ltx('A tag used once') };
 const FILT_OV = ['small', 'odd', 'thin', 'rare'];       // switched on from the overview only, and shown in the row while they are on
 function filtOffered(k) { if (FILT_OV.includes(k)) return filt.has(k) && (k === 'small' || k === 'odd' || ws === 'tags'); return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
 function filtOn(k) { return filt.has(k) && filtOffered(k); }
@@ -62,8 +62,8 @@ function kindOptions() {
   for (const b of document.querySelectorAll('#fChips .fc')) { const k = b.dataset.f, offered = filtOffered(k); b.hidden = !offered; b.classList.toggle('on', offered && filt.has(k)); b.setAttribute('aria-pressed', offered && filt.has(k) ? 'true' : 'false'); if (offered && filt.has(k)) on.push(k); }
   $('fcGap').hidden = ws !== 'tags'; $('fSumRow').hidden = !on.length;
   const sum = $('fSum'); sum.textContent = '';
-  on.forEach((k, i) => { if (i) sum.append(' · '); const b = document.createElement('b'); b.textContent = typeof FILT_NAMES[k] === 'function' ? FILT_NAMES[k]() : FILT_NAMES[k]; if (k === 'dupes') b.className = 'mode'; sum.append(b); });
-  sum.title = on.length ? 'Listed: the images for which all of this holds. ' + sum.textContent : '';
+  on.forEach((k, i) => { if (i) sum.append(' · '); const b = document.createElement('b'); b.textContent = typeof FILT_NAMES[k] === 'function' ? FILT_NAMES[k]() : lt(FILT_NAMES[k]); if (k === 'dupes') b.className = 'mode'; sum.append(b); });
+  sum.title = on.length ? lt('Listed: the images for which all of this holds.') + ' ' + sum.textContent : '';
 }
 function wireFilters() { for (const b of document.querySelectorAll('#fChips .fc')) b.onclick = () => filtToggle(b.dataset.f); $('fcClear').onclick = () => setFilters([]); kindOptions(); }
 function applyFilter() {

@@ -31,15 +31,15 @@ let maskWas = null;
 async function maskPlaceChanged() {
   const was = maskWas || { where: 'beside', dir: '', out: '_masks', suffix: '-masklabel', lane: '' };
   const back = () => { maskWas = was; S.maskWhere = was.where; if (was.dir) S.maskDir = was.dir; S.maskOut = was.out; S.maskSuffix = was.suffix; saveSettings(); for (const k of ['maskWhere', 'maskDir', 'maskOut', 'maskSuffix']) showValue(k); maskShow(); };
-  if (!maskSuffixOk(String(S.maskSuffix || ''))) { back(); toast('That cannot be part of a file name, so “' + was.suffix + '” stays in use.', true); return; }
+  if (!maskSuffixOk(String(S.maskSuffix || ''))) { back(); toast(ltf('That cannot be part of a file name, so “{suffix}” stays in use.', { suffix: was.suffix }), true); return; }
   const typed = String(S.maskDir || '').trim(), others = [cropSub(), dupSub(), bakSub()].map(x => x.toLowerCase());
-  if (S.maskWhere === 'folder' && (!maskDirOk(typed) || others.includes(typed.toLowerCase()))) { back(); toast(others.includes(typed.toLowerCase()) ? 'That folder already holds something else, so pick another name.' : 'That cannot be a folder’s name.', true); return; }
-  if (S.maskWhere === 'outside' && !outsideOk()) { back(); toast('A folder beside the one you opened can only be reached through Datasetup’s server.', true); return; }
-  if (S.maskWhere === 'outside' && !subNameOk(String(S.maskOut || '').trim())) { back(); toast('That cannot be part of a folder’s name.', true); return; }
+  if (S.maskWhere === 'folder' && (!maskDirOk(typed) || others.includes(typed.toLowerCase()))) { back(); toast(others.includes(typed.toLowerCase()) ? lt('That folder already holds something else, so pick another name.') : lt('That cannot be a folder’s name.'), true); return; }
+  if (S.maskWhere === 'outside' && !outsideOk()) { back(); toast(lt('A folder beside the one you opened can only be reached through Datasetup’s server.'), true); return; }
+  if (S.maskWhere === 'outside' && !subNameOk(String(S.maskOut || '').trim())) { back(); toast(lt('That cannot be part of a folder’s name.'), true); return; }
   const now = maskPlace(); maskShow();
   if (now.lane === was.lane && (now.lane || now.suffix === was.suffix)) { maskWas = now; return; }
   if (!backend || !state.entries.length) { maskWas = now; return; }
-  if (anyDirty()) { back(); toast('Save or discard the unsaved changes first, then change how masks are kept.', true); return; }
+  if (anyDirty()) { back(); toast(lt('Save or discard the unsaved changes first, then change how masks are kept.'), true); return; }
   /* Every mask kept the earlier way, those in sub-folders too even when they are not listed: listing the folder
      once more as it was, with its sub-folders, finds them. */
   const now0 = { where: S.maskWhere, dir: S.maskDir, out: S.maskOut, suffix: S.maskSuffix, sub: S.subfolders };
@@ -52,13 +52,17 @@ async function maskPlaceChanged() {
   let move = false;
   if (masks.length) {
     const one = masks.length === 1, e0 = masks[0], ext0 = splitExt(e0.maskName)[1];
-    const a = await ask(`${one ? 'One mask' : masks.length + ' masks'} in this folder ${one ? 'is' : 'are'} kept the earlier way.\n\n${one ? 'Move it' : 'Move them'} to the new place and name, for example ${maskWords(was, e0.stem, ext0)} → ${maskWords(now, e0.stem, ext0)}? Left as ${one ? 'it is' : 'they are'}, ${one ? 'it no longer counts as a mask' : 'they no longer count as masks'}` + (was.lane ? '.' : ', and ' + (one ? 'is' : 'are') + ' listed as images.') + (deep ? `\n\n${deep} of them ${deep === 1 ? 'is' : 'are'} in sub-folders, which are not listed now but are moved as well.` : ''),
-      [['move', one ? 'Move it' : `Move ${masks.length} masks`, true], ['leave', 'Leave them'], ['cancel', 'Cancel']]);
+    const eg = { from: maskWords(was, e0.stem, ext0), to: maskWords(now, e0.stem, ext0) };
+    const a = await ask(ltn(masks.length, 'One mask in this folder is kept the earlier way.', '{n} masks in this folder are kept the earlier way.') + '\n\n'
+      + (was.lane ? ltn(masks.length, 'Move it to the new place and name, for example {from} → {to}? Left as it is, it no longer counts as a mask.', 'Move them to the new place and name, for example {from} → {to}? Left as they are, they no longer count as masks.', eg)
+        : ltn(masks.length, 'Move it to the new place and name, for example {from} → {to}? Left as it is, it no longer counts as a mask, and is listed as images.', 'Move them to the new place and name, for example {from} → {to}? Left as they are, they no longer count as masks, and are listed as images.', eg))
+      + (deep ? '\n\n' + ltn(deep, '{n} of them is in sub-folders, which are not listed now but are moved as well.', '{n} of them are in sub-folders, which are not listed now but are moved as well.') : ''),
+      [['move', one ? lt('Move it') : ltf('Move {n} masks', { n: masks.length }), true], ['leave', lt('Leave them')], ['cancel', lt('Cancel')]]);
     if (a === 'cancel' || !a) { back(); return; }
     move = a === 'move';
   }
   maskWas = now;
-  await withBusy(move ? 'Moving the masks…' : 'Reading the folder…', async () => {
+  await withBusy(move ? lt('Moving the masks…') : lt('Reading the folder…'), async () => {
     if (move) {
       const done = [];
       try { for (const e of masks) { const from = [was.lane, e.maskName], dest = [now.lane, to(e)]; await cropFs.move(e, from, dest); done.push([e, from, dest]); } }
@@ -66,14 +70,14 @@ async function maskPlaceChanged() {
         let undone = true;
         for (const [e, from, dest] of done.reverse()) { try { await cropFs.move(e, dest, from); } catch (e2) { undone = false; console.error(e2); } }
         back(); await loadListing(backend);
-        await ask(`The masks could not be moved: ${err.message || err}\n\n` + (undone ? 'Every move already made has been taken back, and masks are kept as before.' : 'Some moves could not be taken back. Look in the folder for masks in either place.'), [['ok', 'OK', true]]);
+        await ask(ltf('The masks could not be moved: {error}', { error: err.message || err }) + '\n\n' + (undone ? lt('Every move already made has been taken back, and masks are kept as before.') : lt('Some moves could not be taken back. Look in the folder for masks in either place.')), [['ok', lt('OK'), true]]);
         return;
       }
     }
     const cur = curEntry() && curEntry().rel;
     await loadListing(backend);
     const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i);
-    toast(move ? `${masks.length} mask${masks.length === 1 ? '' : 's'} moved.` : now.lane ? 'Masks are now kept in a folder of their own.' : 'Masks now end in “' + now.suffix + '”.');
+    toast(move ? ltn(masks.length, '{n} mask moved.', '{n} masks moved.') : now.lane ? lt('Masks are now kept in a folder of their own.') : ltf('Masks now end in “{suffix}”.', { suffix: now.suffix }));
   });
 }
 /* "Include sub-folders" was switched: list the folder again at once, so that the list always matches the setting. */
@@ -81,10 +85,10 @@ let subWas = null;
 async function subfoldersChanged() {
   const now = !!S.subfolders; if (subWas === null) subWas = !now;
   if (now === subWas || !backend) { subWas = now; return; }
-  if (anyDirty()) { S.subfolders = subWas; saveSettings(); showValue('subfolders'); toast('Save or discard the unsaved changes first, then change this.', true); return; }
+  if (anyDirty()) { S.subfolders = subWas; saveSettings(); showValue('subfolders'); toast(lt('Save or discard the unsaved changes first, then change this.'), true); return; }
   subWas = now;
   const cur = curEntry() && curEntry().rel;
-  await withBusy('Reading the folder…', async () => { await loadListing(backend); const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i); });
+  await withBusy(lt('Reading the folder…'), async () => { await loadListing(backend); const i = state.entries.findIndex(e => e.rel === cur); if (i > 0) await gotoIndex(i); });
 }
 /* Only the box that applies is shown: the ending, the folder's name, or what the folder beside adds to the name. */
 function maskShow() {
@@ -111,7 +115,7 @@ function bakSub() {
   const n = String(S.bakDir || '').trim(), ok = /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'backups';
   return ok.toLowerCase() === cropSub().toLowerCase() ? ok + '-backups' : ok;       // never the folder of crop originals: the same names would meet there
 }
-function bakWords(name) { const sub = bakSub(); return sub ? `in the folder “${sub}”` : `as ${name || 'name'}.bak`; }
+function bakWords(name) { const sub = bakSub(); return sub ? ltf('in the folder “{sub}”', { sub }) : ltf('as {name}.bak', { name: name || 'name' }); }
 function skipDirs() { return [cropSub().toLowerCase(), dupSub().toLowerCase()].concat(bakSub() ? [bakSub().toLowerCase()] : [], maskDir() ? [maskDir().toLowerCase()] : []); }
 /* Keep `handle`'s file as it is now, once (fs backend). -> whether a copy was made. */
 /* `lane` is the folder the file is in, inside the image's own: '' for most, the folder of masks for a mask kept there.
@@ -170,7 +174,7 @@ const fsBackend = {
   /* Put a new PNG in the image's place; the image as it was is kept first, when backups are on. -> its new name. */
   async replaceImage(e, blob, backup) {
     const to = e.stem + '.png';
-    if (to !== e.name) { let there = true; try { await e.dir.getFileHandle(to); } catch (err) { there = false; } if (there) throw new Error(to + ' is already there, beside ' + e.name + '.'); }
+    if (to !== e.name) { let there = true; try { await e.dir.getFileHandle(to); } catch (err) { there = false; } if (there) throw new Error(ltf('{to} is already there, beside {name}.', { to, name: e.name })); }
     if (backup) await keepCopy(e, e.name, e.imgHandle);
     const fh = await e.dir.getFileHandle(to, { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close();
     if (to !== e.name) await e.dir.removeEntry(e.name);
@@ -180,7 +184,7 @@ const fsBackend = {
     let h;
     try { h = await e.dir.getFileHandle((e.textNames && e.textNames[ext]) || e.stem + ext); } catch (err) { return { exists: false, text: '' }; }
     const f = await h.getFile();
-    if (f.size > 2 * 1024 * 1024) throw new Error(f.name + ' is too large to be a tag or caption file.');
+    if (f.size > 2 * 1024 * 1024) throw new Error(ltf('{name} is too large to be a tag or caption file.', { name: f.name }));
     let text = await f.text(); if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     return { exists: true, text, guessed: text.includes('\uFFFD') };
   },
@@ -198,7 +202,7 @@ const fsBackend = {
 };
 async function api(path, opts) {
   const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-MS-Token': MS.token, 'X-Mask-Suffix': encodeURIComponent(maskSuffix()), 'X-Mask-Dir': encodeURIComponent(maskDir()), 'X-Mask-Out': encodeURIComponent(maskLane()[0] === '@' ? maskOut() : '') }, opts && opts.headers) }));
-  if (!r.ok) throw new Error((await r.text()).slice(0, 300) || ('The server answered ' + r.status));
+  if (!r.ok) throw new Error((await r.text()).slice(0, 300) || ltf('The server answered {status}', { status: r.status }));
   return r;
 }
 const httpBackend = {
@@ -247,12 +251,12 @@ async function loadListing(be) {
   state.entries = out; state.cur = -1;
   buildList();
   $('empty').style.display = out.length ? 'none' : 'flex';
-  if (!out.length) { toast('No images found in that folder.', true); updateUi(); requestDraw(); return; }
+  if (!out.length) { toast(lt('No images found in that folder.'), true); updateUi(); requestDraw(); return; }
   await gotoIndex(0);
   if (sortBy() !== 'name' || S.sortRev) sortApply();       // the order chosen for the list, once what it needs is read
   recCheck();                                              // unsaved work kept from an earlier time, if any
 }
-function okToLeave() { if (!anyDirty()) return true; if (!confirm('There are unsaved changes. Open another folder and discard them?')) return false; recForget(); return true; }
+function okToLeave() { if (!anyDirty()) return true; if (!confirm(lt('There are unsaved changes. Open another folder and discard them?'))) return false; recForget(); return true; }
 async function setDirectory(dir, sure) {
   if (!sure && !okToLeave()) return;
   state.dir = dir;
@@ -270,18 +274,18 @@ async function openFolder(ev) {
   if (MS) {
     let path = null;
     if (!(ev && ev.shiftKey)) {                 // the server shows this computer's own folder dialog
-      $('busy').textContent = 'Choose the folder in the window that opened…'; $('busy').style.display = 'block';
+      $('busy').textContent = lt('Choose the folder in the window that opened…'); $('busy').style.display = 'block';
       try { const j = await (await api('/api/pick?start=' + encodeURIComponent(MS.folder || ''), { method: 'POST' })).json(); if (j.cancelled) return; path = j.path || null; }
       catch (e) { path = null; }
       finally { $('busy').style.display = 'none'; }
     }
-    if (!path) { const p = await askText('Full path of the folder with your images:', MS.folder || '', 'Open'); path = p && p.trim(); }
-    if (path) await withBusy('Reading folder…', () => openServerFolder(path, true));
+    if (!path) { const p = await askText(lt('Full path of the folder with your images:'), MS.folder || '', lt('Open')); path = p && p.trim(); }
+    if (path) await withBusy(lt('Reading folder…'), () => openServerFolder(path, true));
     return;
   }
-  if (!window.showDirectoryPicker) { toast('This browser cannot open a folder by itself. See the note in the middle of the page.', true); return; }
+  if (!window.showDirectoryPicker) { toast(lt('This browser cannot open a folder by itself. See the note in the middle of the page.'), true); return; }
   let dir;
   try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
-  await withBusy('Reading folder…', () => setDirectory(dir, true));
+  await withBusy(lt('Reading folder…'), () => setDirectory(dir, true));
 }
 

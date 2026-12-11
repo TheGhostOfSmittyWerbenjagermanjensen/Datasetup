@@ -61,7 +61,7 @@ function selectionCov(d) {
 }
 function invertSelection() {
   const d = doc; if (!d) return;
-  if (!d.sel) { toast('Nothing is selected yet. Use the Select tool first.'); return; }
+  if (!d.sel) { toast(lt('Nothing is selected yet. Use the Select tool first.')); return; }
   if (d.sel.type === 'region') { d.sel.inv = !d.sel.inv; d.sel.cov = null; }
   else { const c = d.sel.cov, m = d.mask; let any = false; for (let i = 0; i < c.length; i++) { c[i] = m[i] && !c[i] ? 255 : 0; if (c[i]) any = true; } if (!any) d.sel = null; }
   selChanged(d);
@@ -110,7 +110,7 @@ function grabSelection(d, p, handlesOnly, alt) {
     if (hit && hit.part === 'point' && alt) {                  // Alt-click a point: take it out (a shape keeps at least three)
       const sh = d.sel.shapes[i];
       if (sh.pts.length > 3) { sh.pts.splice(hit.idx, 1); d.sel.cov = null; d.samBlob = null; selChanged(d); }
-      else toast('A shape needs at least three points.');
+      else toast(lt('A shape needs at least three points.'));
       return true;
     }
     if (hit && hit.part === 'edge') {                          // a click on the outline: a new point there, already held for dragging

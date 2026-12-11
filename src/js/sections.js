@@ -42,11 +42,19 @@ function secFind() {
   }
   $('setNone').hidden = any; $('setBody').scrollTop = 0;
 }
+/* The sections' names, in the list and above each section when finding: written again when the language changes. */
+function secRelabel() {
+  for (const s of secAll()) {
+    const b = $('setNav').querySelector(`[data-sec="${s.dataset.sec}"]`), n = s.querySelector('.secName'); if (!b || !n) continue;
+    b.textContent = n.textContent = s.dataset.name; b.title = s.dataset.name + ': ' + [...s.querySelectorAll('h3')].map(h => h.textContent.toLowerCase()).join(', ') + '.';
+  }
+}
 function wireSections() {
   for (const s of secAll()) {
-    const b = document.createElement('button'); b.textContent = s.dataset.name; b.dataset.sec = s.dataset.sec; b.setAttribute('role', 'tab'); b.title = s.dataset.name + ': ' + [...s.querySelectorAll('h3')].map(h => h.textContent.toLowerCase()).join(', ') + '.'; b.onclick = () => secShow(s.dataset.sec); $('setNav').append(b);
-    const n = document.createElement('div'); n.className = 'secName'; n.textContent = s.dataset.name; s.prepend(n);
+    const b = document.createElement('button'); b.dataset.sec = s.dataset.sec; b.setAttribute('role', 'tab'); b.onclick = () => secShow(s.dataset.sec); $('setNav').append(b);
+    const n = document.createElement('div'); n.className = 'secName'; s.prepend(n);
   }
+  secRelabel();
   let was = ''; try { was = localStorage.getItem('datasetup.setSec') || ''; } catch (e) {}
   secShow(was); $('setQ').addEventListener('input', secFind);
   $('bSettings').addEventListener('click', () => { if (!$('popSettings').hidden && $('setQ').value) secShow(secCur); });

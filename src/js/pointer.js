@@ -50,7 +50,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
   if (doc) {
     const x = Math.floor(p.x), y = Math.floor(p.y);
-    $('sPos').innerHTML = (x >= 0 && y >= 0 && x < doc.w && y < doc.h) ? `x <b>${x}</b> y <b>${y}</b> value <b>${doc.mask[y * doc.w + x]}</b>` : '';
+    $('sPos').innerHTML = (x >= 0 && y >= 0 && x < doc.w && y < doc.h) ? ltf('x <b>{x}</b> y <b>{y}</b> value <b>{v}</b>', { x, y, v: doc.mask[y * doc.w + x] }) : '';
   }
   requestDraw();
 });

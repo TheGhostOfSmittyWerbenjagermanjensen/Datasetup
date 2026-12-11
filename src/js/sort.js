@@ -6,9 +6,9 @@
    that goes through the list (A and D, a range chosen with Shift, numbering when renaming) follows it. Dates and
    sizes come from the overview's reading of the files; tags and captions from the texts, as they are when the
    order is chosen: editing does not move an image while you work on it. */
-const SORTS = { name: 'Name', date: 'Date changed', pixels: 'Image size', bytes: 'File size', tags: 'Number of tags', cap: 'Caption length' };
-const SORT_TIPS = { name: 'By file name, numbers in their natural order: the order the folder is read in.', date: 'By when each image file was last changed, oldest first.', pixels: 'By the number of pixels (width × height), smallest first.',
-  bytes: 'By the size of the image file, smallest first.', tags: 'By how many tags each image has, fewest first: those without any come first.', cap: 'By the length of the caption, shortest first: those without one come first.' };
+const SORTS = { name: ltx('Name'), date: ltx('Date changed'), pixels: ltx('Image size'), bytes: ltx('File size'), tags: ltx('Number of tags'), cap: ltx('Caption length') };
+const SORT_TIPS = { name: ltx('By file name, numbers in their natural order: the order the folder is read in.'), date: ltx('By when each image file was last changed, oldest first.'), pixels: ltx('By the number of pixels (width × height), smallest first.'),
+  bytes: ltx('By the size of the image file, smallest first.'), tags: ltx('By how many tags each image has, fewest first: those without any come first.'), cap: ltx('By the length of the caption, shortest first: those without one come first.') };
 let sortEra = 0;
 function sortBy() { return SORTS[S.sortBy] ? S.sortBy : 'name'; }
 function sortName(a, b) { return a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }); }
@@ -34,14 +34,14 @@ async function sortApply() {
 function sortShow() {
   const by = sortBy(), plain = by === 'name' && !S.sortRev;
   $('bSort').classList.toggle('on', !plain);
-  $('bSort').title = (plain ? 'The order of the list: by name.' : `The order of the list: by ${SORTS[by].toLowerCase()}${S.sortRev ? ', reversed' : ''}.`) + ' Click to change it.';
-  for (const b of $('sortMenu').querySelectorAll('[data-s]')) b.classList.toggle('on', b.dataset.s === by);
+  $('bSort').title = (plain ? lt('The order of the list: by name.') : S.sortRev ? ltf('The order of the list: by {what}, reversed.', { what: lt(SORTS[by]).toLowerCase() }) : ltf('The order of the list: by {what}.', { what: lt(SORTS[by]).toLowerCase() })) + ' ' + lt('Click to change it.');
+  for (const b of $('sortMenu').querySelectorAll('[data-s]')) { b.classList.toggle('on', b.dataset.s === by); b.textContent = lt(SORTS[b.dataset.s]); b.title = lt(SORT_TIPS[b.dataset.s]); }
   $('bSortRev').classList.toggle('on', !!S.sortRev);
 }
 function sortMenu(open) { $('sortMenu').hidden = !open; }
 function wireSort() {
   const menu = $('sortMenu');
-  for (const [id, name] of Object.entries(SORTS)) { const b = document.createElement('button'); b.dataset.s = id; b.textContent = name; b.title = SORT_TIPS[id]; b.onclick = () => { sortMenu(false); setSetting('sortBy', id); }; menu.insertBefore(b, $('sortSep')); }
+  for (const id of Object.keys(SORTS)) { const b = document.createElement('button'); b.dataset.s = id; b.onclick = () => { sortMenu(false); setSetting('sortBy', id); }; menu.insertBefore(b, $('sortSep')); }
   $('bSortRev').onclick = () => { sortMenu(false); setSetting('sortRev', !S.sortRev); };
   $('bSort').onclick = (e) => { e.stopPropagation(); sortMenu(menu.hidden); };
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#sortSplit')) sortMenu(false); });

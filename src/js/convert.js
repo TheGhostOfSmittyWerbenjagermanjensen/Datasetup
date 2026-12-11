@@ -60,14 +60,14 @@ async function convLists() {
   return ['danbooru', 'e621'].filter(id => !conv.lists.get(id));
 }
 async function convOpen() {
-  if (!state.entries.length) { toast('Open a folder first.', true); return; }
+  if (!state.entries.length) { toast(lt('Open a folder first.'), true); return; }
   let missing = await convLists();
   if (missing.length) {
-    if (!MS) { await ask('Converting goes by the two sites’ tag lists, which Datasetup’s server fetches. Start Datasetup with its server to use it.', [['ok', 'OK', true]]); return; }
+    if (!MS) { await ask(lt('Converting goes by the two sites’ tag lists, which Datasetup’s server fetches. Start Datasetup with its server to use it.'), [['ok', lt('OK'), true]]); return; }
     const mb = missing.reduce((a, id) => a + (((tcInfo && tcInfo.lists) || {})[id] || {}).mb || 0, 0);
-    if (await ask(`Converting goes by Danbooru’s and e621’s tag lists, the ones autocomplete uses. ${missing.length > 1 ? 'Neither is' : (missing[0] === 'e621' ? 'e621’s' : 'Danbooru’s') + ' is not'} on this computer yet. Download ${missing.length > 1 ? 'them' : 'it'}${mb ? ' (' + mb.toFixed(1) + ' MB)' : ''} from DraconicDragon’s archive on GitHub? Nothing about your images is sent.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
-    try { await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
-    tcShowSettings(); missing = await convLists(); if (missing.length) { toast('The lists could not be read.', true); return; }
+    if (await ask(lt('Converting goes by Danbooru’s and e621’s tag lists, the ones autocomplete uses.') + ' ' + (missing.length > 1 ? lt('Neither is on this computer yet.') : missing[0] === 'e621' ? lt('e621’s is not on this computer yet.') : lt('Danbooru’s is not on this computer yet.')) + ' ' + (missing.length > 1 ? (mb ? ltf('Download them ({mb} MB) from DraconicDragon’s archive on GitHub?', { mb: mb.toFixed(1) }) : lt('Download them from DraconicDragon’s archive on GitHub?')) : (mb ? ltf('Download it ({mb} MB) from DraconicDragon’s archive on GitHub?', { mb: mb.toFixed(1) }) : lt('Download it from DraconicDragon’s archive on GitHub?'))) + ' ' + lt('Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    try { await withBusy(lt('Downloading…'), async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
+    tcShowSettings(); missing = await convLists(); if (missing.length) { toast(lt('The lists could not be read.'), true); return; }
   }
   await loadAllTexts();
   closePops(); $('popConvert').hidden = false; $('convDir').value = conv.dir; $('convFind').value = ''; convBuild();
@@ -89,17 +89,17 @@ function convShow() {
   for (const r of conv.rows) {
     if (q && !r.from.includes(q) && !r.to.join(', ').includes(q)) continue;
     const tr = document.createElement('tr'), td = () => { const c = document.createElement('td'); tr.append(c); return c; };
-    const box = document.createElement('input'); box.type = 'checkbox'; box.checked = r.on; box.setAttribute('aria-label', 'Convert ' + r.from); box.onchange = () => { r.on = box.checked; convCount(); }; td().append(box);
-    td().textContent = r.from; const t = td(); t.textContent = r.to.join(', '); if (r.mine || !r.sure) { const s = document.createElement('span'); s.className = 'note'; s.textContent = r.mine ? ' (your list)' : ' (a guess)'; if (!r.mine) s.title = 'Found only through another name this tag has on its own site. Such names are often wider or narrower words, so it is not ticked until you tick it.'; t.append(s); }
+    const box = document.createElement('input'); box.type = 'checkbox'; box.checked = r.on; box.setAttribute('aria-label', ltf('Convert {tag}', { tag: r.from })); box.onchange = () => { r.on = box.checked; convCount(); }; td().append(box);
+    td().textContent = r.from; const cell = td(); cell.textContent = r.to.join(', '); if (r.mine || !r.sure) { const s = document.createElement('span'); s.className = 'note'; s.textContent = ' ' + (r.mine ? lt('(your list)') : lt('(a guess)')); if (!r.mine) s.title = lt('Found only through another name this tag has on its own site. Such names are often wider or narrower words, so it is not ticked until you tick it.'); cell.append(s); }
     const n = td(); n.textContent = r.n; n.className = 'n'; body.append(tr);
   }
   convCount();
 }
 function convCount() {
-  const on = conv.rows.filter(r => r.on), scope = bulkScope === 'all' ? 'all images' : bulkScope === 'filtered' ? 'the images the list shows' : 'the selected images';
-  $('convNote').textContent = !conv.rows.length ? `No tag of ${scope} has another name on the other site.` + (conv.stay ? ` ${conv.stay} tag${conv.stay === 1 ? ' is' : 's are'} not known there and stay${conv.stay === 1 ? 's' : ''}.` : '')
-    : `${on.length} of ${conv.rows.length} tag${conv.rows.length === 1 ? '' : 's'} will be renamed in ${scope} (${conv.images}).` + (conv.rows.some(r => !r.sure) ? ' Guesses are not ticked to begin with.' : '') + (conv.stay ? ` ${conv.stay} other tag${conv.stay === 1 ? ' is' : 's are'} not known on the other site and stay${conv.stay === 1 ? 's' : ''} as ${conv.stay === 1 ? 'it is' : 'they are'}.` : '');
-  $('bConvGo').disabled = !on.length; $('bConvGo').textContent = on.length ? `Convert ${on.length} tag${on.length === 1 ? '' : 's'}` : 'Convert';
+  const on = conv.rows.filter(r => r.on), rows = conv.rows.length, v = { on: on.length, images: conv.images };
+  $('convNote').textContent = !rows ? (bulkScope === 'all' ? lt('No tag of all images has another name on the other site.') : bulkScope === 'filtered' ? lt('No tag of the images the list shows has another name on the other site.') : lt('No tag of the selected images has another name on the other site.')) + (conv.stay ? ' ' + ltn(conv.stay, '{n} tag is not known there and stays.', '{n} tags are not known there and stay.') : '')
+    : (bulkScope === 'all' ? ltn(rows, '{on} of {n} tag will be renamed in all images ({images}).', '{on} of {n} tags will be renamed in all images ({images}).', v) : bulkScope === 'filtered' ? ltn(rows, '{on} of {n} tag will be renamed in the images the list shows ({images}).', '{on} of {n} tags will be renamed in the images the list shows ({images}).', v) : ltn(rows, '{on} of {n} tag will be renamed in the selected images ({images}).', '{on} of {n} tags will be renamed in the selected images ({images}).', v)) + (conv.rows.some(r => !r.sure) ? ' ' + lt('Guesses are not ticked to begin with.') : '') + (conv.stay ? ' ' + ltn(conv.stay, '{n} other tag is not known on the other site and stays as it is.', '{n} other tags are not known on the other site and stay as they are.') : '');
+  $('bConvGo').disabled = !on.length; $('bConvGo').textContent = on.length ? ltn(on.length, 'Convert {n} tag', 'Convert {n} tags') : lt('Convert');
 }
 async function convGo() {
   const map = new Map(conv.rows.filter(r => r.on).map(r => [r.from, r.to])); if (!map.size) return;
@@ -109,7 +109,7 @@ async function convGo() {
     return changed ? joinTags(out) : text;
   };
   $('popConvert').hidden = true;
-  await applyBulk(conv.dir === 'd2e' ? 'Convert to e621’s names' : 'Convert to Danbooru’s names', bulkTargets(), 'tags', fn, false);
+  await applyBulk(conv.dir === 'd2e' ? lt('Convert to e621’s names') : lt('Convert to Danbooru’s names'), bulkTargets(), 'tags', fn, false);
 }
 function wireConvert() {
   $('bBulkConvert').onclick = convOpen; $('convDir').onchange = () => { conv.rows = []; convBuild(); }; $('convFind').addEventListener('input', convShow);

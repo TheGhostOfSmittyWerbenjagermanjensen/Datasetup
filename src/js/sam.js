@@ -5,12 +5,12 @@ async function samCheck() {
   const el = $('samState');
   try {
     const r = await fetch(samBase() + '/health'); const j = await r.json();
-    if (j.sam === false) { el.innerHTML = '<span class="dot bad"></span>'; el.append('The server is running, but SAM is not set up yet. Press Set up SAM.'); return false; }
+    if (j.sam === false) { el.innerHTML = '<span class="dot bad"></span>'; el.append(lt('The server is running, but SAM is not set up yet. Press Set up SAM.')); return false; }
     serverSeen = true; serverPresence();
-    el.innerHTML = '<span class="dot ok"></span>'; el.append(`Connected: ${j.model || 'model'}${j.loaded ? ' on ' + j.device : ' (loads on first use)'}`);
+    el.innerHTML = '<span class="dot ok"></span>'; el.append(j.loaded ? ltf('Connected: {model} on {device}', { model: j.model || lt('model'), device: j.device }) : ltf('Connected: {model} (loads on first use)', { model: j.model || lt('model') }));
     return true;
   } catch (e) {
-    el.innerHTML = '<span class="dot bad"></span>'; el.append('Not reachable. Is datasetup_server.py running?');
+    el.innerHTML = '<span class="dot bad"></span>'; el.append(lt('Not reachable. Is datasetup_server.py running?'));
     return false;
   }
 }
@@ -21,18 +21,18 @@ async function samApi(path, method) { return (await api(path, { method: method |
 async function samRefresh(probe) {
   const state = $('samSetupState');
   $('samNoServer').hidden = !!MS; $('samSetupBody').style.display = MS ? '' : 'none';
-  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append('This page was opened straight from disk.'); return; }
+  if (!MS) { state.innerHTML = '<span class="dot"></span>'; state.append(lt('This page was opened straight from disk.')); return; }
   try { samShow(await samApi('/api/sam' + (probe ? '?probe=1' : ''))); }
-  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append('The server did not answer: ' + e.message); }
+  catch (e) { state.innerHTML = '<span class="dot bad"></span>'; state.append(ltf('The server did not answer: {why}', { why: e.message })); }
 }
 function samShow(j) {
   samInfo = j; MS.sam = !!j.ready;
   const state = $('samSetupState'), fixed = !!j.fixed, job = j.job || {};
   state.innerHTML = `<span class="dot ${j.ready ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
   const short = (p) => { p = String(p || ''); return p.length > 58 ? '…' + p.slice(-57) : p; };
-  if (fixed) state.append('Ready: ' + j.fixed + ' (chosen when the server was started).');
-  else if (j.ready) state.append(`Ready${j.device ? ' on ' + (j.device === 'cuda' ? (j.gpu || 'the graphics card') : j.device === 'cpu' ? 'the processor (slow)' : j.device) : ''}. Python: ${j.uses_own_python ? 'Datasetup’s own' : short(j.python)}. Model: ${short(j.model)}.`);
-  else state.append((j.notes || [])[0] || 'Not ready yet.');
+  if (fixed) state.append(ltf('Ready: {what} (chosen when the server was started).', { what: j.fixed }));
+  else if (j.ready) state.append((j.device ? ltf('Ready on {device}.', { device: j.device === 'cuda' ? (j.gpu || lt('the graphics card')) : j.device === 'cpu' ? lt('the processor (slow)') : j.device }) : lt('Ready.')) + ' ' + ltf('Python: {python}. Model: {model}.', { python: j.uses_own_python ? lt('Datasetup’s own') : short(j.python), model: short(j.model) }));
+  else state.append((j.notes || [])[0] || lt('Not ready yet.'));
   $('samSetupBody').style.display = fixed ? 'none' : '';
   if (!samTyped && document.activeElement !== $('samFolder') && document.activeElement !== $('samModel')) { $('samFolder').value = j.folder || ''; $('samModel').value = j.model_setting || ''; }
   const prob = $('samProblems'); prob.textContent = '';
@@ -40,19 +40,19 @@ function samShow(j) {
   for (const t of (j.ready ? (j.notes || []) : (j.notes || []).slice(1))) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
   $('samLogBox').hidden = !(j.log && j.log.length); $('samLog').textContent = (j.log || []).join('\n');
   const jb = $('samJob'); jb.hidden = !(job.running || job.error || job.done); jb.textContent = '';
-  if (job.running) { jb.append((job.step || 'Working') + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
-  else if (job.error) { jb.append('Stopped: ' + job.error); jb.style.color = 'var(--warn)'; }
-  else if (job.done) { jb.append(j.ready ? 'Done. SAM is ready.' : 'Done.'); }
+  if (job.running) { jb.append((job.step || lt('Working')) + (job.detail ? ': ' + job.detail : '')); if (job.percent != null) { const pr = document.createElement('progress'); pr.max = 100; pr.value = job.percent; jb.append(pr); } }
+  else if (job.error) { jb.append(ltf('Stopped: {why}', { why: job.error })); jb.style.color = 'var(--warn)'; }
+  else if (job.done) { jb.append(j.ready ? lt('Done. SAM is ready.') : lt('Done.')); }
   if (!job.error) jb.style.color = '';
   $('bSamCancel').style.display = job.running ? '' : 'none'; $('bSamUse').disabled = !!job.running;
   const ownWhole = j.own_python && (j.own_model || j.model_setting);
-  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? 'Datasetup’s own set-up is in use' : 'Use Datasetup’s own set-up') : j.own_python ? 'Download the model' : 'Set up inside Datasetup';
+  $('bSamOwn').textContent = ownWhole ? (j.uses_own_python ? lt('Datasetup’s own set-up is in use') : lt('Use Datasetup’s own set-up')) : j.own_python ? lt('Download the model') : lt('Set up inside Datasetup');
   $('bSamOwn').disabled = !!job.running || !!(ownWhole && j.uses_own_python && j.ready);
   $('bSamRemove').style.display = j.own_exists && !job.running ? '' : 'none';
-  $('bSamRemove').textContent = 'Remove Datasetup’s own set-up' + (j.own_gb ? ` (frees ${j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb} GB)` : '');
+  $('bSamRemove').textContent = j.own_gb ? ltf('Remove Datasetup’s own set-up (frees {gb} GB)', { gb: j.own_gb >= 10 ? Math.round(j.own_gb) : j.own_gb }) : lt('Remove Datasetup’s own set-up');
   clearTimeout(samPoll);
   if (job.running) samPoll = setTimeout(() => samRefresh(false), 700);
-  else if (wasRunning) { wasRunning = false; if (job.done) toast('SAM set-up finished.'); else if (job.error) toast('SAM set-up stopped: ' + job.error, true); samRefresh(true); return; }
+  else if (wasRunning) { wasRunning = false; if (job.done) toast(lt('SAM set-up finished.')); else if (job.error) toast(ltf('SAM set-up stopped: {why}', { why: job.error }), true); samRefresh(true); return; }
   wasRunning = !!job.running;
 }
 let wasRunning = false;
@@ -60,42 +60,42 @@ async function samUse() {
   if (!MS) return;
   samTyped = false;
   const q = new URLSearchParams({ folder: $('samFolder').value.trim(), model: $('samModel').value.trim() });
-  await withBusy('Looking at that folder…', async () => { samShow(await samApi('/api/sam/use?' + q, 'POST')); });
-  if (samInfo && samInfo.ready) toast('SAM is ready.');
+  await withBusy(lt('Looking at that folder…'), async () => { samShow(await samApi('/api/sam/use?' + q, 'POST')); });
+  if (samInfo && samInfo.ready) toast(lt('SAM is ready.'));
 }
 async function samOwn() {
   if (!MS) return;
-  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' SAM will then run from Datasetup’s own set-up instead of ' + j.folder + '.' : '';
+  const j = samInfo || {}, model = $('samModel').value.trim(), from = j.folder ? ' ' + ltf('SAM will then run from Datasetup’s own set-up instead of {folder}.', { folder: j.folder }) : '';
   const hasModel = j.own_model || model, whole = j.own_python && hasModel;
-  const what = whole ? '' : !j.own_python && hasModel ? 'make a Python environment with PyTorch (about 3 GB with an NVIDIA card)' : j.own_python ? 'download the model (1.75 GB)' : 'make a Python environment and download the model (about 5 GB with an NVIDIA card)';
-  const terms = hasModel ? '' : '\n\nThe model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.';
-  const text = whole ? 'Switch SAM to Datasetup’s own set-up?' + from
-    : 'Datasetup will ' + what + ' into its own folder. This needs an internet connection and can take several minutes.' + from + terms + (terms ? '' : ' Go ahead?');
-  if (await ask(text, [['yes', whole ? 'Switch' : terms ? 'Accept and set it up' : 'Set it up', true], ['no', 'Cancel']]) !== 'yes') return;
+  const what = whole ? '' : !j.own_python && hasModel ? lt('Datasetup will make a Python environment with PyTorch (about 3 GB with an NVIDIA card) into its own folder. This needs an internet connection and can take several minutes.') : j.own_python ? lt('Datasetup will download the model (1.75 GB) into its own folder. This needs an internet connection and can take several minutes.') : lt('Datasetup will make a Python environment and download the model (about 5 GB with an NVIDIA card) into its own folder. This needs an internet connection and can take several minutes.');
+  const terms = hasModel ? '' : '\n\n' + lt('The model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.');
+  const text = whole ? lt('Switch SAM to Datasetup’s own set-up?') + from
+    : what + from + terms + (terms ? '' : ' ' + lt('Go ahead?'));
+  if (await ask(text, [['yes', whole ? lt('Switch') : terms ? lt('Accept and set it up') : lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
-  try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast('Could not start: ' + e.message, true); }
+  try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function samRemove() {
   if (!MS) return;
   const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
-  const text = 'Delete the Python environment and model that Datasetup set up for itself' + (j.own_gb ? ', freeing about ' + j.own_gb + ' GB' : '') + '? '
-    + (inUse ? 'SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.' : 'The installation you named above is not touched, and SAM keeps working from it.');
-  if (await ask(text, [['yes', 'Delete it', true], ['no', 'Cancel']]) !== 'yes') return;
+  const text = (j.own_gb ? ltf('Delete the Python environment and model that Datasetup set up for itself, freeing about {gb} GB?', { gb: j.own_gb }) : lt('Delete the Python environment and model that Datasetup set up for itself?')) + ' '
+    + (inUse ? lt('SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.') : lt('The installation you named above is not touched, and SAM keeps working from it.'));
+  if (await ask(text, [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSam').hidden = false;
-  await withBusy('Deleting…', async () => {
-    try { samShow(await samApi('/api/sam/remove', 'POST')); toast('Datasetup’s own set-up was deleted.'); }
+  await withBusy(lt('Deleting…'), async () => {
+    try { samShow(await samApi('/api/sam/remove', 'POST')); toast(lt('Datasetup’s own set-up was deleted.')); }
     catch (e) { await samRefresh(true); throw e; }
   });
 }
 async function samCancel() { try { samShow(await samApi('/api/sam/cancel', 'POST')); } catch (e) {} }
 async function samBrowse(what, field) {
   if (!MS) return;
-  $('busy').textContent = 'Choose it in the window that opened…'; $('busy').style.display = 'block';
+  $('busy').textContent = lt('Choose it in the window that opened…'); $('busy').style.display = 'block';
   try {
     const j = await samApi('/api/pick?what=' + what + '&start=' + encodeURIComponent($(field).value.trim()), 'POST');
     if (j.path) { $(field).value = j.path; samTyped = true; }
-    else if (j.unavailable) toast('No file window could be shown here. Type or paste the path instead.');
-  } catch (e) { toast('Type or paste the path instead.'); }
+    else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.'));
+  } catch (e) { toast(lt('Type or paste the path instead.')); }
   finally { $('busy').style.display = 'none'; }
 }
 /* Where SAM may work: the whole mask, or the selection. SAM takes a rectangular picture, so it is sent the
@@ -123,13 +123,14 @@ async function samCall(d, a, path, params) {
   let r;
   const began = Date.now(), watch = setInterval(async () => {       // while waiting, say what SAM's helper is doing
     try { const h = await (await fetch(samBase() + '/health')).json(); const secs = Math.round((Date.now() - began) / 1000);
-      if ($('busy').style.display !== 'none') $('busy').textContent = 'SAM: ' + (h.stage && !/^ready/.test(h.stage) ? h.stage.replace(/, from .*/, '') : 'looking') + '… ' + secs + ' s' + (secs > 90 ? ' (open Settings > Set up SAM to see what it says)' : ''); } catch (e) {}
+      const stage = h.stage && !/^ready/.test(h.stage) ? h.stage.replace(/, from .*/, '') : lt('looking');
+      if ($('busy').style.display !== 'none') $('busy').textContent = secs > 90 ? ltf('SAM: {stage}… {secs} s (open Settings > Set up SAM to see what it says)', { stage, secs }) : ltf('SAM: {stage}… {secs} s', { stage, secs }); } catch (e) {}
   }, 1500);
   try { r = await fetch(`${samBase()}${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: img.blob }); }
-  catch (e) { throw new Error('The SAM server is not reachable at ' + samBase() + '. Start datasetup_server.py first.'); }
+  catch (e) { throw new Error(ltf('The SAM server is not reachable at {url}. Start datasetup_server.py first.', { url: samBase() })); }
   finally { clearInterval(watch); }
   if (r.status === 503 && MS) { openSam(); throw new Error((await r.text()).slice(0, 300)); }
-  if (!r.ok) throw new Error('SAM server: ' + (await r.text()).slice(0, 300));
+  if (!r.ok) throw new Error(ltf('SAM server: {why}', { why: (await r.text()).slice(0, 300) }));
   const got = await readMaskFile(await r.blob(), a.w, a.h), out = new Uint8Array(d.w * d.h);
   const c = a.cov;
   for (let y = 0; y < a.h; y++) { const o = (a.y + y) * d.w + a.x, s = y * a.w; for (let x = 0; x < a.w; x++) out[o + x] = got[s + x] >= 128 && (!c || c[o + x] >= 128) ? 255 : 0; }
@@ -212,18 +213,18 @@ function pruneAreas(d) {
   if (!any) d.sel = null;
   if (changed) selChanged(d);
 }
-const EMPTY_SEL = 'The selection is empty here. Press Esc to drop it and use the whole image.';
+const EMPTY_SEL = ltx('The selection is empty here. Press Esc to drop it and use the whole image.');
 async function samText() {
   if (!doc) return;
-  const inc = S.samInc.trim(); if (!inc) { toast('Type what to mask in “Mask these” first.'); return; }
+  const inc = S.samInc.trim(); if (!inc) { toast(lt('Type what to mask in “Mask these” first.')); return; }
   endStroke(); const d = doc;
-  await withBusy('SAM is looking…', async () => {
-    const a = samArea(d); if (!a) { toast(EMPTY_SEL); return; }
+  await withBusy(lt('SAM is looking…'), async () => {
+    const a = samArea(d); if (!a) { toast(lt(EMPTY_SEL)); return; }
     const found = tidyFound(d, await samCall(d, a, '/text', () => ({ include: inc, exclude: S.samExc.trim(), threshold: S.samThr / 100 })), null, a);
     if (doc !== d) return;
     const res = combine(d, found, S.samMode, a); pruneAreas(d);
-    if (res === 'none') toast('SAM found nothing for those words ' + (a.cov ? 'inside the selection.' : 'in this image.'));
-    else if (res === 'same') toast('Found, but the mask already covers it.');
+    if (res === 'none') toast(a.cov ? lt('SAM found nothing for those words inside the selection.') : lt('SAM found nothing for those words in this image.'));
+    else if (res === 'same') toast(lt('Found, but the mask already covers it.'));
   });
 }
 /* One SAM click, or one more point for the last click's query. SAM gives a better answer from several points
@@ -231,24 +232,24 @@ async function samText() {
    points so far - left-clicks say "this", right-clicks say "not this". */
 async function samClick(x, y, remove, more) {
   const d = doc, a = samArea(d);
-  if (!a) { toast(EMPTY_SEL); return; }
+  if (!a) { toast(lt(EMPTY_SEL)); return; }
   const fx = Math.floor(x), fy = Math.floor(y);
-  if (fx < a.x || fy < a.y || fx >= a.x + a.w || fy >= a.y + a.h || (a.cov && a.cov[fy * d.w + fx] < 128)) { if (a.cov) toast('Click inside the selection, or press Esc to drop it and use the whole image.'); return; }
+  if (fx < a.x || fy < a.y || fx >= a.x + a.w || fy >= a.y + a.h || (a.cov && a.cov[fy * d.w + fx] < 128)) { if (a.cov) toast(lt('Click inside the selection, or press Esc to drop it and use the whole image.')); return; }
   const q = d.samQ, refine = more && q && q.id === d.stateId;
-  if (more && !refine) toast('Shift-click adds a point to the SAM click just made. There is none to add to, so this starts a new one.');
+  if (more && !refine) toast(lt('Shift-click adds a point to the SAM click just made. There is none to add to, so this starts a new one.'));
   // What the click does to the mask is the Result setting; a right-click does the opposite (Subtract <-> Add).
   const opposite = S.samMode === 'subtract' ? 'add' : 'subtract';
   const pts = refine ? q.pts.concat([{ x, y, l: remove ? 0 : 1 }]) : [{ x, y, l: 1 }], mode = refine ? q.mode : (remove ? opposite : S.samMode);
-  await withBusy('SAM is looking…', async () => {
+  await withBusy(lt('SAM is looking…'), async () => {
     const raw = await samCall(d, a, '/point', (img) => ({ points: pts.map(p => `${((p.x - a.x) / a.w * img.w).toFixed(1)},${((p.y - a.y) / a.h * img.h).toFixed(1)},${p.l}`).join(';') }));
     if (doc !== d) return;
     if (refine) step(d, d.undo, d.redo, true);                 // the earlier answer goes; the new one replaces it
     const first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a, mode === 'subtract' || mode === 'intersect');
     const res = combine(d, found, mode, a); pruneAreas(d);
     if (res === 'ok') d.samQ = { pts, mode, id: d.stateId };
-    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, mode, id: d.stateId }; toast('With that extra point SAM found nothing new, so the earlier result is kept.'); }
-    else if (res === 'none') toast('SAM found no object at that point' + (a.cov ? ' inside the selection.' : '.'));
-    else if (res === 'same') toast({ add: 'What SAM found there is already masked.', subtract: 'Nothing SAM found there was masked, so there was nothing to take away.', replace: 'The mask already matches what SAM found.', intersect: 'Everything masked is inside what SAM found, so nothing changed.' }[mode]);
+    else if (refine) { step(d, d.redo, d.undo, false); d.samQ = { pts: q.pts, mode, id: d.stateId }; toast(lt('With that extra point SAM found nothing new, so the earlier result is kept.')); }
+    else if (res === 'none') toast(a.cov ? lt('SAM found no object at that point inside the selection.') : lt('SAM found no object at that point.'));
+    else if (res === 'same') toast({ add: lt('What SAM found there is already masked.'), subtract: lt('Nothing SAM found there was masked, so there was nothing to take away.'), replace: lt('The mask already matches what SAM found.'), intersect: lt('Everything masked is inside what SAM found, so nothing changed.') }[mode]);
     requestDraw();
   });
 }

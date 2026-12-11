@@ -73,9 +73,9 @@ async function deleteMask() {
   endStroke(); cancelLasso();
   const d = doc, e = d.entry;
   const keep = !!S.backup;
-  const yes = await ask('Delete ' + e.maskName + ' from the folder? The image will have no mask.' +
-    (keep ? ' A copy is kept ' + bakWords(e.maskName) + ' unless one is there already.' : ' This cannot be undone once you leave this image.'),
-    [['yes', 'Delete the file', true], ['no', 'Cancel']]);
+  const yes = await ask(ltf('Delete {name} from the folder? The image will have no mask.', { name: e.maskName }) + ' ' +
+    (keep ? ltf('A copy is kept {where} unless one is there already.', { where: bakWords(e.maskName) }) : lt('This cannot be undone once you leave this image.')),
+    [['yes', lt('Delete the file'), true], ['no', lt('Cancel')]]);
   if (yes !== 'yes' || doc !== d) return;
   try {
     await backend.deleteMask(e, keep);
@@ -83,47 +83,47 @@ async function deleteMask() {
     const before = d.mask.slice(); d.mask.fill(0); commit(d, before);
     d.savedId = d.stateId; d.sel = null; d.samQ = null;
     updateRow(e); applyFilter(); updateUi(); requestDraw();
-    toast('Mask file deleted. Undo and Save would put it back.');
-  } catch (err) { console.error(err); toast('Could not delete the mask file: ' + err.message, true); }
+    toast(lt('Mask file deleted. Undo and Save would put it back.'));
+  } catch (err) { console.error(err); toast(ltf('Could not delete the mask file: {error}', { error: err.message }), true); }
 }
 async function saveCurrent() {
   if (!doc) return;
   endStroke();
   const e = doc.entry, td = textDirty(e.rel), md = isDirty(doc);
-  await withBusy('Saving…', async () => {
+  await withBusy(lt('Saving…'), async () => {
     if (td || ws === 'tags') {
       const names = td ? await saveTexts(e) : [];
-      if (!md) { toast(names.length ? 'Saved ' + names.join(' and ') : 'Nothing to save.'); updateUi(); return; }
+      if (!md) { toast(names.length === 2 ? ltf('Saved {a} and {b}', { a: names[0], b: names[1] }) : names.length ? ltf('Saved {name}', { name: names.join(' and ') }) : lt('Nothing to save.')); updateUi(); return; }
     }
     const cover = await saveDoc(doc);
-    if (cover < 0) toast(cover === -2 ? 'The mask is empty, so its file was removed' + (S.backup ? ' (a copy is kept ' + bakWords(e.maskName) + ').' : '.') + ' Undo and Save would put it back.' : 'The mask is empty, so no mask file was written.');
-    else toast(cover < 0.01 ? 'Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.' : 'Saved ' + doc.entry.maskName, cover < 0.01);
+    if (cover < 0) toast(cover === -2 ? (S.backup ? ltf('The mask is empty, so its file was removed (a copy is kept {where}).', { where: bakWords(e.maskName) }) : lt('The mask is empty, so its file was removed.')) + ' ' + lt('Undo and Save would put it back.') : lt('The mask is empty, so no mask file was written.'));
+    else toast(cover < 0.01 ? lt('Saved, but this mask is almost all black: Fizgig will ignore it and train the picture unmasked.') : ltf('Saved {name}', { name: doc.entry.maskName }), cover < 0.01);
   });
 }
 async function saveAll() {
   endStroke();
-  await withBusy('Saving all…', async () => {
+  await withBusy(lt('Saving all…'), async () => {
     let n = 0, gone = 0, none = 0;
     for (const d of docs.values()) if (isDirty(d)) { const c = await saveDoc(d); if (c === -2) gone++; else if (c === -1) none++; else n++; }
-    let tn = 0;
-    for (const e of state.entries) if (textDirty(e.rel)) tn += (await saveTexts(e)).length;
+    let nt = 0;
+    for (const e of state.entries) if (textDirty(e.rel)) nt += (await saveTexts(e)).length;
     const parts = [];
-    if (tn) parts.push(`Saved ${tn} text file${tn === 1 ? '' : 's'}.`);
-    if (n) parts.push(`Saved ${n} mask${n === 1 ? '' : 's'}.`);
-    if (gone) parts.push(`${gone} empty mask${gone === 1 ? ' had its file' : 's had their files'} removed.`);
-    if (none) parts.push(`${none} empty mask${none === 1 ? ' was' : 's were'} not written.`);
-    toast(parts.join(' ') || 'Nothing to save.'); updateUi();
+    if (nt) parts.push(ltn(nt, 'Saved {n} text file.', 'Saved {n} text files.'));
+    if (n) parts.push(ltn(n, 'Saved {n} mask.', 'Saved {n} masks.'));
+    if (gone) parts.push(ltn(gone, '{n} empty mask had its file removed.', '{n} empty masks had their files removed.'));
+    if (none) parts.push(ltn(none, '{n} empty mask was not written.', '{n} empty masks were not written.'));
+    toast(parts.join(' ') || lt('Nothing to save.')); updateUi();
   });
 }
 
 /* Backups made before there was a folder for them lie beside their files as name.bak. Move them into the folder,
    each under its file's own name; one whose place there is taken stays where it is. */
-function bakShow() { const row = document.querySelector('[data-k="bakDir"]'); if (!row) return; const on = S.bakWhere === 'folder'; row.closest('label').style.display = on ? '' : 'none'; $('bBakGather').style.display = on ? '' : 'none'; if (on && bakSub() !== String(S.bakDir).trim()) row.title = `“${bakSub()}” is used instead: that name cannot be used for backups.`; else row.title = TIPS.bakDir; }
+function bakShow() { const row = document.querySelector('[data-k="bakDir"]'); if (!row) return; const on = S.bakWhere === 'folder'; row.closest('label').style.display = on ? '' : 'none'; $('bBakGather').style.display = on ? '' : 'none'; if (on && bakSub() !== String(S.bakDir).trim()) row.title = ltf('“{name}” is used instead: that name cannot be used for backups.', { name: bakSub() }); else row.title = TIPS.bakDir; }
 async function bakGather() {
-  const sub = bakSub(); if (!sub || !backend) { toast(backend ? 'Backups are kept beside their files, so there is nowhere to move them.' : 'Open a folder first.', true); return; }
+  const sub = bakSub(); if (!sub || !backend) { toast(backend ? lt('Backups are kept beside their files, so there is nowhere to move them.') : lt('Open a folder first.'), true); return; }
   const dirs = new Map(); for (const e of state.entries) if (!dirs.has(dirOf(e))) dirs.set(dirOf(e), e);
   let moved = 0, left = 0;
-  await withBusy('Moving backups…', async () => {
+  await withBusy(lt('Moving backups…'), async () => {
     for (const e of dirs.values()) {
       const there = new Set((await cropFs.names(e, sub)).map(n => n.toLowerCase()));
       for (const name of await cropFs.names(e, '')) {
@@ -135,5 +135,5 @@ async function bakGather() {
       }
     }
   });
-  toast(moved || left ? `${moved} backup${moved === 1 ? '' : 's'} moved into “${sub}”.` + (left ? ` ${left} stayed: the folder already has a copy of ${left === 1 ? 'that file' : 'those files'}.` : '') : 'This folder has no .bak files.');
+  toast(moved || left ? ltn(moved, '{n} backup moved into “{folder}”.', '{n} backups moved into “{folder}”.', { folder: sub }) + (left ? ' ' + ltn(left, '{n} stayed: the folder already has a copy of that file.', '{n} stayed: the folder already has a copy of those files.') : '') : lt('This folder has no .bak files.'));
 }

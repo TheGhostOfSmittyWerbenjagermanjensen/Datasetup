@@ -1,7 +1,9 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.17.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.18.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+
+**English** · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
 mask all of them without loading files one at a time. It runs in your browser, on your own computer.

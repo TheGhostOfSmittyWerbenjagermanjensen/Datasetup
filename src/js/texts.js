@@ -31,7 +31,7 @@ async function loadTexts(e) {
     const T = t[kind]; if (T.loaded) continue;
     const r = await backend.readText(e, extOf(kind));
     T.text = T.saved = r.text; T.exists = r.exists; T.loaded = true;
-    if (r.guessed) toast(e.stem + extOf(kind) + ' is not UTF-8 text, so some characters may be shown wrongly. Saving it will write UTF-8.', true);
+    if (r.guessed) toast(ltf('{name} is not UTF-8 text, so some characters may be shown wrongly. Saving it will write UTF-8.', { name: e.stem + extOf(kind) }), true);
   }
   return t;
 }
@@ -39,7 +39,7 @@ async function showTexts() {
   if (ws !== 'tags') return;
   const e = curEntry(), token = ++textToken;
   for (const kind in TEXT_KINDS) textBox(kind).readOnly = true;     // not disabled: the caret stays in the box from one image to the next
-  if (e) { try { await loadTexts(e); } catch (err) { console.error(err); if (token === textToken) toast('Could not read the text files of ' + e.rel + ': ' + (err.message || err), true); } }
+  if (e) { try { await loadTexts(e); } catch (err) { console.error(err); if (token === textToken) toast(ltf('Could not read the text files of {name}: {error}', { name: e.rel, error: err.message || err }), true); } }
   if (token !== textToken) return;
   const t = e && texts.get(e.rel);
   for (const kind in TEXT_KINDS) {
@@ -53,10 +53,9 @@ function textInfo(kind) {
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind], el = $(kind === 'tags' ? 'tagInfo' : 'capInfo');
   if (!T || !T.loaded) { el.textContent = ''; return; }
   const n = kind === 'tags' ? T.text.split(/[,\n]/).filter(p => p.trim()).length : (T.text.trim() ? T.text.trim().split(/\s+/).length : 0);
-  const unit = kind === 'tags' ? 'tag' : 'word';
-  el.textContent = `${e.stem}${extOf(kind)} · ${n} ${unit}${n === 1 ? '' : 's'}`;
+  el.textContent = `${e.stem}${extOf(kind)} · ` + (kind === 'tags' ? ltn(n, '{n} tag', '{n} tags') : ltn(n, '{n} word', '{n} words'));
   el.insertAdjacentHTML('beforeend', tokNote(T.text));
-  el.append(`${T.exists ? '' : T.text ? ' · new file' : ' · no file yet'}${T.text !== T.saved ? ' · unsaved' : ''}`);
+  el.append(`${T.exists ? '' : T.text ? ' · ' + lt('new file') : ' · ' + lt('no file yet')}${T.text !== T.saved ? ' · ' + lt('unsaved') : ''}`);
 }
 
 /* Highlight groups: named lists of words, each with its own colour. A word is found whole, in any letter case, with
@@ -143,7 +142,7 @@ async function saveTexts(e) {
     T.backedUp = true;
     if (out !== T.text) { T.undo.push({ text: T.text, c: T.caret }); T.redo.length = 0; T.at = 0; }
     T.text = T.saved = out; T.exists = r.exists; e.has[kind] = r.exists;
-    names.push(e.stem + extOf(kind) + (r.exists ? '' : ' (removed: it is empty)'));
+    names.push(r.exists ? e.stem + extOf(kind) : ltf('{name} (removed: it is empty)', { name: e.stem + extOf(kind) }));
   }
   if (e === curEntry() && ws === 'tags') {
     for (const kind in TEXT_KINDS) { const ta = textBox(kind), T = t[kind]; if (ta.value !== T.text) { const c = Math.min(ta.selectionStart, T.text.length); ta.value = T.text; ta.setSelectionRange(c, c); } renderBack(kind); textInfo(kind); }
@@ -154,7 +153,7 @@ async function saveTexts(e) {
 /* A text file ending was changed in Settings: files already read under the old ending are forgotten, unless they
    have unsaved changes, and the folder is asked again which images have the new files. */
 async function textExtChanged() {
-  if (extOf('tags') === extOf('caption')) toast('Tag files and caption files need different endings.', true);
+  if (extOf('tags') === extOf('caption')) toast(lt('Tag files and caption files need different endings.'), true);
   for (const [rel, t] of texts) if (!textDirty(rel)) texts.delete(rel);
   textsEra++; allTextsState = 0; bulkUndo.length = bulkRedo.length = 0;
   if (!backend) return;
@@ -187,18 +186,18 @@ function renderHl() {
   const changed = () => { hlCache = null; saveSettings(); renderBacks(); };
   S.hlGroups.forEach((g, i) => {
     const row = document.createElement('div'); row.className = 'hl';
-    const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = 'Colour this group’s words in the text boxes.';
-    const col = document.createElement('button'); col.className = 'swatch'; col.style.background = g.color; col.title = 'This group’s colour.';
-    const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = 'Group name'; name.title = 'A name for this group, for your own reference.';
-    const words = document.createElement('textarea'); words.value = g.words || ''; words.spellcheck = false; words.placeholder = 'words or tags, separated by commas'; words.rows = 1;
-    words.title = 'The words to colour. Whole words are matched in any letter case, in both the tags and the caption; a space and an underscore count as the same. The box grows while you type in it; drag its corner to set a height of your own.';
+    const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = lt('Colour this group’s words in the text boxes.');
+    const col = document.createElement('button'); col.className = 'swatch'; col.style.background = g.color; col.title = lt('This group’s colour.');
+    const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = lt('Group name'); name.title = lt('A name for this group, for your own reference.');
+    const words = document.createElement('textarea'); words.value = g.words || ''; words.spellcheck = false; words.placeholder = lt('words or tags, separated by commas'); words.rows = 1;
+    words.title = lt('The words to colour. Whole words are matched in any letter case, in both the tags and the caption; a space and an underscore count as the same. The box grows while you type in it; drag its corner to set a height of your own.');
     const tog = document.createElement('button'); tog.className = 'ic2 tog'; tog.innerHTML = ICON_DOWN;
-    const del = document.createElement('button'); del.className = 'ic2'; del.innerHTML = ICON_X; del.title = 'Remove this group.';
+    const del = document.createElement('button'); del.className = 'ic2'; del.innerHTML = ICON_X; del.title = lt('Remove this group.');
     let set = 0;                                              // the height last given to the box, to tell a drag of its corner from it
     const size = () => {
       const shut = !g.open && !g.h;
       row.classList.toggle('shut', shut);
-      tog.title = shut ? 'Keep this group’s words open.' : 'Shut this group’s words to one line.';
+      tog.title = shut ? lt('Keep this group’s words open.') : lt('Shut this group’s words to one line.');
       if (!words.offsetParent) return;
       if (g.h) words.style.height = g.h + 'px';
       else if (shut && document.activeElement !== words) words.style.height = '27px';
@@ -213,7 +212,7 @@ function renderHl() {
     words.addEventListener('pointerup', () => { if (set && Math.abs(words.offsetHeight - set) > 2) { g.h = words.offsetHeight; saveSettings(); size(); } });
     tog.onclick = () => { if (g.open || g.h) { g.open = false; delete g.h; } else g.open = true; saveSettings(); size(); };
     del.onclick = async () => {
-      if (String(g.words || '').trim() && await ask(`Remove the highlight group “${g.name || 'unnamed'}” and its words?`, [['yes', 'Remove it', true], ['no', 'Cancel']]) !== 'yes') return;
+      if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
     row.append(on, col, name, words, tog, del); list.append(row); size();

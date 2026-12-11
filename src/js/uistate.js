@@ -15,21 +15,21 @@ function updateUi() {
   const sel = has && doc.sel;
   for (const id of ['bSelInvert', 'bSelNone', 'bSelErase', 'bSelFill']) $(id).disabled = !sel;
   $('scope').classList.toggle('on', !!sel); $('bScopeClear').hidden = !sel;
-  $('scopeText').textContent = !sel ? 'Actions and SAM use the whole mask' : sel.type === 'objects' ? 'Actions and SAM: the selected mask areas'
-    : sel.inv ? 'Actions and SAM: outside the selection' : 'Actions and SAM: inside the selection';
+  $('scopeText').textContent = !sel ? lt('Actions and SAM use the whole mask') : sel.type === 'objects' ? lt('Actions and SAM: the selected mask areas')
+    : sel.inv ? lt('Actions and SAM: outside the selection') : lt('Actions and SAM: inside the selection');
   $('bPaste').disabled = !has || !clip; $('bPastePrev').disabled = !has || state.cur <= 0;
   updateCursor();
   if (has) {
-    $('sName').textContent = `${doc.entry.rel}${entryDirty(doc.entry) ? '  ·  unsaved' : ''}`;
-    $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b> mask <b>${doc.w}×${doc.h}</b>`;
-    $('sHist').innerHTML = `undo <b>${doc.undo.length}</b> redo <b>${doc.redo.length}</b>`;
-    if (ws === 'tags') { $('sDims').innerHTML = `image <b>${doc.iw}×${doc.ih}</b>`; $('sHist').textContent = ''; }
+    $('sName').textContent = entryDirty(doc.entry) ? ltf('{name}  ·  unsaved', { name: doc.entry.rel }) : `${doc.entry.rel}`;
+    $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b> mask <b>{w}×{h}</b>', { iw: doc.iw, ih: doc.ih, w: doc.w, h: doc.h });
+    $('sHist').innerHTML = ltf('undo <b>{u}</b> redo <b>{r}</b>', { u: doc.undo.length, r: doc.redo.length });
+    if (ws === 'tags') { $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b>', { iw: doc.iw, ih: doc.ih }); $('sHist').textContent = ''; }
     $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
   } else {
-    $('sName').textContent = backend ? `${state.entries.length} images` : 'No folder open';
+    $('sName').textContent = backend ? ltn(state.entries.length, '{n} image', '{n} images') : lt('No folder open');
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
-  $('sMem').innerHTML = docs.size ? `memory <b>${fmtMB(memoryUsed())}</b>` : '';
+  $('sMem').innerHTML = docs.size ? ltf('memory <b>{mb}</b>', { mb: fmtMB(memoryUsed()) }) : '';
   document.title = (dirtyCount ? '● ' : '') + 'Datasetup';
 }
 

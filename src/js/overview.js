@@ -106,7 +106,7 @@ function ovReady() {
 }
 /* ---- the panel */
 function ovOpen() {
-  if (!backend || !state.entries.length) { toast('Open a folder first.', true); return; }
+  if (!backend || !state.entries.length) { toast(lt('Open a folder first.'), true); return; }
   const open = $('popOverview').hidden; closePops(); if (!open) return;
   $('popOverview').hidden = false;
   ovMemo = null;
@@ -122,8 +122,8 @@ function ovRender() {
   const body = $('ovBody'); body.textContent = '';
   const subs = new Set(state.entries.map(e => dirOf(e)).filter(Boolean)).size, known = ovSizesKnown(), textsIn = allTextsState === 2;
   let bytes = 0; for (const g of ov.sizes.values()) bytes += g.bytes || 0;
-  $('ovTitle').textContent = (MS && MS.folder ? MS.folder.split(/[\\/]/).filter(Boolean).pop() : state.dir ? state.dir.name : '') || 'This folder';
-  $('ovSub').textContent = `${n} image${n === 1 ? '' : 's'}` + (subs ? ` · ${subs} sub-folder${subs === 1 ? '' : 's'}` : '') + (known && bytes ? ` · ${bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1048576)) + ' MB'}` : '');
+  $('ovTitle').textContent = (MS && MS.folder ? MS.folder.split(/[\\/]/).filter(Boolean).pop() : state.dir ? state.dir.name : '') || lt('This folder');
+  $('ovSub').textContent = ltn(n, '{n} image', '{n} images') + (subs ? ' · ' + ltn(subs, '{n} sub-folder', '{n} sub-folders') : '') + (known && bytes ? ` · ${bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1048576)) + ' MB'}` : '');
   const section = (title, full) => { const s = el('div', 'ovsec' + (full ? ' full' : '')); s.append(el('h3', '', title)); body.append(s); return s; };
   const link = (text, fn, tip) => { const a = el('button', 'ovlink', text); a.onclick = fn; if (tip) a.title = tip; return a; };
   const rows = (sec, list) => {                            // [label or element, count, class]: bars to one scale
@@ -133,59 +133,59 @@ function ovRender() {
   };
   const note = (sec, text) => { const d = el('div', 'note', text); sec.append(d); return d; };
   // what each image has
-  { const s = section('What each image has', true), tiles = el('div', 'ovtiles');
+  { const s = section(lt('What each image has'), true), tiles = el('div', 'ovtiles');
     const tile = (count, label, fn, tip, warn) => { const t = el(fn && count ? 'button' : 'div', 'ovtile' + (fn && count ? ' link' : '') + (warn && count ? ' warn' : '')); t.append(el('b', '', String(count)), el('span', '', label)); if (fn && count) { t.onclick = fn; t.title = tip; } tiles.append(t); };
-    tile(n, 'images');
-    tile(c(e => !(e.has && e.has.tags)), 'no tags file', () => ovGo(['notags']), 'List them.');
-    tile(c(e => !(e.has && e.has.caption)), 'no caption file', () => ovGo(['nocap']), 'List them.');
-    tile(c(e => !e.hasMask), 'no mask', () => ovGo(['nomask'], true), 'List them, in the Masks workspace.');
-    tile(textsIn ? c(ovThin) : '…', 'nearly empty text', textsIn ? () => ovGo(['thin']) : null, `List the images whose tags file holds fewer than ${ovThinTags()} tags, or whose caption fewer than ${ovThinWords()} words. An emptied file is among them.`, true);
-    tile(c(entryDirty), 'unsaved', () => ovGo(['dirty']), 'List them.', true);
+    tile(n, lt('images'));
+    tile(c(e => !(e.has && e.has.tags)), lt('no tags file'), () => ovGo(['notags']), lt('List them.'));
+    tile(c(e => !(e.has && e.has.caption)), lt('no caption file'), () => ovGo(['nocap']), lt('List them.'));
+    tile(c(e => !e.hasMask), lt('no mask'), () => ovGo(['nomask'], true), lt('List them, in the Masks workspace.'));
+    tile(textsIn ? c(ovThin) : '…', lt('nearly empty text'), textsIn ? () => ovGo(['thin']) : null, ltf('List the images whose tags file holds fewer than {tags} tags, or whose caption fewer than {words} words. An emptied file is among them.', { tags: ovThinTags(), words: ovThinWords() }), true);
+    tile(c(entryDirty), lt('unsaved'), () => ovGo(['dirty']), lt('List them.'), true);
     s.append(tiles); }
   // image size and shapes
   const area = ovArea();
-  { const s = section('Image size');
-    if (!known) note(s, ov.busy ? `Reading the images’ sizes: ${ov.done} of ${ov.total}…` : 'Reading the images’ sizes…');
+  { const s = section(lt('Image size'));
+    if (!known) note(s, ov.busy ? ltf('Reading the images’ sizes: {done} of {total}…', { done: ov.done, total: ov.total }) : lt('Reading the images’ sizes…'));
     else {
       const sized = state.entries.map(e => ov.sizes.get(e.rel)).filter(g => g && g.w), big = sized.filter(g => g.w * g.h >= area).length, tiny = sized.filter(g => g.w * g.h < area / 2).length, mid = sized.length - big - tiny;
-      rows(s, [['Large enough', big, ''], ['A little small', mid, 'warn'], [tiny ? link('Much too small', () => ovGo(['small']), 'List them.') : 'Much too small', tiny, 'bad']]);
-      if (sized.length) { const by = sized.slice().sort((a, b) => a.w * a.h - b.w * b.h), lo = by[0], hi = by[by.length - 1]; note(s, `Smallest: ${lo.w} × ${lo.h}. Largest: ${hi.w} × ${hi.h}. “A little small” has fewer pixels than the training size (${ovSizeWords()}); “much too small” fewer than half.` + (sized.length < n ? ` ${n - sized.length} could not be read.` : '')); }
+      rows(s, [[lt('Large enough'), big, ''], [lt('A little small'), mid, 'warn'], [tiny ? link(lt('Much too small'), () => ovGo(['small']), lt('List them.')) : lt('Much too small'), tiny, 'bad']]);
+      if (sized.length) { const by = sized.slice().sort((a, b) => a.w * a.h - b.w * b.h), lo = by[0], hi = by[by.length - 1]; note(s, ltf('Smallest: {sw} × {sh}. Largest: {lw} × {lh}. “A little small” has fewer pixels than the training size ({size}); “much too small” fewer than half.', { sw: lo.w, sh: lo.h, lw: hi.w, lh: hi.h, size: ovSizeWords() }) + (sized.length < n ? ' ' + ltf('{n} could not be read.', { n: n - sized.length }) : '')); }
     } }
-  { const s = section('Shapes at ' + ovSizeWords());
+  { const s = section(ltf('Shapes at {size}', { size: ovSizeWords() }));
     if (!known) note(s, '…');
     else {
       const list = [...ovCounts().shapes.entries()].sort((a, b) => b[1] - a[1]), top = list.slice(0, 6), rest = list.slice(6), odd = list.filter(x => x[1] <= OV_ODD);
-      const label = (k) => { const [w, h] = k.split(' × ').map(Number); return k + (w === h ? ' square' : ''); };
+      const label = (k) => { const [w, h] = k.split(' × ').map(Number); return w === h ? ltf('{shape} square', { shape: k }) : k; };
       const r = top.map(([k, v]) => [label(k), v, v <= OV_ODD ? 'warn' : '']);
-      if (rest.length) r.push([`${rest.length} more shape${rest.length === 1 ? '' : 's'}`, rest.reduce((a, x) => a + x[1], 0), 'warn']);
+      if (rest.length) r.push([ltn(rest.length, '{n} more shape', '{n} more shapes'), rest.reduce((a, x) => a + x[1], 0), 'warn']);
       rows(s, r);
-      const d = note(s, 'The shape a trainer would resize each image to: sides in steps of 64, the area no more than the training size. Trainers differ in detail, so take the counts as a guide. ');
-      if (odd.length) d.append(link(`${odd.reduce((a, x) => a + x[1], 0)} image${odd.reduce((a, x) => a + x[1], 0) === 1 ? ' is' : 's are'} in a shape with only one or two`, () => ovGo(['odd']), 'List them.'), '.');
+      const d = note(s, lt('The shape a trainer would resize each image to: sides in steps of 64, the area no more than the training size. Trainers differ in detail, so take the counts as a guide.') + ' ');
+      if (odd.length) d.append(link(ltn(odd.reduce((a, x) => a + x[1], 0), '{n} image is in a shape with only one or two', '{n} images are in a shape with only one or two'), () => ovGo(['odd']), lt('List them.')), lt('.'));
     } }
   // tags
-  { const s = section('Tags');
-    if (!textsIn) note(s, 'Reading the text files…');
+  { const s = section(lt('Tags'));
+    if (!textsIn) note(s, lt('Reading the text files…'));
     else {
       const cnt = ovCounts(), all = [...cnt.tags.values()].sort((a, b) => b.n - a.n), withTags = c(e => { const t = texts.get(e.rel); return t && tagsOf(t.tags.text).length > 0; }), total = all.reduce((a, o) => a + o.n, 0);
-      if (!all.length) note(s, 'No image has tags yet.');
+      if (!all.length) note(s, lt('No image has tags yet.'));
       else {
         const box = el('div', 'ovtags'); for (const o of all.slice(0, 14)) { const t = el('span', 'ovtag', o.label + ' '); t.append(el('i', '', String(o.n))); box.append(t); }
         if (all.length > 14) box.append(el('span', 'ovtag more', `+${all.length - 14}`));
         s.append(box);
-        const d = note(s, `${all.length} different tag${all.length === 1 ? '' : 's'} · ${withTags ? Math.round(total / withTags) : 0} on average per image` + (cnt.once.size ? ' · ' : ''));
-        if (cnt.once.size) d.append(link(`${cnt.once.size} used only once`, () => ovGo(['rare']), 'List the images that have a tag no other image has, which is where a misspelt tag shows.'));
+        const d = note(s, ltn(all.length, '{n} different tag', '{n} different tags') + ' · ' + ltf('{n} on average per image', { n: withTags ? Math.round(total / withTags) : 0 }) + (cnt.once.size ? ' · ' : ''));
+        if (cnt.once.size) d.append(link(ltf('{n} used only once', { n: cnt.once.size }), () => ovGo(['rare']), lt('List the images that have a tag no other image has, which is where a misspelt tag shows.')));
       }
     } }
   // tokens
-  { const k = tokKind(), s = section('Length in tokens' + (k ? ` (${k === 'clip' ? 'CLIP' : 'T5'})` : ''));
-    if (!k) note(s, MS ? 'Token counting is switched off in Settings.' : 'Tokens are counted through Datasetup’s server.');
-    else if (!tok[k] || !textsIn) note(s, k === 't5' && tok.asked.t5 && !tok.t5 ? 'T5’s vocabulary is not downloaded yet: Settings offers it.' : 'Counting…');
+  { const k = tokKind(), s = section(lt('Length in tokens') + (k ? ` (${k === 'clip' ? 'CLIP' : 'T5'})` : ''));
+    if (!k) note(s, MS ? lt('Token counting is switched off in Settings.') : lt('Tokens are counted through Datasetup’s server.'));
+    else if (!tok[k] || !textsIn) note(s, k === 't5' && tok.asked.t5 && !tok.t5 ? lt('T5’s vocabulary is not downloaded yet: Settings offers it.') : lt('Counting…'));
     else {
       const max = tokLimit(), steps = k === 'clip' ? [75, 150, 225] : [128, 256, 512], bins = [0, 0, 0, 0]; let over = 0;
       for (const e of state.entries) { const t = texts.get(e.rel); if (!t) continue; const m = Math.max(...['tags', 'caption'].map(kind => t[kind].loaded && t[kind].text ? tokCount(t[kind].text) : 0)); bins[m <= steps[0] ? 0 : m <= steps[1] ? 1 : m <= steps[2] ? 2 : 3]++; if (max > 0 && m > max) over++; }
-      rows(s, [[`Up to ${steps[0]}`, bins[0], ''], [`${steps[0] + 1} to ${steps[1]}`, bins[1], ''], [`${steps[1] + 1} to ${steps[2]}`, bins[2], ''], [`Over ${steps[2]}`, bins[3], 'warn']]);
-      const d = note(s, 'The longer of each image’s tags and caption. ');
-      if (over) d.append(link(`${over} ${over === 1 ? 'is' : 'are'} over the ${max} set in Settings`, () => ovGo(['long']), 'List them.'), '.');
+      rows(s, [[ltf('Up to {n}', { n: steps[0] }), bins[0], ''], [ltf('{a} to {b}', { a: steps[0] + 1, b: steps[1] }), bins[1], ''], [ltf('{a} to {b}', { a: steps[1] + 1, b: steps[2] }), bins[2], ''], [ltf('Over {n}', { n: steps[2] }), bins[3], 'warn']]);
+      const d = note(s, lt('The longer of each image’s tags and caption.') + ' ');
+      if (over) d.append(link(ltn(over, '{n} is over the {max} set in Settings', '{n} are over the {max} set in Settings', { max }), () => ovGo(['long']), lt('List them.')), lt('.'));
     } }
 }
 function ovShowSize() { $('ovSideRow').style.display = S.ovUnit === 'mp' ? 'none' : ''; $('ovMPRow').style.display = S.ovUnit === 'mp' ? '' : 'none'; }

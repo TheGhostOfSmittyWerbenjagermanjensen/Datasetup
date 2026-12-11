@@ -48,6 +48,7 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 | `src/`, `build.py` | The page's source in parts, and the script that joins them (see [How the page is organised](#how-the-page-is-organised)) |
 | `datasetup_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
 | `tiny_parquet.py` | A small reader for Parquet files, used by the server for the tag dictionary |
+| `lang/`, `src/lang/` | The interface in other languages: the built files the page loads, and their sources |
 | `datasetup_sam_worker.py` | The process that holds the SAM model; started by the server |
 | `datasetup_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
 | `datasetup_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
@@ -246,6 +247,25 @@ Things that are easy to get wrong:
   rows, so indexes everywhere follow; it waits for what the order needs (`exSizes` for date and sizes, which
   `/api/sizes` gives with the file's date as a fourth number, or `loadAllTexts`). Called when the setting
   changes and at the end of `loadListing`.
+- **Languages** (`src/js/i18n.js`, `src/lang/`). The page is English; `lang/<code>.js` (built by `build.py` from
+  `src/lang/<code>.json`, and checked by `build.py --check`) holds a translation for each text of the page and for
+  each tooltip. At load, before anything is added to the page, `langCollect` notes every text written in
+  `page.html`: an element whose children are only text and plain inline tags is one text (its inner HTML, spaces
+  collapsed, is the key), other text nodes and the attributes `placeholder`, `aria-label` and `title` are texts
+  of their own. `langApply` puts the translation where the text is still what was last put there, so what the
+  program has written since is never overwritten. Tooltips go through `tipText(key, english)`.
+  **Text built in JavaScript** goes through `lt('text')`, `ltf('text with {place}', { place })` or
+  `ltn(n, 'one {n} thing', '{n} things')`; the English text itself is the key, and it must be a plain literal,
+  because `tests/lang_msgs.js` collects these literals from the source (`ltx('text')` marks one kept in a table,
+  to be shown with `lt(TABLE[k])`). Write whole sentences, never pieces: other languages order words otherwise.
+  A text that English builds from several counts fills noun phrases made with `ltn` into a sentence made with
+  `ltf`. When the language changes, `langRefresh` calls the functions in `LANG_REDRAW`, which draw the parts of
+  the page the program writes; add a new such function there. The server's own messages are not translated.
+  **When you add or change a text in `page.html`, a tooltip, or a text in JavaScript:** run the server and `node tests/lang.js --write`
+  (with the server running as the suites start it) to bring `src/lang/keys.json` up to date, add the translation
+  to each `src/lang/<code>.json` (the glossaries beside them say which words were chosen), and run `python
+  build.py`. Suite `lang.js` fails while a text has no translation, or one has lost its markup. Mark an element
+  `data-notr` to keep it out. The server serves `/lang/<code>.js` without the token, as it does the page.
 - **Settings in sections** (`src/js/sections.js`). Each `<section data-sec data-name>` in `#popSettings` is one
   section; `wireSections` makes the list of them. `secShow` shows one, `secFind` filters across all of them by the
   words in `#setQ` (label, tooltip, aria-label), hiding with the class `sHide` so as not to disturb rows that other

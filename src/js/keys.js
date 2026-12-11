@@ -2,18 +2,18 @@
 /* ============================================================ keys */
 /* [id, what it does, its original key]. Changed keys are kept in S.keys. */
 const ACTIONS = [
-  ['tool.brush', 'Brush', 'b'], ['tool.eraser', 'Eraser', 'e'], ['tool.swap', 'Switch between brush and eraser', 'x'],
-  ['tool.fill', 'Fill', 'g'], ['tool.select', 'Select', 'v'], ['tool.lasso', 'Lasso', 'w'], ['tool.sam', 'SAM click', 's'], ['tool.pan', 'Pan', 't'], ['tool.inpaint', 'Inpaint brush', 'i'], ['inp.erase', 'Erase what is marked from the image', 'shift+i'],
-  ['size.down', 'Smaller brush', '1'], ['size.up', 'Larger brush', '2'], ['soft.down', 'Harder brush', '3'], ['soft.up', 'Softer brush', '4'],
-  ['img.prev', 'Previous image', 'a'], ['img.next', 'Next image', 'd'],
-  ['view.cycle', 'Next view mode', 'tab'], ['view.peek', 'Show or hide the mask', 'c'], ['view.fit', 'Fit to window', 'f'],
-  ['wheel', 'Action wheel (hold)', 'q'],
-  ['undo', 'Undo', 'ctrl+z'], ['redo', 'Redo', 'ctrl+y'], ['save', 'Save this mask', 'ctrl+s'], ['saveall', 'Save all', 'ctrl+shift+s'],
-  ['copy', 'Copy mask', 'ctrl+c'], ['paste', 'Paste mask', 'ctrl+v'], ['pasteprev', 'Paste the previous image’s mask', 'ctrl+shift+v'],
-  ['grow', 'Grow', 'shift+d'], ['shrink', 'Shrink', 'shift+a'], ['smooth', 'Smooth edges', 'shift+s'],
-  ['holes', 'Fill holes', 'shift+f'], ['specks', 'Remove specks', 'shift+r'],
-  ['sel.invert', 'Invert selection', 'shift+v'], ['sel.erase', 'Erase inside the selection', 'ctrl+x'],
-  ['sam.detect', 'Detect from words', 'shift+w'], ['box.clear', 'Clear the selection', 'escape'],
+  ['tool.brush', ltx('Brush'), 'b'], ['tool.eraser', ltx('Eraser'), 'e'], ['tool.swap', ltx('Switch between brush and eraser'), 'x'],
+  ['tool.fill', ltx('Fill'), 'g'], ['tool.select', ltx('Select'), 'v'], ['tool.lasso', ltx('Lasso'), 'w'], ['tool.sam', ltx('SAM click'), 's'], ['tool.pan', ltx('Pan'), 't'], ['tool.inpaint', ltx('Inpaint brush'), 'i'], ['inp.erase', ltx('Erase what is marked from the image'), 'shift+i'],
+  ['size.down', ltx('Smaller brush'), '1'], ['size.up', ltx('Larger brush'), '2'], ['soft.down', ltx('Harder brush'), '3'], ['soft.up', ltx('Softer brush'), '4'],
+  ['img.prev', ltx('Previous image'), 'a'], ['img.next', ltx('Next image'), 'd'],
+  ['view.cycle', ltx('Next view mode'), 'tab'], ['view.peek', ltx('Show or hide the mask'), 'c'], ['view.fit', ltx('Fit to window'), 'f'],
+  ['wheel', ltx('Action wheel (hold)'), 'q'],
+  ['undo', ltx('Undo'), 'ctrl+z'], ['redo', ltx('Redo'), 'ctrl+y'], ['save', ltx('Save this mask'), 'ctrl+s'], ['saveall', ltx('Save all'), 'ctrl+shift+s'],
+  ['copy', ltx('Copy mask'), 'ctrl+c'], ['paste', ltx('Paste mask'), 'ctrl+v'], ['pasteprev', ltx('Paste the previous image’s mask'), 'ctrl+shift+v'],
+  ['grow', ltx('Grow'), 'shift+d'], ['shrink', ltx('Shrink'), 'shift+a'], ['smooth', ltx('Smooth edges'), 'shift+s'],
+  ['holes', ltx('Fill holes'), 'shift+f'], ['specks', ltx('Remove specks'), 'shift+r'],
+  ['sel.invert', ltx('Invert selection'), 'shift+v'], ['sel.erase', ltx('Erase inside the selection'), 'ctrl+x'],
+  ['sam.detect', ltx('Detect from words'), 'shift+w'], ['box.clear', ltx('Clear the selection'), 'escape'],
 ];
 /* Other keys that also work, while no action has been given them: the right-hand keys from earlier versions. */
 const ALT_KEYS = { 'img.prev': ['pageup', 'arrowleft'], 'img.next': ['pagedown', 'arrowright'], 'redo': ['ctrl+shift+z'], 'tool.lasso': ['l'], 'tool.pan': ['h'], 'tool.select': ['r'],
@@ -63,10 +63,10 @@ function renderKeys() {
   const list = $('keyList'); list.textContent = '';
   for (const [id, label] of ACTIONS) {
     const row = document.createElement('div'); row.className = 'keyrow';
-    const name = document.createElement('span'); name.textContent = label;
-    if (ALT_KEYS[id]) { const s = document.createElement('small'); s.textContent = '  also ' + ALT_KEYS[id].map(prettyKey).join(', '); name.append(s); }
+    const name = document.createElement('span'); name.textContent = lt(label);
+    if (ALT_KEYS[id]) { const s = document.createElement('small'); s.textContent = '  ' + ltf('also {keys}', { keys: ALT_KEYS[id].map(prettyKey).join(', ') }); name.append(s); }
     const b = document.createElement('button'); b.dataset.action = id;
-    b.textContent = rebinding === id ? 'Press a key…' : (prettyKey(keyOf(id)) || 'none');
+    b.textContent = rebinding === id ? lt('Press a key…') : (prettyKey(keyOf(id)) || lt('none'));
     b.onclick = () => { rebinding = rebinding === id ? null : id; renderKeys(); };
     row.append(name, b); list.append(row);
   }
@@ -80,7 +80,7 @@ function rebind(e) {
     if (combo === 'backspace' || combo === 'delete') keys[id] = '';
     else {
       const other = actionFor(combo);
-      if (other && other !== id && !ALT_KEYS[other]?.includes(combo)) { keys[other] = ''; toast(`${prettyKey(combo)} was “${ACTIONS.find(a => a[0] === other)[1]}”; that action now has no key.`); }
+      if (other && other !== id && !ALT_KEYS[other]?.includes(combo)) { keys[other] = ''; toast(ltf('{key} was “{action}”; that action now has no key.', { key: prettyKey(combo), action: lt(ACTIONS.find(a => a[0] === other)[1]) })); }
       keys[id] = combo;
     }
     S.keys = keys; saveSettings();

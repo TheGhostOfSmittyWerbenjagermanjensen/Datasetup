@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ copy a mask to another image */
 let clip = null;                    // {w, h, data, from}
-function setClipState() { $('clipState').textContent = clip ? `Copied from ${clip.from} (${clip.w}×${clip.h}).` : ''; }
+function setClipState() { $('clipState').textContent = clip ? ltf('Copied from {name} ({w}×{h}).', { name: clip.from, w: clip.w, h: clip.h }) : ''; }
 function copyMask() {
   if (!doc) return;
   endStroke();
   clip = { w: doc.w, h: doc.h, data: doc.mask.slice(), from: doc.entry.rel };
-  setClipState(); updateUi(); toast('Mask copied. Go to another image and paste.');
+  setClipState(); updateUi(); toast(lt('Mask copied. Go to another image and paste.'));
 }
 /* Another image's mask as it stands: its unsaved edits if it is open in memory, else its file. */
 async function maskOfEntry(e) {
@@ -30,21 +30,21 @@ function pasteInto(d, src, mode) {
     else m[i] = v;
   }
   const changed = commit(d, before);
-  if (stretched) toast(`Pasted, but ${src.from} is a different shape from this image, so its mask was stretched to fit.`, true);
-  else toast(changed ? `Pasted the mask from ${src.from}.` : 'Pasted, and nothing changed: the mask was already the same.');
+  if (stretched) toast(ltf('Pasted, but {name} is a different shape from this image, so its mask was stretched to fit.', { name: src.from }), true);
+  else toast(changed ? ltf('Pasted the mask from {name}.', { name: src.from }) : lt('Pasted, and nothing changed: the mask was already the same.'));
 }
 async function pasteMask() {
   if (!doc) return;
-  if (!clip) { toast('Copy a mask first (Copy mask, or Ctrl+C).'); return; }
+  if (!clip) { toast(lt('Copy a mask first (Copy mask, or Ctrl+C).')); return; }
   endStroke(); const d = doc;
-  await withBusy('Pasting…', () => pasteInto(d, clip, S.pasteMode));
+  await withBusy(lt('Pasting…'), () => pasteInto(d, clip, S.pasteMode));
 }
 async function pastePrevious() {
   if (!doc || state.cur <= 0) return;
   endStroke(); const d = doc, e = state.entries[state.cur - 1];
-  await withBusy('Pasting…', async () => {
+  await withBusy(lt('Pasting…'), async () => {
     const src = await maskOfEntry(e);
-    if (!src) { toast(`${e.rel} has no mask to copy.`); return; }
+    if (!src) { toast(ltf('{name} has no mask to copy.', { name: e.rel })); return; }
     if (doc === d) pasteInto(d, src, S.pasteMode);
   });
 }

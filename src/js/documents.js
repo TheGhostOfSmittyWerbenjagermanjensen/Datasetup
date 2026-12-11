@@ -96,7 +96,7 @@ let warnedInexact = false;
 async function readMaskFile(file, w, h) {
   const png = await decodePngMask(await file.arrayBuffer()).catch(() => null);
   if (png) return resampleGray(png.data, png.w, png.h, w, h);
-  if (!canvasExact() && !warnedInexact) { warnedInexact = true; toast('This mask is not a plain PNG, and this browser adds privacy noise to pictures read that way: its values may be off by a level or two. Save it once here and it becomes exact.', true); }
+  if (!canvasExact() && !warnedInexact) { warnedInexact = true; toast(lt('This mask is not a plain PNG, and this browser adds privacy noise to pictures read that way: its values may be off by a level or two. Save it once here and it becomes exact.'), true); }
   const bmp = await bitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
@@ -119,7 +119,7 @@ async function loadDoc(entry) {
     let mask = new Uint8Array(w * h);
     if (entry.hasMask) {
       try { mask = await readMaskFile(await backend.readMask(entry), w, h); }
-      catch (e) { console.error(e); toast('Could not read ' + entry.maskName + '; starting from an empty mask.', true); }
+      catch (e) { console.error(e); toast(ltf('Could not read {name}; starting from an empty mask.', { name: entry.maskName }), true); }
     }
     d = { entry, w, h, iw, ih, mask, bmp: null, rgba: null, samBlob: null, undo: [], redo: [], bytes: 0,
           stateId: 0, savedId: 0, lastPt: null, view: null, used: 0, box: null };
@@ -138,7 +138,7 @@ function closeDoc() {
 let navToken = 0;
 async function gotoIndex(i) {
   if (i < 0 || i >= state.entries.length || i === state.cur) return;
-  if (inpPending) { toast('Keep or discard the erased picture first.', true); return; }
+  if (inpPending) { toast(lt('Keep or discard the erased picture first.'), true); return; }
   const token = ++navToken;
   const prev = state.entries[state.cur];
   const entry = state.entries[i];
@@ -151,7 +151,7 @@ async function gotoIndex(i) {
   entry.row.scrollIntoView({ block: 'nearest' });
   let d;
   try { d = await loadDoc(entry); }
-  catch (e) { if (token === navToken) { toast('Could not open ' + entry.rel + ': ' + (e.message || e), true); updateUi(); requestDraw(); } return; }
+  catch (e) { if (token === navToken) { toast(ltf('Could not open {name}: {error}', { name: entry.rel, error: e.message || e }), true); updateUi(); requestDraw(); } return; }
   if (token !== navToken) { if (d.bmp) { d.bmp.close(); d.bmp = null; } return; }
   doc = d;
   ovCanvas.width = d.w; ovCanvas.height = d.h;

@@ -66,13 +66,13 @@ async function recCheck() {
   const byRel = new Map(state.entries.map(e => [e.rel, e])), found = items.filter(x => byRel.has(x.rel)), gone = items.length - found.length;
   if (!found.length) { if (gone) { try { await recStore.clear(); } catch (e) {} } return; }
   const rels = [...new Set(found.map(x => x.rel))], when = new Date(Math.max(...found.map(x => x.time)));
-  const names = rels.slice(0, 8).map(r => r + ' (' + found.filter(x => x.rel === r).map(x => x.kind === 'mask' ? 'mask' : x.kind).join(', ') + ')').join('\n') + (rels.length > 8 ? `\n… and ${rels.length - 8} more` : '');
-  const a = await ask(`Unsaved work from an earlier time was found for ${rels.length === 1 ? 'one image' : rels.length + ' images'} in this folder, last changed ${when.toLocaleString()}:\n\n${names}\n\nBring it back? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.`,
-    [['back', 'Bring it back', true], ['drop', 'Discard it'], ['later', 'Not now']]);
+  const names = rels.slice(0, 8).map(r => r + ' (' + found.filter(x => x.rel === r).map(x => x.kind === 'mask' ? lt('mask') : x.kind === 'tags' ? lt('tags') : x.kind === 'caption' ? lt('caption') : x.kind).join(', ') + ')').join('\n') + (rels.length > 8 ? '\n' + ltf('… and {n} more', { n: rels.length - 8 }) : '');
+  const a = await ask(ltn(rels.length, 'Unsaved work from an earlier time was found for one image in this folder, last changed {when}:', 'Unsaved work from an earlier time was found for {n} images in this folder, last changed {when}:', { when: when.toLocaleString() }) + '\n\n' + names + '\n\n' + lt('Bring it back? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.'),
+    [['back', lt('Bring it back'), true], ['drop', lt('Discard it')], ['later', lt('Not now')]]);
   if (a === 'drop') { await recForget(); return; }
   if (a !== 'back') { rec.held = new Set(found.map(x => x.rel + '\n' + x.kind)); return; }
   let n = 0, skipped = 0;
-  await withBusy('Bringing the unsaved work back…', async () => {
+  await withBusy(lt('Bringing the unsaved work back…'), async () => {
     for (const x of found) {
       const e = byRel.get(x.rel);
       try {
@@ -91,6 +91,6 @@ async function recCheck() {
   });
   if (doc) { rebuildOverlay(); requestDraw(); } showTexts();
   applyFilter(); updateUi();
-  toast(n ? `Brought back unsaved work for ${rels.length === 1 ? 'one image' : rels.length + ' images'}. Save to keep it.` + (skipped ? ` ${skipped} could not be read.` : '') : 'What was kept is the same as what is saved, so there was nothing to bring back.');
+  toast(n ? ltn(rels.length, 'Brought back unsaved work for one image. Save to keep it.', 'Brought back unsaved work for {n} images. Save to keep it.') + (skipped ? ' ' + ltf('{skipped} could not be read.', { skipped }) : '') : lt('What was kept is the same as what is saved, so there was nothing to bring back.'));
 }
 function wireRecover() { rec.timer = setInterval(recSweep, 3000); }

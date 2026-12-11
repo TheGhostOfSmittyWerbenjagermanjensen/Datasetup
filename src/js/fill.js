@@ -91,17 +91,17 @@ const FILL_LIVE = ['fillThr', 'fillFeather', 'fillContig', 'fillSrc', 'fillTrans
 async function doFill(x, y, black) {
   const d = doc; x = Math.floor(x); y = Math.floor(y);
   if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
-  await withBusy('Filling…', () => {
+  await withBusy(lt('Filling…'), () => {
     lastFill = { d, x, y, black, applied: false, id: d.stateId };
     let sel = floodSelect(d, x, y);
-    if (!sel) { toast(S.fillStop && S.fillSrc === 'image' && d.mask[y * d.w + x] >= 128 ? 'That spot is already masked, and “Stop at existing mask” is on.' : 'That spot is see-through in the image. Tick “Fill transparent areas” to fill it.'); return; }
+    if (!sel) { toast(S.fillStop && S.fillSrc === 'image' && d.mask[y * d.w + x] >= 128 ? lt('That spot is already masked, and “Stop at existing mask” is on.') : lt('That spot is see-through in the image. Tick “Fill transparent areas” to fill it.')); return; }
     const solid = S.fillSolid && !black;
     if (solid) sel = solidSelect(d, sel, S.grey, S.cleanPx);
     if (S.fillFeather > 0) { const soft = gaussBlur(sel, d.w, d.h, S.fillFeather);
       if (solid) { for (let i = 0; i < sel.length; i++) if (soft[i] > sel[i]) sel[i] = soft[i]; } else sel = soft; }   // a solid fill fades outward only
     lastFill.applied = applySelection(d, sel, black ? 0 : S.grey, S.strength / 100, S.blend);
     lastFill.id = d.stateId;
-    if (!lastFill.applied) toast('Nothing changed: that area already has this value.');
+    if (!lastFill.applied) toast(lt('Nothing changed: that area already has this value.'));
   });
 }
 /* A fill setting changed. If the last thing done to this image was a fill, take it back and fill again from the

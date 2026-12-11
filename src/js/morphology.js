@@ -89,7 +89,7 @@ async function maskOp(label, pure, spreads, nothing) {
   if (!doc) return;
   endStroke();
   const d = doc;
-  await withBusy(label, () => { if (!applyPure(d, pure, spreads)) toast(nothing || 'Nothing changed.'); });
+  await withBusy(label, () => { if (!applyPure(d, pure, spreads)) toast(nothing || lt('Nothing changed.')); });
 }
 
 /* Smooth the outline of every grey level: blur each level's shape, then cut it back to a clean edge at the same

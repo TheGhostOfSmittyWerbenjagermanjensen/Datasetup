@@ -102,6 +102,7 @@ const TIPS = {
   trEnd: 'What the second file’s name adds before the usual ending: “zh” gives name.zh.txt beside name.txt.',
   trDict: 'Tags the dictionary has are taken from it, which is quick and the same every time; the model is asked only for the rest. Unticked, the model translates every tag.',
   bTrGo: 'Start translating. It can take a while: the model is asked once for each caption, or once for every thirty tags it has not seen.', bTrCancel: 'Close this without translating anything.',
+  lang: 'The language of Datasetup’s own words: its buttons, labels and descriptions. Your tags, captions and file names are never changed by it. Some messages are in English in every language for now.',
   bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
   bRenUndo: 'Put back the names the images had before the last renaming.',
   bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',
@@ -329,12 +330,12 @@ const TIP_ACTION = { bSave: 'save', bSaveAll: 'saveall', bUndo: 'undo', bRedo: '
 function withKey(tip, action) { const k = action && prettyKey(keyOf(action)); return k ? `${tip} (${k})` : tip; }
 function applyTips() {
   for (const [key, tip] of Object.entries(TIPS)) {
-    const text = withKey(tip, TIP_ACTION[key]), byId = document.getElementById(key);
+    const text = withKey(tipText(key, tip), TIP_ACTION[key]), byId = document.getElementById(key);
     if (byId) { byId.title = text; continue; }
     document.querySelectorAll(`[data-color="${key}"]`).forEach(el => { el.title = text; });
     document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { const c = el.closest('.c'); (c && !c.classList.contains('col') && !c.querySelector('button') ? c : el).title = text; });
   }
-  document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(TOOL_TIPS[b.dataset.tool], 'tool.' + b.dataset.tool); });
-  document.querySelectorAll('.card .rst').forEach(b => { b.title = 'Put this group’s settings back to your defaults.'; });
+  document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(tipText('tool.' + b.dataset.tool, TOOL_TIPS[b.dataset.tool]), 'tool.' + b.dataset.tool); });
+  document.querySelectorAll('.card .rst').forEach(b => { b.title = lt('Put this group’s settings back to your defaults.'); });
 }
 

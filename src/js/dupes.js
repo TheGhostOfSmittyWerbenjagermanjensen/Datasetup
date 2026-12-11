@@ -64,7 +64,7 @@ function dupPair(a, b) { return a.sha < b.sha ? a.sha + '|' + b.sha : b.sha + '|
 async function dupScan() {
   if (dup.busy) return; dup.busy = true; const era = ++dup.era, todo = state.entries.filter(e => !dup.info.has(e.rel)), t0 = performance.now();
   let done = 0, next = 0;
-  const say = () => { dup.note = `Looking at the images: ${done} of ${todo.length}`; dupShow(); };
+  const say = () => { dup.note = ltf('Looking at the images: {done} of {total}', { done, total: todo.length }); dupShow(); };
   say();
   const worker = async () => { while (next < todo.length && era === dup.era) { const e = todo[next++]; try { dup.info.set(e.rel, await dupDescribe(await backend.readImage(e))); } catch (err) { dup.info.set(e.rel, null); } done++; if (done % 5 === 0) say(); } };
   await Promise.all([worker(), worker(), worker()]);
@@ -100,7 +100,7 @@ function dupReady() {
   if (state.entries.some(x => !dup.info.has(x.rel))) { if (!dup.busy) setTimeout(dupScan, 0); return false; }
   dupGroup(); return true;
 }
-const DUP_KIND = { file: 'same file', picture: 'same picture', similar: 'similar' };
+const DUP_KIND = { file: ltx('same file'), picture: ltx('same picture'), similar: ltx('similar') };
 /* The list in sets, each under a heading; or back in its own order when another filter is chosen. */
 function dupArrange() {
   const list = $('list'), on = dupOn();
@@ -111,14 +111,14 @@ function dupArrange() {
   dup.arranged = true;
   const shown = dup.busy ? [] : dup.sets.map(s => ({ s, rows: s.members.filter(e => !e.hide && e.row) })).filter(x => x.rows.length);
   shown.forEach(({ s, rows }, i) => {
-    const head = document.createElement('div'); head.className = 'dgrp'; head._set = s; head.title = 'Select the images of this set, to see them side by side.';
-    head.innerHTML = `<b>Set ${i + 1}</b> · ${s.members.length} images <span class="pill ${s.kind}">${DUP_KIND[s.kind]}</span>`;
+    const head = document.createElement('div'); head.className = 'dgrp'; head._set = s; head.title = lt('Select the images of this set, to see them side by side.');
+    head.innerHTML = ltf('<b>Set {i}</b> · {n} images', { i: i + 1, n: s.members.length }) + ` <span class="pill ${s.kind}">${lt(DUP_KIND[s.kind])}</span>`;
     head.onclick = () => dupPick(s);
     list.append(head);
     for (const e of rows) list.append(e.row);
   });
   for (const e of state.entries) if (!e.hide) updateRow(e);
-  if (!dup.busy) { const n = dup.sets.reduce((a, s) => a + s.members.length, 0); dup.note = dup.sets.length ? `${dup.sets.length} set${dup.sets.length === 1 ? '' : 's'} · ${n} images of ${state.entries.length}` + (dup.took ? ` · looked at in ${dup.took} s` : '') : `No duplicates among the ${state.entries.length} images at this level.`; }
+  if (!dup.busy) { const n = dup.sets.reduce((a, s) => a + s.members.length, 0); const v = { images: n, total: state.entries.length, seconds: dup.took }; dup.note = dup.sets.length ? (dup.took ? ltn(dup.sets.length, '{n} set · {images} images of {total} · looked at in {seconds} s', '{n} sets · {images} images of {total} · looked at in {seconds} s', v) : ltn(dup.sets.length, '{n} set · {images} images of {total}', '{n} sets · {images} images of {total}', v)) : ltf('No duplicates among the {n} images at this level.', { n: state.entries.length }); }
   dupShow();
 }
 function dupShow() {
@@ -146,20 +146,20 @@ function dupDress(grid) {
     const bar = document.createElement('div'); bar.id = 'dupBar';
     const extras = dup.sets.reduce((a, x) => a + x.members.length - 1, 0), others = s.members.length - 1;
     const btn = (id, label, cls, fn) => { const b = document.createElement('button'); b.id = id; b.textContent = label; if (cls) b.className = cls; b.title = TIPS[id] || ''; b.onclick = fn; bar.append(b); };
-    const note = document.createElement('span'); note.className = 'note'; note.textContent = `Set ${dup.sets.indexOf(s) + 1} · ${DUP_KIND[s.kind]}`; bar.append(note);
+    const note = document.createElement('span'); note.className = 'note'; note.textContent = ltf('Set {i} · {kind}', { i: dup.sets.indexOf(s) + 1, kind: lt(DUP_KIND[s.kind]) }); bar.append(note);
     const grow = document.createElement('span'); grow.className = 'grow'; bar.append(grow);
-    btn('bDupNot', 'Not duplicates', '', () => dupNot(s));
-    btn('bDupAway', others === 1 ? 'Put the other one away' : `Put the other ${others} away`, 'primary', () => dupAway([s]));
-    if (dup.sets.length > 1) btn('bDupAwayAll', `Put all extras away (${extras})`, '', () => dupAway(dup.sets));
+    btn('bDupNot', lt('Not duplicates'), '', () => dupNot(s));
+    btn('bDupAway', others === 1 ? lt('Put the other one away') : ltf('Put the other {n} away', { n: others }), 'primary', () => dupAway([s]));
+    if (dup.sets.length > 1) btn('bDupAwayAll', ltf('Put all extras away ({n})', { n: extras }), '', () => dupAway(dup.sets));
     grid.prepend(bar);
   }
   for (const tile of grid.querySelectorAll('.tile')) {
     const e = tile._entry, f = dup.info.get(e.rel), set = dup.inSet.get(e.rel); if (!f) continue;
-    const with_ = [e.has && e.has.tags ? 'tags' : '', e.has && e.has.caption ? 'caption' : '', e.hasMask ? 'mask' : ''].filter(Boolean).join(', ') || 'no tags, caption or mask';
+    const with_ = [e.has && e.has.tags ? lt('tags') : '', e.has && e.has.caption ? lt('caption') : '', e.hasMask ? lt('mask') : ''].filter(Boolean).join(', ') || lt('no tags, caption or mask');
     const facts = document.createElement('div'); facts.className = 'facts'; facts.textContent = `${f.w} × ${f.h} · ${dupSize(f.size)} · ${with_}`; tile.append(facts);
     if (!set || !s || set !== s) continue;
-    const keep = document.createElement('button'); keep.className = 'keepBtn' + (set.best === e ? ' on' : ''); keep.textContent = set.best === e ? 'Keep' : 'Keep this one';
-    keep.title = set.best === e ? 'This one stays when the others of its set are put away.' : 'Make this the one that stays.';
+    const keep = document.createElement('button'); keep.className = 'keepBtn' + (set.best === e ? ' on' : ''); keep.textContent = set.best === e ? lt('Keep') : lt('Keep this one');
+    keep.title = set.best === e ? lt('This one stays when the others of its set are put away.') : lt('Make this the one that stays.');
     keep.onclick = (ev) => { ev.stopPropagation(); dup.keep.set(set.id, e.rel); dup.key = ''; applyFilter(); const again = dup.inSet.get(e.rel); if (again) dupPick(again); };
     tile.append(keep);
   }
@@ -168,20 +168,20 @@ function dupSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : M
 function dupNot(s) {
   const infos = s.members.map(e => dup.info.get(e.rel)), add = [];
   for (let i = 0; i < infos.length; i++) for (let j = i + 1; j < infos.length; j++) if (infos[i].sha !== infos[j].sha) add.push(dupPair(infos[i], infos[j]));
-  if (!add.length) { toast('These are the same file, byte for byte, so they stay listed.'); return; }
-  setSetting('dupOk', [...new Set((S.dupOk || []).concat(add))]); pickOnly(); toast('Left out from now on. Settings can bring such sets back.');
+  if (!add.length) { toast(lt('These are the same file, byte for byte, so they stay listed.')); return; }
+  setSetting('dupOk', [...new Set((S.dupOk || []).concat(add))]); pickOnly(); toast(lt('Left out from now on. Settings can bring such sets back.'));
 }
 /* Move every image of the sets but the one to keep, with its mask and text files, into the duplicates folder. All
    or nothing, like cropping: each move is noted, and taken back in reverse if a later one fails. */
 async function dupAway(sets) {
   const sub = dupSub(), going = sets.flatMap(s => s.members.filter(e => e !== s.best));
   if (!going.length) return;
-  if (anyDirty()) { const a = await ask('There are unsaved changes. They have to be saved first.', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  const names = going.slice(0, 8).map(e => e.rel).join('\n') + (going.length > 8 ? `\n… and ${going.length - 8} more` : '');
-  const q = `Put ${going.length === 1 ? 'this image' : 'these ' + going.length + ' images'} away?\n\n${names}\n\nEach is moved, with its mask, tags and caption, into the folder “${sub}” beside it. Nothing is deleted: move the files back by hand to have them listed again.`;
-  if (await ask(q, [['yes', going.length === 1 ? 'Put it away' : `Put ${going.length} away`, true], ['no', 'Cancel']]) !== 'yes') return;
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  const names = going.slice(0, 8).map(e => e.rel).join('\n') + (going.length > 8 ? '\n' + ltf('… and {n} more', { n: going.length - 8 }) : '');
+  const q = ltn(going.length, 'Put this image away?', 'Put these {n} images away?') + `\n\n${names}\n\n` + ltf('Each is moved, with its mask, tags and caption, into the folder “{sub}” beside it. Nothing is deleted: move the files back by hand to have them listed again.', { sub });
+  if (await ask(q, [['yes', going.length === 1 ? lt('Put it away') : ltf('Put {n} away', { n: going.length }), true], ['no', lt('Cancel')]]) !== 'yes') return;
   const keepRel = sets[0].best.rel;
-  await withBusy('Moving…', async () => {
+  await withBusy(lt('Moving…'), async () => {
     const done = [], dirs = new Map();
     try {
       for (const e of going) {
@@ -195,18 +195,18 @@ async function dupAway(sets) {
       let undone = true;
       for (const [e, from, to] of done.reverse()) { try { await cropFs.move(e, to, from); } catch (e2) { undone = false; console.error(e2); } }
       await loadListing(backend);
-      await ask(`The images could not be put away: ${err.message || err}\n\n` + (undone ? 'Every step already taken has been taken back: the folder is as it was.' : `Some steps could not be taken back. Look in “${sub}” for the files that were moved there.`), [['ok', 'OK', true]]);
+      await ask(ltf('The images could not be put away: {error}', { error: err.message || err }) + '\n\n' + (undone ? lt('Every step already taken has been taken back: the folder is as it was.') : ltf('Some steps could not be taken back. Look in “{sub}” for the files that were moved there.', { sub })), [['ok', lt('OK'), true]]);
       return;
     }
     for (const e of going) dup.info.delete(e.rel);
     dup.key = ''; await loadListing(backend);
     const i = state.entries.findIndex(x => x.rel === keepRel); if (i > 0) await gotoIndex(i);
-    toast(`${going.length} image${going.length === 1 ? ' is' : 's are'} in “${sub}”.`);
+    toast(ltn(going.length, '{n} image is in “{sub}”.', '{n} images are in “{sub}”.', { sub }));
   });
 }
 function dupForget() { dup.era++; dup.busy = false; dup.info.clear(); dup.keep.clear(); dup.key = ''; dup.sets = []; dup.inSet = new Map(); }
 function wireDupes() {
   for (const b of document.querySelectorAll('#dupLevel button')) b.onclick = () => setSetting('dupLevel', b.dataset.v);
   $('bDupAgain').onclick = () => { dupForget(); applyFilter(); };
-  $('bDupOkReset').onclick = () => { const n = (S.dupOk || []).length; setSetting('dupOk', []); toast(n ? 'They are listed as duplicates again.' : 'There were none.'); };
+  $('bDupOkReset').onclick = () => { const n = (S.dupOk || []).length; setSetting('dupOk', []); toast(n ? lt('They are listed as duplicates again.') : lt('There were none.')); };
 }

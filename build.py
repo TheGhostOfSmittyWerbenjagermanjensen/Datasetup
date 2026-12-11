@@ -12,6 +12,7 @@ shortened, except that the licence line each part starts with is left out (the p
 
 Edit the parts, never datasetup.html itself, then run this and commit both. Needs only Python 3.8 or newer.
 """
+import json
 import os
 import re
 import sys
@@ -22,7 +23,7 @@ OUT = os.path.join(HERE, "datasetup.html")
 # The script files, in the order they are joined. The order matters where one part uses, as it loads, something
 # another part makes: add a new file after what it needs, and before wiring.js, which starts everything.
 PARTS = [
-    "settings", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
+    "settings", "i18n", "messages", "folder", "filelist", "documents", "history", "view", "brush", "fill", "shapes",
     "selection", "cleanup", "lasso", "morphology", "copymask", "save", "inpaint", "sam", "pointer", "texts", "colourpicker",
     "list", "bulk", "autotag", "caption", "complete", "tokens", "dupes", "overview", "recover", "export", "rename", "sections", "sort", "redundant", "implies", "convert", "translate", "movetags", "crop", "keys", "wheel", "uistate", "closing", "tips",
     "wiring",
@@ -73,8 +74,48 @@ def build():
     return "".join(out)
 
 
+def languages():
+    """Each language's file as the page loads it: src/lang/<code>.json wrapped into lang/<code>.js. -> {path: text}"""
+    out, folder = {}, os.path.join(SRC, "lang")
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not re.fullmatch(r"[a-z]{2}(-[a-z]+)?\.json", name):
+            continue
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            try:
+                data = json.load(f)
+            except ValueError as err:
+                sys.exit(f"src/lang/{name} is not valid JSON: {err}")
+        if data.get("code") != name[:-5] or not isinstance(data.get("text"), dict) or not isinstance(data.get("tips"), dict):
+            sys.exit(f"src/lang/{name} must hold its \"code\" ({name[:-5]}), a \"text\" object and a \"tips\" object.")
+        body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        out[os.path.join(HERE, "lang", name[:-5] + ".js")] = ("// SPDX-License-Identifier: MIT\n// Built from src/lang/" + name
+                                                              + " by build.py. Change that file, not this one.\n"
+                                                              "window.DATASETUP_LANG = " + body + ";\n")
+    return out
+
+
 def main():
     page = build()
+    langs = languages()
+    stale = []
+    for path, text in langs.items():
+        try:
+            with open(path, encoding="utf-8", newline="") as f:
+                same = f.read() == text
+        except OSError:
+            same = False
+        if not same:
+            stale.append(path)
+    if "--check" in sys.argv[1:]:
+        if stale:
+            sys.exit("These language files are not what src/lang builds: " + ", ".join(os.path.relpath(p, HERE) for p in stale)
+                     + ". Run  python build.py  and commit the result.")
+    else:
+        for path in stale:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(langs[path])
+            print("Wrote " + os.path.relpath(path, HERE) + ".")
     try:
         with open(OUT, encoding="utf-8", newline="") as f:
             old = f.read()

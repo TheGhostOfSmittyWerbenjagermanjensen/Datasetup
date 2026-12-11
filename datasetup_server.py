@@ -3480,6 +3480,12 @@ class Handler(BaseHTTPRequestHandler):
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
+            if re.fullmatch(r"/lang/[a-z]{2}(-[a-z]+)?\.js", url.path):       # the page's words in another language
+                path = os.path.join(HERE, "lang", url.path[6:])
+                if not os.path.isfile(path):
+                    return self._text(404, "That language file is not beside datasetup_server.py.")
+                with open(path, "rb") as f:
+                    return self._send(200, f.read(), "text/javascript; charset=utf-8")
             if url.path.startswith("/api/"):
                 if not self._authorised():
                     return self._text(403, "Open the page from this server's own address.")

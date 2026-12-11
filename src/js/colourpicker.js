@@ -77,12 +77,12 @@ function wireColorPicker() {
   for (const id of ['cpR', 'cpG', 'cpB']) $(id).oninput = () => { const v = ['cpR', 'cpG', 'cpB'].map(i => parseInt($(i).value, 10)); if (v.every(n => n >= 0 && n <= 255)) cpSet(rgbHex(...v), 'rgb'); };
   for (const id of ['cpHex', 'cpR', 'cpG', 'cpB']) { $(id).onkeydown = (e) => { if (e.key === 'Enter') closeColorPicker(); }; $(id).onblur = () => { if (cpState) cpShow(null); }; }
   for (const c of HL_COLORS) { const b = document.createElement('button'); b.style.background = c; b.title = c; b.onclick = () => cpSet(c, null); $('cpSw').append(b); }
-  $('cpCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cpHex').value); $('cpMsg').textContent = 'Copied ' + $('cpHex').value; } catch (e) { $('cpMsg').textContent = 'Copying was not allowed.'; } };
+  $('cpCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cpHex').value); $('cpMsg').textContent = ltf('Copied {colour}', { colour: $('cpHex').value }); } catch (e) { $('cpMsg').textContent = lt('Copying was not allowed.'); } };
   $('cpPaste').onclick = async () => {
     let text = null; try { text = await navigator.clipboard.readText(); } catch (e) {}
     if (!cpState) return;                                   // closed while the browser was asked for the clipboard
     const hex = text === null ? null : parseColor(text);
-    if (hex) { cpSet(hex, null); $('cpMsg').textContent = ''; } else $('cpMsg').textContent = text === null ? 'Pasting was not allowed: type the colour instead.' : 'That is not a colour (#rrggbb or r, g, b).';
+    if (hex) { cpSet(hex, null); $('cpMsg').textContent = ''; } else $('cpMsg').textContent = text === null ? lt('Pasting was not allowed: type the colour instead.') : lt('That is not a colour (#rrggbb or r, g, b).');
   };
   $('cpDone').onclick = closeColorPicker;
   document.addEventListener('pointerdown', (e) => { if (cpState && !e.target.closest('#cp') && e.target !== cpState.anchor) closeColorPicker(); }, true);
@@ -96,7 +96,7 @@ function applyTextLayout() {
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
 function dragSize(el, key, axis, sign, lo, hi) {
-  el.title = 'Drag to resize. Double-click to put it back to its usual size.';
+  el.title = lt('Drag to resize. Double-click to put it back to its usual size.');
   el.addEventListener('dblclick', () => { setSetting(key, defaultOf(key)); });
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault(); el.setPointerCapture(e.pointerId);
@@ -128,7 +128,7 @@ function wireTexts() {
 }
 async function copyText(kind) {
   const text = textBox(kind).value;
-  try { await navigator.clipboard.writeText(text); toast(text ? 'Copied.' : 'There is nothing to copy.'); }
-  catch (e) { toast('The browser did not allow copying.', true); }
+  try { await navigator.clipboard.writeText(text); toast(text ? lt('Copied.') : lt('There is nothing to copy.')); }
+  catch (e) { toast(lt('The browser did not allow copying.'), true); }
 }
 
