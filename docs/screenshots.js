@@ -30,6 +30,10 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
   { const r = await page.locator('#files').boundingBox(); await shot('filters.png', { x: 0, y: r.y, width: r.width + 4, height: 300 }); }
   await page.click('#fcClear');
 
+  // the overview
+  await page.click('#bOverview'); await page.waitForFunction(() => { const t = document.getElementById('ovBody').textContent; return /Smallest/.test(t) && /different tag/.test(t) && /Up to 75/.test(t); }); await page.waitForTimeout(200);
+  await shot('overview.png', await clipOf('#popOverview')); await page.click('#bOvClose');
+
   // the arrow on Save all, and the export dialog
   await page.click('#bSaveMore'); await page.waitForTimeout(200);
   { const r = await page.locator('#saveMenu').boundingBox(); await shot('save-menu.png', { x: 0, y: 0, width: r.x + r.width + 40, height: r.y + r.height + 14 }); }

@@ -96,8 +96,7 @@ function dupGroup() {
 }
 /* Called by the list's filter while "Duplicates" is chosen: are the sets known? Starts the look when they are not. */
 function dupReady() {
-  const root = MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '';
-  if (root !== dup.root) { dupForget(); dup.root = root; }             // another folder: nothing known of it yet
+  if (folderKey() !== dup.root) { dupForget(); dup.root = folderKey(); }             // another folder: nothing known of it yet
   if (state.entries.some(x => !dup.info.has(x.rel))) { if (!dup.busy) setTimeout(dupScan, 0); return false; }
   dupGroup(); return true;
 }

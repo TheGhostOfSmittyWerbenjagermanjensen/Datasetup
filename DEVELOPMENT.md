@@ -202,6 +202,13 @@ Things that are easy to get wrong:
   workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
   line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set
   them with `Datasetup.setFilters([...])` or by clicking.
+- **The overview** (`src/js/overview.js`). `ovGather` fills `ov.sizes` (rel -> width, height, bytes): through the
+  server in one call (`/api/sizes`, `picture_size` reading each file's first bytes), else `ovHeaderSize` on the
+  start of each file, else by decoding. `ovArea()` is the training size as an area (a side squared, or megapixels
+  of 1024 × 1024); `ovBucket` gives a shape. `ovRender` draws the panel from what is known and is called again as
+  more arrives. Its links call `ovGo`, which sets the filters; the four that are its own (`FILT_OV`: `small`,
+  `odd`, `thin`, `rare`) show in the row of switches only while on. `folderKey()` says which folder is open, so
+  that what is remembered for one folder is dropped when another is opened; duplicate finding uses it too.
 - **Duplicates** (`src/js/dupes.js`). The switch `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
@@ -423,7 +430,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-four; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-five; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.

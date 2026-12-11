@@ -261,6 +261,15 @@ const TIPS = {
   fcDirty: 'List only images with unsaved changes.',
   fcLong: 'List only images whose tags or caption count more tokens than the limit set in Settings. Each row says which text is over, and its count.',
   fcDupes: 'List only images that have a duplicate, in sets. This one also brings its own bars and headings.',
+  fcSmall: 'On: only images with fewer than half the pixels of the training size set in the overview. A click switches it off.',
+  fcOdd: 'On: only images whose shape (bucket) only one or two images have. A click switches it off.',
+  fcThin: 'On: only images whose tags file holds fewer than 3 tags, or whose caption fewer than 5 words, an emptied file included. A click switches it off.',
+  fcRare: 'On: only images that have a tag no other image has. A click switches it off.',
+  bOverview: 'The dataset overview: what each image has, image sizes against a training size, the shapes a trainer would sort them into, the tags in use, and how long the texts are. It changes nothing.',
+  bOvClose: 'Close the overview.',
+  ovUnit: 'How the training size is given: as the side of a square in pixels (1024 for SDXL, 512 for SD 1.5), or as an area in megapixels, where 1 MP is the area of 1024 x 1024.',
+  ovSide: 'The side of the square your trainer trains at. Image sizes and shapes are judged against its area.',
+  ovMP: 'The area your trainer trains at, in megapixels: 1 is 1024 x 1024, 0.25 is 512 x 512, 2 is about 1448 x 1448.',
   fcClear: 'Switch all of these off.',
 };
 const TOOL_TIPS = {

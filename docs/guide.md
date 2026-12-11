@@ -354,6 +354,28 @@ The menu beside All / Any sets how a term must match:
 | Whole words | also the tag `red hat` |
 | Any part | also `that` |
 
+### The overview
+
+The chart button above the image list opens one panel of counts for the folder. It changes nothing.
+
+- **What each image has:** how many images there are, and how many lack a tags file, a caption file or a mask,
+  have nearly empty text, or are unsaved. A count that lists something is a link: it closes the panel and switches
+  that filter on.
+- **Nearly empty text** counts a tags file with fewer than 3 tags and a caption with fewer than 5 words, an
+  emptied file included. This is how a file that was cleared by accident outside Datasetup shows up; inside
+  Datasetup, saving an emptied text removes its file, so the image then counts under "no tags file".
+- **Image size:** set the training size at the top, as the side of a square in pixels or as megapixels (1 MP is
+  the area of 1024 × 1024). Images with fewer pixels than that are "a little small", and with fewer than half
+  "much too small".
+- **Shapes:** the buckets a trainer would resize the images to at that size, sides in steps of 64. Trainers differ
+  in detail, so the counts are a guide. A shape that only one or two images have is shown in orange.
+- **Tags:** the most used, how many different ones there are, and how many are used by one image only, which is
+  where a misspelt tag shows.
+- **Length in tokens:** how many images' texts fall within each step, for the tokenizer chosen in Settings.
+
+Four filters exist only for these links: much too small, unusual shape, nearly empty text, a tag used once. Each
+shows in the row of switches, in orange, while it is on; a click on it switches it off.
+
 ### Finding duplicates
 
 Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its

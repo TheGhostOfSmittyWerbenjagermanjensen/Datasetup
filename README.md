@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.7.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.8.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -45,6 +45,8 @@ Everything is kept as plain files beside your images, the way trainers read them
   with A and D. Each image keeps its unsaved edits and its own undo history while you work on the others.
 - **Filters that combine:** by name, by tags or words, and by switches such as no caption file, unsaved, or over
   the token limit.
+- **An overview** of the set: what each image has, sizes against your training size, the buckets they fall into,
+  tag use and token lengths, each with a link to the images in question.
 - **Finds duplicates:** the same file, the same picture resized or saved again, or nearly the same; the extras
   are put away in a folder, never deleted.
 - **Crops** one image or many with one rectangle, keeping the originals.
@@ -204,6 +206,11 @@ More in the [full guide](docs/guide.md#tags-and-captions), which also covers
 ## Finding images: filters and duplicates
 
 <img src="docs/images/filters.png" alt="The filters above the image list: a name box, a row of icon switches with two switched on and named in a line under them, and the box for tags or words" width="300">
+
+The chart button above the list opens an **overview** of the whole set. Its counts are links to the images in
+question.
+
+<img src="docs/images/overview.png" alt="The overview panel: counts of what each image has, image sizes against the training size, bucket shapes, the most used tags and token lengths" width="560">
 
 Three things narrow the list, and they work together:
 

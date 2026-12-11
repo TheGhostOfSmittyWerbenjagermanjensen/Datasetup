@@ -501,6 +501,20 @@ def white_png(w, h):
     return PNG_SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
+def picture_sizes(recursive, skip=""):
+    """Width, height and file size of every listed picture, for the overview: {rel: [w, h, bytes]}. A size that the
+    file's first bytes do not give is 0, and the page then finds it by opening the picture."""
+    out = {}
+    for e in list_folder(recursive, (), skip):
+        path = inside(e["rel"])
+        size = picture_size(path) or (0, 0)
+        try:
+            out[e["rel"]] = [int(size[0]), int(size[1]), os.path.getsize(path)]
+        except OSError:
+            out[e["rel"]] = [0, 0, 0]
+    return out
+
+
 def export_dataset(dest, where, name, recursive, texts, skip, force, flat=False, fill=False):
     """Copy the open folder's pictures, with their text files and masks, into `dest` as a trainer wants them. The
     masks go `where` this export asks: "beside" each picture with the ending `name`, in a "folder" called `name`
@@ -3218,6 +3232,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(comfy_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/export":
                     return self._json(dict(_export))
+                if url.path == "/api/sizes":
+                    return self._json({"sizes": picture_sizes(q.get("sub") == "1", q.get("skip", ""))})
                 if url.path == "/api/taglists":
                     return self._json(taglists_status())
                 if url.path == "/api/tokens":
