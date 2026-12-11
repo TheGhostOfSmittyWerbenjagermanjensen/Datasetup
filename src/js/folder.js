@@ -249,8 +249,9 @@ async function loadListing(be) {
   $('empty').style.display = out.length ? 'none' : 'flex';
   if (!out.length) { toast('No images found in that folder.', true); updateUi(); requestDraw(); return; }
   await gotoIndex(0);
+  recCheck();                                              // unsaved work kept from an earlier time, if any
 }
-function okToLeave() { return !anyDirty() || confirm('There are unsaved changes. Open another folder and discard them?'); }
+function okToLeave() { if (!anyDirty()) return true; if (!confirm('There are unsaved changes. Open another folder and discard them?')) return false; recForget(); return true; }
 async function setDirectory(dir, sure) {
   if (!sure && !okToLeave()) return;
   state.dir = dir;

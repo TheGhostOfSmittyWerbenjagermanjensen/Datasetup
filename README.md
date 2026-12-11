@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.8.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.9.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -43,6 +43,8 @@ Everything is kept as plain files beside your images, the way trainers read them
 
 - **Works through a folder at a time.** Every image is listed with its tags, caption and mask; move between them
   with A and D. Each image keeps its unsaved edits and its own undo history while you work on the others.
+- **Keeps unsaved work safe:** if the browser crashes or the tab is closed, the unsaved tags, captions and masks
+  are offered again when the folder is next opened.
 - **Filters that combine:** by name, by tags or words, and by switches such as no caption file, unsaved, or over
   the token limit.
 - **An overview** of the set: what each image has, sizes against your training size, the buckets they fall into,

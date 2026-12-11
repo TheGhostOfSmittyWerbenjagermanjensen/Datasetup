@@ -202,6 +202,14 @@ Things that are easy to get wrong:
   workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
   line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set
   them with `Datasetup.setFilters([...])` or by clicking.
+- **Recovery** (`src/js/recover.js`). `recSweep` runs every 3 s: for each unsaved mask (`isDirty`) and text
+  (`text !== saved`) whose state differs from what was last put aside (`rec.sig`), `recStore.put`; for each that
+  is no longer unsaved, `recStore.del`. `recStore` is the server (`/api/recover/{put,del,list,get,clear}`, files
+  under `recovery/` in the data folder, one sub-folder per image folder, with an `index.json`) or IndexedDB
+  (`datasetup-recovery`, keyed by `folderKey()`). `recCheck` runs at the end of `loadListing` and asks once per
+  folder; "Not now" marks the copies as held so the sweep leaves them. `recForget` clears them when the user
+  chooses to drop unsaved work. Under the test server (`MS.test`) it is off unless the address has `?recover=1`,
+  so other suites are not asked. Settings are also sent on `pagehide` if a change is still waiting.
 - **The overview** (`src/js/overview.js`). `ovGather` fills `ov.sizes` (rel -> width, height, bytes): through the
   server in one call (`/api/sizes`, `picture_size` reading each file's first bytes), else `ovHeaderSize` on the
   start of each file, else by decoding. `ovArea()` is the training size as an area (a side squared, or megapixels
@@ -505,7 +513,8 @@ Report these honestly whenever they are relevant:
 - Hand-painted marks (`manual`) exist for the session only; a mask loaded from disk has none.
 - Grow/shrink/smooth round a mask with many grey levels to 12 levels in the changed fringe.
 - Closing a tab with unsaved work can only show the browser's own leave/stay prompt; Exit offers a save.
-- Unsaved edits live in memory only; there is no crash recovery.
+- Recovery copies are put aside every 3 s, so the last moments before a crash can be missing; undo history,
+  selections and an unapplied crop are not kept.
 - An earlier cause was never found for the page once not opening when the launcher got an empty folder answer;
   the launcher no longer asks, so it should not recur.
 

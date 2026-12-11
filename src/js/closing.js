@@ -40,6 +40,7 @@ async function exitApp() {
     const a = await ask(`${n} image${n === 1 ? ' has' : 's have'} unsaved changes.`, [['save', 'Save all and exit', true], ['discard', 'Exit without saving'], ['cancel', 'Cancel']]);
     if (a === 'cancel') return;
     if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Datasetup is still open.', true); return; } }
+    if (a === 'discard') await recForget();                // left behind on purpose: nothing to offer next time
   }
   exiting = true;
   const b = serverBase(), stops = b !== null && S.stopServer;

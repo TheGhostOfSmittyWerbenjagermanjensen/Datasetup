@@ -173,6 +173,7 @@ LAMA_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
 LAMA_MB = 208
 COMFY_FILE = os.path.join(DATA, "local_comfy.json")   # where the user's ComfyUI is, and which workflow to send it
 LISTS_DIR = os.path.join(DATA, "tag_lists")            # tag lists downloaded for autocomplete
+REC_DIR = os.path.join(DATA, "recovery")              # unsaved work put aside, a folder for each dataset folder
 TOK_DIR = os.path.join(DATA, "tokenizers")             # vocabularies downloaded for the token count
 CLIP_MERGES = os.path.join(HERE, "sam_engine", "clip_tokenizer", "merges.txt")
 T5_URL = "https://huggingface.co/google/t5-v1_1-xxl/resolve/main/spiece.model"
@@ -499,6 +500,94 @@ def white_png(w, h):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
     raw = (b"\x00" + b"\xff" * w) * h
     return PNG_SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+
+# --------------------------------------------------------------------------------------------- recovery
+# Copies of unsaved tags, captions and masks, which the page sends a few seconds after a change and takes back when
+# the work is saved. They are kept beside the server, never in the dataset: a folder named by a hash of the dataset
+# folder's path, files named by a hash of the picture's name, and index.json saying which is which.
+REC_KINDS = ("tags", "caption", "mask")
+_rec_lock = threading.Lock()
+
+
+def _rec_dir():
+    root = _state["folder"]
+    if not root:
+        raise ValueError("No folder is open.")
+    return os.path.join(REC_DIR, hashlib.sha256(os.path.realpath(root).encode("utf-8")).hexdigest()[:16])
+
+
+def _rec_index(folder):
+    try:
+        with open(os.path.join(folder, "index.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _rec_write(folder, index):
+    tmp = os.path.join(folder, "index.json.part")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(index, f)
+    os.replace(tmp, os.path.join(folder, "index.json"))
+
+
+def _rec_name(rel, kind):
+    if kind not in REC_KINDS or not rel or len(rel) > 2000:
+        raise ValueError("That is not something kept for recovery.")
+    return hashlib.sha256(rel.encode("utf-8")).hexdigest()[:24] + "." + kind
+
+
+def recover_put(rel, kind, body):
+    name, folder = _rec_name(rel, kind), _rec_dir()
+    with _rec_lock:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name + ".part"), "wb") as f:
+            f.write(body)
+        os.replace(os.path.join(folder, name + ".part"), os.path.join(folder, name))
+        index = _rec_index(folder)
+        index[name] = {"rel": rel, "kind": kind, "time": int(time.time() * 1000)}
+        _rec_write(folder, index)
+    return {"ok": True}
+
+
+def recover_del(rel, kind):
+    name, folder = _rec_name(rel, kind), _rec_dir()
+    with _rec_lock:
+        index = _rec_index(folder)
+        if index.pop(name, None) is not None:
+            _rec_write(folder, index)
+        try:
+            os.remove(os.path.join(folder, name))
+        except OSError:
+            pass
+    return {"ok": True}
+
+
+def recover_list():
+    folder = _rec_dir()
+    with _rec_lock:
+        return {"items": [v for k, v in _rec_index(folder).items() if os.path.isfile(os.path.join(folder, k))]}
+
+
+def recover_get(rel, kind):
+    path = os.path.join(_rec_dir(), _rec_name(rel, kind))
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def recover_clear():
+    folder = _rec_dir()
+    with _rec_lock:
+        shutil.rmtree(folder, ignore_errors=True)
+        try:
+            os.rmdir(REC_DIR)                         # only when it is empty
+        except OSError:
+            pass
+    return {"ok": True}
 
 
 def picture_sizes(recursive, skip=""):
@@ -3210,7 +3299,8 @@ class Handler(BaseHTTPRequestHandler):
                 with open(page, "rb") as f:
                     html = f.read().decode("utf-8")
                 info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
-                                   "samSetup": True, "tagger": tag_effective()["ready"], "captioner": True, "settings": read_settings()})
+                                   "samSetup": True, "tagger": tag_effective()["ready"], "captioner": True, "settings": read_settings(),
+                                   "test": bool(_state["args"].mock or _state["args"].test_sam)})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
@@ -3232,6 +3322,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(comfy_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/export":
                     return self._json(dict(_export))
+                if url.path == "/api/recover/list":
+                    return self._json(recover_list())
+                if url.path == "/api/recover/get":
+                    data = recover_get(q.get("rel", ""), q.get("kind", ""))
+                    if data is None:
+                        return self._text(404, "Nothing is kept for that.")
+                    return self._send(200, data, "image/png" if q.get("kind") == "mask" else "text/plain; charset=utf-8")
                 if url.path == "/api/sizes":
                     return self._json({"sizes": picture_sizes(q.get("sub") == "1", q.get("skip", ""))})
                 if url.path == "/api/taglists":
@@ -3355,6 +3452,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(export_dataset(want.get("dest", ""), want.get("where", ""), want.get("name", ""), bool(want.get("sub")),
                                                      [text_ext(t) for t in want.get("texts", [])], str(want.get("skip", "")), q.get("force") == "1",
                                                      flat=bool(want.get("flat")), fill=bool(want.get("fill"))))
+                if url.path == "/api/recover/put":
+                    return self._json(recover_put(q.get("rel", ""), q.get("kind", ""), self._body()))
+                if url.path == "/api/recover/del":
+                    self._body()
+                    return self._json(recover_del(q.get("rel", ""), q.get("kind", "")))
+                if url.path == "/api/recover/clear":
+                    self._body()
+                    return self._json(recover_clear())
                 if url.path == "/api/tokens/get":
                     self._body()
                     return self._json(tokens_get())

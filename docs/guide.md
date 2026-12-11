@@ -913,6 +913,26 @@ place. All of this is under Settings:
 To get a file back, copy it out of the backups folder over the present one (with Datasetup closed, or the folder
 opened again afterwards).
 
+### Unsaved work is kept for recovery
+
+Unsaved tags, captions and masks are in the page's memory until you save. So that a closed tab, a browser crash
+or a power cut does not lose them, a copy of each unsaved one is put aside a few seconds after it changes, and
+taken away again as soon as it is saved.
+
+When you open a folder for which such copies exist, Datasetup lists the images and asks:
+
+- **Bring it back** loads them as unsaved changes, with their orange badges, for you to look over. Nothing is
+  written to the dataset until you save.
+- **Discard it** removes the copies.
+- **Not now** leaves them for the next time the folder is opened.
+
+Choosing to leave without saving (**Exit** → discard, or opening another folder and confirming) removes the
+copies too, since that is a decision to drop the work. The copies never go into the image folder: with the
+server they are in a folder named `recovery` beside the server's own files; without it they are in the browser's
+storage for the page. The undo history, selections and a crop that was not applied are not kept. It can be
+turned off under **Settings → Closing**; a change made in the last three seconds or so before a crash may not
+have been put aside yet.
+
 ## Opening a folder through the server
 
 In server mode, **Open** shows this computer's own folder window (the server opens it, since the
@@ -925,6 +945,8 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 - Closing the tab or the browser also stops the server, a few seconds after the last Datasetup tab is gone.
   A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
   "leave" or "stay", so use **Exit** when you want to be offered a save.
+- If the page goes away without a save (a crash, a closed browser), the unsaved work is offered again the next
+  time the folder is opened; see [Unsaved work is kept for recovery](#unsaved-work-is-kept-for-recovery).
 - Both the question about unsaved masks and the automatic stop can be turned off under **Settings → Closing**.
   `--keep-running` on the server's command line also disables the automatic stop.
 
