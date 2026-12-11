@@ -32,6 +32,7 @@ run data2 dup.js         "finding duplicates"                --keep-running
 run data2 ov.js          "dataset overview"                  --keep-running
 run data2 rec.js         "recovery of unsaved work"          --keep-running
 run data  ren.js         "rename and number"                 --keep-running
+run data2 imp.js         "tag implications"                  --keep-running
 run data2 inp.js         "erasing from the image"            --keep-running
 run data2 gen.js         "generating through ComfyUI"        --keep-running
 run data2 auto.js        "auto-tagging"                      --keep-running

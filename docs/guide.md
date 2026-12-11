@@ -514,6 +514,29 @@ dresses of different colours are not marked). A button brings the built-in ones 
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
   a bar or an edge to put it back to its usual size.
 
+### Implied tags
+
+On the sites the tags come from, some tags imply others: `cat ears` implies `animal ears`, and a character
+implies the series it is from. Training rarely needs both: the narrower tag carries the wider one, and a LoRA
+trained with both can come to want both in the prompt. So an implied tag that stands beside the tag implying it
+is underlined with green dots.
+
+- **Right-click** the tag for what to do: remove it, remove the other, say that both are right in this image,
+  or never mark that pair again. These are the same choices as for a redundant tag.
+- **Bulk → Implied → Remove implied tags** takes them out of the selected, filtered or all images. Pairs you
+  have said are fine are left. **Add implied tags** does the opposite, for training with every implied tag
+  written out: it adds the ones an image lacks, at the end.
+- **Whose implications:** Settings → Tag help → **Tag implications** offers Danbooru's (21,241 implications, as
+  of June 2024), e621's (52,868, as of May 2025), both, or a file of your own. The server fetches a list once,
+  when you ask, and keeps it; nothing about your images is sent. Tags the sites have added since those dates
+  have no implications here.
+- **A file of your own** can be lines such as `cat ears -> animal ears`, a CSV with the columns
+  `antecedent_name` and `consequent_name`, or a JSON object of `"tag": ["implied", …]`. Opened as a file,
+  without the server, only this is on offer.
+- Implications are followed along a chain: `kitsune` implies `fox ears`, which implies `animal ears`.
+- **Under the Tags box, list implied tags the image does not have** (off to begin with) shows the missing ones
+  as buttons that add them.
+
 ### Saving
 
 Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the

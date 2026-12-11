@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.14.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.15.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **Tags, captions and masks for image training sets.** Point it at a folder of images and write, tag, caption and
@@ -52,6 +52,8 @@ Everything is kept as plain files beside your images, the way trainers read them
   tag use and token lengths, each with a link to the images in question.
 - **Finds duplicates:** the same file, the same picture resized or saved again, or nearly the same; the extras
   are put away in a folder, never deleted.
+- **Marks implied tags** (`animal ears` beside `cat ears`), from Danbooru's or e621's implications, and removes
+  or adds them in bulk.
 - **Renames and numbers** the images, with everything that belongs to them, and can undo it.
 - **Crops** one image or many with one rectangle, keeping the originals.
 - **Exports for training:** a clean copy of the set, with masks where your trainer wants them.

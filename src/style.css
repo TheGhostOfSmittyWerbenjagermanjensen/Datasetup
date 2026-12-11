@@ -309,6 +309,9 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 @media (max-width:760px){#ovBody{grid-template-columns:1fr} #ovBody .full{grid-column:1} .ovtiles{grid-template-columns:repeat(3,1fr)} .ovsize{grid-template-columns:1fr}}
 .tok.over{color:#ffb454} .tag.over{color:#ffb454;border-color:#7a5a20} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
+.rd.implied{text-decoration:underline dotted #58c4b0;text-decoration-thickness:2px;text-decoration-skip-ink:none;text-underline-offset:3px}
+#impMissBox{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);padding:4px 2px 0} #impMissBox[hidden]{display:none}
+#impMissBox button{border:1px dashed #58c4b0;border-radius:10px;padding:0 8px;background:none;font-size:12px;line-height:1.6}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
 #ctx button{justify-content:flex-start;text-align:left;white-space:normal}

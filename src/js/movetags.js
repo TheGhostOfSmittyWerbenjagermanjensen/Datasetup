@@ -78,8 +78,8 @@ function commitLines(step) {
 }
 /* The underlines of tags that may be redundant, as in the other view: wavy, red for sure and orange for maybe. */
 function markLines() {
-  const inputs = [...$('tagLines').querySelectorAll('.tl:not(.add) input')], marks = S.redunMark ? redundancy(inputs.map(i => i.value.trim()), curEntry()) : [];
-  inputs.forEach((inp, i) => { const m = marks[i]; inp.classList.toggle('rd', !!m); inp.classList.toggle('sure', !!m && m.kind === 'sure'); inp.classList.toggle('maybe', !!m && m.kind === 'maybe'); });
+  const inputs = [...$('tagLines').querySelectorAll('.tl:not(.add) input')], marks = marksOn() ? shownMarks(inputs.map(i => i.value.trim()), curEntry()) : [];
+  inputs.forEach((inp, i) => { const m = marks[i]; inp.classList.toggle('rd', !!m); inp.classList.toggle('sure', !!m && m.kind === 'sure'); inp.classList.toggle('maybe', !!m && m.kind === 'maybe'); inp.classList.toggle('implied', !!m && m.kind === 'implied'); });
 }
 function renderLines(focus) {
   const box = $('tagLines'), ta = $('tagText'), ro = ta.readOnly, tags = tagsOf(ta.value);

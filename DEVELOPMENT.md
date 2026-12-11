@@ -47,6 +47,7 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 | `datasetup.html` | The whole editor in one file, no dependencies. **Built** from `src/` by `build.py`: do not edit it by hand |
 | `src/`, `build.py` | The page's source in parts, and the script that joins them (see [How the page is organised](#how-the-page-is-organised)) |
 | `datasetup_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
+| `tiny_parquet.py` | A small reader for Parquet files, used by the server for the tag dictionary |
 | `datasetup_sam_worker.py` | The process that holds the SAM model; started by the server |
 | `datasetup_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
 | `datasetup_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
@@ -217,6 +218,13 @@ Things that are easy to get wrong:
   file; `renRun` moves them, by way of spare names (`~renN~name`) when a new name is still another image's, and
   takes everything back if a move fails. The last renaming's pairs are in `localStorage` (`datasetup.renamed`,
   with `folderKey()`), which is what "Undo the last renaming" reads. Suite `ren.js`.
+- **Tag implications** (`src/js/implies.js`). The server fetches the offered files (`KNOW`: a fixed revision and
+  a SHA-256 each; `/api/know`, `/api/know/get|remove|read`), unpacks a `.gz`, and hands the text over; the page
+  parses it (`impParse`: the sites' CSV, JSON, or arrow lines) into `imp.map`. `impOf` follows chains, `impMarks`
+  gives the implied tags of one image, and `redundancy()` reports them as kind `implied` beside its own kinds, so
+  the marks, the menu and the dismissed pairs (`redunOk`, `redunHere`) are shared. `tiny_parquet.py` is a small
+  Parquet reader in plain Python for the tag dictionary, which is only published in that form; it was checked
+  against pyarrow on all of that file's rows. Suite `imp.js`.
 - **The text filter's language** (`parseQuery`, `textMatch` in `src/js/list.js`): conditions (commas) hold
   alternatives (`|`, `OR`) of terms (`AND`), each term possibly absent (`-`, `NOT`) or a pattern (`*`, `?`,
   made a regular expression by `wildRe`). Quoted text is masked out before the splitting, so nothing in it counts.

@@ -42,7 +42,7 @@ jobs:
 
       - name: Check the server script
         if: steps.v.outputs.needed == 'yes'
-        run: python3 build.py --check && python3 -m py_compile datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py sam_engine/*.py && rm -rf __pycache__ sam_engine/__pycache__
+        run: python3 build.py --check && python3 -m py_compile datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py tiny_parquet.py sam_engine/*.py && rm -rf __pycache__ sam_engine/__pycache__
 
       - name: Build the zip
         if: steps.v.outputs.needed == 'yes'
@@ -51,7 +51,7 @@ jobs:
         run: |
           dir="Datasetup-$TAG"
           mkdir "$dir"
-          cp datasetup.html datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py "Start Datasetup.bat" start-datasetup.sh README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
+          cp datasetup.html datasetup_server.py datasetup_sam_worker.py datasetup_tag_worker.py datasetup_caption_worker.py tiny_parquet.py "Start Datasetup.bat" start-datasetup.sh README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
           mkdir -p "$dir/docs" && cp -r docs/images docs/guide.md docs/sam.md "$dir/docs/"   # what the README links to and shows
           chmod +x "$dir/start-datasetup.sh"
           cp -r sam_engine "$dir/"      # the SAM 3.1 engine, GPL-3.0, with its own LICENSE and README
