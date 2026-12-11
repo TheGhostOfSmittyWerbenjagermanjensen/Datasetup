@@ -15,6 +15,8 @@ function tf(s, v) { return t(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v
 /* One of two texts by a number, as English needs: tn(n, '{n} image', '{n} images'). Each is looked up by itself, so
    a language with other rules for numbers translates both as it needs; {n} is the number. */
 function tn(n, one, many, v) { return tf(n === 1 ? one : many, Object.assign({ n }, v)); }
+/* Marks a text kept in a table for the list of texts to translate; the place that shows it calls t(). */
+function tx(s) { return s; }
 function tipText(key, en) { return (I18N.tips && I18N.tips[key]) || en; }
 function langWanted() {
   const s = S.lang; if (s && s !== 'auto') return I18N.names[s] ? s : 'en';
