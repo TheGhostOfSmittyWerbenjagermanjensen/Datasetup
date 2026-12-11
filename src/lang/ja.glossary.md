@@ -126,6 +126,23 @@
 | Exit without saving | 保存せずに終了 | まだ `ja.json` にないメッセージ。ツールチップ内で先に使用 |
 | Not for this image | この画像では不要 | 同上 |
 | both are right in this image | この画像では両方正しい | 同上 |
+| put away (duplicates) | 片付ける | 重複を duplicates フォルダーへ移動すること。結果の通知は「移動しました」 |
+| written anew (export) | 書き直す | 画像の再書き出し。smaller = 縮小 |
+| Datasetup’s own set-up / its own folder | Datasetup 独自のセットアップ / 専用フォルダー | |
+| launcher | ランチャー | |
+| Ready / is ready | 準備完了 / 準備ができました | Connected = 接続済み |
+| {sure} sure | 確信度 {sure} | タガーのチップの説明 |
+| run (of 75 CLIP tokens) | チャンク | |
+| Never suggest / Suggest again | 今後候補に出さない / 再び候補に出す | |
+| anyway (Crop it anyway, Export anyway) | それでも | |
+| Bring it back (recovery) / Not now | 復元する / 今はしない | |
+| tag kinds: artist, copyright, character, meta, species, lore, other | アーティスト、版権、キャラクター、メタ、種族、ロア、その他 | |
+| Date changed / File size / Number of tags / Caption length | 更新日時 / ファイルサイズ / タグ数 / キャプションの長さ | 並び順の名前 |
+| Empty (wheel slot) | 空き | |
+| known in {lang} (translations) | {lang} で登録 | |
+
+メッセージ内の数え方: 「画像 {n} 枚」「タグ {n} 個」「マスク {n} 枚」「タグファイル {n} 個」「{n} 語」「{n} トークン」。進行状況は「{i} / {n}」。
+文に差し込む句（`{where}`）は助詞まで含めて訳す: 「フォルダー「{sub}」に」「{name}.bak として」。理由の句（`{name}: {why}。`）は句点なしの文で訳す。
 
 ## 訳さないもの
 

@@ -119,3 +119,37 @@
 - 不译：产品名 Datasetup，训练器和工具名（OneTrainer、ComfyUI、LM Studio…），文件名、后缀和路径（`name.txt`、`-masklabel`、`originals`…），示例标签，按键名（Ctrl、Shift、Alt、Tab、Enter、Esc），运算符 OR / AND / NOT。
 - 组合键写作“Ctrl+S”“Shift+点击”“Alt+滚轮”。
 - 界面中尚无译文的名称（如按钮“B & W”、设置分区“AI tools”）在提示和 README 中保留英文。
+
+## 消息（msgs）中新增的术语
+
+| English | 中文 | 备注 |
+|---|---|---|
+| launcher | 启动器 | |
+| Ready / Not ready yet | 已就绪 / 尚未就绪 | |
+| stand-in model | 占位模型 | |
+| put away (duplicates) | 收起 | 与 tips 一致；按钮：收起另一张 / 收起其余 {n} 张 |
+| Not duplicates | 非重复 | |
+| keep (badge) / the one that stays | 保留 / 留下的那张 | |
+| original (crop) / Restore original | 原图 / 恢复原图 | bring back：恢复 |
+| written anew | 重新写入 | 导出时重新编码图像 |
+| see-through | 透明 | |
+| privacy noise | 隐私噪点 | |
+| run (75 CLIP tokens) | 段 | |
+| vocabulary | 词表 | |
+| other name (tag alias) | 别名 / 别的名称 | |
+| guess (convert) | 猜测 | |
+| artist / copyright / meta / species / lore / other | 画师 / 版权 / 元标签 / 物种 / 设定 / 其他 | 标签类别 |
+| nearly empty | 近乎为空 | |
+| A little small / Much too small / Large enough | 略小 / 过小 / 足够大 | |
+| Unusual shape | 罕见比例 | |
+| unsaved work | 未保存的工作 | Bring it back：恢复 |
+| Not now / Not yet | 暂不 | |
+| Go ahead? | 继续吗？ | |
+| anyway | 仍然 | 仍然裁剪 / 仍然导出 |
+| taken back (steps) | 撤回 | 与“撤销”（Undo）区分 |
+| unload | 卸载 | |
+| centre / (empty) (wheel) | 中心 / （空） | |
+
+- 计数：英文单复数两条通常用同一译文；量词：图像“张”、标签/蒙版/文件“个”、描述“条”、重复项“组”。
+- 进度写作“{i} / {n}”；进行中的提示用“正在…”，保留结尾的“…”。
+- 填入句中的短语（设备、原因、位置）译成可直接拼接的形式：设备放在冒号或括号后（“运行设备：{device}”），`{where}` 自带“在…中”/“为…”。

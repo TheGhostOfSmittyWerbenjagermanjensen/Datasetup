@@ -253,9 +253,15 @@ Things that are easy to get wrong:
   `page.html`: an element whose children are only text and plain inline tags is one text (its inner HTML, spaces
   collapsed, is the key), other text nodes and the attributes `placeholder`, `aria-label` and `title` are texts
   of their own. `langApply` puts the translation where the text is still what was last put there, so what the
-  program has written since is never overwritten. Tooltips go through `tipText(key, english)`. Text built in
-  JavaScript is English unless it goes through `t()`; that is the next step.
-  **When you add or change a text in `page.html` or a tooltip:** run the server and `node tests/lang.js --write`
+  program has written since is never overwritten. Tooltips go through `tipText(key, english)`.
+  **Text built in JavaScript** goes through `lt('text')`, `ltf('text with {place}', { place })` or
+  `ltn(n, 'one {n} thing', '{n} things')`; the English text itself is the key, and it must be a plain literal,
+  because `tests/lang_msgs.js` collects these literals from the source (`ltx('text')` marks one kept in a table,
+  to be shown with `lt(TABLE[k])`). Write whole sentences, never pieces: other languages order words otherwise.
+  A text that English builds from several counts fills noun phrases made with `ltn` into a sentence made with
+  `ltf`. When the language changes, `langRefresh` calls the functions in `LANG_REDRAW`, which draw the parts of
+  the page the program writes; add a new such function there. The server's own messages are not translated.
+  **When you add or change a text in `page.html`, a tooltip, or a text in JavaScript:** run the server and `node tests/lang.js --write`
   (with the server running as the suites start it) to bring `src/lang/keys.json` up to date, add the translation
   to each `src/lang/<code>.json` (the glossaries beside them say which words were chosen), and run `python
   build.py`. Suite `lang.js` fails while a text has no translation, or one has lost its markup. Mark an element

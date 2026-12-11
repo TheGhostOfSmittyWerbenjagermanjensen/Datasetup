@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ wiring */
+/* What the empty page says about how to begin; kept so that it can be said again in another language. */
+function emptyHowSet(en) { const el = $('emptyHow'); if (en) el._en = en; if (el._en) el.innerHTML = lt(el._en); }
 function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
@@ -59,10 +61,10 @@ new ResizeObserver(fitHeader).observe(document.querySelector('header')); documen
 { const want = new URLSearchParams(location.search).get('ws'); if (want === 'masks' || want === 'tags') S.workspace = want; }      // a link may name the workspace to open in
 resize(); fitHeader(); setTool('brush'); setWorkspace(S.workspace === 'masks' ? 'masks' : 'tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
-  $('emptyHow').innerHTML = lt('Press <b>Open</b> and choose your dataset folder, or paste its full path. The Datasetup server on this computer reads and saves the files.');
+  emptyHowSet(ltx('Press <b>Open</b> and choose your dataset folder, or paste its full path. The Datasetup server on this computer reads and saves the files.'));
   if (MS.folder) withBusy(lt('Reading folder…'), () => openServerFolder(''));
 } else if (!window.showDirectoryPicker) {
-  $('emptyHow').innerHTML = lt('<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.');
+  emptyHowSet(ltx('<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.'));
 }
 
 /* For scripted checks: the same entry points the buttons use. */

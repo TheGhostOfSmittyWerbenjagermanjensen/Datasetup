@@ -134,7 +134,7 @@ function tokNote(text) {
   const count = ltn(n, '{n} token', '{n} tokens');
   const shown = over ? ltf('{count} (over {max})', { count, max }) : runs ? (of >= runs ? ltf('{count} · {runs} of {of} runs', { count, runs, of }) : ltf('{count} · {runs} runs', { count, runs })) : count;
   const tip = (clip ? lt('CLIP tokens, without the start and end markers a trainer adds.') : lt('T5 tokens, without the start and end markers a trainer adds.')) + (runs ? ' ' + lt('CLIP reads 75 tokens at a time; a trainer that joins runs cuts the text where the orange marks are.') : '') + (over ? ' ' + ltf('More than the {max} set in Settings.', { max }) : '');
-  return ` · <span class="tok${over ? ' over' : ''}" title="${tip}">${shown}</span>`;
+  return ` · <span class="tok${over ? ' over' : ''}" title="${tip.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${shown}</span>`;
 }
 function tokShow() {
   const k = S.tokKind, row = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };

@@ -39,7 +39,7 @@ const L = path.join(__dirname, '..', 'src', 'lang'), CODES = ['es', 'ja', 'zh'];
   const snap = () => page.evaluate(() => ({ save: document.querySelector('#bSave .lbl').textContent, tip: document.getElementById('bSave').title, hint: document.getElementById('fText').placeholder, head: [...document.querySelectorAll('#setBody h3')].map(h => h.textContent).join('|'),
     opt: document.querySelector('[data-k="filtMatch"]').options[0].textContent, lang: document.documentElement.lang, code: Datasetup.I18N.code, sam: document.getElementById('samState').textContent, all: Datasetup.I18N.nodes.map(n => n.attr ? n.el.getAttribute(n.attr) : n.html ? n.el.innerHTML : n.node.nodeValue).join('\u0001') }));
   const to = async (code) => { await page.evaluate((c) => Datasetup.setSetting('lang', c), code); await page.waitForFunction((c) => Datasetup.I18N.code === c, code === 'auto' ? 'en' : code); await page.waitForTimeout(150); return snap(); };
-  const en = await snap();
+  const en = await snap(), enInfo = await page.evaluate(() => document.getElementById('tagInfo').textContent);
   ok(en.code === 'en' && en.save === 'Save' && en.lang === 'en', 'a browser set to English gets the page in English');
   await page.evaluate(() => { document.getElementById('samState').textContent = 'Something the program wrote'; });
   const seen = {};
@@ -48,6 +48,8 @@ const L = path.join(__dirname, '..', 'src', 'lang'), CODES = ['es', 'ja', 'zh'];
     ok(s.save === j.text.Save && s.save !== 'Save' && s.hint === j.text['Filter by name'] && s.opt === j.text['Whole tags'] && s.head !== en.head && s.lang.startsWith(code), `${code}: labels, hints, choices and headings are in the language`, [s.save, s.hint, s.opt]);
     ok(s.tip.startsWith(j.tips.bSave) && /\(Ctrl\+S\)$/.test(s.tip) && s.tip !== en.tip, `${code}: so are the descriptions, which keep their key`, s.tip.slice(-24));
     ok(s.sam === 'Something the program wrote', `${code}: what the program has written itself is left alone`);
+    const dyn = await page.evaluate(() => ({ info: document.getElementById('tagInfo').textContent, errors: Datasetup.I18N.errors || [], count: document.getElementById('sCount') ? document.getElementById('sCount').textContent : '' }));
+    ok(dyn.info !== enInfo && dyn.info.includes((j.msgs || {})['no file yet'] || '\u0000') && !dyn.errors.length, `${code}: what the program writes as it goes is in the language too, and redrawing it raised no error`, [dyn.info, dyn.errors]);
     const r = await page.evaluate(() => { const h = document.querySelector('header'); return { rows: h.offsetHeight < 50 ? 1 : 2, wide: document.documentElement.scrollWidth > innerWidth }; });
     ok(r.rows === 1 && !r.wide, `${code}: the top bar is still one row at 1920 wide`, r);
     await page.click('#bSettings'); const out = [];

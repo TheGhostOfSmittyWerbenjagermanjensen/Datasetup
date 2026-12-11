@@ -52,7 +52,22 @@ function langApply() {
   document.documentElement.lang = I18N.code === 'zh' ? 'zh-Hans' : I18N.code;
   if (typeof applyTips === 'function') applyTips();
   if (typeof secRelabel === 'function') secRelabel();
+  langRefresh();
   if (typeof fitHeader === 'function') fitHeader();                    // the words in the top bar are of another length now
+}
+/* The parts of the page that the program writes itself are written again, now in the language chosen: each of
+   these draws one of them from what is known, and none changes anything else. */
+const LANG_REDRAW = ['emptyHowSet', 'updateUi', 'showPanels', 'showTexts', 'renderHl', 'renderLines', 'paintPicked', 'filterCount', 'kindOptions', 'sortShow', 'lassoHint', 'setClipState', 'tokShow',
+  'renderKeys', 'refreshKeyHints', 'showWheelKeys', 'renderWheelEditor', 'impShowSettings', 'impShowMiss', 'tcShowSettings', 'trShowSettings', 'trShow', 'renShow', 'bakShow', 'maskShow', 'ovRender', 'dupArrange',
+  'cropShow', 'inpShow', 'exApply', 'exShapeShow'];      // the set-up panels of SAM, the tagger and the captioner draw from the server's answer, the next time they ask
+function langRefresh() {
+  I18N.errors = [];
+  const call = (name, ...a) => { try { const f = window[name]; if (typeof f === 'function') { const r = f(...a); if (r && r.catch) r.catch(() => {}); } } catch (e) { I18N.errors.push(name + ': ' + e.message); console.error(name, e); } };
+  if (typeof state === 'undefined' || typeof backend === 'undefined') return;          // the page is still starting: it draws itself
+  for (const name of LANG_REDRAW) { if ((name === 'exApply' || name === 'exShapeShow') && $('popExport').hidden) continue; call(name); }
+  if (!$('popConvert').hidden) call('convShow');
+  for (const e of state.entries) call('updateRow', e);
+  const sel = $('cropAspect'); if (sel && typeof CROP_ASPECTS !== 'undefined') for (const o of sel.options) { const a = CROP_ASPECTS.find(x => x[0] === o.value); if (a) o.textContent = lt(a[1]); }
 }
 /* Load the wanted language's file and show the page in it. English needs no file. */
 function langSet() {

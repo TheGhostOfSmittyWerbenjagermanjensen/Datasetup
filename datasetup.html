@@ -1266,7 +1266,22 @@ function langApply() {
   document.documentElement.lang = I18N.code === 'zh' ? 'zh-Hans' : I18N.code;
   if (typeof applyTips === 'function') applyTips();
   if (typeof secRelabel === 'function') secRelabel();
+  langRefresh();
   if (typeof fitHeader === 'function') fitHeader();                    // the words in the top bar are of another length now
+}
+/* The parts of the page that the program writes itself are written again, now in the language chosen: each of
+   these draws one of them from what is known, and none changes anything else. */
+const LANG_REDRAW = ['emptyHowSet', 'updateUi', 'showPanels', 'showTexts', 'renderHl', 'renderLines', 'paintPicked', 'filterCount', 'kindOptions', 'sortShow', 'lassoHint', 'setClipState', 'tokShow',
+  'renderKeys', 'refreshKeyHints', 'showWheelKeys', 'renderWheelEditor', 'impShowSettings', 'impShowMiss', 'tcShowSettings', 'trShowSettings', 'trShow', 'renShow', 'bakShow', 'maskShow', 'ovRender', 'dupArrange',
+  'cropShow', 'inpShow', 'exApply', 'exShapeShow'];      // the set-up panels of SAM, the tagger and the captioner draw from the server's answer, the next time they ask
+function langRefresh() {
+  I18N.errors = [];
+  const call = (name, ...a) => { try { const f = window[name]; if (typeof f === 'function') { const r = f(...a); if (r && r.catch) r.catch(() => {}); } } catch (e) { I18N.errors.push(name + ': ' + e.message); console.error(name, e); } };
+  if (typeof state === 'undefined' || typeof backend === 'undefined') return;          // the page is still starting: it draws itself
+  for (const name of LANG_REDRAW) { if ((name === 'exApply' || name === 'exShapeShow') && $('popExport').hidden) continue; call(name); }
+  if (!$('popConvert').hidden) call('convShow');
+  for (const e of state.entries) call('updateRow', e);
+  const sel = $('cropAspect'); if (sel && typeof CROP_ASPECTS !== 'undefined') for (const o of sel.options) { const a = CROP_ASPECTS.find(x => x[0] === o.value); if (a) o.textContent = lt(a[1]); }
 }
 /* Load the wanted language's file and show the page in it. English needs no file. */
 function langSet() {
@@ -5103,7 +5118,7 @@ function tokNote(text) {
   const count = ltn(n, '{n} token', '{n} tokens');
   const shown = over ? ltf('{count} (over {max})', { count, max }) : runs ? (of >= runs ? ltf('{count} · {runs} of {of} runs', { count, runs, of }) : ltf('{count} · {runs} runs', { count, runs })) : count;
   const tip = (clip ? lt('CLIP tokens, without the start and end markers a trainer adds.') : lt('T5 tokens, without the start and end markers a trainer adds.')) + (runs ? ' ' + lt('CLIP reads 75 tokens at a time; a trainer that joins runs cuts the text where the orange marks are.') : '') + (over ? ' ' + ltf('More than the {max} set in Settings.', { max }) : '');
-  return ` · <span class="tok${over ? ' over' : ''}" title="${tip}">${shown}</span>`;
+  return ` · <span class="tok${over ? ' over' : ''}" title="${tip.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${shown}</span>`;
 }
 function tokShow() {
   const k = S.tokKind, row = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
@@ -7793,6 +7808,8 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
+/* What the empty page says about how to begin; kept so that it can be said again in another language. */
+function emptyHowSet(en) { const el = $('emptyHow'); if (en) el._en = en; if (el._en) el.innerHTML = lt(el._en); }
 function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
@@ -7852,10 +7869,10 @@ new ResizeObserver(fitHeader).observe(document.querySelector('header')); documen
 { const want = new URLSearchParams(location.search).get('ws'); if (want === 'masks' || want === 'tags') S.workspace = want; }      // a link may name the workspace to open in
 resize(); fitHeader(); setTool('brush'); setWorkspace(S.workspace === 'masks' ? 'masks' : 'tags'); updateUi(); showEye(); lassoHint(); serverPresence();
 if (MS) {
-  $('emptyHow').innerHTML = lt('Press <b>Open</b> and choose your dataset folder, or paste its full path. The Datasetup server on this computer reads and saves the files.');
+  emptyHowSet(ltx('Press <b>Open</b> and choose your dataset folder, or paste its full path. The Datasetup server on this computer reads and saves the files.'));
   if (MS.folder) withBusy(lt('Reading folder…'), () => openServerFolder(''));
 } else if (!window.showDirectoryPicker) {
-  $('emptyHow').innerHTML = lt('<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.');
+  emptyHowSet(ltx('<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder "your folder" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.'));
 }
 
 /* For scripted checks: the same entry points the buttons use. */
