@@ -198,10 +198,31 @@ Things that are easy to get wrong:
   boxes that are otherwise shown only for "set it myself". The place for masks is the dialog's own and need
   not be the setting's; `flat` puts sub-folders' masks in the one folder at the top, and `fill` writes a white
   mask (`white_png`, sized by `picture_size`) for an image that has none. Suite `exp.js`.
+  **Smaller images and other formats** are the page's work in both modes, since the server cannot read pictures:
+  `exTodo` names the images that need it (sizes from the overview's `ov.sizes`, awaited by `exSizes`), `exRemake`
+  draws one (`exDraw` halves in steps, then a canvas writes the file) and `exMaskAt` resamples its mask. With the
+  server, those images go in the request as `remake`; the server leaves them out of its copying, remembers where
+  each belongs (`_export_later`) and takes them at `POST /api/export/put` (`what=image|mask`, or `asis` when the
+  browser could not read the picture, which copies the original after all).
 - **The list's switches** (`filelist.js`). `filt` is the set of switches that are on; `filtOffered(k)` says which the
   workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
   line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set
   them with `Datasetup.setFilters([...])` or by clicking.
+- **Recovery** (`src/js/recover.js`). `recSweep` runs every 3 s: for each unsaved mask (`isDirty`) and text
+  (`text !== saved`) whose state differs from what was last put aside (`rec.sig`), `recStore.put`; for each that
+  is no longer unsaved, `recStore.del`. `recStore` is the server (`/api/recover/{put,del,list,get,clear}`, files
+  under `recovery/` in the data folder, one sub-folder per image folder, with an `index.json`) or IndexedDB
+  (`datasetup-recovery`, keyed by `folderKey()`). `recCheck` runs at the end of `loadListing` and asks once per
+  folder; "Not now" marks the copies as held so the sweep leaves them. `recForget` clears them when the user
+  chooses to drop unsaved work. Under the test server (`MS.test`) it is off unless the address has `?recover=1`,
+  so other suites are not asked. Settings are also sent on `pagehide` if a change is still waiting.
+- **The overview** (`src/js/overview.js`). `ovGather` fills `ov.sizes` (rel -> width, height, bytes): through the
+  server in one call (`/api/sizes`, `picture_size` reading each file's first bytes), else `ovHeaderSize` on the
+  start of each file, else by decoding. `ovArea()` is the training size as an area (a side squared, or megapixels
+  of 1024 × 1024); `ovBucket` gives a shape. `ovRender` draws the panel from what is known and is called again as
+  more arrives. Its links call `ovGo`, which sets the filters; the four that are its own (`FILT_OV`: `small`,
+  `odd`, `thin`, `rare`) show in the row of switches only while on. `folderKey()` says which folder is open, so
+  that what is remembered for one folder is dropped when another is opened; duplicate finding uses it too.
 - **Duplicates** (`src/js/dupes.js`). The switch `dupes` (Tags & captions only, since a set is shown through
   the selection) makes `applyFilter` call `dupReady()`, which starts `dupScan()` for images not yet described and
   otherwise groups them (`dupGroup`, joined pairwise, so a chain of near copies is one set). `dupDescribe` gives
@@ -423,7 +444,7 @@ read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-four; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all twenty-five; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
@@ -498,7 +519,8 @@ Report these honestly whenever they are relevant:
 - Hand-painted marks (`manual`) exist for the session only; a mask loaded from disk has none.
 - Grow/shrink/smooth round a mask with many grey levels to 12 levels in the changed fringe.
 - Closing a tab with unsaved work can only show the browser's own leave/stay prompt; Exit offers a save.
-- Unsaved edits live in memory only; there is no crash recovery.
+- Recovery copies are put aside every 3 s, so the last moments before a crash can be missing; undo history,
+  selections and an unapplied crop are not kept.
 - An earlier cause was never found for the page once not opening when the launcher got an empty folder answer;
   the launcher no longer asks, so it should not recur.
 

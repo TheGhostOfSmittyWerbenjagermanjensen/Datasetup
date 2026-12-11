@@ -117,6 +117,48 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && document.getElementById('busy').style.display === 'none');
   wipe();
 
+  // ---------------- smaller images, and images of one kind
+  const sizes = (d) => JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,os,json\nfrom PIL import Image\no={}\nfor r,_,fs in os.walk(sys.argv[1]):\n  for f in fs:\n    if f.lower().endswith((".png",".jpg",".webp")):\n      im=Image.open(os.path.join(r,f)); o[os.path.relpath(os.path.join(r,f),sys.argv[1]).replace(os.sep,"/")]=[im.size[0],im.size[1],im.format,im.mode]\nprint(json.dumps(o))', d]).toString());
+  const same = (n, m) => fs.readFileSync(D + n).equals(fs.readFileSync(path.join(OUT, m || n)));
+  const set = (k, v) => page.evaluate(([k, v]) => Datasetup.setSetting(k, v), [k, v]);
+  const note = () => page.evaluate(() => document.getElementById('exShapeNote').textContent);
+  await open(); await page.fill('#exDest', OUT);
+  r = await page.evaluate(() => ['exSideRow', 'exQRow'].map(i => document.getElementById(i).style.display).join() + '|' + document.getElementById('exShapeNote').textContent);
+  ok(r === 'none,none|Images are copied exactly as they are.', 'the dialog offers a size and a format; as they are, images are copied exactly', r);
+  await page.selectOption('#exSize', 'side'); await page.fill('#exSide', '160'); await page.waitForFunction(() => /will be written anew/.test(document.getElementById('exShapeNote').textContent));
+  r = await page.evaluate(() => [document.getElementById('exSideRow').style.display, document.getElementById('exQRow').style.display, document.getElementById('exShapeNote').textContent]);
+  ok(r[0] === '' && r[1] === 'none' && /^All 10 images will be written anew, smaller\./.test(r[2]) && /mask is made smaller/.test(r[2]) && /camera data/.test(r[2]) && !/rest are copied/.test(r[2]), 'a longest side asks for its number and says how many images it changes', r[2].slice(0, 70));
+  await page.click('#bExGo'); await idle(); r = sizes(OUT); let t = await toast();
+  ok(Object.keys(r).length === 19 && Object.values(r).every(v => v[0] === 160 && v[1] === 120), 'every image and every mask comes out at the smaller size', Object.entries(r).filter(([, v]) => v[0] !== 160).map(([k, v]) => k + v[0]));
+  ok(r['a_gray8.jpg'][2] === 'JPEG' && r['c_rgb.png'][2] === 'PNG' && r['c_rgb-masklabel.png'][3] === 'L' && r['h_webp-masklabel.png'] && !r['h_webp-masklabel.webp'] && /10 images were written anew, 10 smaller/.test(t), 'each image in the kind it had, each mask as a grey PNG', t.slice(-60));
+  const rd = (n) => fs.readFileSync(path.join(OUT, n), 'utf8');
+  ok(rd('a_gray8.txt') === fs.readFileSync(D + 'a_gray8.txt', 'utf8') && rd('c_rgb.caption') === 'A caption.' && sizes(D)['c_rgb.png'][0] === 320, 'the text files are copied as before, and the open folder keeps its sizes', [rd('a_gray8.txt'), rd('c_rgb.caption'), sizes(D)['c_rgb.png']]);
+  wipe(); await open(); await page.fill('#exDest', OUT); await page.fill('#exSide', '1000'); r = await note();
+  ok(/^No image needs changing/.test(r), 'no image is ever made larger', r.slice(0, 60));
+  await page.click('#bExGo'); await idle(); ok(same('c_rgb.png') && same('a_gray8.jpg') && same('h_webp-masklabel.webp'), 'and then every file is the very file that was there');
+  wipe(); await set('ovSide', 200); await open(); await page.fill('#exDest', OUT); await page.selectOption('#exSize', 'area');
+  await page.waitForFunction(() => /written anew/.test(document.getElementById('exShapeNote').textContent)); r = await note(); ok(/The training size is 200 × 200, set in the overview/.test(r), 'the training size of the overview is offered as the limit', r.slice(-60));
+  await page.click('#bExGo'); await idle(); r = sizes(OUT);
+  ok(r['c_rgb.png'][0] === 231 && r['c_rgb.png'][1] === 173 && r['c_rgb-masklabel.png'][0] === 231, 'and brings a larger image down to that area, in its own shape', r['c_rgb.png']);
+  await set('ovSide', 1024); await set('exSize', 'keep');
+  wipe(); await open(); await page.fill('#exDest', OUT); await page.selectOption('#exFmt', 'jpg');
+  r = await page.evaluate(() => [document.getElementById('exQRow').style.display, document.getElementById('exQ').value, document.getElementById('exShapeNote').textContent]);
+  ok(r[0] === '' && r[1] === '95' && /^8 of 10 images will be written anew; the rest/.test(r[2]) && /turn white/.test(r[2]), 'a format asks for a quality and says how many images it changes', r[2].slice(0, 60));
+  await page.click('#bExGo'); await idle(); r = sizes(OUT); t = tree(OUT);
+  ok(same('a_gray8.jpg') && same('i_nomask.jpg') && r['c_rgb.jpg'] && r['c_rgb.jpg'][2] === 'JPEG' && r['c_rgb.jpg'][0] === 320 && !t.includes('c_rgb.png') && same('c_rgb-masklabel.png') && t.filter(n => /\.jpg$/.test(n)).length === 10, 'as JPEG: those that were JPEG are copied untouched, the others written anew, the masks left alone', t.filter(n => /\.jpg$/.test(n)).length);
+  await set('exFmt', 'keep');
+  wipe(); await openAs('kohya'); await page.fill('#exDest', OUT); await page.selectOption('#exSize', 'side'); await page.fill('#exSide', '160'); await page.waitForFunction(() => /All 10 images/.test(document.getElementById('exShapeNote').textContent));
+  await page.click('#bExGo'); await idle(); r = sizes(OUT);
+  ok(r['masks/i_nomask.png'] && r['masks/i_nomask.png'][0] === 160 && r['masks/i_nomask.png'][1] === 120 && r['masks/c_rgb.png'][0] === 160, 'a white mask made for an image without one has the smaller size too', r['masks/i_nomask.png']);
+  await set('exSize', 'keep'); wipe(); await openAs('onetrainer'); await page.click('#bExCancel');
+  fs.copyFileSync(D + 'i_nomask.jpg', D + 'c_rgb.jpg'); const relist = async () => { await page.evaluate(() => Datasetup.setSetting('subfolders', true)); await page.waitForFunction(() => Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png') && document.getElementById('busy').style.display === 'none'); await page.evaluate(() => Datasetup.setSetting('subfolders', false)); await page.waitForFunction(() => !Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png') && document.getElementById('busy').style.display === 'none'); }; await relist();
+  if (await page.evaluate(() => Datasetup.state.entries.filter(e => e.stem === 'c_rgb').length === 2)) {
+    await open(); await page.fill('#exDest', OUT); await page.selectOption('#exFmt', 'jpg'); await page.click('#bExGo'); await page.waitForTimeout(400);
+    ok(/would both be written under one name/.test(await toast()) && !fs.existsSync(OUT), 'two images that would get one name stop the export before it starts', (await toast()).slice(0, 60));
+    await set('exFmt', 'keep'); await page.click('#bExCancel');
+  } else ok(false, 'two images of one name are listed');
+  fs.rmSync(D + 'c_rgb.jpg'); await relist(); await page.waitForFunction(() => Datasetup.state.entries.length === 10);
+
   // ---------------- a folder the browser opened itself
   r = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory(); for (const n of ['exsrc', 'exdst']) { try { await root.removeEntry(n, { recursive: true }); } catch (e) {} }
@@ -136,6 +178,22 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   ok(r === '.masks/p1.png,p1.png,p1.txt,p2.png', 'the export works there too: images, text files and masks, without the originals', r);
   await open(); await page.click('#bExGo'); r = await dlg('Cancel');
   ok(/already contains files/.test(r), 'and a destination that holds files is asked about there as well', r.slice(0, 50));
+
+  r = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory(); for (const n of ['exsrc2', 'exdst2']) { try { await root.removeEntry(n, { recursive: true }); } catch (e) {} }
+    const src = await root.getDirectoryHandle('exsrc2', { create: true }), dst = await root.getDirectoryHandle('exdst2', { create: true });
+    const put = async (d, name, blob) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close(); };
+    const c = new OffscreenCanvas(200, 100), g = c.getContext('2d'); g.fillStyle = '#259'; g.fillRect(0, 0, 200, 100); const img = await c.convertToBlob(); g.fillStyle = '#000'; g.fillRect(0, 0, 200, 100); g.fillStyle = '#fff'; g.fillRect(0, 0, 100, 100); const m = await c.convertToBlob();
+    await put(src, 'q1.png', img); await put(src, 'q1-masklabel.png', m); await put(src, 'q2.png', img);
+    window.__dst = dst; window.showDirectoryPicker = async () => dst;
+    await Datasetup.setDirectory(src, true); return true; });
+  await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp && Datasetup.state.entries.length === 2 && Datasetup.state.entries[0].stem === 'q1');
+  await open(); await page.click('#bExChoose'); await page.selectOption('#exSize', 'side'); await page.fill('#exSide', '100'); await page.selectOption('#exFmt', 'webp'); await page.check('#exFill');
+  await page.waitForFunction(() => /All 2 images will be written anew, smaller/.test(document.getElementById('exShapeNote').textContent)); await page.click('#bExGo'); await idle();
+  r = await page.evaluate(async () => { const o = {}; for await (const [n, h] of window.__dst.entries()) { const f = await h.getFile(), b = await createImageBitmap(f); const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d'); g.drawImage(b, 0, 0); const px = g.getImageData(0, 0, b.width, b.height).data; o[n] = [b.width, b.height, px[4 * 10], px[4 * (b.width - 10)], new TextDecoder('latin1').decode(new Uint8Array(await f.slice(0, 12).arrayBuffer())).replace(/[^A-Z]/g, '')]; } return o; });
+  ok(Object.keys(r).sort().join() === 'q1-masklabel.png,q1.webp,q2-masklabel.png,q2.webp' && r['q1.webp'][0] === 100 && r['q1.webp'][1] === 50 && /WEBP/.test(r['q1.webp'][4]), 'there too images come out smaller and in the format chosen', r['q1.webp']);
+  ok(r['q1-masklabel.png'][0] === 100 && r['q1-masklabel.png'][2] > 250 && r['q1-masklabel.png'][3] < 5 && r['q2-masklabel.png'][0] === 100 && r['q2-masklabel.png'][3] > 250, 'with the mask made smaller the same way, and a white one of that size where asked', [r['q1-masklabel.png'], r['q2-masklabel.png']]);
+  await page.evaluate(() => { Datasetup.setSetting('exSize', 'keep'); Datasetup.setSetting('exFmt', 'keep'); });
 
   await browser.close(); wipe(); for (const d of ['originals', 'backups', 'duplicates', 'masks']) fs.rmSync(D + d, { recursive: true, force: true });
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

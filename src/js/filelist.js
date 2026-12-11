@@ -46,8 +46,10 @@ function updateRow(e) {
 /* The switches under "Filter by name": any number may be on, and an image is listed only if it passes every one.
    Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
 const filt = new Set();
-const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates' };
-function filtOffered(k) { return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
+const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates',
+  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: () => `Under ${ovThinTags()} tags or ${ovThinWords()} caption words`, rare: 'A tag used once' };
+const FILT_OV = ['small', 'odd', 'thin', 'rare'];       // switched on from the overview only, and shown in the row while they are on
+function filtOffered(k) { if (FILT_OV.includes(k)) return filt.has(k) && (k === 'small' || k === 'odd' || ws === 'tags'); return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
 function filtOn(k) { return filt.has(k) && filtOffered(k); }
 function setFilters(list) { filt.clear(); for (const k of list) filt.add(k); kindOptions(); applyFilter(); }
 function filtToggle(k) {
@@ -69,11 +71,13 @@ function applyFilter() {
   const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
   if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
   const dupes = filtOn('dupes') ? dupReady() : null;         // null: another filter; false: still looking
-  const long = filtOn('long') ? tokLongReady() : null;       // the same for "Over the token limit"
+  const long = filtOn('long') ? tokLongReady() : null;
+  const over = ovFilterOn() ? ovReady() : null;               // and for the overview's four       // the same for "Over the token limit"
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && dupes !== null) ok = dupes && dup.inSet.has(e.rel);
     if (ok && long !== null) ok = long && !!tokOver(e);
+    if (ok && over !== null) ok = over && (!filtOn('small') || ovSmall(e)) && (!filtOn('odd') || ovOdd(e)) && (!filtOn('thin') || ovThin(e)) && (!filtOn('rare') || ovRare(e));
     if (ok && filtOn('mask')) ok = e.hasMask;
     if (ok && filtOn('nomask')) ok = !e.hasMask;
     if (ok && filtOn('dirty')) ok = entryDirty(e);

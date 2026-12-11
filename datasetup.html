@@ -308,12 +308,22 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
 #saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
 #saveMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;padding:5px 8px} #saveMenu button:hover{background:#2f3645}
-#fChips{align-items:center;gap:3px} #fChips .fc{padding:3px 3px} #fChips .fc svg{width:15px;height:15px} #fChips .fc.on{background:var(--accent2);border-color:var(--accent);color:#fff} #fChips .fc.mode.on{background:#5b3fa8;border-color:#7d5fd0}
+#fChips{align-items:center;gap:3px;flex-wrap:wrap} #fChips .fc.ov.on{background:#7a5a20;border-color:#ffb454;color:#fff} #fChips .fc{padding:3px 3px} #fChips .fc svg{width:15px;height:15px} #fChips .fc.on{background:var(--accent2);border-color:var(--accent);color:#fff} #fChips .fc.mode.on{background:#5b3fa8;border-color:#7d5fd0}
 #fChips .fgap{width:1px;height:18px;background:var(--line);flex:none} #fChips [hidden]{display:none}
 #tfCount{min-width:0;flex-shrink:1}
 #fSumRow{display:flex;align-items:center;gap:6px;padding:2px 6px 3px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)} #fSumRow[hidden]{display:none}
 #fSum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #fSum b{color:var(--text);font-weight:500} #fSum b.mode{color:#b9a3ee}
 #fcClear{padding:1px 3px;flex:none} #fcClear svg{width:12px;height:12px}
+#popOverview{width:680px} .ovhead{display:flex;gap:10px;align-items:baseline;margin-bottom:8px} .ovhead b{font-size:15px} .ovhead button{align-self:center;padding:2px 4px}
+.ovsize{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-bottom:6px} .ovsize .c{margin:2px 0}
+#ovBody{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px} #ovBody .full{grid-column:1/3} #ovBody h3{margin:0 0 7px}
+.ovtiles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px} .ovtile{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;text-align:left;display:block;min-width:0}
+.ovtile b{display:block;font-size:17px;font-variant-numeric:tabular-nums} .ovtile span{color:var(--muted);font-size:12px} button.ovtile.link b{color:#9cc1ff} .ovtile.warn b{color:#ffb454} button.ovtile:hover{border-color:var(--accent)}
+.ovrows{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-variant-numeric:tabular-nums} .ovrows .l{white-space:nowrap} .ovrows .n{color:var(--muted);text-align:right}
+.ovrows .track{height:10px;background:var(--bg);border-radius:3px;overflow:hidden} .ovrows .fill{height:100%;background:#4f86d9;border-radius:3px} .ovrows .fill.warn{background:#ffb454} .ovrows .fill.bad{background:#e0705f}
+.ovlink{background:none;border:0;padding:0;color:#9cc1ff;text-decoration:underline dotted;cursor:pointer;font:inherit} #ovBody .note{margin-top:6px}
+.ovtag{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px;white-space:nowrap} .ovtag i{font-style:normal;color:var(--muted)} .ovtag.more{color:var(--muted)}
+@media (max-width:760px){#ovBody{grid-template-columns:1fr} #ovBody .full{grid-column:1} .ovtiles{grid-template-columns:repeat(3,1fr)} .ovsize{grid-template-columns:1fr}}
 .tok.over{color:#ffb454} .tag.over{color:#ffb454;border-color:#7a5a20} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
@@ -472,11 +482,12 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="bar">
     <span class="seg"><button id="bList" class="ic on"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bGrid" class="ic"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/> <rect width="7" height="7" x="14" y="3" rx="1"/> <rect width="7" height="7" x="14" y="14" rx="1"/> <rect width="7" height="7" x="3" y="14" rx="1"/></svg></button></span>
     <input type="range" id="gridSize" data-k="gridSize" min="56" max="320" step="4" aria-label="Thumbnail size">
+    <span class="grow"></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
   </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
   </div>
-  <div class="bar" id="fChips"><button id="fcMask" class="ic fc" data-f="mask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/></svg></button><button id="fcNomask" class="ic fc" data-f="nomask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/> <path d="m2 2 20 20"/></svg></button><button id="fcNotags" class="ic fc" data-f="notags"><svg viewBox="0 0 24 24"><path d="m16.5 6.5-3.914-3.914A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.43 2.43 0 0 0 3.42 0l1.79-1.79"/> <path d="m16.5 10.5 5 5"/> <path d="m21.5 10.5-5 5"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></button><button id="fcNocap" class="ic fc" data-f="nocap"><svg viewBox="0 0 24 24"><path d="M19 19H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.7.7 0 0 1 2 21.286V5a2 2 0 0 1 1.184-1.826"/> <path d="m2 2 20 20"/> <path d="M8.656 3H20a2 2 0 0 1 2 2v11.344"/></svg></button><button id="fcDirty" class="ic fc" data-f="dirty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/> <circle cx="12" cy="12" r="10"/></svg></button><button id="fcLong" class="ic fc" data-f="long"><svg viewBox="0 0 24 24"><path d="M10 15v-3"/> <path d="M14 15v-3"/> <path d="M18 15v-3"/> <path d="M2 8V4"/> <path d="M22 6H2"/> <path d="M22 8V4"/> <path d="M6 15v-3"/> <rect x="2" y="12" width="20" height="8" rx="2"/></svg></button><span class="fgap" id="fcGap"></span><button id="fcDupes" class="ic fc mode" data-f="dupes"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><span class="grow"></span><span id="tfCount"></span></div>
+  <div class="bar" id="fChips"><button id="fcMask" class="ic fc" data-f="mask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/></svg></button><button id="fcNomask" class="ic fc" data-f="nomask"><svg viewBox="0 0 24 24"><path d="M18 11c-1.5 0-2.5.5-3 2"/> <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z"/> <path d="M6 11c1.5 0 2.5.5 3 2"/> <path d="m2 2 20 20"/></svg></button><button id="fcNotags" class="ic fc" data-f="notags"><svg viewBox="0 0 24 24"><path d="m16.5 6.5-3.914-3.914A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.43 2.43 0 0 0 3.42 0l1.79-1.79"/> <path d="m16.5 10.5 5 5"/> <path d="m21.5 10.5-5 5"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></button><button id="fcNocap" class="ic fc" data-f="nocap"><svg viewBox="0 0 24 24"><path d="M19 19H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.7.7 0 0 1 2 21.286V5a2 2 0 0 1 1.184-1.826"/> <path d="m2 2 20 20"/> <path d="M8.656 3H20a2 2 0 0 1 2 2v11.344"/></svg></button><button id="fcDirty" class="ic fc" data-f="dirty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/> <circle cx="12" cy="12" r="10"/></svg></button><button id="fcLong" class="ic fc" data-f="long"><svg viewBox="0 0 24 24"><path d="M10 15v-3"/> <path d="M14 15v-3"/> <path d="M18 15v-3"/> <path d="M2 8V4"/> <path d="M22 6H2"/> <path d="M22 8V4"/> <path d="M6 15v-3"/> <rect x="2" y="12" width="20" height="8" rx="2"/></svg></button><button id="fcSmall" class="ic fc ov" data-f="small"><svg viewBox="0 0 24 24"><path d="M21 9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/> <line x1="16" x2="22" y1="5" y2="5"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button><button id="fcOdd" class="ic fc ov" data-f="odd"><svg viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/> <path d="M12 9v11"/> <path d="M2 9h13a2 2 0 0 1 2 2v9"/></svg></button><button id="fcThin" class="ic fc ov" data-f="thin"><svg viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M9 15h6"/></svg></button><button id="fcRare" class="ic fc ov" data-f="rare"><svg viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></button><span class="fgap" id="fcGap"></span><button id="fcDupes" class="ic fc mode" data-f="dupes"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><span class="grow"></span><span id="tfCount"></span></div>
   <div id="fSumRow" hidden><span id="fSum"></span><button id="fcClear" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>
   <div class="bar tk"><input id="tFilter" type="text" spellcheck="false" placeholder="Filter by tags or words" aria-label="Filter by tags or words"></div>
   <div class="bar tk">
@@ -751,6 +762,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
+  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
@@ -869,6 +881,17 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
+<div id="popOverview" class="pop" hidden>
+  <div class="ovhead"><b id="ovTitle"></b><span id="ovSub" class="note"></span><span class="grow"></span><button id="bOvClose" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>
+  <div class="ovsize">
+    <label class="c two"><span>Training size</span><select data-k="ovUnit"><option value="px">In pixels: a side</option><option value="mp">In megapixels</option></select></label>
+    <label class="c two" id="ovSideRow"><span>Side (px)</span><input type="number" data-k="ovSide" min="64" max="8192" step="64"></label>
+    <label class="c two" id="ovMPRow"><span>Megapixels</span><input type="number" data-k="ovMP" min="0.05" max="64" step="0.05"></label>
+    <label class="c two"><span>Nearly empty: tags under</span><input type="number" data-k="ovThinTags" min="1" max="999" step="1"></label>
+    <label class="c two"><span>… or caption words under</span><input type="number" data-k="ovThinWords" min="1" max="999" step="1"></label>
+  </div>
+  <div id="ovBody"></div>
+</div>
 <div id="popExport" class="pop" hidden>
   <h3>Export for training</h3>
   <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
@@ -876,6 +899,11 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bExChoose">Choose…</button></div>
   <label class="c two"><span>For the trainer</span><select id="exFor"><option value="onetrainer">OneTrainer or Fizgig</option><option value="ait">ai-toolkit</option><option value="kohya">kohya’s scripts (sd-scripts)</option><option value="custom">Another: set it myself</option></select></label>
   <div class="note" id="exHow"></div>
+  <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most…</option></select></label>
+  <label class="c two" id="exSideRow"><span>Longest side, pixels</span><input type="number" id="exSide" data-k="exSide" min="64" max="16384" step="1"></label>
+  <label class="c two"><span>Image format</span><select id="exFmt" data-k="exFmt"><option value="keep">As they are</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></label>
+  <label class="c two" id="exQRow"><span>Quality, 1 to 100</span><input type="number" id="exQ" data-k="exQ" min="1" max="100" step="1"></label>
+  <div class="note" id="exShapeNote"></div>
   <label class="c two" id="exMasksRow"><span>Masks</span><select id="exMasks"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two" id="exNameRow"><span id="exNameLbl">Mask files end in</span><input type="text" id="exName" spellcheck="false"></label>
   <label class="c chk" id="exFlatRow"><input type="checkbox" id="exFlat"><span>One folder for all masks, those of sub-folders too</span></label>
@@ -960,8 +988,8 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', exDest: '', exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
-  backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {},
@@ -991,9 +1019,12 @@ function saveSettings() {
   try { localStorage.setItem('datasetup.settings', JSON.stringify(S)); localStorage.setItem('datasetup.userDefaults', JSON.stringify(USER)); } catch (e) {}
   if (MS) {                                 // the server keeps them too, so they survive a browser that clears its storage
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }, 400);
+    saveTimer = setTimeout(sendSettings, 400);
   }
 }
+function sendSettings(leaving) { clearTimeout(saveTimer); saveTimer = 0; api('/api/settings', { method: 'POST', keepalive: !!leaving, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }
+/* A setting changed in the moment before the page closes or reloads would otherwise not reach the server. */
+window.addEventListener('pagehide', () => { if (saveTimer) sendSettings(true); });
 function defaultOf(k) { return JSON.parse(JSON.stringify(k in USER ? USER[k] : FACTORY[k])); }
 
 const $ = (id) => document.getElementById(id);
@@ -1042,6 +1073,7 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'exSize' || k === 'exSide' || k === 'exFmt' || k === 'exQ' || k.startsWith('ov')) exShapeShow();
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
   if (k === 'tcList' || k === 'tcFile') tcLoad(); else if (k.startsWith('tc')) { tcClose(); tcShowSettings(); }
@@ -1050,6 +1082,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'ovUnit' || k === 'ovSide' || k === 'ovMP' || k === 'ovThinTags' || k === 'ovThinWords') { ovShowSize(); ovMemo = null; ovRender(); if (ovFilterOn()) applyFilter(); kindOptions(); }
   if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }
@@ -1185,6 +1218,9 @@ function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name
 
 /* Where the copy of a file is kept before Datasetup first changes it: the name of a folder beside the file, in
    which the copy keeps the file's own name; or '' to keep it beside the file as name.bak. */
+/* Which folder is open, for what is remembered about its images only while it is: the server's path, or the
+   name of the folder the browser gave. */
+function folderKey() { return backend && backend.kind === 'http' ? 'http:' + (MS && MS.folder || '') : 'fs:' + (state.dir ? state.dir.name : ''); }
 function bakSub() {
   if (S.bakWhere !== 'folder') return '';
   const n = String(S.bakDir || '').trim(), ok = /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'backups';
@@ -1328,8 +1364,9 @@ async function loadListing(be) {
   $('empty').style.display = out.length ? 'none' : 'flex';
   if (!out.length) { toast('No images found in that folder.', true); updateUi(); requestDraw(); return; }
   await gotoIndex(0);
+  recCheck();                                              // unsaved work kept from an earlier time, if any
 }
-function okToLeave() { return !anyDirty() || confirm('There are unsaved changes. Open another folder and discard them?'); }
+function okToLeave() { if (!anyDirty()) return true; if (!confirm('There are unsaved changes. Open another folder and discard them?')) return false; recForget(); return true; }
 async function setDirectory(dir, sure) {
   if (!sure && !okToLeave()) return;
   state.dir = dir;
@@ -1409,8 +1446,10 @@ function updateRow(e) {
 /* The switches under "Filter by name": any number may be on, and an image is listed only if it passes every one.
    Which are on offer depends on the workspace, and "over the token limit" on tokens being counted. */
 const filt = new Set();
-const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates' };
-function filtOffered(k) { return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
+const FILT_NAMES = { mask: 'With mask', nomask: 'No mask', notags: 'No tags', nocap: 'No caption', dirty: 'Unsaved', long: () => `Over ${tokLimit()} tokens`, dupes: 'Duplicates',
+  small: () => `Much too small for ${ovSizeWords()}`, odd: 'Unusual shape', thin: () => `Under ${ovThinTags()} tags or ${ovThinWords()} caption words`, rare: 'A tag used once' };
+const FILT_OV = ['small', 'odd', 'thin', 'rare'];       // switched on from the overview only, and shown in the row while they are on
+function filtOffered(k) { if (FILT_OV.includes(k)) return filt.has(k) && (k === 'small' || k === 'odd' || ws === 'tags'); return ws === 'tags' ? (k === 'notags' || k === 'nocap' || k === 'dirty' || k === 'dupes' || (k === 'long' && !!tokKind())) : (k === 'mask' || k === 'nomask' || k === 'dirty'); }
 function filtOn(k) { return filt.has(k) && filtOffered(k); }
 function setFilters(list) { filt.clear(); for (const k of list) filt.add(k); kindOptions(); applyFilter(); }
 function filtToggle(k) {
@@ -1432,11 +1471,13 @@ function applyFilter() {
   const tq = ws === 'tags' ? parseQuery($('tFilter').value) : null, byText = !!tq && (tq.inc.length + tq.exc.length > 0);
   if (byText && allTextsState !== 2) loadAllTexts().then(() => { if (allTextsState === 2) applyFilter(); });
   const dupes = filtOn('dupes') ? dupReady() : null;         // null: another filter; false: still looking
-  const long = filtOn('long') ? tokLongReady() : null;       // the same for "Over the token limit"
+  const long = filtOn('long') ? tokLongReady() : null;
+  const over = ovFilterOn() ? ovReady() : null;               // and for the overview's four       // the same for "Over the token limit"
   for (const e of state.entries) {
     let ok = !q || e.rel.toLowerCase().includes(q);
     if (ok && dupes !== null) ok = dupes && dup.inSet.has(e.rel);
     if (ok && long !== null) ok = long && !!tokOver(e);
+    if (ok && over !== null) ok = over && (!filtOn('small') || ovSmall(e)) && (!filtOn('odd') || ovOdd(e)) && (!filtOn('thin') || ovThin(e)) && (!filtOn('rare') || ovRare(e));
     if (ok && filtOn('mask')) ok = e.hasMask;
     if (ok && filtOn('nomask')) ok = !e.hasMask;
     if (ok && filtOn('dirty')) ok = entryDirty(e);
@@ -4932,8 +4973,7 @@ function dupGroup() {
 }
 /* Called by the list's filter while "Duplicates" is chosen: are the sets known? Starts the look when they are not. */
 function dupReady() {
-  const root = MS && MS.folder ? MS.folder : state.dir ? state.dir.name : '';
-  if (root !== dup.root) { dupForget(); dup.root = root; }             // another folder: nothing known of it yet
+  if (folderKey() !== dup.root) { dupForget(); dup.root = folderKey(); }             // another folder: nothing known of it yet
   if (state.entries.some(x => !dup.info.has(x.rel))) { if (!dup.busy) setTimeout(dupScan, 0); return false; }
   dupGroup(); return true;
 }
@@ -5047,6 +5087,292 @@ function wireDupes() {
   $('bDupAgain').onclick = () => { dupForget(); applyFilter(); };
   $('bDupOkReset').onclick = () => { const n = (S.dupOk || []).length; setSetting('dupOk', []); toast(n ? 'They are listed as duplicates again.' : 'There were none.'); };
 }
+/* ============================================================ the dataset overview */
+/* The chart button above the image list opens one panel of counts for the open folder: what each image has, how
+   large the images are against a training size, the shapes (buckets) a trainer would sort them into, the tags in
+   use, and how long the texts are in tokens. It changes nothing. Its links switch filters on, four of which exist
+   only for it and show in the row of switches while they are on: too small, an unusual shape, nearly empty text,
+   a tag used only once.
+
+   Image sizes are read once: through the server in one call, which reads each file's first bytes; in a folder the
+   browser opened, from the start of each file here, or by decoding it when that does not tell. */
+const ov = { sizes: new Map(), root: null, busy: false, era: 0, done: 0, total: 0 };
+const OV_MP = 1024 * 1024;          // "1 MP" as trainers mean it: the area of 1024 x 1024
+const OV_ODD = 2;
+/* "Nearly empty": a tags file with fewer tags than this, a caption with fewer words. Both are settings. */
+function ovThinTags() { return clamp(Math.round(+S.ovThinTags) || 0, 1, 999); }
+function ovThinWords() { return clamp(Math.round(+S.ovThinWords) || 0, 1, 999); }
+/* The training size as an area in pixels: a side squared, or megapixels. */
+function ovArea() { return S.ovUnit === 'mp' ? Math.max(0.05, +S.ovMP || 1) * OV_MP : Math.pow(clamp(+S.ovSide || 1024, 64, 8192), 2); }
+function ovSizeWords() { return S.ovUnit === 'mp' ? `${+(+S.ovMP || 1).toFixed(2)} MP` : `${clamp(+S.ovSide || 1024, 64, 8192)} px`; }
+/* The shape a trainer would resize an image of w x h to: sides in steps of 64, the area no more than the training
+   area, the proportions as near the image's as the steps allow. The rule kohya's scripts and others follow; each
+   trainer differs in detail, so this is a guide. */
+function ovBucket(w, h, area) {
+  const side = Math.sqrt(area), lo = Math.max(64, Math.floor(side / 2 / 64) * 64), hi = Math.ceil(side * 2 / 64) * 64, want = Math.log(w / h);
+  let best = null, bestD = Infinity;
+  for (let bw = lo; bw <= hi; bw += 64) {
+    const bh = Math.min(hi, Math.floor(area / bw / 64) * 64); if (bh < lo) continue;
+    const d = Math.abs(Math.log(bw / bh) - want); if (d < bestD - 1e-9) { bestD = d; best = [bw, bh]; }
+  }
+  return best || [Math.round(side / 64) * 64, Math.round(side / 64) * 64];
+}
+/* The size a picture's first bytes give: PNG, GIF, BMP, WebP, JPEG. null when they do not say. */
+function ovHeaderSize(u) {
+  const v = new DataView(u.buffer, u.byteOffset, u.byteLength), n = u.length, s = (i, t) => { for (let k = 0; k < t.length; k++) if (u[i + k] !== t.charCodeAt(k)) return false; return true; };
+  try {
+    if (n > 24 && u[0] === 0x89 && s(1, 'PNG')) return [v.getUint32(16), v.getUint32(20)];
+    if (n > 10 && s(0, 'GIF')) return [v.getUint16(6, true), v.getUint16(8, true)];
+    if (n > 26 && s(0, 'BM')) return [v.getInt32(18, true), Math.abs(v.getInt32(22, true))];
+    if (n > 30 && s(0, 'RIFF') && s(8, 'WEBP')) {
+      if (s(12, 'VP8X')) return [(u[24] | u[25] << 8 | u[26] << 16) + 1, (u[27] | u[28] << 8 | u[29] << 16) + 1];
+      if (s(12, 'VP8L')) { const b = v.getUint32(21, true); return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1]; }
+      if (s(12, 'VP8 ')) return [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff];
+      return null;
+    }
+    if (n > 4 && u[0] === 0xff && u[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < n) {
+        if (u[i] !== 0xff) { i++; continue; }
+        const m = u[i + 1]; if (m === 0xff) { i++; continue; }
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [v.getUint16(i + 7), v.getUint16(i + 5)];
+        i += 2 + v.getUint16(i + 2);
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+async function ovGather() {
+  if (ov.busy) return; ov.busy = true; const era = ++ov.era;
+  if (folderKey() !== ov.root) { ov.sizes.clear(); ov.root = folderKey(); }
+  const todo = state.entries.filter(e => !ov.sizes.has(e.rel)); ov.done = 0; ov.total = todo.length;
+  try {
+    if (backend.kind === 'http' && todo.length) {
+      const j = await (await api('/api/sizes?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')))).json();
+      for (const e of todo) { const g = j.sizes[e.rel]; if (g && g[0] > 0) { ov.sizes.set(e.rel, { w: g[0], h: g[1], bytes: g[2] }); ov.done++; } }
+    }
+    for (const e of state.entries) {                       // what the first bytes did not tell: decode the picture
+      if (era !== ov.era) return; if (ov.sizes.has(e.rel)) continue;
+      try {
+        const blob = await backend.readImage(e); let wh = ovHeaderSize(new Uint8Array(await blob.slice(0, 262144).arrayBuffer()));
+        if (!wh || !(wh[0] > 0 && wh[1] > 0)) { const bmp = await bitmap(blob); wh = [bmp.width, bmp.height]; bmp.close(); }
+        ov.sizes.set(e.rel, { w: wh[0], h: wh[1], bytes: blob.size });
+      } catch (err) { ov.sizes.set(e.rel, { w: 0, h: 0, bytes: 0 }); }
+      if (++ov.done % 10 === 0) ovRender();
+    }
+  } catch (err) { console.error(err); }
+  finally { if (era === ov.era) ov.busy = false; }
+  ovRender(); if (ovFilterOn()) applyFilter();
+}
+function ovSizesKnown() { return folderKey() === ov.root && state.entries.every(e => ov.sizes.has(e.rel)); }
+/* ---- what the four filters ask of an image */
+function ovSmall(e) { const g = ov.sizes.get(e.rel); return !!g && g.w > 0 && g.w * g.h < ovArea() / 2; }
+function ovThin(e) {
+  const t = texts.get(e.rel); if (!t) return false;
+  const tg = t.tags, cp = t.caption;
+  return (tg.loaded && (tg.exists || tg.text) && tagsOf(tg.text).length < ovThinTags()) || (cp.loaded && (cp.exists || cp.text) && (cp.text.trim() ? cp.text.trim().split(/\s+/).length : 0) < ovThinWords());
+}
+let ovMemo = null;
+/* Counted once for a state of the folder: the shapes, and the tags used by one image only. */
+function ovCounts() {
+  const key = [state.entries.length, ov.sizes.size, ovArea(), allTextsState, bulkUndo.length, ov.era].join('|');
+  if (ovMemo && ovMemo.key === key) return ovMemo;
+  const area = ovArea(), shapes = new Map(), shapeOf = new Map();
+  for (const e of state.entries) { const g = ov.sizes.get(e.rel); if (!g || !g.w) continue; const b = ovBucket(g.w, g.h, area), k = b[0] + ' × ' + b[1]; shapeOf.set(e.rel, k); shapes.set(k, (shapes.get(k) || 0) + 1); }
+  const tags = tagCounts(state.entries), once = new Set(); for (const o of tags.values()) if (o.n === 1) once.add(o.key);
+  return (ovMemo = { key, shapes, shapeOf, tags, once });
+}
+function ovOdd(e) { const c = ovCounts(), k = c.shapeOf.get(e.rel); return !!k && c.shapes.get(k) <= OV_ODD; }
+function ovRare(e) { const t = texts.get(e.rel); if (!t || !t.tags.loaded) return false; const once = ovCounts().once; return tagsOf(t.tags.text).some(x => once.has(normText(x))); }
+function ovFilterOn() { return ['small', 'odd', 'thin', 'rare'].some(k => filtOn(k)); }
+/* Called by the list's filter: can the filters that are on be answered yet? Starts what is missing. */
+function ovReady() {
+  if ((filtOn('small') || filtOn('odd')) && !ovSizesKnown()) { if (!ov.busy) setTimeout(ovGather, 0); return false; }
+  if ((filtOn('thin') || filtOn('rare')) && allTextsState !== 2) { loadAllTexts().then(() => { if (allTextsState === 2 && ovFilterOn()) applyFilter(); }); return false; }
+  ovMemo = null; return true;
+}
+/* ---- the panel */
+function ovOpen() {
+  if (!backend || !state.entries.length) { toast('Open a folder first.', true); return; }
+  const open = $('popOverview').hidden; closePops(); if (!open) return;
+  $('popOverview').hidden = false;
+  ovMemo = null;
+  if (!ovSizesKnown()) ovGather();
+  if (allTextsState !== 2) loadAllTexts().then(ovRender);
+  if (tokKind() && !tok[tokKind()]) tokFetch(tokKind());
+  ovRender();
+}
+function ovGo(filters, masksWs) { $('popOverview').hidden = true; if (masksWs && ws !== 'masks') setWorkspace('masks'); if (!masksWs && ws !== 'tags') setWorkspace('tags'); setFilters(filters); }
+function ovRender() {
+  const pop = $('popOverview'); if (!pop || pop.hidden) return;
+  const n = state.entries.length, c = (f) => state.entries.filter(f).length, el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+  const body = $('ovBody'); body.textContent = '';
+  const subs = new Set(state.entries.map(e => dirOf(e)).filter(Boolean)).size, known = ovSizesKnown(), textsIn = allTextsState === 2;
+  let bytes = 0; for (const g of ov.sizes.values()) bytes += g.bytes || 0;
+  $('ovTitle').textContent = (MS && MS.folder ? MS.folder.split(/[\\/]/).filter(Boolean).pop() : state.dir ? state.dir.name : '') || 'This folder';
+  $('ovSub').textContent = `${n} image${n === 1 ? '' : 's'}` + (subs ? ` · ${subs} sub-folder${subs === 1 ? '' : 's'}` : '') + (known && bytes ? ` · ${bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1048576)) + ' MB'}` : '');
+  const section = (title, full) => { const s = el('div', 'ovsec' + (full ? ' full' : '')); s.append(el('h3', '', title)); body.append(s); return s; };
+  const link = (text, fn, tip) => { const a = el('button', 'ovlink', text); a.onclick = fn; if (tip) a.title = tip; return a; };
+  const rows = (sec, list) => {                            // [label or element, count, class]: bars to one scale
+    const max = Math.max(1, ...list.map(r => r[1])), grid = el('div', 'ovrows');
+    for (const [label, count, cls] of list) { const l = el('span', 'l'); l.append(label); const t = el('div', 'track'), f = el('div', 'fill' + (cls ? ' ' + cls : '')); f.style.width = (count ? Math.max(1.5, count / max * 100) : 0) + '%'; t.append(f); grid.append(l, t, el('span', 'n', String(count))); }
+    sec.append(grid);
+  };
+  const note = (sec, text) => { const d = el('div', 'note', text); sec.append(d); return d; };
+  // what each image has
+  { const s = section('What each image has', true), tiles = el('div', 'ovtiles');
+    const tile = (count, label, fn, tip, warn) => { const t = el(fn && count ? 'button' : 'div', 'ovtile' + (fn && count ? ' link' : '') + (warn && count ? ' warn' : '')); t.append(el('b', '', String(count)), el('span', '', label)); if (fn && count) { t.onclick = fn; t.title = tip; } tiles.append(t); };
+    tile(n, 'images');
+    tile(c(e => !(e.has && e.has.tags)), 'no tags file', () => ovGo(['notags']), 'List them.');
+    tile(c(e => !(e.has && e.has.caption)), 'no caption file', () => ovGo(['nocap']), 'List them.');
+    tile(c(e => !e.hasMask), 'no mask', () => ovGo(['nomask'], true), 'List them, in the Masks workspace.');
+    tile(textsIn ? c(ovThin) : '…', 'nearly empty text', textsIn ? () => ovGo(['thin']) : null, `List the images whose tags file holds fewer than ${ovThinTags()} tags, or whose caption fewer than ${ovThinWords()} words. An emptied file is among them.`, true);
+    tile(c(entryDirty), 'unsaved', () => ovGo(['dirty']), 'List them.', true);
+    s.append(tiles); }
+  // image size and shapes
+  const area = ovArea();
+  { const s = section('Image size');
+    if (!known) note(s, ov.busy ? `Reading the images’ sizes: ${ov.done} of ${ov.total}…` : 'Reading the images’ sizes…');
+    else {
+      const sized = state.entries.map(e => ov.sizes.get(e.rel)).filter(g => g && g.w), big = sized.filter(g => g.w * g.h >= area).length, tiny = sized.filter(g => g.w * g.h < area / 2).length, mid = sized.length - big - tiny;
+      rows(s, [['Large enough', big, ''], ['A little small', mid, 'warn'], [tiny ? link('Much too small', () => ovGo(['small']), 'List them.') : 'Much too small', tiny, 'bad']]);
+      if (sized.length) { const by = sized.slice().sort((a, b) => a.w * a.h - b.w * b.h), lo = by[0], hi = by[by.length - 1]; note(s, `Smallest: ${lo.w} × ${lo.h}. Largest: ${hi.w} × ${hi.h}. “A little small” has fewer pixels than the training size (${ovSizeWords()}); “much too small” fewer than half.` + (sized.length < n ? ` ${n - sized.length} could not be read.` : '')); }
+    } }
+  { const s = section('Shapes at ' + ovSizeWords());
+    if (!known) note(s, '…');
+    else {
+      const list = [...ovCounts().shapes.entries()].sort((a, b) => b[1] - a[1]), top = list.slice(0, 6), rest = list.slice(6), odd = list.filter(x => x[1] <= OV_ODD);
+      const label = (k) => { const [w, h] = k.split(' × ').map(Number); return k + (w === h ? ' square' : ''); };
+      const r = top.map(([k, v]) => [label(k), v, v <= OV_ODD ? 'warn' : '']);
+      if (rest.length) r.push([`${rest.length} more shape${rest.length === 1 ? '' : 's'}`, rest.reduce((a, x) => a + x[1], 0), 'warn']);
+      rows(s, r);
+      const d = note(s, 'The shape a trainer would resize each image to: sides in steps of 64, the area no more than the training size. Trainers differ in detail, so take the counts as a guide. ');
+      if (odd.length) d.append(link(`${odd.reduce((a, x) => a + x[1], 0)} image${odd.reduce((a, x) => a + x[1], 0) === 1 ? ' is' : 's are'} in a shape with only one or two`, () => ovGo(['odd']), 'List them.'), '.');
+    } }
+  // tags
+  { const s = section('Tags');
+    if (!textsIn) note(s, 'Reading the text files…');
+    else {
+      const cnt = ovCounts(), all = [...cnt.tags.values()].sort((a, b) => b.n - a.n), withTags = c(e => { const t = texts.get(e.rel); return t && tagsOf(t.tags.text).length > 0; }), total = all.reduce((a, o) => a + o.n, 0);
+      if (!all.length) note(s, 'No image has tags yet.');
+      else {
+        const box = el('div', 'ovtags'); for (const o of all.slice(0, 14)) { const t = el('span', 'ovtag', o.label + ' '); t.append(el('i', '', String(o.n))); box.append(t); }
+        if (all.length > 14) box.append(el('span', 'ovtag more', `+${all.length - 14}`));
+        s.append(box);
+        const d = note(s, `${all.length} different tag${all.length === 1 ? '' : 's'} · ${withTags ? Math.round(total / withTags) : 0} on average per image` + (cnt.once.size ? ' · ' : ''));
+        if (cnt.once.size) d.append(link(`${cnt.once.size} used only once`, () => ovGo(['rare']), 'List the images that have a tag no other image has, which is where a misspelt tag shows.'));
+      }
+    } }
+  // tokens
+  { const k = tokKind(), s = section('Length in tokens' + (k ? ` (${k === 'clip' ? 'CLIP' : 'T5'})` : ''));
+    if (!k) note(s, MS ? 'Token counting is switched off in Settings.' : 'Tokens are counted through Datasetup’s server.');
+    else if (!tok[k] || !textsIn) note(s, k === 't5' && tok.asked.t5 && !tok.t5 ? 'T5’s vocabulary is not downloaded yet: Settings offers it.' : 'Counting…');
+    else {
+      const max = tokLimit(), steps = k === 'clip' ? [75, 150, 225] : [128, 256, 512], bins = [0, 0, 0, 0]; let over = 0;
+      for (const e of state.entries) { const t = texts.get(e.rel); if (!t) continue; const m = Math.max(...['tags', 'caption'].map(kind => t[kind].loaded && t[kind].text ? tokCount(t[kind].text) : 0)); bins[m <= steps[0] ? 0 : m <= steps[1] ? 1 : m <= steps[2] ? 2 : 3]++; if (max > 0 && m > max) over++; }
+      rows(s, [[`Up to ${steps[0]}`, bins[0], ''], [`${steps[0] + 1} to ${steps[1]}`, bins[1], ''], [`${steps[1] + 1} to ${steps[2]}`, bins[2], ''], [`Over ${steps[2]}`, bins[3], 'warn']]);
+      const d = note(s, 'The longer of each image’s tags and caption. ');
+      if (over) d.append(link(`${over} ${over === 1 ? 'is' : 'are'} over the ${max} set in Settings`, () => ovGo(['long']), 'List them.'), '.');
+    } }
+}
+function ovShowSize() { $('ovSideRow').style.display = S.ovUnit === 'mp' ? 'none' : ''; $('ovMPRow').style.display = S.ovUnit === 'mp' ? '' : 'none'; }
+function wireOverview() { $('bOverview').onclick = ovOpen; $('bOvClose').onclick = () => { $('popOverview').hidden = true; }; ovShowSize(); }
+/* ============================================================ keeping unsaved work for recovery */
+/* Unsaved edits live in memory, so a closed tab, a crash or a power cut would lose them. While "Keep unsaved work
+   for recovery" is on, a copy of each unsaved tags text, caption and mask is put aside a few seconds after it
+   changes, and taken away again once it is saved. When a folder is opened and such copies are found for it, the
+   page offers to bring them back, as unsaved changes to look over and save.
+
+   Where the copies are: with the server, in a folder "recovery" beside its other files; without it, in the
+   browser's own storage for this page (IndexedDB). Either way they never go into the dataset. A copy is named by
+   the folder and the image it belongs to. */
+const rec = { sig: new Map(), timer: 0, busy: false, checked: null, db: null, held: null };
+function recOn() { return !!S.recover && !!backend && (!MS || !MS.test || /[?&]recover=1/.test(location.search)); }
+function recHttp() { return backend && backend.kind === 'http'; }
+function recDb() {
+  if (rec.db) return rec.db;
+  return (rec.db = new Promise((done, fail) => { const q = indexedDB.open('datasetup-recovery', 1); q.onupgradeneeded = () => q.result.createObjectStore('items'); q.onsuccess = () => done(q.result); q.onerror = () => fail(q.error); }));
+}
+async function recTx(mode, fn) { const db = await recDb(); return new Promise((done, fail) => { const tx = db.transaction('items', mode), out = fn(tx.objectStore('items')); tx.oncomplete = () => done(out && out.result !== undefined ? out.result : out); tx.onerror = tx.onabort = () => fail(tx.error); }); }
+const recStore = {
+  async put(rel, kind, data) {
+    if (recHttp()) { await api('/api/recover/put?rel=' + encodeURIComponent(rel) + '&kind=' + kind, { method: 'POST', body: data }); return; }
+    await recTx('readwrite', s => s.put({ scope: folderKey(), rel, kind, time: Date.now(), data }, folderKey() + '\n' + rel + '\n' + kind));
+  },
+  async del(rel, kind) {
+    if (recHttp()) { await api('/api/recover/del?rel=' + encodeURIComponent(rel) + '&kind=' + kind, { method: 'POST' }); return; }
+    await recTx('readwrite', s => s.delete(folderKey() + '\n' + rel + '\n' + kind));
+  },
+  async list() {
+    if (recHttp()) return (await (await api('/api/recover/list')).json()).items;
+    const all = await recTx('readonly', s => s.getAll()); return all.filter(x => x.scope === folderKey()).map(x => ({ rel: x.rel, kind: x.kind, time: x.time }));
+  },
+  async get(rel, kind) {
+    if (recHttp()) { const r = await api('/api/recover/get?rel=' + encodeURIComponent(rel) + '&kind=' + kind); return kind === 'mask' ? r.blob() : r.text(); }
+    const x = await recTx('readonly', s => s.get(folderKey() + '\n' + rel + '\n' + kind)); return !x ? null : kind === 'mask' ? x.data : x.data.text();
+  },
+  async clear() {
+    if (recHttp()) { await api('/api/recover/clear', { method: 'POST' }); return; }
+    const scope = folderKey(); await recTx('readwrite', s => { const q = s.openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return; if (c.value.scope === scope) c.delete(); c.continue(); }; });
+  },
+};
+/* Every few seconds: put aside what has changed since it was last put aside, and take away what is saved. Copies
+   found from an earlier time and not brought back yet (rec.held) are left alone. */
+async function recSweep() {
+  if (rec.busy || !recOn() || !state.entries.length) return; rec.busy = true;
+  try {
+    const want = new Map();                                // "rel\nkind" -> what marks its state
+    for (const [rel, d] of docs) if (isDirty(d)) want.set(rel + '\nmask', 'm' + d.stateId);
+    for (const [rel, t] of texts) for (const kind in TEXT_KINDS) if (t[kind].loaded && t[kind].text !== t[kind].saved) want.set(rel + '\n' + kind, 't' + t[kind].text);
+    for (const [key, sig] of want) {
+      if (rec.sig.get(key) === sig) continue;
+      const [rel, kind] = key.split('\n');
+      if (kind === 'mask') { const d = docs.get(rel); await recStore.put(rel, 'mask', await encodeGrayPng(d.mask, d.w, d.h)); }
+      else await recStore.put(rel, kind, new Blob([texts.get(rel)[kind].text]));
+      rec.sig.set(key, sig); if (rec.held) rec.held.delete(key);
+    }
+    for (const key of [...rec.sig.keys()]) if (!want.has(key)) { const [rel, kind] = key.split('\n'); await recStore.del(rel, kind); rec.sig.delete(key); }
+  } catch (e) { console.error(e); }
+  finally { rec.busy = false; }
+}
+/* The user chose to leave unsaved work behind (Exit without saving, or opening another folder): its copies go too. */
+async function recForget() { if (!recOn()) return; rec.sig.clear(); rec.held = null; try { await recStore.clear(); } catch (e) { console.error(e); } }
+/* A folder has been listed: are there copies for it from an earlier time? */
+async function recCheck() {
+  if (!recOn() || rec.checked === folderKey()) return; rec.checked = folderKey(); rec.sig.clear(); rec.held = null;
+  let items; try { items = await recStore.list(); } catch (e) { console.error(e); return; }
+  const byRel = new Map(state.entries.map(e => [e.rel, e])), found = items.filter(x => byRel.has(x.rel)), gone = items.length - found.length;
+  if (!found.length) { if (gone) { try { await recStore.clear(); } catch (e) {} } return; }
+  const rels = [...new Set(found.map(x => x.rel))], when = new Date(Math.max(...found.map(x => x.time)));
+  const names = rels.slice(0, 8).map(r => r + ' (' + found.filter(x => x.rel === r).map(x => x.kind === 'mask' ? 'mask' : x.kind).join(', ') + ')').join('\n') + (rels.length > 8 ? `\n… and ${rels.length - 8} more` : '');
+  const a = await ask(`Unsaved work from an earlier time was found for ${rels.length === 1 ? 'one image' : rels.length + ' images'} in this folder, last changed ${when.toLocaleString()}:\n\n${names}\n\nBring it back? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.`,
+    [['back', 'Bring it back', true], ['drop', 'Discard it'], ['later', 'Not now']]);
+  if (a === 'drop') { await recForget(); return; }
+  if (a !== 'back') { rec.held = new Set(found.map(x => x.rel + '\n' + x.kind)); return; }
+  let n = 0, skipped = 0;
+  await withBusy('Bringing the unsaved work back…', async () => {
+    for (const x of found) {
+      const e = byRel.get(x.rel);
+      try {
+        if (x.kind === 'mask') {
+          const blob = await recStore.get(x.rel, 'mask'), open = doc && doc.entry === e, d = open ? doc : await loadDoc(e), m = await readMaskFile(blob, d.w, d.h);
+          if (!open && d.bmp) { d.bmp.close(); d.bmp = null; }                 // only the image on screen keeps its picture in memory
+          let same = m.length === d.mask.length; if (same) for (let i = 0; i < m.length; i++) if (m[i] !== d.mask[i]) { same = false; break; }
+          if (!same) { d.mask = m; d.stateId++; d.undo.length = d.redo.length = 0; rec.sig.set(x.rel + '\nmask', 'm' + d.stateId); n++; } else await recStore.del(x.rel, 'mask');
+        } else {
+          const text = await recStore.get(x.rel, x.kind), t = await loadTexts(e);
+          if (typeof text === 'string' && text !== t[x.kind].text) { t[x.kind].text = text; rec.sig.set(x.rel + '\n' + x.kind, 't' + text); n++; } else await recStore.del(x.rel, x.kind);
+        }
+      } catch (err) { console.error(err); skipped++; }
+      updateRow(e);
+    }
+  });
+  if (doc) { rebuildOverlay(); requestDraw(); } showTexts();
+  applyFilter(); updateUi();
+  toast(n ? `Brought back unsaved work for ${rels.length === 1 ? 'one image' : rels.length + ' images'}. Save to keep it.` + (skipped ? ` ${skipped} could not be read.` : '') : 'What was kept is the same as what is saved, so there was nothing to bring back.');
+}
+function wireRecover() { rec.timer = setInterval(recSweep, 3000); }
 /* ============================================================ exporting for training */
 /* The arrow on the Save all button opens a short menu; "Export for training" there copies the dataset into another
    folder as a trainer wants it: every listed image with its tags and caption, and its mask in the place chosen for
@@ -5088,7 +5414,7 @@ function exOpen() {
   $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
   $('exDest').placeholder = exServer() ? 'the folder to copy into' : 'press Choose…';
   $('exFor').value = EX_FOR[S.exFor] || S.exFor === 'custom' ? S.exFor : 'onetrainer';
-  exApply();
+  exApply(); exShapeShow();
 }
 function exKind(fresh) {
   const k = $('exMasks').value; $('exNameLbl').textContent = EX_NAME[k][0]; if (fresh !== false) $('exName').value = EX_NAME[k][1]();
@@ -5098,6 +5424,86 @@ function exKind(fresh) {
   const n = state.entries.length, c = (f) => state.entries.filter(f).length, tags = c(e => e.has && e.has.tags), caps = c(e => e.has && e.has.caption), masks = c(e => e.hasMask), bare = n - masks, fill = $('exFill').checked && bare;
   const many = (x, one, more) => `${x} ${x === 1 ? one : more}`;
   $('exNote').textContent = `${many(n, 'image', 'images')}, ${many(tags, 'tag file', 'tag files')}, ${many(caps, 'caption', 'captions')} and ${many(masks, 'mask', 'masks')} will be copied` + (fill ? `, and ${many(bare, 'white mask', 'white masks')} made` : '') + `. The folders “${cropSub()}”, “${dupSub()}”${bakSub() ? ' and “' + bakSub() + '”' : ''} are left out. Nothing in the open folder is changed.`;
+}
+/* ---- making the exported images smaller, or of one kind ----
+   The server copies files and cannot read pictures, so this is done here: the page reads each image that needs it,
+   draws it at the new size, and hands the result over (to the server, or into the folder the browser gave). An
+   image that needs neither is copied as before. A mask is resized with its image. */
+const EX_TYPE = { png: ['image/png', '.png'], jpg: ['image/jpeg', '.jpg'], webp: ['image/webp', '.webp'] };
+function exShape() { return { size: S.exSize, side: clamp(+S.exSide || 1024, 64, 16384), area: ovArea(), fmt: EX_TYPE[S.exFmt] ? S.exFmt : 'keep', q: clamp(+S.exQ || 95, 1, 100) / 100 }; }
+/* The size an image of w × h is to have: never larger than it is. */
+function exTarget(w, h, sh) {
+  let f = 1;
+  if (sh.size === 'area') f = Math.sqrt(sh.area / (w * h)); else if (sh.size === 'side') f = sh.side / Math.max(w, h);
+  if (!(f < 1)) return [w, h];
+  return [Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f))];
+}
+function exKindOf(name) { const x = splitExt(name)[1].toLowerCase(); return x === '.jpeg' ? '.jpg' : x; }
+/* What is to be done to each image: -> Map rel -> { resize, ext } for those that are not simply copied. */
+function exTodo(sh) {
+  const out = new Map();
+  if (sh.size === 'keep' && sh.fmt === 'keep') return out;
+  for (const e of state.entries) {
+    const g = ov.sizes.get(e.rel), t = g && g.w > 0 ? exTarget(g.w, g.h, sh) : null, resize = !!t && (t[0] !== g.w || t[1] !== g.h);
+    const ext = sh.fmt !== 'keep' ? EX_TYPE[sh.fmt][1] : exKindOf(e.name), convert = ext !== exKindOf(e.name);
+    if (resize || convert) out.set(e.rel, { resize, ext: convert ? ext : splitExt(e.name)[1] });
+  }
+  return out;
+}
+/* Draw a picture at a smaller size. Halving first keeps fine detail from turning to noise when the step is large. */
+function exDraw(src, w, h) {
+  let cur = src, cw = src.width, ch = src.height;
+  while (cw / 2 >= w && ch / 2 >= h && cw > 1 && ch > 1) {
+    const nw = Math.max(w, Math.round(cw / 2)), nh = Math.max(h, Math.round(ch / 2)), c = new OffscreenCanvas(nw, nh), g = c.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, nw, nh); cur = c; cw = nw; ch = nh;
+  }
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, h);
+  return c;
+}
+/* One image made anew: -> { blob, ext, w, h, w0, h0 }. JPEG has no transparency, so what was see-through turns white. */
+async function exRemake(e, job, sh) {
+  const bmp = await bitmap(await backend.readImage(e)), w0 = bmp.width, h0 = bmp.height, [w, h] = job.resize ? exTarget(w0, h0, sh) : [w0, h0];
+  try {
+    const kind = Object.values(EX_TYPE).find(t => t[1] === (job.ext.toLowerCase() === '.jpeg' ? '.jpg' : job.ext.toLowerCase()));
+    if (!kind) throw new Error('This kind of image cannot be written by the browser.');
+    const c = exDraw(bmp, w, h);
+    if (kind[0] === 'image/jpeg') { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+    const blob = await c.convertToBlob({ type: kind[0], quality: sh.q });
+    if (blob.type !== kind[0]) throw new Error('This browser cannot write ' + job.ext + ' files.');
+    return { blob, ext: job.ext, w, h, w0, h0 };
+  } finally { bmp.close(); }
+}
+/* Its mask at the new size (or a white one). */
+async function exMaskAt(file, r) {
+  if (!file) return encodeGrayPng(new Uint8Array(r.w * r.h).fill(255), r.w, r.h);
+  return encodeGrayPng(await readMaskFile(file, r.w, r.h), r.w, r.h);
+}
+/* The sizes of all images, from the overview's own reading of them. One wait, shared by whoever asks: a reading
+   may be under way already, and it must be given time to finish. */
+function exSizes() {
+  if (!ex.sizes) ex.sizes = (async () => { await null; try { while (!ovSizesKnown()) { await ovGather(); if (!ovSizesKnown()) await new Promise(r => setTimeout(r, 150)); } } finally { ex.sizes = null; } })();
+  return ex.sizes;
+}
+/* Two images of one name and different kinds (a.png, a.jpg) cannot both become a.jpg. */
+function exClash(todo) {
+  const seen = new Map();
+  for (const e of state.entries) { const j = todo.get(e.rel), k = (dirOf(e) + e.stem + (j ? j.ext : splitExt(e.name)[1])).toLowerCase(); if (seen.has(k)) return [seen.get(k), e.name]; seen.set(k, e.name); }
+  return null;
+}
+/* The rows for size and kind, and the line under them saying what will happen. */
+function exShapeShow() {
+  if ($('popExport').hidden) return;
+  const sh = exShape(), side = Math.round(Math.sqrt(sh.area));
+  $('exSideRow').style.display = sh.size === 'side' ? '' : 'none'; $('exQRow').style.display = sh.fmt === 'jpg' || sh.fmt === 'webp' ? '' : 'none';
+  const note = $('exShapeNote');
+  if (sh.size === 'keep' && sh.fmt === 'keep') { note.textContent = 'Images are copied exactly as they are.'; return; }
+  if (sh.size !== 'keep' && !ovSizesKnown()) { note.textContent = 'Reading the sizes of the images…'; exSizes().then(exShapeShow); return; }
+  const todo = exTodo(sh), small = [...todo.values()].filter(j => j.resize).length, n = todo.size, all = state.entries.length;
+  const lead = !n ? 'No image needs changing; all are copied as they are.' : n === all ? (all === 1 ? 'The image' : `All ${all} images`) + ' will be written anew' + (small === n ? ', smaller.' : small ? `, ${small} of them smaller.` : '.')
+    : `${n} of ${all} images will be written anew` + (small === n ? ', smaller' : small ? `, ${small} of them smaller` : '') + '; the rest are copied as they are.';
+  note.textContent = lead
+    + (small ? ' A mask is made smaller with its image.' : '') + (n ? ' Written anew, a file holds the picture only, without camera data or generation settings.' : '')
+    + (sh.fmt === 'jpg' ? ' JPEG has no transparency: see-through parts turn white.' : '') + (sh.size === 'area' ? ` The training size is ${S.ovUnit === 'mp' ? (+S.ovMP || 1) + ' megapixels' : side + ' × ' + side}, set in the overview.` : '');
 }
 function exNameOk(kind, name) { return kind === 'beside' ? maskSuffixOk(name) : kind === 'folder' ? maskDirOk(name) : subNameOk(name); }
 async function exChoose() {
@@ -5117,7 +5523,11 @@ async function exGo() {
   ex.busy = true;
   try {
     const run = exServer() ? exRunServer : exRunHere;
-    const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked };
+    const sh = exShape();
+    if (sh.size !== 'keep') await exSizes();
+    const todo = exTodo(sh), clash = exClash(todo);
+    if (clash) { toast(`${clash[0]} and ${clash[1]} would both be written under one name in this format. Rename one, or keep the image format as it is.`, true); return; }
+    const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked, todo, sh };
     let r = await run(dest, kind, name, false, opt);
     if (r.nonempty) {
       const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
@@ -5126,7 +5536,7 @@ async function exGo() {
     }
     if (exServer()) setSetting('exDest', dest);
     $('popExport').hidden = true;
-    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.filled ? `, and made ${r.filled} white mask${r.filled === 1 ? '' : 's'}` : '') + (r.dest ? ', to ' + r.dest : '') + '.' + (r.unfilled ? ` ${r.unfilled} image${r.unfilled === 1 ? '' : 's'} could not be given a mask: the size of ${r.unfilled === 1 ? 'that file' : 'those files'} could not be read.` : ''), !!r.unfilled);
+    toast(`Exported ${r.images} image${r.images === 1 ? '' : 's'}, ${r.texts} text file${r.texts === 1 ? '' : 's'} and ${r.masks} mask${r.masks === 1 ? '' : 's'}` + (r.filled ? `, and made ${r.filled} white mask${r.filled === 1 ? '' : 's'}` : '') + (r.dest ? ', to ' + r.dest : '') + '.' + (r.remade ? ` ${r.remade} image${r.remade === 1 ? ' was' : 's were'} written anew` + (r.smaller ? `, ${r.smaller} smaller` : '') + '.' : '') + (r.asis ? ` ${r.asis} could not be read by the browser and ${r.asis === 1 ? 'was' : 'were'} copied as ${r.asis === 1 ? 'it is' : 'they are'}.` : '') + (r.unfilled ? ` ${r.unfilled} image${r.unfilled === 1 ? '' : 's'} could not be given a mask: the size of ${r.unfilled === 1 ? 'that file' : 'those files'} could not be read.` : ''), !!r.unfilled);
   } catch (e) { $('busy').style.display = 'none'; await ask('The export stopped: ' + (e.message || e) + '\n\nWhat was copied before that is in the destination folder. The open folder is unchanged.', [['ok', 'OK', true]]); }
   finally { ex.busy = false; }
 }
@@ -5136,8 +5546,23 @@ async function exRunServer(dest, kind, name, force, opt) {
     const tick = setInterval(async () => { try { const p = await samApi('/api/export'); if (p.busy && p.total) $('busy').textContent = `Exporting: ${p.done} of ${p.total} files`; } catch (e) {} }, 700);
     try {
       out = await (await api('/api/export?force=' + (force ? 1 : 0), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts(), flat: opt.flat, fill: opt.fill }) })).json();
+        body: JSON.stringify({ dest, where: kind, name, sub: !!S.subfolders, skip: skipDirs().join('|'), texts: textExts(), flat: opt.flat, fill: opt.fill,
+          remake: Object.fromEntries([...opt.todo].map(([rel, j]) => [rel, { ext: j.ext, mask: j.resize }])) }) })).json();
     } catch (e) { failed = e; } finally { clearInterval(tick); }
+    if (failed || out.nonempty || !opt.todo.size) return;
+    out.remade = out.smaller = out.asis = 0; let n = 0;                  // now the images this page makes itself
+    const hand = (rel, what, body) => api('/api/export/put?rel=' + encodeURIComponent(rel) + '&what=' + what, { method: 'POST', body });
+    try {
+      for (const e of state.entries) {
+        const job = opt.todo.get(e.rel); if (!job) continue;
+        $('busy').textContent = `Exporting: writing image ${++n} of ${opt.todo.size} anew`;
+        let made = null; try { made = await exRemake(e, job, opt.sh); } catch (err) { console.error(err); }
+        let mask = null; if (made && job.resize && (e.hasMask || opt.fill)) { try { mask = await exMaskAt(e.hasMask ? await backend.readMask(e) : null, made); } catch (err) { console.error(err); made = null; } }
+        if (!made) { await hand(e.rel, 'asis'); out.asis++; continue; }
+        await hand(e.rel, 'image', made.blob); if (mask) await hand(e.rel, 'mask', mask);
+        out.remade++; if (job.resize) out.smaller++;
+      }
+    } catch (e) { failed = e; }
   });
   if (failed) throw failed;
   return out;
@@ -5157,9 +5582,15 @@ async function exRunHere(dest, kind, name, force, opt) {
     for (const e of state.entries) {
       if (++n % 5 === 0) { $('busy').textContent = `Exporting: ${n} of ${state.entries.length} images`; await nextFrame(); }
       const dir = dirOf(e);
-      await put(dir, e.name, await e.imgHandle.getFile()); out.images++;
+      const job = opt.todo.get(e.rel); let made = null, mask;
+      if (job) {
+        try { made = await exRemake(e, job, opt.sh); if (job.resize && (e.hasMask || opt.fill)) mask = await exMaskAt(e.hasMask && e.maskHandle ? await e.maskHandle.getFile() : null, made); } catch (err) { console.error(err); made = null; }
+        if (made) { out.remade = (out.remade || 0) + 1; if (job.resize) out.smaller = (out.smaller || 0) + 1; } else out.asis = (out.asis || 0) + 1;
+      }
+      await put(dir, made ? e.stem + made.ext : e.name, made ? made.blob : await e.imgHandle.getFile()); out.images++;
       for (const k in TEXT_KINDS) { const ext = extOf(k), nm = e.textNames && e.textNames[ext]; if (nm) { await put(dir, nm, await (await e.dir.getFileHandle(nm)).getFile()); out.texts++; } }
-      if (e.hasMask && e.maskHandle) { await put(place(e), named(e, splitExt(e.maskName)[1]), await e.maskHandle.getFile()); out.masks++; }
+      if (made && mask) { await put(place(e), named(e, '.png'), mask); if (e.hasMask) out.masks++; else out.filled++; }
+      else if (e.hasMask && e.maskHandle) { await put(place(e), named(e, splitExt(e.maskName)[1]), await e.maskHandle.getFile()); out.masks++; }
       else if (opt.fill) { try { const bmp = await bitmap(await e.imgHandle.getFile()), w = bmp.width, h = bmp.height; bmp.close(); await put(place(e), named(e, '.png'), await encodeGrayPng(new Uint8Array(w * h).fill(255), w, h)); out.filled++; } catch (err) { out.unfilled++; } }
     }
   } catch (e) { failed = e; } });
@@ -6108,6 +6539,7 @@ async function exitApp() {
     const a = await ask(`${n} image${n === 1 ? ' has' : 's have'} unsaved changes.`, [['save', 'Save all and exit', true], ['discard', 'Exit without saving'], ['cancel', 'Cancel']]);
     if (a === 'cancel') return;
     if (a === 'save') { await saveAll(); if (anyDirty()) { toast('Some changes could not be saved, so Datasetup is still open.', true); return; } }
+    if (a === 'discard') await recForget();                // left behind on purpose: nothing to offer next time
   }
   exiting = true;
   const b = serverBase(), stops = b !== null && S.stopServer;
@@ -6177,6 +6609,7 @@ const TIPS = {
   maskDir: 'The name of the folder of masks, inside the image’s own folder. Datasetup does not list what is in it as images. ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot, so for ai-toolkit name it “.masks”, or keep the masks beside the image folder.',
   maskOut: 'The folder of masks lies beside the folder you open and is named as it, with this added: for a folder “set”, the masks are in “set_masks”. Sub-folders are repeated inside it. Point the trainer’s mask setting at that folder.',
   maskSuffix: 'What a mask’s file name adds to its image’s: with “-masklabel”, the mask of cat.jpg is cat-masklabel.png. That is the name OneTrainer and Fizgig read; change it for a trainer that wants another, such as “_mask”. Masks are always written as PNG, beside the image. When you change it with a folder open, Datasetup offers to rename that folder’s masks. Choose an ending no image name ends with, since a file with it is taken as a mask.',
+  recover: 'A few seconds after tags, a caption or a mask is changed, a copy of the unsaved version is put aside, and taken away again once it is saved. If the page closes or the computer stops before you save, opening the folder again offers to bring the unsaved work back. The copies are kept with Datasetup, never in the dataset. Choosing “Exit without saving” discards them.',
   subfolders: 'Also list images in folders inside the one you open. The folders Datasetup makes itself (originals, backups, duplicates, a folder of masks) and folders whose names begin with a dot are never listed. Each folder of images has its own.',
   bOpen: 'Choose the dataset folder to edit.',
   bWsMasks: 'Work on the masks of the images in this folder.',
@@ -6198,6 +6631,10 @@ const TIPS = {
   bExport: 'Copy the dataset into another folder as a trainer wants it: the images, their tags and captions, and the masks where you choose. The folders of originals, backups and duplicates are left out.',
   exDest: 'The folder the copy goes into. It is made if it is not there. It cannot be the open folder or a folder inside it.',
   bExChoose: 'Choose the folder with a folder window.',
+  exSize: 'Larger images can be made smaller in the copy, which saves disk space and loading time when the trainer would shrink them anyway. No image is ever made larger, and the open folder is not changed. A mask is made smaller along with its image.',
+  exSide: 'An image whose longer side is more than this many pixels is made smaller until it is exactly this; its shape stays as it is.',
+  exFmt: 'Write every image as one kind of file. PNG keeps every pixel exactly; JPEG and WebP are much smaller and lose a little. An image already of that kind, and not made smaller, is copied untouched.',
+  exQ: 'For JPEG and WebP: higher keeps more detail and makes larger files. 95 is hard to tell from the original; below about 85 the loss can begin to show in training.',
   exFor: 'The trainer the copy is for. Datasetup then puts the masks where that trainer looks for them, and says under this what to tell the trainer. “Another” shows every choice, to set yourself.',
   exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
   exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',
@@ -6379,6 +6816,17 @@ const TIPS = {
   fcDirty: 'List only images with unsaved changes.',
   fcLong: 'List only images whose tags or caption count more tokens than the limit set in Settings. Each row says which text is over, and its count.',
   fcDupes: 'List only images that have a duplicate, in sets. This one also brings its own bars and headings.',
+  fcSmall: 'On: only images with fewer than half the pixels of the training size set in the overview. A click switches it off.',
+  fcOdd: 'On: only images whose shape (bucket) only one or two images have. A click switches it off.',
+  fcThin: 'On: only images whose tags file or caption holds less than the overview’s “nearly empty” numbers, an emptied file included. A click switches it off.',
+  fcRare: 'On: only images that have a tag no other image has. A click switches it off.',
+  bOverview: 'The dataset overview: what each image has, image sizes against a training size, the shapes a trainer would sort them into, the tags in use, and how long the texts are. It changes nothing.',
+  bOvClose: 'Close the overview.',
+  ovUnit: 'How the training size is given: as the side of a square in pixels (1024 for SDXL, 512 for SD 1.5), or as an area in megapixels, where 1 MP is the area of 1024 x 1024.',
+  ovSide: 'The side of the square your trainer trains at. Image sizes and shapes are judged against its area.',
+  ovThinTags: 'A tags file with fewer tags than this counts as nearly empty. 1 counts only files with no tag at all.',
+  ovThinWords: 'A caption with fewer words than this counts as nearly empty. 1 counts only captions with no word at all.',
+  ovMP: 'The area your trainer trains at, in megapixels: 1 is 1024 x 1024, 0.25 is 512 x 512, 2 is about 1448 x 1448.',
   fcClear: 'Switch all of these off.',
 };
 const TOOL_TIPS = {
@@ -6406,11 +6854,11 @@ function applyTips() {
 }
 
 /* ============================================================ wiring */
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -6477,7 +6925,7 @@ if (MS) {
 /* For scripted checks: the same entry points the buttons use. */
 window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
-  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
+  setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };
 </script>
 </body>

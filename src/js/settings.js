@@ -13,8 +13,8 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', exDest: '', exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
-  backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, stopServer: true,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, redunOk: [], redunHere: {},
@@ -44,9 +44,12 @@ function saveSettings() {
   try { localStorage.setItem('datasetup.settings', JSON.stringify(S)); localStorage.setItem('datasetup.userDefaults', JSON.stringify(USER)); } catch (e) {}
   if (MS) {                                 // the server keeps them too, so they survive a browser that clears its storage
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }, 400);
+    saveTimer = setTimeout(sendSettings, 400);
   }
 }
+function sendSettings(leaving) { clearTimeout(saveTimer); saveTimer = 0; api('/api/settings', { method: 'POST', keepalive: !!leaving, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: S, defaults: USER }) }).catch(() => {}); }
+/* A setting changed in the moment before the page closes or reloads would otherwise not reach the server. */
+window.addEventListener('pagehide', () => { if (saveTimer) sendSettings(true); });
 function defaultOf(k) { return JSON.parse(JSON.stringify(k in USER ? USER[k] : FACTORY[k])); }
 
 const $ = (id) => document.getElementById(id);
@@ -95,6 +98,7 @@ function onSetting(k) {
   if (k === 'handleSize') requestDraw();
   if (k === 'lassoMode' || k === 'selMode') { cancelLasso(); lassoHint(); }
   if (k === 'stopServer') serverPresence();
+  if (k === 'exSize' || k === 'exSide' || k === 'exFmt' || k === 'exQ' || k.startsWith('ov')) exShapeShow();
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
   if (k === 'tcList' || k === 'tcFile') tcLoad(); else if (k.startsWith('tc')) { tcClose(); tcShowSettings(); }
@@ -103,6 +107,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'ovUnit' || k === 'ovSide' || k === 'ovMP' || k === 'ovThinTags' || k === 'ovThinWords') { ovShowSize(); ovMemo = null; ovRender(); if (ovFilterOn()) applyFilter(); kindOptions(); }
   if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
   if (k.startsWith('dup')) { dup.key = ''; applyFilter(); if (manyPicked()) paintPicked(); }

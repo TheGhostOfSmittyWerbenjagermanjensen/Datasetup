@@ -58,3 +58,5 @@ tokenizers/
 tests/data_masks/
 tests/data2_masks/
 tests/exp_out*/
+# Unsaved work put aside for recovery
+recovery/

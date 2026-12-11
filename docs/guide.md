@@ -354,6 +354,28 @@ The menu beside All / Any sets how a term must match:
 | Whole words | also the tag `red hat` |
 | Any part | also `that` |
 
+### The overview
+
+The chart button above the image list opens one panel of counts for the folder. It changes nothing.
+
+- **What each image has:** how many images there are, and how many lack a tags file, a caption file or a mask,
+  have nearly empty text, or are unsaved. A count that lists something is a link: it closes the panel and switches
+  that filter on.
+- **Nearly empty text** counts a tags file with fewer than 3 tags and a caption with fewer than 5 words, an
+  emptied file included. Both numbers can be changed at the top of the panel; 1 and 1 count only empty files. This is how a file that was cleared by accident outside Datasetup shows up; inside
+  Datasetup, saving an emptied text removes its file, so the image then counts under "no tags file".
+- **Image size:** set the training size at the top, as the side of a square in pixels or as megapixels (1 MP is
+  the area of 1024 × 1024). Images with fewer pixels than that are "a little small", and with fewer than half
+  "much too small".
+- **Shapes:** the buckets a trainer would resize the images to at that size, sides in steps of 64. Trainers differ
+  in detail, so the counts are a guide. A shape that only one or two images have is shown in orange.
+- **Tags:** the most used, how many different ones there are, and how many are used by one image only, which is
+  where a misspelt tag shows.
+- **Length in tokens:** how many images' texts fall within each step, for the tokenizer chosen in Settings.
+
+Four filters exist only for these links: much too small, unusual shape, nearly empty text, a tag used once. Each
+shows in the row of switches, in orange, while it is on; a click on it switches it off.
+
 ### Finding duplicates
 
 Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its
@@ -849,6 +871,19 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
   at the top, where ai-toolkit looks. Unticked, each folder of images gets its own, as kohya's scripts take them.
   Two images of one name in different sub-folders cannot share one folder; the export says so and copies nothing.
 - **Give images without a mask a white one:** for kohya's scripts, which stop when a mask is missing.
+- **Image size:** *As they are* copies each image untouched. *No larger than the training size* brings an image
+  with more pixels than the training size of [the overview](#the-overview) down to that many, in its own shape;
+  *Longest side at most* brings the longer side down to a number of pixels you give. No image is ever made
+  larger. Where the trainer would shrink the images anyway, this saves disk space and loading time.
+- **Image format:** *As they are*, or every image as PNG, JPEG or WebP, with a quality for the last two (95 to
+  begin with). PNG keeps each pixel exactly; JPEG has no transparency, so see-through parts turn white. An image
+  already of the chosen kind, and not made smaller, is copied untouched.
+- **What changes with them:** a mask is made smaller along with its image, and so is a white mask made for an
+  image without one. An image written anew holds the picture only: camera data and generation settings in the
+  file are not carried over, the colours are written as sRGB at 8 bits per channel, and a PNG always has an
+  alpha channel, opaque where the image was. The line under the choices says how many images will be written
+  anew. Two images of one name and different kinds, such as `a.png` and `a.jpg`, cannot both become `a.jpg`; the
+  export says so and copies nothing. The browser does this work, so a few hundred large images take a while.
 - **A destination that already holds files** is not written to at once. You are told, and can choose **Export
   anyway**, which replaces files of the same names and leaves everything else there as it is, or cancel.
 - **Unsaved changes** are saved first if you agree, so that the copy holds them.
@@ -891,6 +926,26 @@ place. All of this is under Settings:
 To get a file back, copy it out of the backups folder over the present one (with Datasetup closed, or the folder
 opened again afterwards).
 
+### Unsaved work is kept for recovery
+
+Unsaved tags, captions and masks are in the page's memory until you save. So that a closed tab, a browser crash
+or a power cut does not lose them, a copy of each unsaved one is put aside a few seconds after it changes, and
+taken away again as soon as it is saved.
+
+When you open a folder for which such copies exist, Datasetup lists the images and asks:
+
+- **Bring it back** loads them as unsaved changes, with their orange badges, for you to look over. Nothing is
+  written to the dataset until you save.
+- **Discard it** removes the copies.
+- **Not now** leaves them for the next time the folder is opened.
+
+Choosing to leave without saving (**Exit** → discard, or opening another folder and confirming) removes the
+copies too, since that is a decision to drop the work. The copies never go into the image folder: with the
+server they are in a folder named `recovery` beside the server's own files; without it they are in the browser's
+storage for the page. The undo history, selections and a crop that was not applied are not kept. It can be
+turned off under **Settings → Closing**; a change made in the last three seconds or so before a crash may not
+have been put aside yet.
+
 ## Opening a folder through the server
 
 In server mode, **Open** shows this computer's own folder window (the server opens it, since the
@@ -903,6 +958,8 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 - Closing the tab or the browser also stops the server, a few seconds after the last Datasetup tab is gone.
   A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
   "leave" or "stay", so use **Exit** when you want to be offered a save.
+- If the page goes away without a save (a crash, a closed browser), the unsaved work is offered again the next
+  time the folder is opened; see [Unsaved work is kept for recovery](#unsaved-work-is-kept-for-recovery).
 - Both the question about unsaved masks and the automatic stop can be turned off under **Settings → Closing**.
   `--keep-running` on the server's command line also disables the automatic stop.
 

@@ -103,6 +103,9 @@ function splitExt(name) { const i = name.lastIndexOf('.'); return i <= 0 ? [name
 
 /* Where the copy of a file is kept before Datasetup first changes it: the name of a folder beside the file, in
    which the copy keeps the file's own name; or '' to keep it beside the file as name.bak. */
+/* Which folder is open, for what is remembered about its images only while it is: the server's path, or the
+   name of the folder the browser gave. */
+function folderKey() { return backend && backend.kind === 'http' ? 'http:' + (MS && MS.folder || '') : 'fs:' + (state.dir ? state.dir.name : ''); }
 function bakSub() {
   if (S.bakWhere !== 'folder') return '';
   const n = String(S.bakDir || '').trim(), ok = /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'backups';
@@ -246,8 +249,9 @@ async function loadListing(be) {
   $('empty').style.display = out.length ? 'none' : 'flex';
   if (!out.length) { toast('No images found in that folder.', true); updateUi(); requestDraw(); return; }
   await gotoIndex(0);
+  recCheck();                                              // unsaved work kept from an earlier time, if any
 }
-function okToLeave() { return !anyDirty() || confirm('There are unsaved changes. Open another folder and discard them?'); }
+function okToLeave() { if (!anyDirty()) return true; if (!confirm('There are unsaved changes. Open another folder and discard them?')) return false; recForget(); return true; }
 async function setDirectory(dir, sure) {
   if (!sure && !okToLeave()) return;
   state.dir = dir;

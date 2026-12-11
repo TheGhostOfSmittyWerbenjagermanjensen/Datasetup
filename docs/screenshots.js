@@ -30,11 +30,15 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
   { const r = await page.locator('#files').boundingBox(); await shot('filters.png', { x: 0, y: r.y, width: r.width + 4, height: 300 }); }
   await page.click('#fcClear');
 
+  // the overview
+  await page.click('#bOverview'); await page.waitForFunction(() => { const t = document.getElementById('ovBody').textContent; return /Smallest/.test(t) && /different tag/.test(t) && /Up to 75/.test(t); }); await page.waitForTimeout(200);
+  await shot('overview.png', await clipOf('#popOverview')); await page.click('#bOvClose');
+
   // the arrow on Save all, and the export dialog
   await page.click('#bSaveMore'); await page.waitForTimeout(200);
   { const r = await page.locator('#saveMenu').boundingBox(); await shot('save-menu.png', { x: 0, y: 0, width: r.x + r.width + 40, height: r.y + r.height + 14 }); }
-  await page.click('#bExport'); await page.fill('#exDest', 'D:\\training\\meadow_export'); await page.selectOption('#exFor', 'ait'); await page.waitForTimeout(300);
-  await shot('export.png', await clipOf('#popExport')); await page.click('#bExCancel');
+  await page.click('#bExport'); await page.fill('#exDest', 'D:\\training\\meadow_export'); await page.selectOption('#exFor', 'ait'); await page.selectOption('#exSize', 'area'); await page.waitForFunction(() => /written anew/.test(document.getElementById('exShapeNote').textContent));
+  await shot('export.png', await clipOf('#popExport')); await page.selectOption('#exSize', 'keep'); await page.click('#bExCancel');
 
   // finding duplicates: two copies of the first picture are put into the folder, and their set shown side by side
   for (const n of fs.readdirSync(path.join(SET, '_extra'))) fs.copyFileSync(path.join(SET, '_extra', n), path.join(SET, n));
