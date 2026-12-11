@@ -159,6 +159,19 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   } else ok(false, 'two images of one name are listed');
   fs.rmSync(D + 'c_rgb.jpg'); await relist(); await page.waitForFunction(() => Datasetup.state.entries.length === 10);
 
+  // ---------------- kohya's folders named for repeats
+  await openAs('kohya'); await page.fill('#exDest', OUT);
+  r = await page.evaluate(() => ['exRepRow', 'exRepNameRow'].map(i => document.getElementById(i).style.display).join());
+  ok(r === ',none', 'for kohya’s scripts the dialog asks for repeats, and for a name only once there are some', r);
+  await page.fill('#exRep', '10'); await page.fill('#exRepName', 'meadow'); await page.locator('#exRepName').blur();
+  r = await page.evaluate(() => [document.getElementById('exRepNote').textContent, document.getElementById('exHow').textContent]);
+  ok(r[1].includes('image_dir = ' + OUT + '/10_meadow') && r[1].includes('conditioning_data_dir = ' + OUT + '/10_meadow/masks') && r[1].includes('train_data_dir = ' + OUT), 'it names the folder and what to give the scripts', r[0]);
+  await page.click('#bExGo'); await idle(); r = tree(OUT);
+  ok(r.includes('10_meadow/a_gray8.jpg') && r.includes('10_meadow/a_gray8.txt') && r.includes('10_meadow/masks/a_gray8.png') && r.every(n => n.startsWith('10_meadow/')), 'and the copy goes into “10_meadow” inside the destination', r.length);
+  await openAs('ait'); ok(await page.evaluate(() => document.getElementById('exRepRow').style.display) === 'none', 'other trainers are not asked'); await page.fill('#exDest', OUT + '2'); await page.click('#bExGo'); await idle();
+  ok(tree(OUT + '2').includes('a_gray8.jpg'), 'and get no such folder');
+  await set('exRep', 0); wipe(); await openAs('onetrainer'); await page.click('#bExCancel');
+
   // ---------------- a folder the browser opened itself
   r = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory(); for (const n of ['exsrc', 'exdst']) { try { await root.removeEntry(n, { recursive: true }); } catch (e) {} }
@@ -194,6 +207,11 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   ok(Object.keys(r).sort().join() === 'q1-masklabel.png,q1.webp,q2-masklabel.png,q2.webp' && r['q1.webp'][0] === 100 && r['q1.webp'][1] === 50 && /WEBP/.test(r['q1.webp'][4]), 'there too images come out smaller and in the format chosen', r['q1.webp']);
   ok(r['q1-masklabel.png'][0] === 100 && r['q1-masklabel.png'][2] > 250 && r['q1-masklabel.png'][3] < 5 && r['q2-masklabel.png'][0] === 100 && r['q2-masklabel.png'][3] > 250, 'with the mask made smaller the same way, and a white one of that size where asked', [r['q1-masklabel.png'], r['q2-masklabel.png']]);
   await page.evaluate(() => { Datasetup.setSetting('exSize', 'keep'); Datasetup.setSetting('exFmt', 'keep'); });
+  await page.evaluate(async () => { for await (const [n] of window.__dst.entries()) await window.__dst.removeEntry(n, { recursive: true }); Datasetup.setSetting('exRep', 5); Datasetup.setSetting('exRepName', ''); });
+  await open(); await page.click('#bExGo'); await idle();
+  r = await page.evaluate(async () => { const o = []; const walk = async (d, pre) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, pre + n + '/'); else o.push(pre + n); } }; await walk(window.__dst, ''); return o.sort().join(); });
+  ok(r.split(',').every(n => n.startsWith('5_images/')) && r.includes('5_images/q1.png'), 'the folder for repeats is made there too, called “images” when no name is given', r);
+  await page.evaluate(() => Datasetup.setSetting('exRep', 0));
 
   await browser.close(); wipe(); for (const d of ['originals', 'backups', 'duplicates', 'masks']) fs.rmSync(D + d, { recursive: true, force: true });
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

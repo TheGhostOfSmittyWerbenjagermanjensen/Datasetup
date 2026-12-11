@@ -16,18 +16,30 @@ const EX_FOR = {
   ait: { kind: 'folder', name: () => '.masks', flat: true, fill: false,
     how: (d) => `Masks go into one folder, “.masks”, inside the export; ai-toolkit reads every other folder in there as images, but not one whose name begins with a dot. In the dataset’s settings give folder_path: ${d || 'the exported folder'} and mask_path: ${d ? d + exSep(d) + '.masks' : 'its .masks folder'}. caption_ext is txt for the tags, caption for the captions.` },
   kohya: { kind: 'folder', name: () => 'masks', flat: false, fill: true,
-    how: (d) => `Masks go into “masks” inside the export, and an image without a mask gets a white one, since the scripts stop when one is missing. For masked loss give image_dir = ${d || 'the exported folder'} and conditioning_data_dir = ${d ? d + exSep(d) + 'masks' : 'its masks folder'}. caption_extension is .txt for the tags; .caption is what the scripts expect unless told. Sub-folders are not read by the scripts: each is a subset of its own.` },
+    how: (d, top) => `Masks go into “masks” inside the export, and an image without a mask gets a white one, since the scripts stop when one is missing. For masked loss give image_dir = ${d || 'the exported folder'} and conditioning_data_dir = ${d ? d + exSep(d) + 'masks' : 'its masks folder'}.` + (top && d !== top ? ` Without masks, train_data_dir = ${top} is enough: the scripts read the repeats from the folder’s name.` : '') + ` caption_extension is .txt for the tags; .caption is what the scripts expect unless told. Sub-folders are not read by the scripts: each is a subset of its own.` },
 };
 function exSep(d) { return d.includes('\\') ? '\\' : '/'; }
+/* kohya's scripts and its GUI read how often a folder's images are shown per epoch from the folder's name:
+   "10_meadow" is 10 repeats of the concept "meadow". With a number of repeats set, the copy goes into such a
+   folder inside the destination. -> its name, or '' when none is asked for (or the trainer has no use for it). */
+function exRepOn() { const f = $('exFor').value; return f === 'kohya' || f === 'custom'; }
+function exRepDir() {
+  const n = Math.floor(+S.exRep || 0), name = String(S.exRepName || '').trim();
+  return exRepOn() && n > 0 ? n + '_' + (name || 'images') : '';
+}
+function exRepOk() { const name = String(S.exRepName || '').trim(); return !exRepDir() || /^[^\\/:*?"<>|\u0000-\u001f]{0,60}$/.test(name) && !/[ .]$/.test(name); }
 function exPreset() { return EX_FOR[$('exFor').value] || null; }
 /* Put the trainer's choices into the boxes below, which are shown only for "set it myself". */
 function exApply() {
   const p = exPreset(), any = state.entries.some(e => e.hasMask);
   for (const id of ['exMasksRow', 'exNameRow', 'exFillRow']) $(id).style.display = p ? 'none' : '';
+  for (const id of ['exRepRow', 'exRepNameRow']) $(id).style.display = exRepOn() ? '' : 'none';
+  $('exRepNameRow').style.display = exRepOn() && Math.floor(+S.exRep || 0) > 0 ? '' : 'none';
   if (p) { $('exMasks').value = p.kind; exKind(true); $('exName').value = p.name(); $('exFlat').checked = p.flat; $('exFill').checked = p.fill && any; $('exFlatRow').style.display = 'none'; exKind(false); }
   else exKind(true);
-  const dest = exServer() ? $('exDest').value.trim().replace(/[\\/]+$/, '') : '';
-  $('exHow').textContent = p ? p.how(dest) + (p.fill && !any ? ' No image here has a mask, so none are written.' : '') : 'Choose below where the masks go.';
+  const top = exServer() ? $('exDest').value.trim().replace(/[\\/]+$/, '') : '', rep = exRepDir(), dest = top && rep ? top + exSep(top) + rep : top;
+  $('exRepNote').textContent = rep ? `The copy goes into the folder “${rep}” inside the destination.` : ''; $('exRepNote').style.display = rep && !p ? '' : 'none';
+  $('exHow').textContent = p ? p.how(dest, top) + (p.fill && !any ? ' No image here has a mask, so none are written.' : '') : 'Choose below where the masks go.';
 }
 function exServer() { return !!backend && backend.kind === 'http'; }
 function exMenu(open) { $('saveMenu').hidden = !open; $('bSaveMore').classList.toggle('on', !!open); }
@@ -144,21 +156,23 @@ async function exGo() {
   if (ex.busy) return;
   const kind = $('exMasks').value, name = $('exName').value.trim(), dest = $('exDest').value.trim();
   if (!exNameOk(kind, name)) { toast('“' + name + '” cannot be used as ' + (kind === 'beside' ? 'the ending of a file name.' : 'part of a folder’s name.'), true); return; }
+  if (!exRepOk()) { toast('That cannot be part of a folder’s name.', true); return; }
   if (exServer() ? !dest : !ex.handle) { toast(exServer() ? 'Name the folder to export into.' : 'Choose the folder to export into.', true); return; }
   if (anyDirty()) { const a = await ask('There are unsaved changes. Save them first, so that the export holds them?', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  ex.busy = true;
+  ex.busy = true; const opt0 = {};
   try {
-    const run = exServer() ? exRunServer : exRunHere;
+    const run = exServer() ? exRunServer : exRunHere, rep = exRepDir();
+    const into = rep && exServer() ? dest.replace(/[\\/]+$/, '') + exSep(dest) + rep : dest; opt0.rep = rep;
     const sh = exShape();
     if (sh.size !== 'keep') await exSizes();
     const todo = exTodo(sh), clash = exClash(todo);
     if (clash) { toast(`${clash[0]} and ${clash[1]} would both be written under one name in this format. Rename one, or keep the image format as it is.`, true); return; }
     const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked, todo, sh };
-    let r = await run(dest, kind, name, false, opt);
+    Object.assign(opt, opt0); let r = await run(into, kind, name, false, opt);
     if (r.nonempty) {
       const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
       if (a !== 'go') return;
-      r = await run(dest, kind, name, true, opt);
+      r = await run(into, kind, name, true, opt);
     }
     if (exServer()) setSetting('exDest', dest);
     $('popExport').hidden = true;
@@ -195,8 +209,8 @@ async function exRunServer(dest, kind, name, force, opt) {
 }
 /* The same in a folder the browser gave: read each file through its handle and write it into the destination. */
 async function exRunHere(dest, kind, name, force, opt) {
-  const to = ex.handle;
-  if (await to.isSameEntry(state.dir) || await state.dir.resolve(to)) throw new Error('The destination is the open folder or inside it. Choose a folder elsewhere.');
+  if (await ex.handle.isSameEntry(state.dir) || await state.dir.resolve(ex.handle)) throw new Error('The destination is the open folder or inside it. Choose a folder elsewhere.');
+  const to = opt.rep ? await ex.handle.getDirectoryHandle(opt.rep, { create: true }) : ex.handle;
   if (!force) { for await (const _ of to.entries()) return { nonempty: true }; }      // eslint-disable-line no-unused-vars
   const out = { images: 0, texts: 0, masks: 0, filled: 0, unfilled: 0, dest: '' }; let failed = null;
   const place = (e) => kind === 'folder' ? (opt.flat ? '' : dirOf(e)) + name : dirOf(e), named = (e, ext) => kind === 'folder' ? e.stem + ext : e.stem + name + ext;

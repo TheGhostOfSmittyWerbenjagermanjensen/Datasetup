@@ -85,13 +85,35 @@ function applyListMode(rebuild) {
 
 /* The filter of Tags & captions: words and tags separated by commas. A term with a minus in front must be absent;
    a term in double quotes may hold a comma. It looks in the tags and in the caption, unsaved edits included. */
+/* The text filter's language. Commas (or lines) separate conditions, joined by All or Any. Within one condition,
+   "|" or the word OR gives alternatives and the word AND joins terms, AND binding tighter; a minus or the word NOT
+   in front means absent. The words count as such only in capitals. "*" stands for any run of characters and "?"
+   for one. Inside double quotes everything is taken as written: commas, these words, and the two signs.
+   -> { parts: [[[{ text, neg, wild }]]] (conditions > alternatives > terms), inc, exc (all terms, for counting) } */
 function parseQuery(q) {
-  const terms = []; let cur = '', quoted = false;
-  for (const ch of String(q)) { if (ch === '"') quoted = !quoted; else if ((ch === ',' || ch === '\n') && !quoted) { terms.push(cur); cur = ''; } else cur += ch; }
-  terms.push(cur);
-  const inc = [], exc = [];
-  for (let t of terms) { t = t.trim(); const neg = t.length > 1 && t[0] === '-'; if (neg) t = t.slice(1); t = normText(t); if (t) (neg ? exc : inc).push(t); }
-  return { inc, exc };
+  const kept = []; let masked = '', cur = '', quoted = false;
+  for (const ch of String(q)) {
+    if (ch === '"') { if (quoted) { masked += '\u0001' + kept.length + '\u0001'; kept.push(cur); } else { masked += cur; } cur = ''; quoted = !quoted; }
+    else cur += ch;
+  }
+  masked += cur;                                           // a quote left open counts as not there
+  const parts = [], inc = [], exc = [];
+  for (const cond of masked.split(/[,\n]/)) {
+    const alts = [];
+    for (const alt of cond.split(/\||(?<=^|\s)OR(?=\s|$)/)) {
+      const terms = [];
+      for (let raw of alt.split(/(?<=^|\s)AND(?=\s|$)/)) {
+        raw = raw.trim(); let neg = false;
+        if (/^NOT\s/.test(raw)) { neg = true; raw = raw.slice(3).trim(); } else if (raw.length > 1 && raw[0] === '-') { neg = true; raw = raw.slice(1); }
+        const literal = raw.includes('\u0001'), text = normText(raw.replace(/\u0001(\d+)\u0001/g, (m, n) => kept[+n]));
+        if (!text) continue;
+        const t = { text, neg, wild: !literal && /[*?]/.test(text) }; terms.push(t); (neg ? exc : inc).push(text);
+      }
+      if (terms.length) alts.push(terms);
+    }
+    if (alts.length) parts.push(alts);
+  }
+  return { parts, inc, exc };
 }
 function normText(s) { return String(s).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim(); }
 const wordRes = new Map();
@@ -100,16 +122,32 @@ function wordRe(term) {
   if (!re) { re = new RegExp('(?<![\\p{L}\\p{N}])' + term.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u'); if (wordRes.size > 500) wordRes.clear(); wordRes.set(term, re); }
   return re;
 }
+/* A term with * or ? as a pattern: "whole" for a whole tag, "word" between word boundaries, "part" anywhere. */
+function wildRe(term, how) {
+  const key = how + '\n' + term; let re = wordRes.get(key);
+  if (!re) {
+    const body = term.replace(/[.+^${}()|[\]\\\/]/g, '\\$&').replace(/\*/g, '[^,]*').replace(/\?/g, '[^,]');
+    re = new RegExp(how === 'whole' ? '^' + body + '$' : how === 'word' ? '(?<![\\p{L}\\p{N}])' + body + '(?![\\p{L}\\p{N}])' : body, 'u');
+    if (wordRes.size > 500) wordRes.clear(); wordRes.set(key, re);
+  }
+  return re;
+}
 function textMatch(e, q) {
   const t = texts.get(e.rel);
   const tagList = t && t.tags.loaded ? t.tags.text.toLowerCase().replace(/_/g, ' ').split(/[,\n]/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
-  const tagText = tagList.join(', '), cap = t && t.caption.loaded ? normText(t.caption.text) : '';
-  const hit = S.filtMatch === 'part' ? (term) => tagText.includes(term) || cap.includes(term)
-    : S.filtMatch === 'word' ? (term) => wordRe(term).test(tagText) || wordRe(term).test(cap)
+  const tagText = tagList.join(', '), cap = t && t.caption.loaded ? normText(t.caption.text) : '', how = S.filtMatch;
+  const plain = how === 'part' ? (term) => tagText.includes(term) || cap.includes(term)
+    : how === 'word' ? (term) => wordRe(term).test(tagText) || wordRe(term).test(cap)
     : (term) => tagList.includes(term) || wordRe(term).test(cap);
-  if (q.exc.some(hit)) return false;
-  if (!q.inc.length) return true;
-  return S.filtMode === 'any' ? q.inc.some(hit) : q.inc.every(hit);
+  const wild = how === 'part' ? (term) => wildRe(term, 'part').test(tagText) || wildRe(term, 'part').test(cap)
+    : how === 'word' ? (term) => wildRe(term, 'word').test(tagText) || wildRe(term, 'word').test(cap)
+    : (term) => { const re = wildRe(term, 'whole'); return tagList.some(x => re.test(x)) || wildRe(term, 'word').test(cap); };
+  const holds = (alts) => alts.some(terms => terms.every(x => (x.wild ? wild(x.text) : plain(x.text)) !== x.neg));
+  /* A condition that is one absent term must hold whether All or Any is chosen, as it always has. */
+  const bans = q.parts.filter(a => a.length === 1 && a[0].length === 1 && a[0][0].neg), rest = q.parts.filter(a => !bans.includes(a));
+  if (!bans.every(holds)) return false;
+  if (!rest.length) return true;
+  return S.filtMode === 'any' ? rest.some(holds) : rest.every(holds);
 }
 /* Read every text file once, so the filter can look through them. */
 function loadAllTexts() {

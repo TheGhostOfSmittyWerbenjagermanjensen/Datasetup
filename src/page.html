@@ -146,7 +146,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="bar">
     <span class="seg"><button id="bList" class="ic on"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bGrid" class="ic"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/> <rect width="7" height="7" x="14" y="3" rx="1"/> <rect width="7" height="7" x="14" y="14" rx="1"/> <rect width="7" height="7" x="3" y="14" rx="1"/></svg></button></span>
     <input type="range" id="gridSize" data-k="gridSize" min="56" max="320" step="4" aria-label="Thumbnail size">
-    <span class="grow"></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
+    <span class="grow"></span><span id="sortSplit"><button id="bSort" class="ic"><svg viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/> <path d="M7 20V4"/> <path d="m21 8-4-4-4 4"/> <path d="M17 4v16"/></svg></button><span id="sortMenu" hidden><span id="sortSep"></span><button id="bSortRev">Reversed</button></span></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
   </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
@@ -587,10 +587,12 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 <div id="popExport" class="pop" hidden>
   <h3>Export for training</h3>
   <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
-  <label class="c two"><span>Into the folder</span><input type="text" id="exDest" spellcheck="false"></label>
-  <div class="btns"><button id="bExChoose">Choose…</button></div>
+  <div class="c two"><span>Into the folder</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="exDest" spellcheck="false" aria-label="Into the folder" style="flex:1;min-width:0"><button id="bExChoose">Choose…</button></span></div>
   <label class="c two"><span>For the trainer</span><select id="exFor"><option value="onetrainer">OneTrainer or Fizgig</option><option value="ait">ai-toolkit</option><option value="kohya">kohya’s scripts (sd-scripts)</option><option value="custom">Another: set it myself</option></select></label>
   <div class="note" id="exHow"></div>
+  <label class="c two" id="exRepRow"><span>Repeats</span><input type="number" id="exRep" data-k="exRep" min="0" max="9999" step="1"></label>
+  <label class="c two" id="exRepNameRow"><span>Concept name</span><input type="text" id="exRepName" data-k="exRepName" spellcheck="false" placeholder="for example meadow"></label>
+  <div class="note" id="exRepNote"></div>
   <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most…</option></select></label>
   <label class="c two" id="exSideRow"><span>Longest side, pixels</span><input type="number" id="exSide" data-k="exSide" min="64" max="16384" step="1"></label>
   <label class="c two"><span>Image format</span><select id="exFmt" data-k="exFmt"><option value="keep">As they are</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></label>

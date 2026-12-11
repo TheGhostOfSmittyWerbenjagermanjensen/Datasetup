@@ -62,14 +62,14 @@ async function ovGather() {
   try {
     if (backend.kind === 'http' && todo.length) {
       const j = await (await api('/api/sizes?sub=' + (S.subfolders ? 1 : 0) + '&skip=' + encodeURIComponent(skipDirs().join('|')))).json();
-      for (const e of todo) { const g = j.sizes[e.rel]; if (g && g[0] > 0) { ov.sizes.set(e.rel, { w: g[0], h: g[1], bytes: g[2] }); ov.done++; } }
+      for (const e of todo) { const g = j.sizes[e.rel]; if (g && g[0] > 0) { ov.sizes.set(e.rel, { w: g[0], h: g[1], bytes: g[2], t: g[3] || 0 }); ov.done++; } }
     }
     for (const e of state.entries) {                       // what the first bytes did not tell: decode the picture
       if (era !== ov.era) return; if (ov.sizes.has(e.rel)) continue;
       try {
         const blob = await backend.readImage(e); let wh = ovHeaderSize(new Uint8Array(await blob.slice(0, 262144).arrayBuffer()));
         if (!wh || !(wh[0] > 0 && wh[1] > 0)) { const bmp = await bitmap(blob); wh = [bmp.width, bmp.height]; bmp.close(); }
-        ov.sizes.set(e.rel, { w: wh[0], h: wh[1], bytes: blob.size });
+        ov.sizes.set(e.rel, { w: wh[0], h: wh[1], bytes: blob.size, t: blob.lastModified || 0 });
       } catch (err) { ov.sizes.set(e.rel, { w: 0, h: 0, bytes: 0 }); }
       if (++ov.done % 10 === 0) ovRender();
     }

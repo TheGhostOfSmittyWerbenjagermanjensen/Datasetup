@@ -198,6 +198,9 @@ Things that are easy to get wrong:
   boxes that are otherwise shown only for "set it myself". The place for masks is the dialog's own and need
   not be the setting's; `flat` puts sub-folders' masks in the one folder at the top, and `fill` writes a white
   mask (`white_png`, sized by `picture_size`) for an image that has none. Suite `exp.js`.
+  **Repeats** (`exRepDir`): for kohya and "set it myself", a number of repeats makes the page export into
+  `N_name` inside the destination, the folder name sd-scripts' `generate_dreambooth_subsets_config_by_subdirs`
+  reads (checked in its source; that path sets no `conditioning_data_dir`, so masks still need a config file).
   **Smaller images and other formats** are the page's work in both modes, since the server cannot read pictures:
   `exTodo` names the images that need it (sizes from the overview's `ov.sizes`, awaited by `exSizes`), `exRemake`
   draws one (`exDraw` halves in steps, then a canvas writes the file) and `exMaskAt` resamples its mask. With the
@@ -214,6 +217,13 @@ Things that are easy to get wrong:
   file; `renRun` moves them, by way of spare names (`~renN~name`) when a new name is still another image's, and
   takes everything back if a move fails. The last renaming's pairs are in `localStorage` (`datasetup.renamed`,
   with `folderKey()`), which is what "Undo the last renaming" reads. Suite `ren.js`.
+- **The text filter's language** (`parseQuery`, `textMatch` in `src/js/list.js`): conditions (commas) hold
+  alternatives (`|`, `OR`) of terms (`AND`), each term possibly absent (`-`, `NOT`) or a pattern (`*`, `?`,
+  made a regular expression by `wildRe`). Quoted text is masked out before the splitting, so nothing in it counts.
+- **The order of the list** (`src/js/sort.js`). `sortApply` sorts `state.entries` itself and re-appends the
+  rows, so indexes everywhere follow; it waits for what the order needs (`exSizes` for date and sizes, which
+  `/api/sizes` gives with the file's date as a fourth number, or `loadAllTexts`). Called when the setting
+  changes and at the end of `loadListing`.
 - **Settings in sections** (`src/js/sections.js`). Each `<section data-sec data-name>` in `#popSettings` is one
   section; `wireSections` makes the list of them. `secShow` shows one, `secFind` filters across all of them by the
   words in `#setQ` (label, tooltip, aria-label), hiding with the class `sHide` so as not to disturb rows that other
