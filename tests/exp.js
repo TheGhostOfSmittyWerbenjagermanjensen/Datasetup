@@ -27,7 +27,7 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   ok(r.joined && r.w < 26 && r.menu && r.tip && r.enabled, 'Save all has a narrow arrow joined to its right edge, usable also when nothing is unsaved', r);
   await page.click('#bSaveMore');
   r = await page.evaluate(() => { const m = document.getElementById('saveMenu'), a = document.getElementById('bSaveAll').getBoundingClientRect(), b = m.getBoundingClientRect(); return [!m.hidden, m.textContent.trim(), b.top >= a.bottom, b.right <= innerWidth]; });
-  ok(r[0] && r[1] === 'Export for training…' && r[2] && r[3], 'a click on it opens a menu under the button, with Export in it', r);
+  ok(r[0] && /^Export for training…/.test(r[1]) && r[2] && r[3], 'a click on it opens a menu under the button, with Export in it', r);
   await page.keyboard.press('Escape'); ok(await page.evaluate(() => document.getElementById('saveMenu').hidden), 'Esc closes the menu');
   await page.click('#bSaveMore'); await page.mouse.click(800, 500); ok(await page.evaluate(() => document.getElementById('saveMenu').hidden), 'and so does a click elsewhere');
   await page.click('#bSaveMore'); await page.click('#bExport'); await page.waitForFunction(() => !document.getElementById('popExport').hidden);

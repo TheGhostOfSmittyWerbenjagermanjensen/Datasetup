@@ -208,6 +208,12 @@ Things that are easy to get wrong:
   workspace has, `filtOn(k)` whether one is on and offered, and `kindOptions()` shows the row (`#fChips`), the
   line naming those that are on (`#fSumRow`) and nothing else. `applyFilter` asks `filtOn` for each. Tests set
   them with `Datasetup.setFilters([...])` or by clicking.
+- **Rename and number** (`src/js/rename.js`), all in the page, through the same `cropFs` moves as cropping and
+  duplicates. `renPlan` gives each image its new stem; `renMoves` lists every file to move (`filesOf` per lane, in
+  the folder itself and in those of backups and crop originals) and refuses what would collide or adopt a stray
+  file; `renRun` moves them, by way of spare names (`~renN~name`) when a new name is still another image's, and
+  takes everything back if a move fails. The last renaming's pairs are in `localStorage` (`datasetup.renamed`,
+  with `folderKey()`), which is what "Undo the last renaming" reads. Suite `ren.js`.
 - **Recovery** (`src/js/recover.js`). `recSweep` runs every 3 s: for each unsaved mask (`isDirty`) and text
   (`text !== saved`) whose state differs from what was last put aside (`rec.sig`), `recStore.put`; for each that
   is no longer unsaved, `recStore.del`. `recStore` is the server (`/api/recover/{put,del,list,get,clear}`, files

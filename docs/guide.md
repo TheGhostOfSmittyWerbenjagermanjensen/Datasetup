@@ -891,6 +891,26 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
 Opened as a file, without the server, the page asks the browser for the destination folder; the folder beside
 the copy is then not on offer, since the browser gives access to the chosen folder only.
 
+### Rename and number
+
+The arrow on **Save all** also has **Rename and number…**. It gives the images one name and a running number, in
+the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image keeps its kind of file.
+
+- **Name** comes before the number. Left empty, the images are called by their numbers alone.
+- **Start at** is the first number; **Digits** is how many digits a number has at least (more are used when the
+  images need them).
+- **Rename:** all the images the list shows (so a filter narrows it), or, when several are chosen, only those.
+- **What goes with an image:** its tags, caption and mask, and its files in the folders of backups and of crop
+  originals. The list under the boxes shows the first and the last new names before anything happens.
+- **Sub-folders:** each is numbered by itself. **Settings → When renaming, number sub-folders in one run** makes
+  the numbers run on from one folder into the next. An image never leaves its folder.
+- **It stops before it starts** when a new name is taken by a file that is not being renamed, when a stray file
+  would pass for a renamed image's tags, caption or mask, or when two images of one name share their files.
+  Unsaved changes have to be saved first. Should a file fail to move half way, the moves already made are taken
+  back.
+- **Undo the last renaming**, in the same menu, puts the old names back. The old names are kept in the browser's
+  storage for the page, so this works after a restart too, in the same browser, until the next renaming.
+
 ### Sub-folders
 
 **Include sub-folders**, under Settings, also lists the images in folders inside the one you open; switching it
