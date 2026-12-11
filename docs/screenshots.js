@@ -63,7 +63,7 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
   { const r = await page.locator('#opts').boundingBox(); await shot('toolbar.png', { x: 0, y: 0, width: 1760, height: r.y + r.height + 2 }); }
 
   // the SAM set-up panel
-  await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(500);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bSamSetup')); await page.click('#bSamSetup'); await page.waitForTimeout(500);
   await shot('sam-setup.png', await clipOf('#popSam'));
   await page.keyboard.press('Escape');
 

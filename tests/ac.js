@@ -48,7 +48,7 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   await page.keyboard.press('Control+a'); await page.keyboard.type('mychar, red dress', { delay: 15 }); await page.keyboard.press('Escape'); await page.keyboard.press('Control+s'); await idle(); await settle();
 
   // ---------------- a general list
-  await page.click('#bSettings'); await settle();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('tcOn')); await settle();
   ok(/Not downloaded yet/.test(await page.evaluate(() => document.getElementById('tcState').textContent)) && /Download the list \(5\.6 MB\)/.test(await page.evaluate(() => document.getElementById('bTcGet').textContent)), 'Settings says the list is not downloaded yet, and offers it with its size');
   await page.click('#bTcGet'); r = await yes(); await idle(); await settle();
   ok(/DraconicDragon/.test(r) && /public domain/.test(r) && /gathered from Danbooru/.test(r) && /adult terms/.test(r) && fs.existsSync('samdata/tag_lists/danbooru.csv'), 'downloading asks first and says where the list comes from and what it is', r.slice(0, 90));
@@ -89,7 +89,7 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   // ---------------- both lists, e621 alone, a file of one's own, none, off
   await page.locator('#list .row').nth(0).click(); await settle(); await page.click('#bPmImage'); await settle();
   await page.click('#tagText'); await page.keyboard.press('Control+a'); await page.keyboard.type('mychar, red dress', { delay: 15 }); await page.keyboard.press('Escape'); await settle();
-  await set('tcList', 'both'); await page.click('#bSettings'); await settle();
+  await set('tcList', 'both'); await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('tcOn')); await settle();
   ok(/Download the list \(3\.8 MB\)/.test(await page.evaluate(() => document.getElementById('bTcGet').textContent)), 'choosing both lists asks only for the one still missing');
   await page.click('#bTcGet'); r = await yes(); await idle(); await settle(); ok(/e621/.test(r) && /In use: 9 tags \(danbooru\), 4 tags \(e621\)/.test(await page.evaluate(() => document.getElementById('tcState').textContent)), 'and both are then in use', await page.evaluate(() => document.getElementById('tcState').textContent));
   await page.keyboard.press('Escape'); await settle();
@@ -98,7 +98,7 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   await set('tcList', 'e621'); r = await sugg('lo'); ok(r.join() === 'long coat|here,lonely road|here,long ears|,longma|species,lore thing|lore', 'e621’s list can be used alone', r);
   await set('tcList', 'file'); await page.evaluate(p => Datasetup.setSetting('tcFile', p), own); await page.waitForTimeout(500); r = await sugg('ze');
   ok(r.join() === 'zebra stripes|,zeppelin|', 'a file of one’s own, one tag a line, works as a list', r);
-  await page.click('#bSettings'); await settle(); ok(await page.evaluate(() => document.getElementById('tcFileRow').offsetParent !== null && /Your list is in use: 2 tags/.test(document.getElementById('tcState').textContent)), 'and Settings shows where it is');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('tcOn')); await settle(); ok(await page.evaluate(() => document.getElementById('tcFileRow').offsetParent !== null && /Your list is in use: 2 tags/.test(document.getElementById('tcState').textContent)), 'and Settings shows where it is');
   r = await page.evaluate(() => [...document.querySelectorAll('#popSettings [data-k^=tc], #bTcGet, #bTcFile')].filter(el => !(el.title || (el.closest('label') || el.closest('.c') || el).title)).map(el => el.dataset.k || el.id)); ok(r.length === 0, 'every control has a description', r);
   await page.keyboard.press('Escape'); await set('tcList', 'none'); r = await sugg('lo'); ok(r.join() === 'long coat|here,lonely road|here', '“my dataset only” uses no list', r);
   await set('tcOn', false); await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type(', long', { delay: 15 }); await settle(); ok(await rows() === null, 'and with suggestions switched off nothing appears');

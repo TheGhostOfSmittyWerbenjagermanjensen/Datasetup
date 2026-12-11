@@ -18,7 +18,7 @@ things on your computer: a Python that has PyTorch, and the SAM 3.1 model file
 (`sam3.1_multiplex_fp16.safetensors`, the same file ComfyUI and Fizgig use). The server itself still needs
 nothing installed.
 
-Start Datasetup through its server, then open **Settings → Set up SAM…**. The panel also opens by itself the
+Start Datasetup through its server, then open **Settings → AI tools → Set up SAM…**. The panel also opens by itself the
 first time you pick the SAM click tool. There are two ways to give SAM what it needs.
 
 <img src="images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Datasetup's own set-up" width="440">
@@ -101,7 +101,7 @@ top of the image says what SAM is doing and for how long.
 
 ### If SAM does not answer
 
-Open **Settings → Set up SAM…** and unfold **What SAM's helper last said**. It shows the last lines the SAM
+Open **Settings → AI tools → Set up SAM…** and unfold **What SAM's helper last said**. It shows the last lines the SAM
 process wrote: the step it reached, or the error that stopped it. The same lines appear in the server's window,
 marked `[SAM]`.
 

@@ -191,7 +191,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.keyboard.press('Escape'); await settle();
 
   // ---------------- descriptions and layout
-  await page.click('#bSettings'); await settle(); await page.click('#bCapSetup'); await page.waitForTimeout(400); ok((await panel()).open, 'Settings leads to the same panel'); await page.keyboard.press('Escape'); await settle();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bCapSetup')); await settle(); await page.click('#bCapSetup'); await page.waitForTimeout(400); ok((await panel()).open, 'Settings leads to the same panel'); await page.keyboard.press('Escape'); await settle();
   r = await page.evaluate(() => [...document.querySelectorAll('#pmCap button, #popCap button')].filter(b => !b.title).map(b => b.id).concat([...document.querySelectorAll('#pmCap [data-k], #pmCap textarea, #popCap input, #popCap select')].filter(el => !(el.title || (el.closest('label') || el.closest('.brow') || el.closest('.row') || el).title)).map(el => el.dataset.k || el.id)));
   ok(r.length === 0, 'every control has a description', r);
   for (const w of [480, 320]) {

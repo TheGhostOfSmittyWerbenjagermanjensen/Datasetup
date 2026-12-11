@@ -64,7 +64,7 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   await page.keyboard.press('Control+z');
   await load();
   ok(await ready() === true, 'after a reload the page knows SAM is ready');
-  await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(500);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bSamSetup')); await page.click('#bSamSetup'); await page.waitForTimeout(500);
   p = await panel();
   ok(p.open && p.ok && p.folder === comfy, 'Settings > Set up SAM shows the remembered folder', p.folder);
 
@@ -91,7 +91,7 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   await page.keyboard.press('Escape'); await page.keyboard.press('s');
   const b2 = await count(); await click(60, 60);
   ok(await count() > b2, 'SAM click works with Datasetup’s own set-up');
-  await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(400);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bSamSetup')); await page.click('#bSamSetup'); await page.waitForTimeout(400);
   p = await use(comfy);
   ok(p.ok && !/Datasetup’s own/.test(p.state), 'an existing installation, once given, is used in preference to the own set-up', p.state);
   await page.click('#bSamOwn'); const q2 = await page.evaluate(() => document.getElementById('dlgText').textContent);
@@ -114,7 +114,7 @@ const loose = path.join(mk('elsewhere'), 'my_sam3.1.safetensors'); fs.writeFileS
   ok(rm0[0] && /Remove Datasetup/.test(rm0[1]) && /not touched/.test(q3) && kept.join() === 'true,true', 'with an own set-up on disk the panel offers to remove it, says the named installation is not touched, and Cancel keeps it', [rm0, q3]);
   ok(own().join() === 'false,false' && p.ok && p.folder === comfy && rm1[0] === 'none' && rm1[1] === 'Set up inside Datasetup', 'removing it deletes the environment and the model; SAM keeps working from the named installation', [own(), p.state, rm1]);
   await page.keyboard.press('Escape'); await page.keyboard.press('s'); { const b3 = await count(); await click(200, 60); ok(await count() > b3, 'SAM click still works afterwards'); }
-  await page.click('#bSettings'); await page.click('#bSamSetup'); await page.waitForTimeout(400);
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bSamSetup')); await page.click('#bSamSetup'); await page.waitForTimeout(400);
   await page.click('#bSamOwn'); await page.click('#dlgBtns button[data-value="yes"]');
   await page.waitForFunction(() => /Done/.test(document.getElementById('samJob').textContent), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(400);
   await page.click('#bSamRemove'); const q4 = await page.evaluate(() => document.getElementById('dlgText').textContent);

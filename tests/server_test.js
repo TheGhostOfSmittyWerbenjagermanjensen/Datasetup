@@ -48,7 +48,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
 
   // sub-folders on
   await page.evaluate(() => Datasetup.setSetting('subfolders', true));      // switching it lists the folder again
-  await page.waitForFunction(() => Datasetup.state.entries.length === 11);
+  await page.waitForFunction(() => Datasetup.state.entries.length === 11 && document.getElementById('busy').style.display === 'none' && Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(300);
   ok(await page.evaluate(() => Datasetup.state.entries.some(e => e.rel === 'sub/k_sub.png' && e.hasMask)), 'with sub-folders on, the sub-folder image and its mask are listed');
   await page.evaluate(() => Datasetup.gotoIndex(Datasetup.state.entries.findIndex(e => e.rel === 'sub/k_sub.png')));
   await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel === 'sub/k_sub.png' && Datasetup.doc.bmp);

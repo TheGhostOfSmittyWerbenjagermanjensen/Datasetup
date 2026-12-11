@@ -78,6 +78,7 @@ const TIPS = {
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
   bSave: 'Save this image: its mask as a PNG beside it (name-masklabel.png unless the ending was changed in Settings), and its tags and caption if they have changed.',
   bSaveMore: 'More: export the dataset for training.',
+  setQ: 'Type part of a setting’s name or of its description, and every setting that has it is shown, from all sections. Empty the box, or click a section, to go back.',
   bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
   bRenUndo: 'Put back the names the images had before the last renaming.',
   bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',

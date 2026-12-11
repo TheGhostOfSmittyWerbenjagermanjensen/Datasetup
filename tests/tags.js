@@ -137,7 +137,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.click('#cpCopy'); await page.evaluate(() => navigator.clipboard.writeText('12, 34, 56')); await page.click('#cpPaste'); await page.waitForFunction(() => Datasetup.S.hlGroups[0].color !== '#ffb454', null, { timeout: 3000 }).catch(() => {});
   ok(await page.evaluate(() => Datasetup.S.hlGroups[0].color) === '#0c2238', 'a colour can be pasted as r, g, b');
   await page.keyboard.press('Escape'); ok(await page.evaluate(() => document.getElementById('cp').hidden), 'Esc closes the picker');
-  await page.click('#bSettings'); await page.locator('[data-color="viewColor"]').click(); await page.fill('#cpHex', '#123456');
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('viewColor')); await page.locator('[data-color="viewColor"]').click(); await page.fill('#cpHex', '#123456');
   ok(await page.evaluate(() => Datasetup.S.viewColor === '#123456' && !document.getElementById('popSettings').hidden), 'the same picker sets the mask colour in Settings, which stays open meanwhile');
   await page.click('#cpDone'); await page.keyboard.press('Escape'); await page.evaluate(() => Datasetup.setSetting('viewColor', '#ff3b6b'));
 

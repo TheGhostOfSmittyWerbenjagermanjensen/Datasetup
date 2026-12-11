@@ -185,7 +185,7 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 ### How a selection is shown
 
 - Outlines, and mask areas picked by clicking, are drawn in the selection colour. If it is too close to the
-  picture's own colours, change it under **Settings → Selection display**.
+  picture's own colours, change it under **Settings → Display**.
 - With **Moving outline** on (the default), selections have a dashed outline that moves, as in image editors,
   so their edge stands out on any picture. Turn it off there for a still outline.
 - **Handle size**, in the same place, makes the square and round handles larger and easier to take hold of.
@@ -606,7 +606,23 @@ L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 
 ## Settings and defaults
 
-Every setting, and every changed key, is remembered between sessions. Under **Settings** you can save the
+**Settings** has its sections down the left side; a click on one shows its settings:
+
+| Section | What is in it |
+|---|---|
+| General | Your defaults, what happens on closing, the colour picker |
+| Display | How masks and selections are drawn |
+| Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
+| Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
+| Tags and captions | File endings, what happens on save, token counts |
+| Tag help | Suggestions while typing, and the underlining of tags that may be redundant |
+| AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
+
+The box above them finds a setting wherever it is: type part of its name or of its description (the text shown
+when the pointer rests on it), and every setting that has it is listed, under the name of its section. Empty the
+box, or click a section, to go back. The section last open is the one shown the next time.
+
+Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
 current values as your own defaults and reset everything to them, or to the original values. To reset less:
 double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
 panel group.
@@ -642,7 +658,7 @@ Any other model of these kinds works when you name its folder, for example an ol
 published without a licence. A model's kind is told from the list of tags beside it: `selected_tags.csv`,
 `tags-selected.csv`, `top_tags.txt`, or a file named like the model and ending `-metadata.json`.
 
-**Setting it up** (Settings → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
+**Setting it up** (Settings → AI tools → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
 and each can be yours or one Datasetup fetches:
 
 - **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
@@ -709,7 +725,7 @@ A vision-language model (one that can look at a picture) writes each image's cap
 the image's tags. Datasetup does not include a model: it uses one you run yourself. It needs Datasetup to be
 started through its server.
 
-**Reaching your model** (Settings → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
+**Reaching your model** (Settings → AI tools → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
 are three ways:
 
 - **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
@@ -812,7 +828,7 @@ and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `mod
 
 ### Where masks are kept
 
-Settings → Masks and memory → **Keep masks** has three ways. Masks are PNG files in each, and white is trained.
+Settings → Masks → **Keep masks** has three ways. Masks are PNG files in each, and white is trained.
 
 | Way | The mask of `cat.jpg` in the folder `set` | Read by |
 |---|---|---|
@@ -902,7 +918,7 @@ the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image 
 - **Rename:** all the images the list shows (so a filter narrows it), or, when several are chosen, only those.
 - **What goes with an image:** its tags, caption and mask, and its files in the folders of backups and of crop
   originals. The list under the boxes shows the first and the last new names before anything happens.
-- **Sub-folders:** each is numbered by itself. **Settings → When renaming, number sub-folders in one run** makes
+- **Sub-folders:** each is numbered by itself. **Settings → Files and folders → When renaming, number sub-folders in one run** makes
   the numbers run on from one folder into the next. An image never leaves its folder.
 - **It stops before it starts** when a new name is taken by a file that is not being renamed, when a stray file
   would pass for a renamed image's tags, caption or mask, or when two images of one name share their files.
@@ -963,7 +979,7 @@ Choosing to leave without saving (**Exit** → discard, or opening another folde
 copies too, since that is a decision to drop the work. The copies never go into the image folder: with the
 server they are in a folder named `recovery` beside the server's own files; without it they are in the browser's
 storage for the page. The undo history, selections and a crop that was not applied are not kept. It can be
-turned off under **Settings → Closing**; a change made in the last three seconds or so before a crash may not
+turned off under **Settings → General**; a change made in the last three seconds or so before a crash may not
 have been put aside yet.
 
 ## Opening a folder through the server
@@ -980,7 +996,7 @@ browser cannot). If no such window can be shown, the page asks for the path as t
   "leave" or "stay", so use **Exit** when you want to be offered a save.
 - If the page goes away without a save (a crash, a closed browser), the unsaved work is offered again the next
   time the folder is opened; see [Unsaved work is kept for recovery](#unsaved-work-is-kept-for-recovery).
-- Both the question about unsaved masks and the automatic stop can be turned off under **Settings → Closing**.
+- Both the question about unsaved masks and the automatic stop can be turned off under **Settings → General**.
   `--keep-running` on the server's command line also disables the automatic stop.
 
 ## Privacy protections and exact values

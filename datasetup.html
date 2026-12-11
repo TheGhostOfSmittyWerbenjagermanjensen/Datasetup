@@ -127,6 +127,19 @@ kbd:empty{display:none}
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
   border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
 .pop[hidden]{display:none}
+/* Settings: a box to find a setting, the sections down the left, the chosen section's settings beside them. */
+#popSettings{width:600px;height:min(600px,calc(100vh - 90px));padding:0;gap:0;overflow:hidden;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#popSettings[hidden]{display:none}
+#setFind{grid-column:1/3;padding:8px;border-bottom:1px solid var(--line);display:flex} #setQ{flex:1;min-width:0}
+#setNav{border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+#setNav button{border-color:transparent;background:none;justify-content:flex-start;text-align:left;color:var(--muted);padding:5px 8px;white-space:nowrap}
+#setNav button:hover{background:var(--panel2);color:var(--text)} #setNav button.on{background:var(--accent);color:#fff}
+#setBody{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
+#setBody section{display:grid;gap:8px;min-width:0} #setBody section[hidden]{display:none} #setBody .sHide{display:none!important}
+#setBody h3{margin-top:6px} #setBody .secName + h3,#setBody section > h3:first-child{margin-top:0}
+#setBody .secName{display:none;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:3px;margin-top:4px} #setBody.finding .secName{display:block}
+#setBody.finding h3{margin-top:0}
+@media (max-width:640px){#popSettings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #setFind{grid-column:1} #setNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
 .pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) 62px}
 .pop .c.two{grid-template-columns:132px minmax(0,1fr)}
@@ -372,6 +385,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl textarea{font:inherit;line-height:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
 </style>
 </head>
 <body>
@@ -699,46 +713,78 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 </div>
 
 <div id="popSettings" class="pop" hidden>
+  <div id="setFind"><input type="text" id="setQ" spellcheck="false" placeholder="Find a setting…" aria-label="Find a setting"></div>
+  <div id="setNav" role="tablist" aria-label="Sections of the settings"></div>
+  <div id="setBody">
+  <section data-sec="general" data-name="General">
   <h3>Your defaults</h3>
   <div class="note">Every setting is remembered between sessions. Double-click a setting's name to reset just that one.</div>
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
-  <h3>Mask display</h3>
+  <h3>Closing</h3>
+  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
+  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
+  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  <h3>Colours</h3>
+  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
+  </section>
+  <section data-sec="display" data-name="Display">
+  <h3>Mask</h3>
   <label class="c"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></label>
   <label class="c two"><span>Colour</span><button class="swatch" data-color="viewColor"></button></label>
-  <h3>Selection display</h3>
+  <h3>Selection</h3>
   <label class="c two"><span>Colour</span><button class="swatch" data-color="selColor"></button></label>
   <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
-  <h3>Cropping</h3>
-  <label class="c two"><span>Originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
-  <h3>Duplicates</h3>
-  <label class="c two"><span>Extras go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
-  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
-  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
-  <h3>Colours</h3>
-  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
-  <h3>Masks and memory</h3>
-  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
-    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
-    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
-  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
-  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
-  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
-  <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
-  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
+  </section>
+  <section data-sec="files" data-name="Files and folders">
+  <h3>The open folder</h3>
+  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
+  <h3>Backups</h3>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
-  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
+  <h3>Other folders</h3>
+  <label class="c two"><span>Crop originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
+  <label class="c two"><span>Duplicates go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
+  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
+  <h3>Renaming</h3>
   <label class="c chk"><input type="checkbox" data-k="renOne"><span>When renaming, number sub-folders in one run</span></label>
-  <h3>Tags and captions</h3>
+  </section>
+  <section data-sec="masks" data-name="Masks">
+  <h3>Where masks are kept</h3>
+  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
+  <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
+  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
+  <h3>Mask files</h3>
+  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
+    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
+    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
+  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
+  <h3>Undo and memory</h3>
+  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
+  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
+  </section>
+  <section data-sec="text" data-name="Tags and captions">
+  <h3>Files</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
+  <h3>On save</h3>
   <label class="c chk"><input type="checkbox" data-k="txtTidy"><span>On save, tidy the spacing between tags</span></label>
   <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
+  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
+  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <h3>Token counts</h3>
+  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
+  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
+  <div class="note" id="tokState"></div>
+  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
+  </section>
+  <section data-sec="help" data-name="Tag help">
+  <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
   <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
   <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
@@ -746,13 +792,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
-  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
-  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
-  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
-  <div class="note" id="tokState"></div>
-  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
-  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
-  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
@@ -762,10 +802,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
   <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
   <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
-  <h3>Closing</h3>
-  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
-  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
-  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  </section>
+  <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
@@ -777,6 +815,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
+  </section>
+  <div id="setNone" class="note" hidden>No setting has that in its name or description.</div>
+  </div>
 </div>
 
 <div id="popSam" class="pop" hidden>
@@ -4726,7 +4767,7 @@ async function tcGet() {
   const missing = tcWanted().filter(id => id !== 'file' && !tcLists.get(id)), lists = (tcInfo && tcInfo.lists) || {}; if (!MS || !missing.length) return;
   const mb = missing.reduce((a, id) => a + ((lists[id] || {}).mb || 0), 0).toFixed(1);
   if (await ask(`Download ${missing.length > 1 ? 'the Danbooru and e621 tag lists' : 'the ' + (missing[0] === 'e621' ? 'e621' : 'Danbooru') + ' tag list'} (${mb} MB) for autocomplete? ${missing.length > 1 ? 'They come' : 'It comes'} from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from ${missing.length > 1 ? 'Danbooru and e621' : missing[0] === 'e621' ? 'e621' : 'Danbooru'}, and include adult terms. ${missing.length > 1 ? 'They are' : 'It is'} kept beside Datasetup’s server and used only on this computer.`, [['yes', 'Download', true], ['no', 'Cancel']]) !== 'yes') return;
-  $('popSettings').hidden = false;
+  $('popSettings').hidden = false; secReveal('bTcGet');
   await withBusy('Downloading…', async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
   toast('The tag list is ready.');
 }
@@ -5761,6 +5802,58 @@ function wireRename() {
   for (const id of ['renName', 'renStart']) $(id).addEventListener('input', renShow);
   $('renWho').onchange = renShow; $('bRenGo').onclick = renGo; $('bRenCancel').onclick = () => { $('popRename').hidden = true; };
 }
+/* ============================================================ the sections of Settings */
+/* Settings is a list of sections down the left with one section's settings beside it, and a box above both that
+   finds a setting by its name or description in any section. The sections are the <section> elements of the
+   panel; their names (data-name) make the list. A setting is hidden with the class "sHide", never with its own
+   style, which other code uses to show and hide rows for reasons of its own. */
+let secCur = '';
+function secAll() { return [...document.querySelectorAll('#setBody section[data-sec]')]; }
+function secShow(name) {
+  const all = secAll(); if (!all.some(s => s.dataset.sec === name)) name = all[0].dataset.sec;
+  secCur = name; $('setQ').value = ''; $('setBody').classList.remove('finding'); $('setNone').hidden = true;
+  for (const el of document.querySelectorAll('#setBody .sHide')) el.classList.remove('sHide');
+  for (const s of all) s.hidden = s.dataset.sec !== name;
+  for (const b of $('setNav').children) { const on = b.dataset.sec === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  $('setBody').scrollTop = 0;
+  try { localStorage.setItem('datasetup.setSec', name); } catch (e) {}
+}
+/* Show the section that holds a control (an element, an id, or a setting's key). */
+function secReveal(what) {
+  const el = typeof what === 'string' ? ($(what) || document.querySelector(`#popSettings [data-k="${what}"], #popSettings [data-color="${what}"]`)) : what, s = el && el.closest('section[data-sec]');
+  if (s && (s.hidden || $('setQ').value)) secShow(s.dataset.sec);
+}
+function secText(el) {
+  let t = el.textContent + ' ' + (el.title || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.placeholder || '');
+  for (const c of el.querySelectorAll('[title], [aria-label], [placeholder]')) t += ' ' + (c.title || '') + ' ' + (c.getAttribute('aria-label') || '') + ' ' + (c.placeholder || '');
+  return t.toLowerCase();
+}
+function secFind() {
+  const words = $('setQ').value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) { secShow(secCur); return; }
+  const hit = (t) => words.every(w => t.includes(w)); let any = false;
+  $('setBody').classList.add('finding'); for (const b of $('setNav').children) { b.classList.remove('on'); b.setAttribute('aria-selected', 'false'); }
+  for (const s of secAll()) {
+    const whole = hit(s.dataset.name.toLowerCase()); let shown = false, head = null, headHit = false, headUsed = false;
+    for (const el of s.children) {
+      if (el.classList.contains('secName')) continue;
+      if (el.tagName === 'H3') { if (head) head.classList.toggle('sHide', !headUsed); head = el; headHit = whole || hit(el.textContent.toLowerCase()); headUsed = false; continue; }
+      const ok = headHit || whole || hit(secText(el)); el.classList.toggle('sHide', !ok); if (ok) { headUsed = true; shown = true; }
+    }
+    if (head) head.classList.toggle('sHide', !headUsed);
+    s.hidden = !shown; any = any || shown;
+  }
+  $('setNone').hidden = any; $('setBody').scrollTop = 0;
+}
+function wireSections() {
+  for (const s of secAll()) {
+    const b = document.createElement('button'); b.textContent = s.dataset.name; b.dataset.sec = s.dataset.sec; b.setAttribute('role', 'tab'); b.title = s.dataset.name + ': ' + [...s.querySelectorAll('h3')].map(h => h.textContent.toLowerCase()).join(', ') + '.'; b.onclick = () => secShow(s.dataset.sec); $('setNav').append(b);
+    const n = document.createElement('div'); n.className = 'secName'; n.textContent = s.dataset.name; s.prepend(n);
+  }
+  let was = ''; try { was = localStorage.getItem('datasetup.setSec') || ''; } catch (e) {}
+  secShow(was); $('setQ').addEventListener('input', secFind);
+  $('bSettings').addEventListener('click', () => { if (!$('popSettings').hidden && $('setQ').value) secShow(secCur); });
+}
 /* ============================================================ tags that may be redundant */
 /* A tag is redundant ("sure") when all its words end a longer tag of the same image: "dress" beside "red dress".
    Two tags are only possibly redundant ("maybe") when the longer one just strengthens the other ("long hair" beside
@@ -6783,6 +6876,7 @@ const TIPS = {
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
   bSave: 'Save this image: its mask as a PNG beside it (name-masklabel.png unless the ending was changed in Settings), and its tags and caption if they have changed.',
   bSaveMore: 'More: export the dataset for training.',
+  setQ: 'Type part of a setting’s name or of its description, and every setting that has it is shown, from all sections. Empty the box, or click a section, to go back.',
   bRename: 'Give the listed images, or the chosen ones, one name and a running number, in the order of the list. Tags, captions, masks and backups keep to their images. It can be undone from this menu.',
   bRenUndo: 'Put back the names the images had before the last renaming.',
   bRenGo: 'Rename the images as the list above shows. Unsaved changes are saved first, if you agree.',
@@ -7022,7 +7116,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -7087,7 +7181,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { secShow, secReveal, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

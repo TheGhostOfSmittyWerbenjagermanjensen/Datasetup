@@ -43,7 +43,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(/kept in the folder “backups” unless one is there already/.test(r) && !has('01_jagged-masklabel.png') && fs.readFileSync(D + 'backups/01_jagged-masklabel.png').equals(mask1), 'deleting a mask file says where the copy is; the copy already there is left as it is', r.slice(-90));
 
   // ---------------- old .bak files
-  await page.click('#bSettings'); await settle();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bakDir')); await settle();
   ok(await page.evaluate(() => { const l = document.querySelector('[data-k=bakDir]').closest('label'); return l.offsetParent !== null && !!document.getElementById('bBakGather').title && !!l.querySelector('input').title; }), 'Settings has the folder’s name and a button for old .bak files');
   await page.click('#bBakGather'); await idle(); await settle(); r = await page.evaluate(() => document.getElementById('toast').textContent);
   ok(read('backups/03_bigger.txt') === 'old three' && !has('03_bigger.txt.bak') && /2 backups moved/.test(r), 'the button moves a name.bak file into the folder under its file’s own name', r);
@@ -64,7 +64,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   const open3 = async (n, stem) => { await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.evaluate(() => Datasetup.setWorkspace('tags')); await page.locator('#list .row').nth(n - 1).click(); await page.waitForFunction(s => Datasetup.doc && Datasetup.doc.entry.rel.startsWith(s), stem); await settle(); };
   await set('bakWhere', 'beside'); fs.writeFileSync(D + '03_bigger.txt', 'three'); await open3(3, '03_'); await typeTags('three again');
   ok(read('03_bigger.txt.bak') === 'three' && read('backups/03_bigger.txt') === 'old three', 'with “beside each file” chosen, the copy is name.bak next to the file', ls('.').filter(n => /^03/.test(n)));
-  await page.click('#bSettings'); await settle();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bakDir')); await settle();
   ok(await page.evaluate(() => document.querySelector('[data-k=bakDir]').closest('label').offsetParent === null && document.getElementById('bBakGather').offsetParent === null), 'and the folder’s name and the button are put away');
   await page.keyboard.press('Escape'); await set('backup', false); await open3(4, '04_'); await typeTags('four once more');
   ok(read('04_wide.txt') === 'four once more' && !has('04_wide.txt.bak') && read('originals-backups/04_wide.txt') === 'four', 'with backups off, no copy is made anywhere');

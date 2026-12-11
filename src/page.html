@@ -362,46 +362,78 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 </div>
 
 <div id="popSettings" class="pop" hidden>
+  <div id="setFind"><input type="text" id="setQ" spellcheck="false" placeholder="Find a setting…" aria-label="Find a setting"></div>
+  <div id="setNav" role="tablist" aria-label="Sections of the settings"></div>
+  <div id="setBody">
+  <section data-sec="general" data-name="General">
   <h3>Your defaults</h3>
   <div class="note">Every setting is remembered between sessions. Double-click a setting's name to reset just that one.</div>
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
-  <h3>Mask display</h3>
+  <h3>Closing</h3>
+  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
+  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
+  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  <h3>Colours</h3>
+  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
+  </section>
+  <section data-sec="display" data-name="Display">
+  <h3>Mask</h3>
   <label class="c"><span>Opacity</span><input type="range" data-k="viewOpacity" min="5" max="100" step="1"><input type="number" data-k="viewOpacity" min="5" max="100" step="1"></label>
   <label class="c two"><span>Colour</span><button class="swatch" data-color="viewColor"></button></label>
-  <h3>Selection display</h3>
+  <h3>Selection</h3>
   <label class="c two"><span>Colour</span><button class="swatch" data-color="selColor"></button></label>
   <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
-  <h3>Cropping</h3>
-  <label class="c two"><span>Originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
-  <h3>Duplicates</h3>
-  <label class="c two"><span>Extras go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
-  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
-  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
-  <h3>Colours</h3>
-  <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
-  <h3>Masks and memory</h3>
-  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
-    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
-    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
-  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
-  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
-  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
-  <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
-  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
+  </section>
+  <section data-sec="files" data-name="Files and folders">
+  <h3>The open folder</h3>
+  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
+  <h3>Backups</h3>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
   <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
-  <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
+  <h3>Other folders</h3>
+  <label class="c two"><span>Crop originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
+  <label class="c two"><span>Duplicates go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
+  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
+  <h3>Renaming</h3>
   <label class="c chk"><input type="checkbox" data-k="renOne"><span>When renaming, number sub-folders in one run</span></label>
-  <h3>Tags and captions</h3>
+  </section>
+  <section data-sec="masks" data-name="Masks">
+  <h3>Where masks are kept</h3>
+  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
+  <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
+  <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
+  <h3>Mask files</h3>
+  <label class="c two"><span>Mask size limit</span><select data-k="maxSide">
+    <option value="0">Same as image</option><option value="4096">4096 px longest side</option>
+    <option value="2048">2048 px longest side</option><option value="1024">1024 px longest side</option></select></label>
+  <label class="c"><span>PNG compression</span><input type="range" data-k="pngLevel" min="1" max="9" step="1"><input type="number" data-k="pngLevel" min="1" max="9" step="1"></label>
+  <h3>Undo and memory</h3>
+  <label class="c"><span>Undo steps</span><input type="range" data-k="maxSteps" min="20" max="1000" step="10"><input type="number" data-k="maxSteps" min="5" max="5000" step="1"></label>
+  <label class="c"><span>Memory (MB)</span><input type="range" data-k="memMB" min="256" max="4096" step="64"><input type="number" data-k="memMB" min="128" max="16384" step="1"></label>
+  </section>
+  <section data-sec="text" data-name="Tags and captions">
+  <h3>Files</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
+  <h3>On save</h3>
   <label class="c chk"><input type="checkbox" data-k="txtTidy"><span>On save, tidy the spacing between tags</span></label>
   <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
+  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
+  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <h3>Token counts</h3>
+  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
+  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
+  <div class="note" id="tokState"></div>
+  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
+  </section>
+  <section data-sec="help" data-name="Tag help">
+  <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
   <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
   <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
@@ -409,13 +441,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
-  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
-  <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
-  <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
-  <div class="note" id="tokState"></div>
-  <div class="btns"><button id="bTokGet" style="display:none">Download T5’s vocabulary (0.8 MB)</button></div>
-  <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
-  <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
+  <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
@@ -425,10 +451,8 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
   <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
   <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
-  <h3>Closing</h3>
-  <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
-  <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
-  <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  </section>
+  <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
   <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
@@ -440,6 +464,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
+  </section>
+  <div id="setNone" class="note" hidden>No setting has that in its name or description.</div>
+  </div>
 </div>
 
 <div id="popSam" class="pop" hidden>

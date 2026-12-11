@@ -40,14 +40,14 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   r = await page.evaluate(() => { const h = document.querySelector('header'); return [h.classList.contains('snug'), h.offsetHeight < 50]; });
   ok(!r[0] && r[1], 'at 1920 pixels wide the Masks bar still shows every word and key on one row', r);
   await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(250);
-  for (const [btn, pop] of [['bSettings', 'popSettings'], ['bKeys', 'popKeys']]) {
-    await page.click('#' + btn);
+  for (const [btn, pop, sec] of [...['general', 'display', 'files', 'masks', 'text', 'help', 'ai'].map(s => ['bSettings', 'popSettings', s]), ['bKeys', 'popKeys']]) {
+    await page.click('#' + btn); if (sec) await page.evaluate(s => Datasetup.secShow(s), sec);
     r = await page.evaluate(id => { const p = document.getElementById(id), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('span, button, input, select, label, div, small, kbd, h3')) { if (!el.offsetParent) continue; const b = el.getBoundingClientRect(); if (b.right > pr.right - 1 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === 'visible' && el.tagName !== 'SELECT' && el.tagName !== 'INPUT') out.push((el.id || el.tagName) + ':' + el.textContent.slice(0, 30)); } return { wide: p.scrollWidth > p.clientWidth, out }; }, pop);
-    ok(!r.wide && r.out.length === 0, `nothing in ${pop === 'popSettings' ? 'Settings' : 'Keys'} runs past its edge`, r);
+    ok(!r.wide && r.out.length === 0, `nothing in ${pop === 'popSettings' ? 'Settings (' + sec + ')' : 'Keys'} runs past its edge`, r);
     await page.keyboard.press('Escape');
   }
   for (const [first, btn, pop, name] of [['bSettings', 'bSamSetup', 'popSam', 'Set up SAM'], ['bKeys', 'bWheelEdit', 'popWheel', 'the wheel’s editor']]) {
-    await page.click('#' + first); await page.click('#' + btn); await page.waitForTimeout(300);
+    await page.click('#' + first); if (first === 'bSettings') await page.evaluate(b => Datasetup.secReveal(b), btn); await page.click('#' + btn); await page.waitForTimeout(300);
     r = await page.evaluate(id => { const p = document.getElementById(id), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('span, button, input, select, label, div, small, kbd, h3')) { if (!el.offsetParent) continue; const b = el.getBoundingClientRect(); if (b.right > pr.right - 1 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === 'visible' && el.tagName !== 'SELECT' && el.tagName !== 'INPUT') out.push((el.id || el.tagName) + ':' + el.textContent.slice(0, 30)); } return { wide: p.scrollWidth > p.clientWidth, shown: pr.width > 0, out }; }, pop);
     ok(r.shown && !r.wide && r.out.length === 0, `nothing in ${name} runs past its edge`, r);
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
@@ -55,14 +55,14 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
 
   // ---------------- the system colour picker, by choice and as a fallback
   await page.evaluate(() => { HTMLInputElement.prototype.showPicker = function () { window.__opened = (window.__opened || 0) + 1; }; });      // the real one would open a window of the operating system
-  await page.click('#bSettings'); await page.locator('[data-k="sysPicker"]').check(); await page.locator('[data-color="viewColor"]').click();
+  await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('sysPicker')); await page.locator('[data-k="sysPicker"]').check(); await page.evaluate(() => Datasetup.secReveal('viewColor')); await page.locator('[data-color="viewColor"]').click();
   r = await page.evaluate(() => { const n = document.getElementById('cpNative'); return { own: document.getElementById('cp').hidden, native: !!n && n.type === 'color', val: n && n.value, opened: window.__opened }; });
   ok(r.own && r.native && r.val === '#ff3b6b' && r.opened === 1, 'with the option on, a swatch opens the operating system’s picker instead', r);
   await page.evaluate(() => { const n = document.getElementById('cpNative'); n.value = '#00aa55'; n.dispatchEvent(new Event('input', { bubbles: true })); });
   ok(await page.evaluate(() => Datasetup.S.viewColor) === '#00aa55', 'and its choice is applied');
-  await page.keyboard.press('Escape'); await page.click('#bSettings'); await page.locator('[data-k="sysPicker"]').uncheck();
+  await page.keyboard.press('Escape'); await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('sysPicker')); await page.locator('[data-k="sysPicker"]').uncheck();
   const st = await page.addStyleTag({ content: '#cp{display:none !important}' });
-  await page.locator('[data-color="selColor"]').click();
+  await page.evaluate(() => Datasetup.secReveal('selColor')); await page.locator('[data-color="selColor"]').click();
   r = await page.evaluate(() => { const n = document.getElementById('cpNative'); n.value = '#112233'; n.dispatchEvent(new Event('input', { bubbles: true })); return [Datasetup.S.selColor, window.__opened]; });
   ok(r[0] === '#112233' && r[1] === 2, 'if Datasetup’s own picker cannot be shown, the system one is used by itself', r);
   await st.evaluate(n => n.remove()); await page.keyboard.press('Escape');

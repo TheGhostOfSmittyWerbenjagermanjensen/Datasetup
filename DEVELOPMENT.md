@@ -214,6 +214,11 @@ Things that are easy to get wrong:
   file; `renRun` moves them, by way of spare names (`~renN~name`) when a new name is still another image's, and
   takes everything back if a move fails. The last renaming's pairs are in `localStorage` (`datasetup.renamed`,
   with `folderKey()`), which is what "Undo the last renaming" reads. Suite `ren.js`.
+- **Settings in sections** (`src/js/sections.js`). Each `<section data-sec data-name>` in `#popSettings` is one
+  section; `wireSections` makes the list of them. `secShow` shows one, `secFind` filters across all of them by the
+  words in `#setQ` (label, tooltip, aria-label), hiding with the class `sHide` so as not to disturb rows that other
+  code shows and hides by style. `secReveal(id or key)` opens the section a control is in; tests use it before
+  touching a control (`Datasetup.secReveal`). A new setting goes into a section; `ui.js` checks that none is outside.
 - **Recovery** (`src/js/recover.js`). `recSweep` runs every 3 s: for each unsaved mask (`isDirty`) and text
   (`text !== saved`) whose state differs from what was last put aside (`rec.sig`), `recStore.put`; for each that
   is no longer unsaved, `recStore.del`. `recStore` is the server (`/api/recover/{put,del,list,get,clear}`, files
