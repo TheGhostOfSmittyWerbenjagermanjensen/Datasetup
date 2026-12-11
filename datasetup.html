@@ -390,6 +390,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
+#popExport{width:540px;gap:6px}
 </style>
 </head>
 <body>
@@ -942,10 +943,12 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 <div id="popExport" class="pop" hidden>
   <h3>Export for training</h3>
   <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
-  <label class="c two"><span>Into the folder</span><input type="text" id="exDest" spellcheck="false"></label>
-  <div class="btns"><button id="bExChoose">Choose…</button></div>
+  <div class="c two"><span>Into the folder</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="exDest" spellcheck="false" aria-label="Into the folder" style="flex:1;min-width:0"><button id="bExChoose">Choose…</button></span></div>
   <label class="c two"><span>For the trainer</span><select id="exFor"><option value="onetrainer">OneTrainer or Fizgig</option><option value="ait">ai-toolkit</option><option value="kohya">kohya’s scripts (sd-scripts)</option><option value="custom">Another: set it myself</option></select></label>
   <div class="note" id="exHow"></div>
+  <label class="c two" id="exRepRow"><span>Repeats</span><input type="number" id="exRep" data-k="exRep" min="0" max="9999" step="1"></label>
+  <label class="c two" id="exRepNameRow"><span>Concept name</span><input type="text" id="exRepName" data-k="exRepName" spellcheck="false" placeholder="for example meadow"></label>
+  <div class="note" id="exRepNote"></div>
   <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most…</option></select></label>
   <label class="c two" id="exSideRow"><span>Longest side, pixels</span><input type="number" id="exSide" data-k="exSide" min="64" max="16384" step="1"></label>
   <label class="c two"><span>Image format</span><select id="exFmt" data-k="exFmt"><option value="keep">As they are</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></label>
@@ -1046,7 +1049,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -1133,6 +1136,7 @@ function onSetting(k) {
   if (k === 'stopServer') serverPresence();
   if (k === 'sortBy' || k === 'sortRev') sortApply();
   if (k === 'renDigits' || k === 'renOne') renShow();
+  if (k === 'exRep' || k === 'exRepName') { if (!$('popExport').hidden) exApply(); }
   if (k === 'exSize' || k === 'exSide' || k === 'exFmt' || k === 'exQ' || k.startsWith('ov')) exShapeShow();
   if (FILL_LIVE.includes(k)) refill();
   if (k === 'tagExt' || k === 'capExt') textExtChanged();
@@ -5489,18 +5493,30 @@ const EX_FOR = {
   ait: { kind: 'folder', name: () => '.masks', flat: true, fill: false,
     how: (d) => `Masks go into one folder, “.masks”, inside the export; ai-toolkit reads every other folder in there as images, but not one whose name begins with a dot. In the dataset’s settings give folder_path: ${d || 'the exported folder'} and mask_path: ${d ? d + exSep(d) + '.masks' : 'its .masks folder'}. caption_ext is txt for the tags, caption for the captions.` },
   kohya: { kind: 'folder', name: () => 'masks', flat: false, fill: true,
-    how: (d) => `Masks go into “masks” inside the export, and an image without a mask gets a white one, since the scripts stop when one is missing. For masked loss give image_dir = ${d || 'the exported folder'} and conditioning_data_dir = ${d ? d + exSep(d) + 'masks' : 'its masks folder'}. caption_extension is .txt for the tags; .caption is what the scripts expect unless told. Sub-folders are not read by the scripts: each is a subset of its own.` },
+    how: (d, top) => `Masks go into “masks” inside the export, and an image without a mask gets a white one, since the scripts stop when one is missing. For masked loss give image_dir = ${d || 'the exported folder'} and conditioning_data_dir = ${d ? d + exSep(d) + 'masks' : 'its masks folder'}.` + (top && d !== top ? ` Without masks, train_data_dir = ${top} is enough: the scripts read the repeats from the folder’s name.` : '') + ` caption_extension is .txt for the tags; .caption is what the scripts expect unless told. Sub-folders are not read by the scripts: each is a subset of its own.` },
 };
 function exSep(d) { return d.includes('\\') ? '\\' : '/'; }
+/* kohya's scripts and its GUI read how often a folder's images are shown per epoch from the folder's name:
+   "10_meadow" is 10 repeats of the concept "meadow". With a number of repeats set, the copy goes into such a
+   folder inside the destination. -> its name, or '' when none is asked for (or the trainer has no use for it). */
+function exRepOn() { const f = $('exFor').value; return f === 'kohya' || f === 'custom'; }
+function exRepDir() {
+  const n = Math.floor(+S.exRep || 0), name = String(S.exRepName || '').trim();
+  return exRepOn() && n > 0 ? n + '_' + (name || 'images') : '';
+}
+function exRepOk() { const name = String(S.exRepName || '').trim(); return !exRepDir() || /^[^\\/:*?"<>|\u0000-\u001f]{0,60}$/.test(name) && !/[ .]$/.test(name); }
 function exPreset() { return EX_FOR[$('exFor').value] || null; }
 /* Put the trainer's choices into the boxes below, which are shown only for "set it myself". */
 function exApply() {
   const p = exPreset(), any = state.entries.some(e => e.hasMask);
   for (const id of ['exMasksRow', 'exNameRow', 'exFillRow']) $(id).style.display = p ? 'none' : '';
+  for (const id of ['exRepRow', 'exRepNameRow']) $(id).style.display = exRepOn() ? '' : 'none';
+  $('exRepNameRow').style.display = exRepOn() && Math.floor(+S.exRep || 0) > 0 ? '' : 'none';
   if (p) { $('exMasks').value = p.kind; exKind(true); $('exName').value = p.name(); $('exFlat').checked = p.flat; $('exFill').checked = p.fill && any; $('exFlatRow').style.display = 'none'; exKind(false); }
   else exKind(true);
-  const dest = exServer() ? $('exDest').value.trim().replace(/[\\/]+$/, '') : '';
-  $('exHow').textContent = p ? p.how(dest) + (p.fill && !any ? ' No image here has a mask, so none are written.' : '') : 'Choose below where the masks go.';
+  const top = exServer() ? $('exDest').value.trim().replace(/[\\/]+$/, '') : '', rep = exRepDir(), dest = top && rep ? top + exSep(top) + rep : top;
+  $('exRepNote').textContent = rep ? `The copy goes into the folder “${rep}” inside the destination.` : ''; $('exRepNote').style.display = rep && !p ? '' : 'none';
+  $('exHow').textContent = p ? p.how(dest, top) + (p.fill && !any ? ' No image here has a mask, so none are written.' : '') : 'Choose below where the masks go.';
 }
 function exServer() { return !!backend && backend.kind === 'http'; }
 function exMenu(open) { $('saveMenu').hidden = !open; $('bSaveMore').classList.toggle('on', !!open); }
@@ -5617,21 +5633,23 @@ async function exGo() {
   if (ex.busy) return;
   const kind = $('exMasks').value, name = $('exName').value.trim(), dest = $('exDest').value.trim();
   if (!exNameOk(kind, name)) { toast('“' + name + '” cannot be used as ' + (kind === 'beside' ? 'the ending of a file name.' : 'part of a folder’s name.'), true); return; }
+  if (!exRepOk()) { toast('That cannot be part of a folder’s name.', true); return; }
   if (exServer() ? !dest : !ex.handle) { toast(exServer() ? 'Name the folder to export into.' : 'Choose the folder to export into.', true); return; }
   if (anyDirty()) { const a = await ask('There are unsaved changes. Save them first, so that the export holds them?', [['save', 'Save all and go on', true], ['cancel', 'Cancel']]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
-  ex.busy = true;
+  ex.busy = true; const opt0 = {};
   try {
-    const run = exServer() ? exRunServer : exRunHere;
+    const run = exServer() ? exRunServer : exRunHere, rep = exRepDir();
+    const into = rep && exServer() ? dest.replace(/[\\/]+$/, '') + exSep(dest) + rep : dest; opt0.rep = rep;
     const sh = exShape();
     if (sh.size !== 'keep') await exSizes();
     const todo = exTodo(sh), clash = exClash(todo);
     if (clash) { toast(`${clash[0]} and ${clash[1]} would both be written under one name in this format. Rename one, or keep the image format as it is.`, true); return; }
     const opt = { flat: kind !== 'beside' && $('exFlat').checked && state.entries.some(e => e.rel.includes('/')), fill: $('exFill').checked, todo, sh };
-    let r = await run(dest, kind, name, false, opt);
+    Object.assign(opt, opt0); let r = await run(into, kind, name, false, opt);
     if (r.nonempty) {
       const a = await ask(`The folder ${exServer() ? r.dest : '“' + ex.handle.name + '”'} already contains files.\n\nExport into it anyway? Files there with the same names are replaced; everything else in it is left as it is.`, [['go', 'Export anyway', true], ['cancel', 'Cancel']]);
       if (a !== 'go') return;
-      r = await run(dest, kind, name, true, opt);
+      r = await run(into, kind, name, true, opt);
     }
     if (exServer()) setSetting('exDest', dest);
     $('popExport').hidden = true;
@@ -5668,8 +5686,8 @@ async function exRunServer(dest, kind, name, force, opt) {
 }
 /* The same in a folder the browser gave: read each file through its handle and write it into the destination. */
 async function exRunHere(dest, kind, name, force, opt) {
-  const to = ex.handle;
-  if (await to.isSameEntry(state.dir) || await state.dir.resolve(to)) throw new Error('The destination is the open folder or inside it. Choose a folder elsewhere.');
+  if (await ex.handle.isSameEntry(state.dir) || await state.dir.resolve(ex.handle)) throw new Error('The destination is the open folder or inside it. Choose a folder elsewhere.');
+  const to = opt.rep ? await ex.handle.getDirectoryHandle(opt.rep, { create: true }) : ex.handle;
   if (!force) { for await (const _ of to.entries()) return { nonempty: true }; }      // eslint-disable-line no-unused-vars
   const out = { images: 0, texts: 0, masks: 0, filled: 0, unfilled: 0, dest: '' }; let failed = null;
   const place = (e) => kind === 'folder' ? (opt.flat ? '' : dirOf(e)) + name : dirOf(e), named = (e, ext) => kind === 'folder' ? e.stem + ext : e.stem + name + ext;
@@ -6987,6 +7005,8 @@ const TIPS = {
   exQ: 'For JPEG and WebP: higher keeps more detail and makes larger files. 95 is hard to tell from the original; below about 85 the loss can begin to show in training.',
   renDigits: 'How many digits each number has at least: 3 gives 001, 002… More are used by themselves when the images need them.',
   renOne: 'Off, each sub-folder is numbered by itself, from the number you start at. On, the numbers run on from one folder into the next, so that no two images in the whole set share a name.',
+  exRep: 'For kohya’s scripts and their GUI, which read from a folder’s name how often its images are shown in each epoch: with 10 here the copy goes into a folder “10_name” inside the destination. 0 makes no such folder.',
+  exRepName: 'The second part of the folder’s name, after the number of repeats. The scripts use it as the caption of an image that has no tags or caption file.',
   exFor: 'The trainer the copy is for. Datasetup then puts the masks where that trainer looks for them, and says under this what to tell the trainer. “Another” shows every choice, to set yourself.',
   exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
   exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',

@@ -355,3 +355,4 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
+#popExport{width:540px;gap:6px}

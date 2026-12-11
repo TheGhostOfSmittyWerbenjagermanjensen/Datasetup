@@ -96,6 +96,8 @@ const TIPS = {
   exQ: 'For JPEG and WebP: higher keeps more detail and makes larger files. 95 is hard to tell from the original; below about 85 the loss can begin to show in training.',
   renDigits: 'How many digits each number has at least: 3 gives 001, 002… More are used by themselves when the images need them.',
   renOne: 'Off, each sub-folder is numbered by itself, from the number you start at. On, the numbers run on from one folder into the next, so that no two images in the whole set share a name.',
+  exRep: 'For kohya’s scripts and their GUI, which read from a folder’s name how often its images are shown in each epoch: with 10 here the copy goes into a folder “10_name” inside the destination. 0 makes no such folder.',
+  exRepName: 'The second part of the folder’s name, after the number of repeats. The scripts use it as the caption of an image that has no tags or caption file.',
   exFor: 'The trainer the copy is for. Datasetup then puts the masks where that trainer looks for them, and says under this what to tell the trainer. “Another” shows every choice, to set yourself.',
   exMasks: 'Where the masks go in the copy, which need not be how they are kept in the open folder: beside each image with an ending (OneTrainer, Fizgig), or under the image’s own name in a folder inside the copy or beside it (ai-toolkit, kohya). ai-toolkit reads every folder inside the image folder as images unless its name begins with a dot.',
   exName: 'For masks beside the images: what a mask’s name adds to its image’s. For a folder inside: the folder’s name, such as “.masks”. For a folder beside: what its name adds to the destination’s, such as “_masks”.',

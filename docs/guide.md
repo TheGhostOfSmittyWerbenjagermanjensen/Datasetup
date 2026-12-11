@@ -907,6 +907,12 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
   at the top, where ai-toolkit looks. Unticked, each folder of images gets its own, as kohya's scripts take them.
   Two images of one name in different sub-folders cannot share one folder; the export says so and copies nothing.
 - **Give images without a mask a white one:** for kohya's scripts, which stop when a mask is missing.
+- **Repeats** and **Concept name**, offered for kohya's scripts and for "set it myself": the scripts, and the
+  kohya_ss GUI, read from a folder's name how often its images are shown in each epoch. With 10 repeats and the
+  name `meadow`, the copy goes into a folder `10_meadow` inside the destination, and the destination itself is
+  what to give as `train_data_dir`. The name is also the caption the scripts give an image that has no text
+  file; left empty it is `images`. With 0 repeats no such folder is made. Masks are not read this way: for
+  masked loss the scripts need a dataset config file, with the paths the dialog names.
 - **Image size:** *As they are* copies each image untouched. *No larger than the training size* brings an image
   with more pixels than the training size of [the overview](#the-overview) down to that many, in its own shape;
   *Longest side at most* brings the longer side down to a number of pixels you give. No image is ever made

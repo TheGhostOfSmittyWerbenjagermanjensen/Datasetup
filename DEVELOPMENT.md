@@ -198,6 +198,9 @@ Things that are easy to get wrong:
   boxes that are otherwise shown only for "set it myself". The place for masks is the dialog's own and need
   not be the setting's; `flat` puts sub-folders' masks in the one folder at the top, and `fill` writes a white
   mask (`white_png`, sized by `picture_size`) for an image that has none. Suite `exp.js`.
+  **Repeats** (`exRepDir`): for kohya and "set it myself", a number of repeats makes the page export into
+  `N_name` inside the destination, the folder name sd-scripts' `generate_dreambooth_subsets_config_by_subdirs`
+  reads (checked in its source; that path sets no `conditioning_data_dir`, so masks still need a config file).
   **Smaller images and other formats** are the page's work in both modes, since the server cannot read pictures:
   `exTodo` names the images that need it (sizes from the overview's `ov.sizes`, awaited by `exSizes`), `exRemake`
   draws one (`exDraw` halves in steps, then a canvas writes the file) and `exMaskAt` resamples its mask. With the
