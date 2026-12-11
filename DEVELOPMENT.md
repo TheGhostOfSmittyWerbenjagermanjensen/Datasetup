@@ -225,6 +225,12 @@ Things that are easy to get wrong:
   the marks, the menu and the dismissed pairs (`redunOk`, `redunHere`) are shared. `tiny_parquet.py` is a small
   Parquet reader in plain Python for the tag dictionary, which is only published in that form; it was checked
   against pyarrow on all of that file's rows. Suite `imp.js`.
+- **Converting tag names** (`src/js/convert.js`). `convIndex` turns an autocomplete list into name and
+  other-name maps; `convOne` finds a tag's name on the other site and says whether it is sure (the target site
+  lists the name itself, or the link is mutual) or a guess (found only through the source site's other names);
+  `convMine` reads the user's pairs. The table's ticked rows become one `applyBulk` step. Tried on the real
+  lists: of Danbooru's 5,000 most used tags, 2,968 are the same on e621, 680 convert as sure and 198 as guesses.
+  Suite `conv.js`.
 - **The text filter's language** (`parseQuery`, `textMatch` in `src/js/list.js`): conditions (commas) hold
   alternatives (`|`, `OR`) of terms (`AND`), each term possibly absent (`-`, `NOT`) or a pattern (`*`, `?`,
   made a regular expression by `wildRe`). Quoted text is masked out before the splitting, so nothing in it counts.

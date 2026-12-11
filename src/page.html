@@ -267,6 +267,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
       <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
+      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
@@ -449,6 +450,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="impState" class="note"></div>
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
+  <h3>Converting tag names</h3>
+  <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
+  <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
   <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
@@ -623,6 +627,15 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="renList"></div>
   <div class="note" id="renNote"></div>
   <div class="btns"><button id="bRenCancel">Cancel</button><button id="bRenGo" class="primary">Rename</button></div>
+</div>
+<div id="popConvert" class="pop" hidden>
+  <h3>Convert tag names</h3>
+  <div class="note">Renames tags from one site’s names to the other’s, in the images Bulk applies to. Nothing is written until you save, and Undo takes it back.</div>
+  <label class="c two"><span>From → to</span><select id="convDir"><option value="d2e">Danbooru → e621</option><option value="e2d">e621 → Danbooru</option></select></label>
+  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Tick all</button><button id="bConvNone">Untick all</button></span></div>
+  <div id="convTable"><table><thead><tr><th></th><th>Tag now</th><th>Becomes</th><th class="n">Images</th></tr></thead><tbody id="convRows"></tbody></table></div>
+  <div class="note" id="convNote"></div>
+  <div class="btns"><button id="bConvCancel">Cancel</button><button id="bConvGo" class="primary">Convert</button></div>
 </div>
 <div id="popGen" class="pop" hidden>
   <h3>Generate in the marked area</h3>

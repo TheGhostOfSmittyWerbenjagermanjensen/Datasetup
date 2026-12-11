@@ -359,3 +359,5 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
 #popExport{width:540px;gap:6px}
+#popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+#convTable table{border-collapse:collapse;width:100%;font-size:13px} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}

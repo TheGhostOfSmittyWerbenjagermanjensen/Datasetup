@@ -537,6 +537,29 @@ is underlined with green dots.
 - **Under the Tags box, list implied tags the image does not have** (off to begin with) shows the missing ones
   as buttons that add them.
 
+### Converting tag names between Danbooru and e621
+
+The two sites name many things alike and some differently: `thighhighs` on Danbooru is `thigh highs` on e621,
+`large breasts` is `big breasts`. **Bulk → Names → Convert tag names…** renames a dataset's tags from one
+site's names to the other's, in the images Bulk applies to.
+
+- **What it goes by:** the two tag lists that autocomplete uses, each with its tags' other names. If they are
+  not on the computer yet, you are asked before they are fetched.
+- **The table** shows every tag that would change, the name it would get and how many images it is in, most
+  used first. Every ticked row is converted; untick what you do not want. A box finds a tag, and two buttons
+  tick or untick all.
+- **Sure and guessed:** a row is ticked to begin with when the other site itself lists the tag's name as
+  another name for one of its tags, or when each site lists the other's name. A row found only through the
+  tag's other names on its own site is marked **a guess** and left unticked, because those names are often
+  wider or narrower words. Some sure rows lose detail all the same, where the other site has no such tag and
+  sends the name to a wider one (`multiple girls` becomes `female` on e621): look the table over.
+- **What stays:** tags that are the same on both sites, and tags the other site does not know. The line under
+  the table says how many of the latter there are.
+- **Pairs of your own** (Settings → Tag help → **Converting tag names**) come first: one to a line, Danbooru's
+  name on the left, `a = b` for both ways, `a > b, c` only towards e621, `a < b` only towards Danbooru. Two are
+  there to begin with (`1girl > female`, `1boy > male`); change them and add what you find useful.
+- It is one step for Undo, and nothing is written until you save.
+
 ### Saving
 
 Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
