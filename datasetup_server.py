@@ -874,6 +874,72 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the fol
                "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
 
 
+def _windows_to_front(folder):
+    """Bring the Explorer window that shows `folder` in front of the browser. Windows lets only the program in
+    front do that, so a window asked for by this server merely flashes in the taskbar. Joining this thread's input
+    to that of the window in front, for the one call, is the accepted way round it. Whatever fails here is left
+    alone: the file is shown either way."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+        each_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        user32.EnumWindows.argtypes, user32.EnumWindows.restype = [each_type, wintypes.LPARAM], wintypes.BOOL
+        user32.IsWindowVisible.argtypes, user32.IsWindowVisible.restype = [wintypes.HWND], wintypes.BOOL
+        user32.IsIconic.argtypes, user32.IsIconic.restype = [wintypes.HWND], wintypes.BOOL
+        user32.GetClassNameW.argtypes, user32.GetClassNameW.restype = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int
+        user32.GetWindowTextW.argtypes, user32.GetWindowTextW.restype = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int
+        user32.ShowWindow.argtypes, user32.ShowWindow.restype = [wintypes.HWND, ctypes.c_int], wintypes.BOOL
+        user32.GetForegroundWindow.argtypes, user32.GetForegroundWindow.restype = [], wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
+        user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+        user32.AttachThreadInput.argtypes, user32.AttachThreadInput.restype = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL], wintypes.BOOL
+        user32.BringWindowToTop.argtypes, user32.BringWindowToTop.restype = [wintypes.HWND], wintypes.BOOL
+        user32.SetForegroundWindow.argtypes, user32.SetForegroundWindow.restype = [wintypes.HWND], wintypes.BOOL
+        kernel32.GetCurrentThreadId.argtypes, kernel32.GetCurrentThreadId.restype = [], wintypes.DWORD
+        folder = folder.rstrip("\\/")
+        names = {folder.lower(), os.path.basename(folder).lower()}      # Explorer's title is the folder's name, or its path
+
+        def explorers():                                                # Explorer's folder windows, the one in front first
+            found = []
+
+            def each(window, _):
+                if user32.IsWindowVisible(window):
+                    kind = ctypes.create_unicode_buffer(64)
+                    user32.GetClassNameW(window, kind, 64)
+                    if kind.value == "CabinetWClass":
+                        title = ctypes.create_unicode_buffer(600)
+                        user32.GetWindowTextW(window, title, 600)
+                        found.append((window, title.value.strip().lower()))
+                return True
+            user32.EnumWindows(each_type(each), 0)
+            return found
+        window = None
+        for _ in range(15):                                             # a new window takes a moment to appear
+            found = explorers()
+            window = next((w for w, title in found if title in names or title.split(" - ")[0] in names), None)
+            if window is None and len(found) == 1:
+                window = found[0][0]
+            if window is not None:
+                break
+            time.sleep(0.1)
+        if window is None:
+            return
+        if user32.IsIconic(window):
+            user32.ShowWindow(window, 9)                                # SW_RESTORE: it was minimised
+        front, me = user32.GetForegroundWindow(), kernel32.GetCurrentThreadId()
+        other = user32.GetWindowThreadProcessId(front, None) if front else 0
+        joined = bool(other and other != me and user32.AttachThreadInput(me, other, True))
+        try:
+            user32.BringWindowToTop(window)
+            user32.SetForegroundWindow(window)
+        finally:
+            if joined:
+                user32.AttachThreadInput(me, other, False)
+    except (OSError, AttributeError, ImportError, ValueError, TypeError):
+        pass
+
+
 def _reveal_windows(full):
     """Ask the Windows shell to show the file: SHOpenFolderAndSelectItems, which uses a window that already shows
     the folder and scrolls to the file, where `explorer /select` opens a new window each time and leaves the file
@@ -893,9 +959,12 @@ def _reveal_windows(full):
             if not item:
                 return False
             try:                                      # with no list of items, the path itself is the one to select
-                return shell32.SHOpenFolderAndSelectItems(item, 0, None, 0) == 0
+                shown = shell32.SHOpenFolderAndSelectItems(item, 0, None, 0) == 0
             finally:
                 shell32.ILFree(item)
+            if shown:
+                _windows_to_front(os.path.dirname(full))
+            return shown
         finally:
             if began >= 0:
                 ole32.CoUninitialize()
