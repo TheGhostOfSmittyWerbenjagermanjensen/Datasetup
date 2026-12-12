@@ -73,6 +73,8 @@ mask there or is combined with it. **From prev** pastes the previous image's mas
 
 ### Erasing from the image (inpainting)
 
+<img src="images/inpaint.png" alt="The Inpaint tool in use: green strokes over the sun, and the tool's bar with Erase, Generate and Clear strokes" width="640">
+
 Everything above changes the mask. This changes the picture itself: something you mark, such as a watermark, a
 signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
 filling. It needs Datasetup to be started through its server.
@@ -200,6 +202,8 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 
 ## Cropping
 
+<img src="images/crop.png" alt="Cropping: a rectangle with handles over the image, and a bar with its position, size and shape as exact numbers" width="520">
+
 **Crop** in the top bar, in either workspace, opens a bar of numbers over the image and a rectangle on it.
 
 - **X, Y, W, H** are in pixels of the image and can be typed exactly. A typed number is kept: a new X or Y
@@ -313,6 +317,8 @@ nothing is written until you save, and each action is one step for Undo.
 
 ### Bulk
 
+<img src="images/bulk.png" alt="The Bulk tab: which images and which files it applies to, then rows to add, remove, replace and move tags, tidy them, and convert or translate them" width="420">
+
 - **Apply to** the selected images, the images the list is showing, or all of them.
 - **In** the tag files or the caption files.
 - **Add** at the end, at the start, or straight after a tag you name (only in images that have that tag).
@@ -331,6 +337,8 @@ images it is on, with a search box and two orders. Choose a chip to add it to th
 rename it everywhere, or remove it everywhere.
 
 ### Filtering
+
+<img src="images/filters.png" alt="The filters above the image list: a name box, a row of icon switches with two switched on and named in a line under them, and the box for tags or words" width="300">
 
 Three things narrow the image list, and they work together: an image is listed only if it passes all of them.
 
@@ -382,6 +390,8 @@ date.
 
 ### Dataset overview
 
+<img src="images/overview.png" alt="The overview panel: counts of what each image has, image sizes against the training size, bucket shapes, the most used tags and token lengths" width="560">
+
 The chart button above the image list opens one panel of counts for the folder. It changes nothing.
 
 - **What each image has:** how many images there are, and how many lack a tags file, a caption file or a mask,
@@ -403,6 +413,8 @@ Four filters exist only for these links: much too small, unusual shape, nearly e
 shows in the row of switches, in orange, while it is on; a click on it switches it off.
 
 ### Duplicate detection
+
+![Three copies of one picture side by side, each with its size and what belongs to it, and the buttons to put the others away](images/duplicates.png)
 
 Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its
 progress, and then lists only the images that have a duplicate, in sets under headings.
@@ -621,7 +633,7 @@ Any other model of these kinds works when you name its folder, for example an ol
 published without a licence. A model's kind is told from the list of tags beside it: `selected_tags.csv`,
 `tags-selected.csv`, `top_tags.txt`, or a file named like the model and ending `-metadata.json`.
 
-**Setting it up** (Settings → AI tools → **Set up the tagger…**, or **Set up…** on the Auto-tag face). Two things are needed,
+**Setting it up** (Settings → AI tools → **Set up the tagger…**, or **Set up…** on the Auto-tag tab). Two things are needed,
 and each can be yours or one Datasetup fetches:
 
 - **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
@@ -634,14 +646,14 @@ and each can be yours or one Datasetup fetches:
   Without one the model runs on the processor, a second or two an image.
 - **Several models** can be downloaded. The same button switches to one that is already there, **Delete this
   model** removes one, and **Remove Datasetup's own set-up** removes them all with the environment. With more
-  than one, the Auto-tag face shows a **Model** list to switch between them; results are dropped on a switch,
+  than one, the Auto-tag tab shows a **Model** list to switch between them; results are dropped on a switch,
   because they belong to the model that gave them. To combine two models, run one, press Add new tags, switch,
   and do the same again.
 - **The licences:** each model keeps its publisher's licence, shown in the list and asked about before a
   download. onnxruntime is Microsoft's, under the MIT License. NVIDIA's libraries come under NVIDIA's own licence
   terms. None of them is part of Datasetup.
 
-**Running it.** On the **Auto-tag** face:
+**Running it.** On the **Auto-tag** tab:
 
 - **Images** chooses what the tagger looks at, and what the Apply buttons change: this image, the selected
   images, the images the list is showing, or all.
@@ -659,7 +671,7 @@ and each can be yours or one Datasetup fetches:
 - **Leave out** lists tags that are never suggested, for any image. It is an ordinary text box: take a tag out
   to have it suggested again. Settings shows the same list in a larger box.
 
-**Comparing.** For the image on screen, the face shows two sets of chips:
+**Comparing.** For the image on screen, the tab shows two sets of chips:
 
 - **Suggested for this image:** tags the tagger is sure enough of that the tag file does not have, characters
   first, then the rest from most to least sure, each with its percentage.
@@ -688,7 +700,7 @@ A vision-language model (one that can look at a picture) writes each image's cap
 the image's tags. Datasetup does not include a model: it uses one you run yourself. It needs Datasetup to be
 started through its server.
 
-**Reaching your model** (Settings → AI tools → **Set up the captioner…**, or **Set up…** on the Auto-caption face). There
+**Reaching your model** (Settings → AI tools → **Set up the captioner…**, or **Set up…** on the Auto-caption tab). There
 are three ways:
 
 - **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
@@ -816,6 +828,8 @@ unsaved, so an unsaved mask is visible from Tags & captions and unsaved text fro
 
 ## Action wheel
 
+<img src="images/wheel.png" alt="The action wheel open over an image, with Grow highlighted and its amount in the centre" width="460">
+
 Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
 let go of the key to run it. Other keys do nothing while it is open.
 
@@ -835,7 +849,9 @@ The wheel has two layers to begin with, and can have up to four. While it is ope
 - The **mouse wheel** changes layer when nothing is highlighted.
 - **1 to 4** jump straight to a layer.
 
-### Customization
+### Customisation
+
+<img src="images/wheel-editor.png" alt="The wheel's editor: each layer as a grid of choices laid out like the wheel" width="420">
 
 **Keys → Customise the action wheel…** shows each layer as a grid laid out like the wheel.
 
@@ -982,6 +998,8 @@ mask. [Exporting](#exporting-for-training) takes care of each of these. A whole 
 either; what was run is the part of each trainer that reads the folder.
 
 ### Exporting for training
+
+<img src="images/export.png" alt="The export dialog: the destination folder, the trainer the copy is for with what to tell it, and a count of what will be copied" width="420">
 
 The small arrow on the right edge of **Save all** opens a menu with **Export for training…**. It copies the
 dataset into another folder as a trainer wants it, and changes nothing in the folder you have open.

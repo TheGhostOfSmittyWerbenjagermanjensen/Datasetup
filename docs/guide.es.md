@@ -79,6 +79,8 @@ anterior en un solo paso.
 
 ### Borrar de la imagen (inpainting)
 
+<img src="images/inpaint.png" alt="La herramienta Retocar en uso: trazos verdes sobre el sol, y la barra de la herramienta con Borrar, Generar y Quitar trazos" width="640">
+
 Todo lo anterior cambia la máscara. Esto cambia la propia imagen: algo que se marca, como una marca de agua, una
 firma o una línea de texto, se quita y se rellena de acuerdo con su entorno. Del relleno se encarga un modelo
 llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
@@ -222,6 +224,8 @@ que dibujar ningún contorno.
 
 ## Recortar
 
+<img src="images/crop.png" alt="Recorte: un rectángulo con tiradores sobre la imagen, y una barra con su posición, tamaño y proporción como números exactos" width="520">
+
 **Recortar**, en la barra superior de cualquiera de los dos espacios de trabajo, abre una barra de números sobre
 la imagen y un rectángulo en ella.
 
@@ -341,6 +345,8 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
 
 ### En lote
 
+<img src="images/bulk.png" alt="La pestaña En lote: a qué imágenes y a qué archivos se aplica, y después filas para añadir, quitar, sustituir y mover etiquetas, depurarlas, y convertirlas o traducirlas" width="420">
+
 - **Aplicar a** las imágenes seleccionadas, las imágenes que muestra la lista, o todas.
 - **En** los archivos de etiquetas o los archivos de descripción.
 - **Añadir** al final, al principio o justo después de una etiqueta que se indique (solo en las imágenes que
@@ -362,6 +368,8 @@ para añadirla a las imágenes seleccionadas, filtrar por ella, renombrarla en t
 partes.
 
 ### Filtrado
+
+<img src="images/filters.png" alt="Los filtros sobre la lista de imágenes: una casilla de nombre, una fila de interruptores con iconos, dos de ellos activados y nombrados en una línea debajo, y la casilla de etiquetas o palabras" width="300">
 
 Tres cosas acotan la lista de imágenes, y actúan juntas: una imagen solo se lista si las supera todas.
 
@@ -416,6 +424,8 @@ actualizarlo.
 
 ### Resumen del dataset
 
+<img src="images/overview.png" alt="El panel de resumen: recuentos de lo que tiene cada imagen, tamaños de imagen frente al tamaño de entrenamiento, proporciones de los buckets, las etiquetas más usadas y las longitudes en tokens" width="560">
+
 El botón del gráfico que hay sobre la lista de imágenes abre un panel de recuentos de la carpeta. No cambia nada.
 
 - **Qué tiene cada imagen:** cuántas imágenes hay, y cuántas carecen de archivo de etiquetas, de archivo de
@@ -441,6 +451,8 @@ usada una vez. Cada uno aparece en la fila de interruptores, en naranja, mientra
 desactiva.
 
 ### Detección de duplicados
+
+![Tres copias de una misma imagen una junto a otra, cada una con su tamaño y lo que le pertenece, y los botones para apartar las demás](images/duplicates.png)
 
 Activar **Duplicados**, el último de los interruptores que hay bajo «Filtrar por nombre». Datasetup examina cada imagen una vez, mostrando su
 progreso, y después lista solo las imágenes que tienen un duplicado, en grupos bajo encabezados.
@@ -894,6 +906,8 @@ guardar se ve desde Etiquetas & descripciones y un texto sin guardar desde Másc
 
 ## Rueda de acciones
 
+<img src="images/wheel.png" alt="La rueda de acciones abierta sobre una imagen, con Expandir resaltado y su cantidad en el centro" width="460">
+
 Al mantener **Q** con el puntero sobre la imagen, se abre a su alrededor un anillo de ocho acciones. Mover hacia
 una y soltar la tecla para ejecutarla. Las demás teclas no hacen nada mientras está abierta.
 
@@ -914,6 +928,8 @@ La rueda tiene dos capas al principio, y puede tener hasta cuatro. Mientras est�
 - **1 a 4** saltan directamente a una capa.
 
 ### Personalización
+
+<img src="images/wheel-editor.png" alt="El editor de la rueda: cada capa como una cuadrícula de opciones dispuestas como la rueda" width="420">
 
 **Teclas → Personalizar la rueda de acciones…** muestra cada capa como una cuadrícula dispuesta como la rueda.
 
@@ -1069,6 +1085,8 @@ una de estas cosas. No se hizo un entrenamiento completo con ninguno de los dos;
 cada entrenador que lee la carpeta.
 
 ### Exportar para entrenar
+
+<img src="images/export.png" alt="El diálogo de exportación: la carpeta de destino, el entrenador al que se destina la copia con lo que hay que decirle, y un recuento de lo que se copiará" width="420">
 
 La pequeña flecha del borde derecho de **Guardar todo** abre un menú con **Exportar para entrenar…**. Copia el
 dataset a otra carpeta tal como lo quiere un entrenador, y no cambia nada en la carpeta abierta.

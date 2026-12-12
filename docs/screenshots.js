@@ -28,6 +28,18 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
   // its top bar, which has no tools and no options bar under it
   { const r = await page.locator('header').boundingBox(); await shot('toolbar-tags.png', { x: 0, y: 0, width: 1920, height: r.y + r.height + 2 }); }
 
+  // the Bulk tab, with the first three images chosen: add, remove, replace and move, and what they would change
+  await page.click('#list .row >> nth=0'); await page.click('#list .row >> nth=2', { modifiers: ['Shift'] }); await page.click('#bPmBulk'); await page.waitForTimeout(400);
+  { const r = await page.locator('#tpanel').boundingBox(); await shot('bulk.png', { x: r.x, y: r.y, width: r.width, height: 560 }); }
+  await page.click('#bPmImage'); await page.click('#list .row >> nth=0'); await page.waitForTimeout(300);
+
+  // cropping: the bar of exact numbers, and the rectangle on the image
+  await page.click('#bCrop'); await page.waitForTimeout(300);
+  for (const [id, v] of [['cropX', 300], ['cropY', 150], ['cropW', 640], ['cropH', 640]]) { await page.fill('#' + id, String(v)); await page.keyboard.press('Enter'); }
+  await page.waitForTimeout(300);
+  { const f = await page.locator('#files').boundingBox(), t = await page.locator('#tpanel').boundingBox(); await shot('crop.png', { x: f.x + f.width, y: 0, width: t.x - f.x - f.width, height: 1080 - 34 }); }
+  await page.click('#bCropCancel'); await page.waitForTimeout(200);
+
   // the switches under "Filter by name", two of them on
   await page.click('#fcNotags'); await page.click('#fcNocap'); await page.waitForTimeout(300);
   { const r = await page.locator('#files').boundingBox(); await shot('filters.png', { x: 0, y: r.y, width: r.width + 4, height: 300 }); }
@@ -78,5 +90,21 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
   // the wheel's editor
   await page.click('#bKeys'); await page.click('#bWheelEdit'); await page.waitForTimeout(300);
   await shot('wheel-editor.png', await clipOf('#popWheel'));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+
+  // the Inpaint tool, last because it changes what is on screen: the sun marked for erasing, and the tool's options.
+  // Erasing is set up first (the server's stand-in goes through the motions), so that the bar reads as it does in use.
+  await page.keyboard.press('i'); await page.waitForTimeout(300);
+  if (await page.locator('#bErSetup').isVisible()) {
+    await page.click('#bErSetup'); await page.waitForTimeout(300);
+    if (await page.locator('#dlg').isVisible()) await page.click('#dlgBtns .primary');
+    await page.waitForFunction(() => /Ready/.test(document.getElementById('erState').textContent), null, { timeout: 30000 });
+  }
+  await page.evaluate(() => Datasetup.setSetting('inpSize', 60));
+  await page.evaluate(() => Datasetup.selectNone()); await page.waitForTimeout(150);
+  await drag([875, 116], [980, 116]); await drag([980, 161], [875, 161]); await drag([875, 206], [980, 206]);
+  { const [x, y] = await scr(1020, 235); await page.mouse.move(x, y); }
+  await page.waitForTimeout(200);
+  { const t = await page.locator('#panel').boundingBox(); await shot('inpaint.png', { x: 0, y: 0, width: t.x, height: 620 }); }
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
