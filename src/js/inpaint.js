@@ -176,7 +176,7 @@ async function inpKeep() {
     if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
     inpPending = null;
     if (name !== e.name) inpRename(e, name);
-    updateRow(e); thumbDrop(e); if (e.thumb) { thumbQueue.push(e); pumpThumbs(); }
+    updateRow(e); thumbDrop(e); if (e.thumb) { e.row._asked = false; thumbQueue.push(e); pumpThumbs(); }
   });
   inpShow(); updateUi(); requestDraw(); toast(ltf('Written as {name}.', { name: e.name }));
 }

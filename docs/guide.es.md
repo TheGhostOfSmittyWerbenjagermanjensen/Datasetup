@@ -298,6 +298,10 @@ miniaturas, en cualquiera de los dos espacios de trabajo. En la cuadrícula, el 
 fija el tamaño de las miniaturas. Arrastrar el borde derecho de la columna para ensancharla; una columna ancha
 sigue siendo una lista hasta que se pulsa el botón de cuadrícula.
 
+Las miniaturas se crean una sola vez y se guardan en memoria hasta que se abre otra carpeta; no se escribe nada
+en el disco. Las que no están a la vista se preparan por adelantado, hasta 1000 imágenes, para que estén listas al
+desplazarse.
+
 ### Elegir varias imágenes
 
 En Etiquetas & descripciones se pueden elegir varias imágenes a la vez:

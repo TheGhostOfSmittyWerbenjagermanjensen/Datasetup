@@ -274,6 +274,9 @@ The two buttons at the top of the left column switch between a list and a grid o
 workspace. In the grid, the slider beside them sets the thumbnail size. Drag the column's right edge to make it
 wider; a wide column stays a list until you press the grid button.
 
+Thumbnails are made once and kept in memory until another folder is opened; nothing is written to disk. Those
+out of sight are made ahead of time, for up to 1,000 images, so that scrolling finds them ready.
+
 ### Choosing several images
 
 In Tags & captions, several images can be chosen together:

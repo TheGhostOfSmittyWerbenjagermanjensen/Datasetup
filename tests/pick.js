@@ -173,6 +173,18 @@ const D = 'data2/';
   ok(reads === 0 && r.every(a => a > 0), 'going to the list and back to the grid draws the thumbnails without reading the images again', { reads, r });
   await page.evaluate(() => { Datasetup.setSetting('gridSize', 96); Datasetup.setSetting('listMode', 'list'); }); await page.waitForTimeout(400);
 
+  // ---------------- thumbnails out of sight are drawn ahead, up to a limit
+  const alphas = () => page.evaluate(() => [...document.querySelectorAll('#list .row canvas')].map(c => c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0 ? 1 : 0).join(''));
+  await page.setViewportSize({ width: 1600, height: 420 });
+  await page.evaluate(() => { Datasetup.thumbCfg.ahead = 0; Datasetup.setSetting('gridSize', 320); Datasetup.setSetting('listMode', 'grid'); }); await page.waitForTimeout(1200);
+  r = await alphas(); ok(r === '1000', 'with drawing ahead off, only the thumbnails in or near sight are drawn', r);
+  await page.evaluate(() => { Datasetup.thumbCfg.ahead = 1; Datasetup.setSetting('listMode', 'list'); Datasetup.setSetting('listMode', 'grid'); }); await page.waitForTimeout(1200);
+  r = await alphas(); ok(r === '1100', 'drawing ahead stops at its limit', r);
+  await page.evaluate(() => { Datasetup.thumbCfg.ahead = 1000; Datasetup.setSetting('listMode', 'list'); Datasetup.setSetting('listMode', 'grid'); }); await page.waitForTimeout(1200);
+  r = await alphas(); ok(r === '1111', 'otherwise the rest of the folder is drawn without scrolling to it', r);
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.evaluate(() => { Datasetup.setSetting('gridSize', 96); Datasetup.setSetting('listMode', 'list'); }); await page.waitForTimeout(400);
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);
