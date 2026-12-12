@@ -50,6 +50,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import zlib
@@ -874,6 +875,23 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the fol
                "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
 
 
+def _explorer_window(found, names):
+    """Which of Explorer's windows [(window, title)] shows the folder called one of `names` (its path and its own
+    name, in small letters). A title is the folder's name or path, alone or followed by more: " - File Explorer",
+    "and 2 more tabs", in whatever language and with whatever dash. Marks that cannot be seen are passed over. The
+    closer fit wins; the only window there is will do when no title fits."""
+    def plain(text):
+        return "".join(c for c in text if unicodedata.category(c) != "Cf").strip().lower()
+    titles = [(window, plain(title)) for window, title in found]
+    for fits in (lambda t, n: t == n,                                                  # the name alone
+                 lambda t, n: t.startswith(n) and t[len(n):].lstrip()[:1] in "-\u2013\u2014|:",  # the name, a dash, the program
+                 lambda t, n: t.startswith(n + " ")):                                  # the name and more words
+        hit = next((window for window, t in titles if any(fits(t, n) for n in names if len(t) > len(n) or t == n)), None)
+        if hit is not None:
+            return hit
+    return found[0][0] if len(found) == 1 else None
+
+
 def _windows_to_front(folder):
     """Bring the Explorer window that shows `folder` in front of the browser. Windows lets only the program in
     front do that, so a window asked for by this server merely flashes in the taskbar. Joining this thread's input
@@ -910,20 +928,20 @@ def _windows_to_front(folder):
                     if kind.value == "CabinetWClass":
                         title = ctypes.create_unicode_buffer(600)
                         user32.GetWindowTextW(window, title, 600)
-                        found.append((window, title.value.strip().lower()))
+                        found.append((window, title.value))
                 return True
             user32.EnumWindows(each_type(each), 0)
             return found
-        window = None
+        window, found = None, []
         for _ in range(15):                                             # a new window takes a moment to appear
             found = explorers()
-            window = next((w for w, title in found if title in names or title.split(" - ")[0] in names), None)
-            if window is None and len(found) == 1:
-                window = found[0][0]
+            window = _explorer_window(found, names)
             if window is not None:
                 break
             time.sleep(0.1)
-        if window is None:
+        if window is None:                                              # said in the server's window, to tell what to match
+            print("  [show file] no Explorer window is titled like the folder; its windows: "
+                  + "; ".join(repr(title) for _, title in found), flush=True)
             return
         if user32.IsIconic(window):
             user32.ShowWindow(window, 9)                                # SW_RESTORE: it was minimised
