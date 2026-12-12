@@ -67,12 +67,28 @@ function renderSelGrid() {
   for (const t of grid.children) t.classList.toggle('cur', t._entry === curEntry());
 }
 let thumbEra = 0;
+/* Small copies of the images already made, so that a list drawn again (list to grid and back, a new sort, a new
+   thumbnail size) does not read and decode every full image once more. One per image, the largest asked for so far;
+   the least recently used go once the copies together pass thumbCap bytes. */
+const thumbs = new Map(); let thumbBytes = 0; const thumbCap = 256 * 1024 * 1024;
+function thumbDrop(e) { const t = thumbs.get(e); if (!t) return; thumbs.delete(e); thumbBytes -= t.bytes; try { t.bmp.close(); } catch (err) {} }
+function thumbClear() { for (const e of [...thumbs.keys()]) thumbDrop(e); }
+async function thumbOf(e, need) {
+  let t = thumbs.get(e);
+  if (t && t.w >= need) { thumbs.delete(e); thumbs.set(e, t); return t.bmp; }
+  const bmp = await bitmap(await backend.readImage(e), { resizeWidth: need, resizeQuality: need > 80 ? 'medium' : 'low' });
+  if (!state.entries.includes(e)) return bmp;               // the folder changed meanwhile: draw it, do not keep it
+  thumbDrop(e); t = { bmp, w: need, bytes: bmp.width * bmp.height * 4 }; thumbs.set(e, t); thumbBytes += t.bytes;
+  for (const old of thumbs.keys()) { if (thumbBytes <= thumbCap || old === e) break; thumbDrop(old); }
+  return bmp;
+}
 async function drawThumb(e, c, contain) {
   try {
-    const px = c.width, bmp = await bitmap(await backend.readImage(e), { resizeWidth: Math.max(80, px), resizeQuality: px > 80 ? 'medium' : 'low' });
+    const px = c.width, bmp = await thumbOf(e, Math.max(80, px));
     const s = contain ? Math.min(px / bmp.width, px / bmp.height) : Math.max(px / bmp.width, px / bmp.height);
-    const g = c.getContext('2d'); g.clearRect(0, 0, px, px);
-    g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s); bmp.close();
+    const g = c.getContext('2d'); g.clearRect(0, 0, px, px); g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+    if (!thumbs.has(e) || thumbs.get(e).bmp !== bmp) bmp.close();
   } catch (err) {}
 }
 function thumbPx() { return S.listMode === 'grid' ? Math.min(512, Math.round(S.gridSize * Math.min(2, window.devicePixelRatio || 1))) : 40; }

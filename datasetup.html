@@ -222,7 +222,7 @@ body:not(.tags) .tk{display:none !important}
 #gridSize{flex:1;min-width:0}
 #tfCount{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #files .bar select{min-width:0}
-#list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,96px),1fr));gap:6px;padding:6px;align-content:start}
+#list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,96px),1fr));gap:6px;padding:6px;align-content:start;grid-auto-rows:max-content}
 #list.grid .row{display:block;position:relative;padding:0;border:0;border-radius:5px;overflow:hidden;aspect-ratio:1;background:#0f1115;box-shadow:none}
 #list.grid .row canvas{width:100%;height:100%;display:block;border-radius:0}
 #list.grid .row .nm{position:absolute;left:4px;bottom:3px;max-width:calc(100% - 8px);font-size:11px;background:#101216cc;padding:1px 4px;border-radius:3px}
@@ -1574,7 +1574,7 @@ async function loadListing(be) {
   let out;
   try { out = await be.list(); } catch (e) { backend = prevBackend; throw e; }
   out.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }));
-  closeDoc();
+  closeDoc(); thumbClear();
   docs.clear(); histBytes = 0; texts.clear(); textsEra++; allTextsState = 0; picked.clear(); pickAnchor = -1; showAll = false; bulkUndo.length = bulkRedo.length = 0;
   state.entries = out; state.cur = -1;
   buildList();
@@ -1620,7 +1620,7 @@ async function openFolder(ev) {
 /* ============================================================ file list */
 let thumbObserver = null; const thumbQueue = []; let thumbBusy = 0;
 function buildList() {
-  const list = $('list'); list.textContent = '';
+  const list = $('list'); list.textContent = ''; thumbQueue.length = 0;
   if (thumbObserver) thumbObserver.disconnect();
   thumbObserver = new IntersectionObserver((items) => {
     for (const it of items) if (it.isIntersecting) { thumbObserver.unobserve(it.target); thumbQueue.push(it.target._entry); pumpThumbs(); }
@@ -1636,9 +1636,20 @@ function buildList() {
   });
   applyFilter();
 }
+/* Up to thumbMany images are read and shrunk at a time. A row that has scrolled out of sight before its turn came
+   is put back on watch rather than drawn, so that scrolling far down a long list does not wait for all it passed. */
+const thumbMany = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) >> 1));
+function thumbNear(e) {
+  if (!e.row || !e.row.isConnected) return false;
+  const a = e.row.getBoundingClientRect(), b = $('list').getBoundingClientRect();
+  return a.bottom > b.top - 400 && a.top < b.bottom + 400;
+}
 function pumpThumbs() {
-  while (thumbBusy < 2 && thumbQueue.length) {
-    const e = thumbQueue.shift(); thumbBusy++;
+  while (thumbBusy < thumbMany && thumbQueue.length) {
+    const e = thumbQueue.shift();
+    if (!e.row || !e.row.isConnected) continue;
+    if (!thumbNear(e)) { if (thumbObserver) thumbObserver.observe(e.row); continue; }
+    thumbBusy++;
     drawThumb(e, e.thumb, S.listMode === 'grid').then(() => { thumbBusy--; pumpThumbs(); });
   }
 }
@@ -3176,7 +3187,7 @@ async function inpKeep() {
     if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
     inpPending = null;
     if (name !== e.name) inpRename(e, name);
-    updateRow(e); if (e.thumb) { thumbQueue.push(e); pumpThumbs(); }
+    updateRow(e); thumbDrop(e); if (e.thumb) { thumbQueue.push(e); pumpThumbs(); }
   });
   inpShow(); updateUi(); requestDraw(); toast(ltf('Written as {name}.', { name: e.name }));
 }
@@ -3960,12 +3971,28 @@ function renderSelGrid() {
   for (const t of grid.children) t.classList.toggle('cur', t._entry === curEntry());
 }
 let thumbEra = 0;
+/* Small copies of the images already made, so that a list drawn again (list to grid and back, a new sort, a new
+   thumbnail size) does not read and decode every full image once more. One per image, the largest asked for so far;
+   the least recently used go once the copies together pass thumbCap bytes. */
+const thumbs = new Map(); let thumbBytes = 0; const thumbCap = 256 * 1024 * 1024;
+function thumbDrop(e) { const t = thumbs.get(e); if (!t) return; thumbs.delete(e); thumbBytes -= t.bytes; try { t.bmp.close(); } catch (err) {} }
+function thumbClear() { for (const e of [...thumbs.keys()]) thumbDrop(e); }
+async function thumbOf(e, need) {
+  let t = thumbs.get(e);
+  if (t && t.w >= need) { thumbs.delete(e); thumbs.set(e, t); return t.bmp; }
+  const bmp = await bitmap(await backend.readImage(e), { resizeWidth: need, resizeQuality: need > 80 ? 'medium' : 'low' });
+  if (!state.entries.includes(e)) return bmp;               // the folder changed meanwhile: draw it, do not keep it
+  thumbDrop(e); t = { bmp, w: need, bytes: bmp.width * bmp.height * 4 }; thumbs.set(e, t); thumbBytes += t.bytes;
+  for (const old of thumbs.keys()) { if (thumbBytes <= thumbCap || old === e) break; thumbDrop(old); }
+  return bmp;
+}
 async function drawThumb(e, c, contain) {
   try {
-    const px = c.width, bmp = await bitmap(await backend.readImage(e), { resizeWidth: Math.max(80, px), resizeQuality: px > 80 ? 'medium' : 'low' });
+    const px = c.width, bmp = await thumbOf(e, Math.max(80, px));
     const s = contain ? Math.min(px / bmp.width, px / bmp.height) : Math.max(px / bmp.width, px / bmp.height);
-    const g = c.getContext('2d'); g.clearRect(0, 0, px, px);
-    g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s); bmp.close();
+    const g = c.getContext('2d'); g.clearRect(0, 0, px, px); g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+    if (!thumbs.has(e) || thumbs.get(e).bmp !== bmp) bmp.close();
   } catch (err) {}
 }
 function thumbPx() { return S.listMode === 'grid' ? Math.min(512, Math.round(S.gridSize * Math.min(2, window.devicePixelRatio || 1))) : 40; }

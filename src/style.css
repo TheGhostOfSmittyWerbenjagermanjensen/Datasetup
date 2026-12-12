@@ -187,7 +187,7 @@ body:not(.tags) .tk{display:none !important}
 #gridSize{flex:1;min-width:0}
 #tfCount{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #files .bar select{min-width:0}
-#list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,96px),1fr));gap:6px;padding:6px;align-content:start}
+#list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,96px),1fr));gap:6px;padding:6px;align-content:start;grid-auto-rows:max-content}
 #list.grid .row{display:block;position:relative;padding:0;border:0;border-radius:5px;overflow:hidden;aspect-ratio:1;background:#0f1115;box-shadow:none}
 #list.grid .row canvas{width:100%;height:100%;display:block;border-radius:0}
 #list.grid .row .nm{position:absolute;left:4px;bottom:3px;max-width:calc(100% - 8px);font-size:11px;background:#101216cc;padding:1px 4px;border-radius:3px}

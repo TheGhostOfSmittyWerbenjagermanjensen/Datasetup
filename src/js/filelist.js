@@ -2,7 +2,7 @@
 /* ============================================================ file list */
 let thumbObserver = null; const thumbQueue = []; let thumbBusy = 0;
 function buildList() {
-  const list = $('list'); list.textContent = '';
+  const list = $('list'); list.textContent = ''; thumbQueue.length = 0;
   if (thumbObserver) thumbObserver.disconnect();
   thumbObserver = new IntersectionObserver((items) => {
     for (const it of items) if (it.isIntersecting) { thumbObserver.unobserve(it.target); thumbQueue.push(it.target._entry); pumpThumbs(); }
@@ -18,9 +18,20 @@ function buildList() {
   });
   applyFilter();
 }
+/* Up to thumbMany images are read and shrunk at a time. A row that has scrolled out of sight before its turn came
+   is put back on watch rather than drawn, so that scrolling far down a long list does not wait for all it passed. */
+const thumbMany = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) >> 1));
+function thumbNear(e) {
+  if (!e.row || !e.row.isConnected) return false;
+  const a = e.row.getBoundingClientRect(), b = $('list').getBoundingClientRect();
+  return a.bottom > b.top - 400 && a.top < b.bottom + 400;
+}
 function pumpThumbs() {
-  while (thumbBusy < 2 && thumbQueue.length) {
-    const e = thumbQueue.shift(); thumbBusy++;
+  while (thumbBusy < thumbMany && thumbQueue.length) {
+    const e = thumbQueue.shift();
+    if (!e.row || !e.row.isConnected) continue;
+    if (!thumbNear(e)) { if (thumbObserver) thumbObserver.observe(e.row); continue; }
+    thumbBusy++;
     drawThumb(e, e.thumb, S.listMode === 'grid').then(() => { thumbBusy--; pumpThumbs(); });
   }
 }
