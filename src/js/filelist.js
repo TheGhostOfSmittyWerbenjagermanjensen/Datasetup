@@ -2,7 +2,7 @@
 /* ============================================================ file list */
 let thumbObserver = null; const thumbQueue = []; let thumbBusy = 0;
 function buildList() {
-  const list = $('list'); list.textContent = ''; thumbQueue.length = 0;
+  const list = $('list'); list.textContent = ''; thumbQueue.length = 0; thumbAhead = 0;
   if (thumbObserver) thumbObserver.disconnect();
   thumbObserver = new IntersectionObserver((items) => {
     for (const it of items) if (it.isIntersecting) { thumbObserver.unobserve(it.target); thumbQueue.push(it.target._entry); pumpThumbs(); }
@@ -16,7 +16,7 @@ function buildList() {
     row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
     list.append(row); thumbObserver.observe(row); updateRow(e);
   });
-  applyFilter();
+  applyFilter(); setTimeout(pumpThumbs, 300);
 }
 /* Up to thumbMany images are read and shrunk at a time. A row that has scrolled out of sight before its turn came
    is put back on watch rather than drawn, so that scrolling far down a long list does not wait for all it passed. */
@@ -29,11 +29,23 @@ function thumbNear(e) {
 function pumpThumbs() {
   while (thumbBusy < thumbMany && thumbQueue.length) {
     const e = thumbQueue.shift();
-    if (!e.row || !e.row.isConnected) continue;
+    if (!e.row || !e.row.isConnected || e.row._asked) continue;
     if (!thumbNear(e)) { if (thumbObserver) thumbObserver.observe(e.row); continue; }
-    thumbBusy++;
-    drawThumb(e, e.thumb, S.listMode === 'grid').then(() => { thumbBusy--; pumpThumbs(); });
+    thumbStart(e);
   }
+  /* With nothing in sight left to draw, the rest of the folder is drawn ahead, two images at a time, so that
+     scrolling later finds the thumbnails there. It can be switched off in Settings, and stops after thumbCfg.ahead images, or once the kept copies
+     fill half their allowance, so that a very large folder is not read from end to end. */
+  while (S.thumbAhead && thumbBusy < 2 && !thumbQueue.length && thumbAhead < thumbCfg.ahead && thumbBytes < thumbCap / 2) {
+    const e = state.entries.find(x => x.row && !x.row._asked && !x.hide);
+    if (!e) break;
+    thumbAhead++; thumbStart(e);
+  }
+}
+const thumbCfg = { ahead: 1000 }; let thumbAhead = 0;
+function thumbStart(e) {
+  e.row._asked = true; thumbBusy++;
+  drawThumb(e, e.thumb, S.listMode === 'grid').then(() => { thumbBusy--; pumpThumbs(); });
 }
 function isDirty(d) { return !!d && d.stateId !== d.savedId; }
 function anyDirty() { if (inpPending) return true; for (const d of docs.values()) if (isDirty(d)) return true; for (const rel of texts.keys()) if (textDirty(rel)) return true; return false; }

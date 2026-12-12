@@ -435,7 +435,7 @@
   "A program’s server": "プログラムのサーバー",
   "A GGUF file": "GGUF ファイル",
   "A safetensors model": "safetensors モデル",
-  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.": "LM Studio、llama.cpp のサーバー、KoboldCpp、Ollama など、OpenAI のチャット形式で応答するもの向けです。そこでビジョンモデルを読み込み、サーバーを有効にします（LM Studio では Developer タブの <b>Start server</b>）。Datasetup は各画像と指示をそのアドレスに送ります。",
+  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the top left of the Model Server page, which older versions call Developer). Datasetup sends each image and its instructions to that address.": "LM Studio、llama.cpp のサーバー、KoboldCpp、Ollama など、OpenAI のチャット形式で応答するもの向けです。そこでビジョンモデルを読み込み、サーバーを有効にします（LM Studio では Model Server ページの左上にあるスイッチ。以前のバージョンではこのページは Developer という名前です）。Datasetup は各画像と指示をそのアドレスに送ります。",
   "Address": "アドレス",
   "http://127.0.0.1:1234": "http://127.0.0.1:1234",
   "Model (leave empty to use the one the server has loaded)": "モデル（空欄ならサーバーが読み込んでいるものを使用）",
@@ -551,7 +551,7 @@
   "Check": "確認",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "そのアドレスは、このコンピューターでもローカルネットワークでもありません。画像、マスク、プロンプトがそこへ送信されます。",
   "How to prepare the workflow": "ワークフローの準備方法",
-  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's Workflow (or File) menu and give that file above. Export again whenever you change the workflow.": "ComfyUI で、そこで実行して正しく動くインペイント用ワークフローを作ります。次に、以下のノードの名前を変更します（ノードを右クリックして Title）:<br> <b>MS image</b>: 画像用の Load Image ノード。<br> <b>MS mask</b>: Load Image (as Mask) ノード、またはマスク出力を使う 2 つ目の Load Image ノード。Datasetup のマスクは、埋める箇所が白で、かつ透明になっています。<br> <b>MS prompt</b>（任意）: プロンプト用のテキストノード。<b>MS negative</b>（任意）: ネガティブプロンプト用のノード。<br> <b>MS seed</b>（任意）: シードを持つノード。毎回違う結果を得るために使います。<br> <b>MS result</b>（任意）: 結果として受け取りたい画像の Save Image または Preview Image ノード。なければ最後に作られた画像が使われます。<br> ComfyUI の Workflow（または File）メニューの <b>Export (API)</b> で書き出し、そのファイルを上で指定します。ワークフローを変更したら、そのつど書き出し直してください。",
+  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.": "ComfyUI で、そこで実行して正しく動くインペイント用ワークフローを作ります。次に、以下のノードの名前を変更します（ノードのタイトルをダブルクリックするか、ノードを右クリックして Rename）:<br> <b>MS image</b>: 画像用の Load Image ノード。<br> <b>MS mask</b>: Load Image (as Mask) ノード、またはマスク出力を使う 2 つ目の Load Image ノード。Datasetup のマスクは、埋める箇所が白で、かつ透明になっています。<br> <b>MS prompt</b>（任意）: プロンプト用のテキストノード。<b>MS negative</b>（任意）: ネガティブプロンプト用のノード。<br> <b>MS seed</b>（任意）: シードを持つノード。毎回違う結果を得るために使います。<br> <b>MS result</b>（任意）: 結果として受け取りたい画像の Save Image または Preview Image ノード。なければ最後に作られた画像が使われます。<br> ComfyUI の File（または Workflow）メニューの <b>Export (API)</b> で書き出し、そのファイルを上で指定します。ワークフローを変更したら、そのつど書き出し直してください。",
   "Action wheel": "アクションホイール",
   "Hold": "画像上で",
   "over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.": "を押したまま、アクションの方へ動かして離すと実行されます。下の各ボックスはホイール上の 1 か所で、表示されるとおりに並んでいます。ホイールは最大 4 レイヤーまで持てます。",
@@ -572,7 +572,9 @@
   "Red": "赤",
   "Green": "緑",
   "Blue": "青",
-  "Done": "完了"
+  "Done": "完了",
+  "Image list": "画像リスト",
+  "Make thumbnails ahead of time": "サムネイルを先に作っておく"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -622,7 +624,7 @@
   "gnNeg": "ワークフローに「MS negative」というタイトルのノードがあれば、そこに入ります。",
   "gnBlend": "オンにすると、マークした箇所（とその周囲数ピクセル）だけを ComfyUI の画像から取り、画像の残りは元のまま保ちます。オフにすると、画像全体が ComfyUI のものになります。消去またはタグ付けのセットアップが必要です。",
   "bGnGo": "画像、マスク、プロンプトを ComfyUI に送り、結果を待ちます。結果は、残すと決めるまで表示されるだけです。",
-  "gnUrl": "ComfyUI が待ち受けている場所です。通常は http://127.0.0.1:8188 です。",
+  "gnUrl": "ComfyUI が待ち受けている場所です。通常は http://127.0.0.1:8188 ですが、デスクトップアプリは 8000 など別のポートを使うことがあります。",
   "gnFile": "ComfyUI の Export (API) で書き出したワークフローです。",
   "bGnFile": "ウィンドウでワークフローファイルを選びます。",
   "bGnUse": "アドレスとワークフローを記憶し、ComfyUI が応答するか確認して、タイトルを付けたノードを探します。",
@@ -962,7 +964,8 @@
   "tool.sam": "物体をクリックすると、SAM が「結果」の設定どおりにマスクに反映します（変更しなければ追加）。右クリックは逆の操作です。物体の一部が漏れたときは Shift+クリックで同じ物体に点を追加し、Ctrl+Shift+クリック（Firefox 以外では Shift+右クリックも可）で除外する場所を指定します。届く範囲を限定するには、先に選択範囲を作ってください。",
   "tool.pan": "ドラッグで画像を移動します。",
   "tool.lasso": "領域を輪郭で囲み、グレー値で塗りつぶします。右ボタンで始めると、代わりに消去します。",
-  "tool.select": "パネルのアクションと SAM を適用する場所を選びます: 矩形、輪郭、またはマスク領域全体です。SAM はその内側だけで働き、そこを拡大して見ます。右クリックで解除します。"
+  "tool.select": "パネルのアクションと SAM を適用する場所を選びます: 矩形、輪郭、またはマスク領域全体です。SAM はその内側だけで働き、そこを拡大して見ます。右クリックで解除します。",
+  "thumbAhead": "表示中のサムネイルに続いて、リストの下のほうの分も最大 1,000 枚まで作っておき、スクロールしたときにすぐ表示できるようにします。ネットワークドライブなど、フォルダー全体の読み込みが遅い場合はオフにしてください。"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2002,6 +2005,8 @@
   "<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder \"your folder\" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.": "<b>このブラウザーは単独ではフォルダーを開けません。</b><br><br><b>Firefox:</b> <code>Start Datasetup.bat</code>（または <code>python datasetup_server.py --folder \"your folder\" --open</code>）を起動し、開いたページを使ってください。<br><br><b>Brave:</b> <code>brave://flags/#file-system-access-api</code> を開いて Enabled に設定し、再起動してからこのページを再読み込みしてください。<br><br>Chrome と Edge はそのままで動作します。",
   "“{x}”": "「{x}」",
   ".": "。",
-  "; ": "、"
+  "; ": "、",
+  "Downloading… {got} of {total} MB": "ダウンロード中… {got} / {total} MB",
+  "Downloading… {got} MB": "ダウンロード中… {got} MB"
  }
 }

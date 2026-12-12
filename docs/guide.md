@@ -108,7 +108,7 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
 **Once: prepare a workflow in ComfyUI.**
 
 1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
-2. Give these nodes titles (right-click a node, **Title**), so that Datasetup knows where things go:
+2. Give these nodes titles (double-click a node's title, or right-click the node and choose **Rename**), so that Datasetup knows where things go:
    - **MS image**: the Load Image node for the picture.
    - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
      Datasetup sends is white, and see-through, where to fill, so either kind of node reads it.
@@ -117,12 +117,12 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
    - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
    - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
      picture the workflow makes is taken.
-3. Export it with **Export (API)** in ComfyUI's Workflow (or File) menu. An ordinarily saved workflow will not do,
+3. Export it with **Export (API)** in ComfyUI's File (or Workflow) menu. An ordinarily saved workflow will not do,
    and Datasetup says so if you give it one. Export again whenever you change the workflow.
 
 **In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
 
-- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`) and the exported file, and press
+- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
   **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
 - Type the **prompt**: what should be in the marked place. Press **Generate**.
 - A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
@@ -273,6 +273,10 @@ only the images with no tags file or no caption file.
 The two buttons at the top of the left column switch between a list and a grid of thumbnails, in either
 workspace. In the grid, the slider beside them sets the thumbnail size. Drag the column's right edge to make it
 wider; a wide column stays a list until you press the grid button.
+
+Thumbnails are made once and kept in memory until another folder is opened; nothing is written to disk. Those
+out of sight are made ahead of time, for up to 1,000 images, so that scrolling finds them ready. If reading the
+whole folder is slow, as on a network drive, switch this off under Settings → Display.
 
 ### Choosing several images
 
@@ -841,8 +845,8 @@ started through its server.
 are three ways:
 
 - **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
-  in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab,
-  **Start server**), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
+  in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the
+  top left of the Model Server page, which older versions call Developer), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
   to use what the server has loaded, or pick one of the names it lists. An **API key** is only for servers that
   ask for one; it is kept in `local_caption.json` beside Datasetup's server and is never shown again.
 - **A GGUF file:** for a model you have as files. Give the top folder of a program whose Python has

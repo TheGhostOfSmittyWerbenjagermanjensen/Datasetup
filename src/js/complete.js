@@ -147,7 +147,7 @@ async function tcGet() {
     : ltf('Download the {site} tag list ({mb} MB) for autocomplete? It comes from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from {site}, and include adult terms. It is kept beside Datasetup’s server and used only on this computer.', { mb, site: missing[0] === 'e621' ? 'e621' : 'Danbooru' });
   if (await ask(q, [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bTcGet');
-  await withBusy(lt('Downloading…'), async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
+  await withDownload(async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
   toast(lt('The tag list is ready.'));
 }
 function wireComplete() {

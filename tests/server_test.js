@@ -122,6 +122,36 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     return out;
   });
   ok(cross.page === 'blocked' && cross.api === 'blocked' && cross.health === true, 'another page cannot read the served page (its token) or the folder API; SAM health is still reachable', cross);
+  // ---------------- downloads say how far they are
+  {
+    const py = String.raw`
+import sys, io, json, pathlib; sys.path.insert(0, '..'); sys.argv = ['x']; sys.dont_write_bytecode = True
+import datasetup_server as d
+out = {'amount': [d._amount(5e6, 8e7), d._amount(1.2e9, 3.4e9), d._amount(3e6)]}
+job = {'percent': None, 'detail': '', 'proc': None, 'cancel': False}; seen = {}
+out['lines'] = [d._step_line('Downloading https://x/y/torch-2.9.whl (2.1 GB)', seen, job), d._step_line('Progress 1050000000 of 2100000000', seen, job), job['percent'], job['detail']]
+out['after'] = [d._step_line('Installing collected packages: torch', seen, job), job['percent']]
+d._run_step([sys.executable, '-c', 'print("Downloading a.whl (1 MB)"); print("Progress 5 of 10"); print("done")'], job)
+out['step'] = [job['percent'], job['detail']]
+out['old'] = d._pip_raw(['no-such-python', '-m', 'pip', 'install', '--progress-bar', 'off', 'x'])[4:6]
+out['self'] = d._pip_raw([sys.executable, '-m', 'pip', 'install', '--progress-bar', 'off', '--upgrade', 'pip'])[4:6]
+b = io.BytesIO(); d._fetch_into(pathlib.Path('expected.json').resolve().as_uri(), b, 1 << 24, 'big')
+out['fetch'] = [len(b.getvalue()) == d._fetch['got'] == d._fetch['total'] > 0, d._fetch['on']]
+try: d._fetch_into(pathlib.Path('expected.json').resolve().as_uri(), io.BytesIO(), 10, 'too big'); out['limit'] = 'none'
+except ValueError as e: out['limit'] = str(e)
+print('JSON' + json.dumps(out))`;
+    const r = JSON.parse(require('child_process').execFileSync('python3', ['-c', py], { encoding: 'utf8' }).split('JSON').pop());
+    ok(r.amount.join('|') === '5.0 of 80.0 MB|1.20 of 3.40 GB|3.0 MB', 'amounts are written in MB, or in GB from a gigabyte up', r.amount);
+    ok(r.lines[0] === false && r.lines[1] === true && r.lines[2] === 50 && r.lines[3] === 'torch-2.9.whl: 1.05 of 2.10 GB', 'the installer’s reports of bytes become a percentage and “x of y” beside the file’s name', r.lines);
+    ok(r.after[0] === false && r.after[1] === null && r.step[0] === null && r.step[1] === 'done', 'and the bar goes when the file has arrived', [r.after, r.step]);
+    ok(r.old.join() === '--progress-bar,off' && r.self.join() === '--progress-bar,off', 'an installer too old to report, and the step that updates the installer, are left as they were', [r.old, r.self]);
+    ok(r.fetch[0] === true && r.fetch[1] === false && r.limit === 'too big', 'a small file’s download keeps count of what has arrived against the whole, and stops past its limit', [r.fetch, r.limit]);
+    const f = await page.evaluate(async () => (await fetch('/api/fetching', { headers: { 'X-MS-Token': window.MS_SERVER.token } })).json());
+    ok(f.on === false && 'got' in f && 'total' in f, 'the page can ask how far a small download is', f);
+    const t = await page.evaluate(() => { const b = document.getElementById('busy'), out = []; Datasetup.busyBytes({ on: true, got: 3200000, total: 12400000 }); out.push(b.textContent); Datasetup.busyBytes({ on: true, got: 3200000, total: 0 }); out.push(b.textContent); b.textContent = 'x'; Datasetup.busyBytes({ on: false, got: 1, total: 2 }); out.push(b.textContent); return out; });
+    ok(t.join('|') === 'Downloading… 3.2 of 12.4 MB|Downloading… 3.2 MB|x', 'and shows it in the note at the top', t);
+  }
+
   await page.screenshot({ path: 'shot_server.png' });
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

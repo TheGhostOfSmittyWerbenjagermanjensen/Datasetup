@@ -429,7 +429,7 @@
   "A program’s server": "程序的服务器",
   "A GGUF file": "GGUF 文件",
   "A safetensors model": "safetensors 模型",
-  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.": "适用于 LM Studio、llama.cpp 的服务器、KoboldCpp、Ollama，以及其他以 OpenAI 聊天格式应答的程序。在那里加载一个视觉模型并开启其服务器（LM Studio 中：Developer 选项卡，<b>Start server</b>）。Datasetup 会把每张图像及其指令发送到该地址。",
+  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the top left of the Model Server page, which older versions call Developer). Datasetup sends each image and its instructions to that address.": "适用于 LM Studio、llama.cpp 的服务器、KoboldCpp、Ollama，以及其他以 OpenAI 聊天格式应答的程序。在那里加载一个视觉模型并开启其服务器（在 LM Studio 中：Model Server 页面左上角的开关，旧版本中该页面叫 Developer）。Datasetup 会把每张图像及其指令发送到该地址。",
   "Address": "地址",
   "http://127.0.0.1:1234": "http://127.0.0.1:1234",
   "Model (leave empty to use the one the server has loaded)": "模型（留空则使用服务器已加载的模型）",
@@ -545,7 +545,7 @@
   "Check": "检查",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "该地址不是本机，也不在你的本地网络中。你的图像、蒙版和提示词将被发送到那里。",
   "How to prepare the workflow": "如何准备工作流",
-  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's Workflow (or File) menu and give that file above. Export again whenever you change the workflow.": "在 ComfyUI 中搭建一个能在那里正常运行的局部重绘工作流。然后重命名以下节点（右键点击节点，Title）：<br> <b>MS image</b>：加载图片的 Load Image 节点。<br> <b>MS mask</b>：一个 Load Image (as Mask) 节点，或第二个 Load Image 节点（使用其蒙版输出）。Datasetup 的蒙版在需要填充的地方是白色且透明的。<br> <b>MS prompt</b>（可选）：提示词的文本节点。<b>MS negative</b>（可选）：负面提示词的文本节点。<br> <b>MS seed</b>（可选）：带种子的节点，使每次结果不同。<br> <b>MS result</b>（可选）：你想取其图片的 Save Image 或 Preview Image 节点；否则取最后生成的图片。<br> 用 ComfyUI 的 Workflow（或 File）菜单中的 <b>Export (API)</b> 导出，并在上方填写该文件。每次更改工作流后都要重新导出。",
+  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.": "在 ComfyUI 中搭建一个能在那里正常运行的局部重绘工作流。然后重命名以下节点（双击节点标题，或右键点击节点并选择 Rename）：<br> <b>MS image</b>：加载图片的 Load Image 节点。<br> <b>MS mask</b>：一个 Load Image (as Mask) 节点，或第二个 Load Image 节点（使用其蒙版输出）。Datasetup 的蒙版在需要填充的地方是白色且透明的。<br> <b>MS prompt</b>（可选）：提示词的文本节点。<b>MS negative</b>（可选）：负面提示词的文本节点。<br> <b>MS seed</b>（可选）：带种子的节点，使每次结果不同。<br> <b>MS result</b>（可选）：你想取其图片的 Save Image 或 Preview Image 节点；否则取最后生成的图片。<br> 用 ComfyUI 的 File（或 Workflow）菜单中的 <b>Export (API)</b> 导出，并在上方填写该文件。每次更改工作流后都要重新导出。",
   "Action wheel": "操作轮盘",
   "Hold": "在图像上按住",
   "over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.": "，移向某个操作后松开即可执行。下面每个格子对应轮盘上的一个位置，排列方式与轮盘一致。轮盘最多可有四层。",
@@ -572,7 +572,9 @@
   "Files and folders": "文件和文件夹",
   "Tags and captions": "标签和描述",
   "Tag help": "标签辅助",
-  "AI tools": "AI 工具"
+  "AI tools": "AI 工具",
+  "Image list": "图像列表",
+  "Make thumbnails ahead of time": "提前生成缩略图"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -622,7 +624,7 @@
   "gnNeg": "如果工作流中有标题为“MS negative”的节点，则填入其中。",
   "gnBlend": "勾选时，只从 ComfyUI 的图片中取标记位置（及其周围几个像素），图像其余部分保持原样。不勾选时，整张图片都来自 ComfyUI。需要先配置好擦除或打标功能。",
   "bGnGo": "将图像、蒙版和提示词发送到 ComfyUI 并等待结果。结果只是先显示出来，保留后才写入。",
-  "gnUrl": "你的 ComfyUI 监听的地址。通常为 http://127.0.0.1:8188。",
+  "gnUrl": "你的 ComfyUI 监听的地址。通常为 http://127.0.0.1:8188；桌面版可能使用其他端口，例如 8000。",
   "gnFile": "你在 ComfyUI 中用 Export (API) 导出的工作流。",
   "bGnFile": "在窗口中选择工作流文件。",
   "bGnUse": "记住地址和工作流，检查 ComfyUI 是否应答，并查找带指定标题的节点。",
@@ -962,7 +964,8 @@
   "tool.sam": "点击一个对象，SAM 会按“结果”所设的方式把它应用到蒙版（默认是添加，除非你更改）；右键点击执行相反的操作。对象有遗漏的部分时，Shift+点击可为同一对象添加一个点；Ctrl+Shift+点击（或 Shift+右键点击，Firefox 除外）标记要排除的位置。可先建立选区以限制它的作用范围。",
   "tool.pan": "拖动可移动图像。",
   "tool.lasso": "勾勒一个区域的轮廓，用灰度值填充它。用右键开始则改为擦除它。",
-  "tool.select": "选择面板的操作和 SAM 的作用范围：矩形、轮廓，或整块蒙版区域。此后 SAM 只在其中工作，并以更大的尺寸查看它。右键点击清除选区。"
+  "tool.select": "选择面板的操作和 SAM 的作用范围：矩形、轮廓，或整块蒙版区域。此后 SAM 只在其中工作，并以更大的尺寸查看它。右键点击清除选区。",
+  "thumbAhead": "生成可见的缩略图之后，还会继续生成列表下方的缩略图，最多 1,000 张，这样滚动时它们已经准备好了。如果读取整个文件夹很慢（例如在网络驱动器上），请关闭此项。"
  },
  "msgs": {
   "the graphics card": "显卡",
@@ -2002,6 +2005,8 @@
   "<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder \"your folder\" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.": "<b>此浏览器无法自行打开文件夹。</b><br><br><b>Firefox：</b>运行 <code>Start Datasetup.bat</code>（或 <code>python datasetup_server.py --folder \"your folder\" --open</code>），并使用它打开的页面。<br><br><b>Brave：</b>打开 <code>brave://flags/#file-system-access-api</code>，设为 Enabled，重新启动浏览器，然后重新加载此页面。<br><br>Chrome 和 Edge 无需设置即可使用。",
   "“{x}”": "“{x}”",
   ".": "。",
-  "; ": "；"
+  "; ": "；",
+  "Downloading… {got} of {total} MB": "正在下载… {got} / {total} MB",
+  "Downloading… {got} MB": "正在下载… {got} MB"
  }
 }

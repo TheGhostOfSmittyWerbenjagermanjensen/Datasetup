@@ -429,7 +429,7 @@
   "A program’s server": "El servidor de un programa",
   "A GGUF file": "Un archivo GGUF",
   "A safetensors model": "Un modelo safetensors",
-  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.": "Para LM Studio, el servidor de llama.cpp, KoboldCpp, Ollama y cualquier otro que responda en el formato de chat de OpenAI. Cargar allí un modelo de visión y activar su servidor (en LM Studio: la pestaña Developer, <b>Start server</b>). Datasetup envía cada imagen y sus instrucciones a esa dirección.",
+  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the top left of the Model Server page, which older versions call Developer). Datasetup sends each image and its instructions to that address.": "Para LM Studio, el servidor de llama.cpp, KoboldCpp, Ollama y cualquier otro que responda en el formato de chat de OpenAI. Cargar allí un modelo de visión y activar su servidor (en LM Studio: el interruptor de arriba a la izquierda en la página Model Server, que en versiones anteriores se llama Developer). Datasetup envía cada imagen y sus instrucciones a esa dirección.",
   "Address": "Dirección",
   "http://127.0.0.1:1234": "http://127.0.0.1:1234",
   "Model (leave empty to use the one the server has loaded)": "Modelo (vacío: el que tenga cargado el servidor)",
@@ -545,7 +545,7 @@
   "Check": "Comprobar",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "Esa dirección no es este equipo ni la red local. La imagen, la máscara y el prompt se enviarán a ella.",
   "How to prepare the workflow": "Cómo preparar el flujo de trabajo",
-  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's Workflow (or File) menu and give that file above. Export again whenever you change the workflow.": "En ComfyUI, crear un flujo de trabajo de inpainting que funcione al ejecutarlo allí. Después, renombrar estos nodos (clic derecho en un nodo, Title):<br> <b>MS image</b>: el nodo Load Image de la imagen.<br> <b>MS mask</b>: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara. La máscara de Datasetup es blanca, y transparente, donde hay que rellenar.<br> <b>MS prompt</b> (opcional): el nodo de texto del prompt. <b>MS negative</b> (opcional): el del prompt negativo.<br> <b>MS seed</b> (opcional): un nodo con semilla, para obtener un resultado distinto cada vez.<br> <b>MS result</b> (opcional): el nodo Save Image o Preview Image cuya imagen se quiere; si no, se toma la última imagen generada.<br> Exportarlo con <b>Export (API)</b> en el menú Workflow (o File) de ComfyUI e indicar ese archivo arriba. Volver a exportar cada vez que se cambie el flujo de trabajo.",
+  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.": "En ComfyUI, crear un flujo de trabajo de inpainting que funcione al ejecutarlo allí. Después, renombrar estos nodos (doble clic en el título de un nodo, o clic derecho en el nodo y Rename):<br> <b>MS image</b>: el nodo Load Image de la imagen.<br> <b>MS mask</b>: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara. La máscara de Datasetup es blanca, y transparente, donde hay que rellenar.<br> <b>MS prompt</b> (opcional): el nodo de texto del prompt. <b>MS negative</b> (opcional): el del prompt negativo.<br> <b>MS seed</b> (opcional): un nodo con semilla, para obtener un resultado distinto cada vez.<br> <b>MS result</b> (opcional): el nodo Save Image o Preview Image cuya imagen se quiere; si no, se toma la última imagen generada.<br> Exportarlo con <b>Export (API)</b> en el menú File (o Workflow) de ComfyUI e indicar ese archivo arriba. Volver a exportar cada vez que se cambie el flujo de trabajo.",
   "Action wheel": "Rueda de acciones",
   "Hold": "Mantener",
   "over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.": "sobre la imagen, mover hacia una acción y soltar para ejecutarla. Cada casilla de abajo es un lugar de la rueda, dispuesto tal como aparece. Una rueda puede tener hasta cuatro capas.",
@@ -572,7 +572,9 @@
   "Files and folders": "Archivos y carpetas",
   "Tags and captions": "Etiquetas y descripciones",
   "Tag help": "Ayuda con etiquetas",
-  "AI tools": "Herramientas de IA"
+  "AI tools": "Herramientas de IA",
+  "Image list": "Lista de imágenes",
+  "Make thumbnails ahead of time": "Crear las miniaturas por adelantado"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -622,7 +624,7 @@
   "gnNeg": "Va al nodo titulado «MS negative», si el flujo de trabajo tiene uno.",
   "gnBlend": "Marcado, de la imagen de ComfyUI solo se toma la zona marcada (y unos píxeles alrededor), y el resto de la imagen queda exactamente como estaba. Sin marcar, toda la imagen es la de ComfyUI. Requiere tener configurado el borrado o el etiquetado.",
   "bGnGo": "Envía la imagen, la máscara y el prompt a ComfyUI y espera el resultado. Solo se muestra hasta que se conserve.",
-  "gnUrl": "Dónde escucha ComfyUI. Normalmente http://127.0.0.1:8188.",
+  "gnUrl": "Dónde escucha ComfyUI. Normalmente http://127.0.0.1:8188; la aplicación de escritorio puede usar otro puerto, como el 8000.",
   "gnFile": "El flujo de trabajo exportado desde ComfyUI con Export (API).",
   "bGnFile": "Elegir el archivo del flujo de trabajo en una ventana.",
   "bGnUse": "Recuerda la dirección y el flujo de trabajo, comprueba si ComfyUI responde y busca los nodos con título.",
@@ -962,7 +964,8 @@
   "tool.sam": "Clic en un objeto y SAM lo aplica a la máscara según indique Resultado (lo añade, salvo que se cambie); el clic derecho hace lo contrario. Shift + clic añade un punto al mismo objeto cuando faltó una parte; Ctrl+Shift + clic (o Shift + clic derecho, salvo en Firefox) marca un punto que excluir. Hacer antes una selección para limitar hasta dónde llega.",
   "tool.pan": "Arrastrar para mover la imagen.",
   "tool.lasso": "Contornear una zona para rellenarla con el nivel de gris. Empezar con el botón derecho para borrarla en su lugar.",
-  "tool.select": "Elegir dónde se aplican las acciones del panel y SAM: un rectángulo, un contorno o zonas enteras de máscara. SAM trabaja entonces solo dentro, y lo ve a mayor tamaño. El clic derecho la quita."
+  "tool.select": "Elegir dónde se aplican las acciones del panel y SAM: un rectángulo, un contorno o zonas enteras de máscara. SAM trabaja entonces solo dentro, y lo ve a mayor tamaño. El clic derecho la quita.",
+  "thumbAhead": "Después de las miniaturas a la vista, se crean también las que están más abajo en la lista, hasta 1000 imágenes, para que estén listas al desplazarse. Desactívalo si leer toda la carpeta es lento, como en una unidad de red."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2002,6 +2005,8 @@
   "<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder \"your folder\" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.": "<b>Este navegador no puede abrir una carpeta por sí solo.</b><br><br><b>Firefox:</b> iniciar <code>Start Datasetup.bat</code> (o <code>python datasetup_server.py --folder \"your folder\" --open</code>) y usar la página que abre.<br><br><b>Brave:</b> abrir <code>brave://flags/#file-system-access-api</code>, ponerlo en Enabled, reiniciar el navegador y recargar esta página.<br><br>Chrome y Edge funcionan tal cual.",
   "“{x}”": "«{x}»",
   ".": ".",
-  "; ": "; "
+  "; ": "; ",
+  "Downloading… {got} of {total} MB": "Descargando… {got} de {total} MB",
+  "Downloading… {got} MB": "Descargando… {got} MB"
  }
 }

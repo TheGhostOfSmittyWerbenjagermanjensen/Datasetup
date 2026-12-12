@@ -97,7 +97,7 @@ async function impGet() {
   const from = both ? lt('They come from the deepghs collection on Hugging Face (Danbooru, June 2024) and DraconicDragon’s archive on GitHub (e621’s export of May 2025), and are kept on this computer.') : e6 ? lt('It comes from DraconicDragon’s archive on GitHub (e621’s export of May 2025), and is kept on this computer.') : lt('It comes from the deepghs collection on Hugging Face (Danbooru, June 2024), and is kept on this computer.');
   if (await ask(what + ' ' + from + ' ' + lt('Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bImpGet');
-  try { await withBusy(lt('Downloading…'), async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast(lt('The list of implications is ready.')); }
+  try { await withDownload(async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast(lt('The list of implications is ready.')); }
   catch (e) { toast(e.message || String(e), true); }
 }
 /* Under the Tags box, when asked for: the implied tags this image does not have, each a click away. */
