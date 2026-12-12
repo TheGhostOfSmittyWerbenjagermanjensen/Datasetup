@@ -58,7 +58,7 @@ Everything is kept as plain files beside your images, the way trainers read them
 
 A mask marks which parts of an image training should focus on. Datasetup saves it as a separate image file.
 
-- **[Paint by hand](docs/guide.md#tools):** brush and eraser with adjustable size, softness and strength; fill an area by colour; or
+- **[Paint by hand](docs/guide.md#mask-tools):** brush and eraser with adjustable size, softness and strength; fill an area by colour; or
   trace an outline with the lasso.
 - **[Detect objects automatically](docs/sam.md) (optional):** click an object or describe it in words, and SAM 3.1 masks it.
 - **[Clean up a mask](docs/guide.md#clean-up):** grow, shrink, smooth edges, fill holes, remove specks, blur, threshold or invert it, or
@@ -281,7 +281,7 @@ The panel on the right acts on the mask as a whole, or on your selection:
 - **Copy** a mask from one image and paste it onto another.
 - **Blur**, **B & W**, **Invert**, **Clear**, **Fill all**, and **Delete file**.
 
-Each tool's options are described in the [full guide](docs/guide.md#tools).
+Each tool's options are described in the [full guide](docs/guide.md#mask-tools).
 
 ### Selections
 

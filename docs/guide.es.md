@@ -6,294 +6,76 @@
 
 Todo lo que el [README](../README.es.md) deja fuera. Para SAM, véase [sam.es.md](sam.es.md).
 
-- [Herramientas](#herramientas)
-- [Selecciones](#selecciones)
-- [Recortar](#recortar)
+- [La lista de imágenes](#la-lista-de-imágenes)
+  - [Vistas de la lista de imágenes](#vistas-de-la-lista-de-imágenes)
+  - [Seleccionar varias imágenes](#seleccionar-varias-imágenes)
+  - [Filtrado](#filtrado)
+  - [Ordenación](#ordenación)
+  - [Distintivos de cambios sin guardar](#distintivos-de-cambios-sin-guardar)
+  - [Mostrar un archivo en el gestor de archivos](#mostrar-un-archivo-en-el-gestor-de-archivos)
 - [Etiquetas y descripciones](#etiquetas-y-descripciones)
+  - [Pestañas del panel derecho](#pestañas-del-panel-derecho)
+  - [Edición](#edición)
+  - [Autocompletado de etiquetas](#autocompletado-de-etiquetas)
+  - [Recuentos de tokens](#recuentos-de-tokens)
+  - [Mover etiquetas](#mover-etiquetas)
+  - [Grupos de resaltado](#grupos-de-resaltado)
+  - [Seleccionadas](#seleccionadas)
+  - [En lote](#en-lote)
+  - [Etiquetas del dataset](#etiquetas-del-dataset)
+  - [Etiquetas redundantes](#etiquetas-redundantes)
+  - [Etiquetas implícitas](#etiquetas-implícitas)
+  - [Convertir nombres de etiquetas entre Danbooru y e621](#convertir-nombres-de-etiquetas-entre-danbooru-y-e621)
+  - [Traducciones](#traducciones)
+  - [Guardar](#guardar)
+- [Autoetiquetado](#autoetiquetado)
+- [Autodescripción](#autodescripción)
+- [Herramientas de máscara](#herramientas-de-máscara)
+  - [Pincel y borrador](#pincel-y-borrador)
+  - [Rellenar](#rellenar)
+  - [Lazo](#lazo)
+  - [Seleccionar, Clic SAM y Desplazar](#seleccionar-clic-sam-y-desplazar)
+  - [Expandir, contraer y suavizar](#expandir-contraer-y-suavizar)
+  - [Limpiar](#limpiar)
+  - [Copiar una máscara entre imágenes](#copiar-una-máscara-entre-imágenes)
+  - [Toda la máscara](#toda-la-máscara)
+  - [Las máscaras vacías no se guardan](#las-máscaras-vacías-no-se-guardan)
+- [Selecciones](#selecciones)
+  - [Dibujar una selección](#dibujar-una-selección)
+  - [Modificar una selección de líneas o de curva](#modificar-una-selección-de-líneas-o-de-curva)
+  - [Seleccionar zonas de máscara](#seleccionar-zonas-de-máscara)
+  - [Cómo se muestra una selección](#cómo-se-muestra-una-selección)
+  - [Actuar sobre una selección](#actuar-sobre-una-selección)
+- [Borrar y generar](#borrar-y-generar)
+  - [Borrar de la imagen (inpainting)](#borrar-de-la-imagen-inpainting)
+  - [Generar en la zona marcada (mediante ComfyUI)](#generar-en-la-zona-marcada-mediante-comfyui)
 - [Rueda de acciones](#rueda-de-acciones)
-- [Atajos de teclado](#atajos-de-teclado)
-- [Ajustes](#ajustes)
-- [Memoria y datos de la sesión](#memoria-y-datos-de-la-sesión)
-- [Archivos y salida](#archivos-y-salida)
-- [Modo servidor](#modo-servidor)
-- [Salir](#salir)
-- [Privacidad y referencia técnica](#privacidad-y-referencia-técnica)
-
-## Herramientas
-
-### Pincel y borrador
-
-Tamaño, suavidad, intensidad y nivel de gris. **Fusión** puede ponerse en solo aclarar o solo oscurecer. El clic
-derecho pinta lo contrario, y Shift + clic traza una línea recta desde el último punto.
-
-### Rellenar
-
-- **Muestra: Valores de la máscara** rellena la zona conectada de valor de máscara similar.
-- **Muestra: Colores de la imagen** rellena hacia fuera a través de colores similares, como una selección difusa
-  que rellena.
-- **Umbral** puede cambiarse justo después de un clic: el mismo relleno se rehace con el nuevo valor, así que se
-  puede subir o bajar con la rueda hasta que la zona sea la correcta.
-- **Desvanecer** suaviza el borde, **Contiguo** desactivado rellena todas las zonas que coinciden, y **Detenerse
-  en la máscara existente** impide que un relleno pase de los bordes pintados.
-- **Rellenar hasta la máscara** (activado por defecto) hace que un solo clic rellene por completo una zona
-  cerrada. El relleno sube por el borde difuminado de un contorno hecho con el pincel y absorbe los huecos y
-  píxeles sueltos de un borde irregular, de modo que no queda ninguna costura tenue entre el relleno y la máscara
-  que lo rodea. Desvanecer suaviza entonces el relleno solo hacia fuera.
-
-### Lazo
-
-Contornear una zona para rellenarla.
-
-- **A mano alzada:** arrastrar.
-- **Líneas rectas** o **curva suave:** hacer clic en los puntos, y después Enter o doble clic para cerrar.
-- El antialias puede desactivarse, y un desvanecido suaviza el borde.
-- Si se empieza con el botón derecho del ratón, la zona se borra en lugar de rellenarse.
-
-### Expandir, contraer y suavizar
-
-- **Expandir / contraer** desplazan el contorno un número de píxeles, con un nuevo borde suave o duro.
-- **Suavizar bordes** iguala los contornos dentados, las muescas y los bultos (típicos de las máscaras de SAM)
-  sin expandir la máscara. **Fundido del borde** fija lo suave que queda el borde suavizado; 0 da un borde duro.
-
-### Limpiar
-
-Ambas actúan sobre cosas de hasta el ancho fijado, y dejan todo lo mayor exactamente como está.
-
-- **Rellenar huecos** rellena los huecos y resquicios encerrados, como los puntos que Rellenar deja a lo largo de
-  un borde hecho con el pincel.
-- **Quitar motas** elimina los puntos aislados y las líneas finas, como las manchas sueltas de SAM.
-
-Cómo elige Rellenar huecos el relleno:
-
-- El hueco, y el tenue anillo gris que lo rodea, se elevan al nivel de la máscara sólida que tienen alrededor. Un
-  hueco en una zona blanca pasa a ser blanco puro; un hueco en una zona de gris uniforme pasa a ser ese gris.
-- Las tenues depresiones grises encerradas en la máscara se elevan del mismo modo.
-- El anillo no se sigue más allá del ancho fijado desde el hueco, y nunca más cerca del exterior de la máscara
-  que del hueco, así que un borde exterior suave sigue siendo suave.
-
-### Copiar una máscara entre imágenes
-
-Copiar la máscara de una imagen y pegarla en otra, redimensionada para que encaje. **Pegar como** elige si
-sustituye la máscara que haya allí o se combina con ella. **De la anterior** pega la máscara de la imagen
-anterior en un solo paso.
-
-### Borrar de la imagen (inpainting)
-
-<img src="images/inpaint.png" alt="La herramienta Retocar en uso: trazos verdes sobre el sol, y la barra de la herramienta con Borrar, Generar y Quitar trazos" width="640">
-
-Todo lo anterior cambia la máscara. Esto cambia la propia imagen: algo que se marca, como una marca de agua, una
-firma o una línea de texto, se quita y se rellena de acuerdo con su entorno. Del relleno se encarga un modelo
-llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
-
-- **Marcar lo que debe desaparecer.** Elegir la herramienta **Retocar** (I) y pintar encima. Los trazos son
-  verdes y están en una capa propia: no son la máscara, no se guardan y no forman parte de Deshacer. El clic
-  derecho quita pintura; Shift + clic traza una línea recta desde el último punto; **Quitar trazos** vacía la
-  capa. Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
-  contorno o una zona elegida con SAM.
-- **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares
-  marcados. La primera vez tarda más, mientras se carga el modelo. **Expandir** es cuánto se extiende la zona
-  borrada más allá de lo marcado, para abarcar el borde difuso de una marca de agua.
-- **Aún no se escribe nada.** Una barra sobre la imagen ofrece **Mantener para ver el antes**, **Descartar** y
-  **Conservar**. Mientras está ahí, se puede marcar y borrar más encima. No se puede abrir otra imagen hasta
-  conservar o descartar.
-- **Conservar** escribe la imagen como `name.png` en el lugar de la imagen, fuera cual fuera su formato, tras
-  preguntar. La imagen tal como estaba se guarda con las [copias de seguridad](#copias-de-seguridad); con las
-  copias de seguridad desactivadas, se sustituye. La máscara, las etiquetas y la descripción siguen con la
-  imagen. Solo los lugares marcados y unos pocos píxeles a su alrededor difieren del original.
-- **Qué cabe esperar.** LaMa funciona bien con entornos lisos o regulares: cielo, paredes, tela, color plano. No
-  puede inventar detalle, así que algo grande sobre una cara o sobre un motivo complicado queda como un borrón.
-  Cada grupo de marcas se procesa a 512 por 512 píxeles, así que una zona marcada muy grande se rellena con menos
-  nitidez que una pequeña.
-- **Configurarlo.** La primera vez, **Configurar…** en la barra de Retocar descarga el modelo (208 MB; LaMa está
-  bajo la Apache License 2.0, y el archivo es la versión ONNX publicada por Carve en Hugging Face) en `models`,
-  junto al servidor. Se ejecuta con el mismo onnxruntime que el [autoetiquetado](#autoetiquetado): si este aún no
-  está configurado, se crea también un entorno de Python para ello. La pequeña cruz junto al estado vuelve a
-  eliminar el modelo.
-
-### Generar en la zona marcada (mediante ComfyUI)
-
-Para lo que Borrar no puede reconstruir, como una marca de agua sobre una cara o un motivo detallado, la zona
-marcada puede rellenarla en su lugar un modelo de difusión. Datasetup no ejecuta ningún modelo así. Entrega el
-trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que el modelo, el sampler
-(LanPaint, por ejemplo) y todos los ajustes son los del usuario.
-
-**Una sola vez: preparar un flujo de trabajo en ComfyUI.**
-
-1. Crear un flujo de trabajo de inpainting y asegurarse de que funciona al ejecutarlo en ComfyUI.
-2. Dar estos títulos a los nodos (doble clic en el título de un nodo, o clic derecho en el nodo y **Rename**), para que Datasetup sepa dónde va cada
-   cosa:
-   - **MS image**: el nodo Load Image de la imagen.
-   - **MS mask**: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara.
-     La máscara que envía Datasetup es blanca, y transparente, donde hay que rellenar, así que cualquiera de los
-     dos tipos de nodo la lee.
-   - **MS prompt** (opcional): el nodo de texto del prompt. **MS negative** (opcional): el del prompt
-     negativo.
-   - **MS seed** (opcional): un nodo con semilla, que recibe entonces una semilla nueva cada vez.
-   - **MS result** (opcional): el nodo Save Image o Preview Image cuya imagen se quiere. Sin él, se toma la
-     última imagen que genera el flujo de trabajo.
-3. Exportarlo con **Export (API)** en el menú File (o Workflow) de ComfyUI. Un flujo de trabajo guardado de la
-   forma normal no sirve, y Datasetup lo indica si se le da uno. Volver a exportar cada vez que se cambie el flujo
-   de trabajo.
-
-**En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar…** en la barra de la herramienta Retocar.
-
-- Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
-  **Comprobar**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
-- Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
-- Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
-  en ejecución.
-- El resultado espera bajo la misma barra que una imagen borrada: comparar, descartar, conservar, o marcar más y
-  repetir (con Borrar o con Generar).
-- **Cambiar solo la zona marcada** está marcado por defecto: de la imagen de ComfyUI solo se toma la zona
-  marcada, y unos pocos píxeles a su alrededor, llevada al tamaño de la imagen si el flujo de trabajo lo cambió,
-  y el resto de la imagen queda exactamente como estaba. Esto requiere que el borrado o el etiquetado estén
-  configurados, porque su proceso auxiliar hace ese trabajo. Desmarcado, o sin ese auxiliar, toda la imagen es la
-  de ComfyUI, y debe volver como un PNG del mismo tamaño.
-- Una dirección que no sea este equipo ni la red local se admite, se señala en el panel y se pregunta por ella
-  antes de la primera ejecución: la imagen, la máscara y el prompt se envían allí.
-
-Si ComfyUI rechaza el flujo de trabajo, se muestra su motivo (por ejemplo, un archivo de modelo que no tiene).
-Corregirlo en ComfyUI, volver a exportar y reintentar.
-
-### Toda la máscara
-
-Desenfocar, umbral de blanco y negro, invertir, vaciar y rellenar.
-
-**Eliminar archivo** quita de la carpeta el archivo de máscara de la imagen, de modo que la imagen no tiene
-ninguna máscara. Antes se pregunta, y se guarda una copia cuando las copias de seguridad están activadas y aún no
-existe ninguna (véase [Copias de seguridad](#copias-de-seguridad)).
-
-### Las máscaras vacías no se guardan
-
-Guardar una máscara completamente negra no escribe ningún archivo. Si la imagen ya tenía un archivo de máscara,
-este se elimina (se guarda una copia cuando las copias de seguridad están activadas), así que una imagen vaciada
-es simplemente una imagen sin máscara.
-
-## Selecciones
-
-Por defecto, las acciones del panel derecho, y SAM, usan toda la máscara. La herramienta **Seleccionar** las
-limita. La selección nunca limita las herramientas de pintura: el pincel, el borrador, el relleno y el lazo
-siguen pintando en cualquier parte.
-
-### Dibujar una selección
-
-- **Rectángulo, contorno a mano alzada, líneas rectas, curva suave:** dibujar la zona.
-- Mantener Shift para añadir otra forma.
-- Arrastrar dentro de una selección para moverla, y arrastrar sus tiradores para redimensionarla.
-- Arrastrar los puntos de una curva para cambiar su forma.
-
-### Modificar una selección de líneas o de curva
-
-Las formas hechas con **Líneas rectas** o **Curva suave** conservan sus puntos, mostrados como pequeños círculos.
-
-- **Mover un punto:** arrastrar su círculo.
-- **Añadir un punto:** pulsar sobre el contorno donde se quiera. El nuevo punto ya queda agarrado, así que basta
-  con seguir arrastrando para colocarlo.
-- **Quitar un punto:** Alt + clic en él. Una forma conserva al menos tres.
-
-Los tiradores cuadrados de redimensionado quedan justo fuera de la forma, así que nunca tapan un punto ni el
-contorno.
-
-### Seleccionar zonas de máscara
-
-En el modo «Clic en zonas de máscara», un clic en una zona enmascarada conectada la selecciona entera, sin tener
-que dibujar ningún contorno.
-
-- Una zona es lo que está unido a media intensidad o más. Dos zonas cuyos tenues bordes suaves solo se tocan son
-  distintas, y cada una se lleva su propio borde suave.
-
-- Shift + clic añade o quita zonas.
-- Expandir, contraer, suavizar, desenfocar y Rellenar huecos actúan entonces solo sobre esas zonas, incluso donde
-  crecen más allá de sus bordes anteriores.
-
-### Cómo se muestra una selección
-
-- Los contornos, y las zonas de máscara elegidas con un clic, se dibujan en el color de selección. Si se parece
-  demasiado a los colores de la propia imagen, cambiarlo en **Ajustes → Visualización**.
-- Con **Contorno en movimiento** activado (el valor por defecto), las selecciones tienen un contorno discontinuo
-  que se mueve, como en los editores de imagen, de modo que su borde destaca sobre cualquier imagen. Desactivarlo
-  allí para tener un contorno fijo.
-- **Tamaño de los tiradores**, en el mismo lugar, hace los tiradores cuadrados y redondos más grandes y fáciles
-  de agarrar.
-
-### Actuar sobre una selección
-
-- **Invertir selección** pasa a todo lo demás.
-- **Borrar dentro** y **Rellenar dentro** la vacían o la rellenan.
-- Esc, un clic derecho con la herramienta Seleccionar, o la ✕ de la línea superior del panel la quitan.
-
-## Recortar
-
-<img src="images/crop.png" alt="Recorte: un rectángulo con tiradores sobre la imagen, y una barra con su posición, tamaño y proporción como números exactos" width="520">
-
-**Recortar**, en la barra superior de cualquiera de los dos espacios de trabajo, abre una barra de números sobre
-la imagen y un rectángulo en ella.
-
-- **X, Y, W, H** están en píxeles de la imagen y pueden teclearse con exactitud. Un número tecleado se respeta:
-  un nuevo X o Y acorta el rectángulo antes que moverlo.
-- **Forma:** libre, como la imagen, una lista de proporciones comunes, o dos números propios cualesquiera. El
-  rectángulo conserva entonces esa forma mientras se arrastra o se teclea.
-- Arrastrar un tirador para redimensionar, arrastrar dentro para mover, arrastrar fuera para dibujar uno nuevo.
-  Las teclas de flecha lo mueven un píxel, o diez con Shift. Enter recorta; Esc sale.
-
-**Qué escribe un recorte.** Primero se muestra el tamaño de cada imagen antes y después. Luego, para cada imagen:
-
-- el recorte se guarda como `name-crop.png`, con `name-crop-masklabel.png` cortada de forma equivalente y las
-  etiquetas y la descripción copiadas a `name-crop.txt` y `name-crop.caption`;
-- la imagen de la que procede, con su máscara, sus etiquetas y su descripción, se mueve sin cambios a una carpeta
-  llamada `originals` dentro de la propia carpeta de la imagen (el nombre es un ajuste).
-
-No se elimina nada. Datasetup no lista lo que hay en `originals`. Un entrenador que lea subcarpetas entrenaría
-con ello: si es el caso, mover antes esa carpeta a otro sitio.
-
-**Varias imágenes a la vez.** En Etiquetas & descripciones, seleccionar varias imágenes y recortar: el mismo
-rectángulo las recorta todas. Para una imagen de otro tamaño, el rectángulo se coloca en la misma posición
-relativa, y su tamaño resultante figura en la lista que se muestra antes.
-
-**Todo o nada.** Se comprueban todas las imágenes antes de tocar ningún archivo. Si algo lo impide, se muestra
-qué imágenes y por qué, y no se ha cambiado nada. Entonces se pueden recortar las demás sin ellas, cancelar para
-cambiar el rectángulo o la selección o, donde sea posible, recortar **igualmente**:
-
-| Impedimento | Qué hace «igualmente» |
-|---|---|
-| Ya existe un recorte con el mismo nombre | El recorte anterior se mueve también a `originals` |
-| No es un PNG, en un navegador que añade ruido de privacidad | Se recorta con ese ligero ruido en sus píxeles |
-| La imagen no se puede leer, el rectángulo la cubre entera, o dos imágenes recibirían el mismo nombre | No es posible: dejarla fuera |
-
-Después, cada recorte se hace primero en memoria y solo entonces se escribe. Si falla un paso de la escritura,
-los pasos ya dados se revierten, y se avisa de que no se recortó ninguna imagen.
-
-**Recortar de nuevo y volver atrás.** Un recorte de `name-crop` conserva ese nombre, y el recorte anterior se une
-a los originales. **Restaurar original**, en la barra de recorte de una imagen recortada, recupera el primer
-original y su máscara, y aparta el recorte en `originals`, con los archivos `.bak` que tuviera. Las etiquetas y
-la descripción quedan como estén en ese momento, bajo el nombre del original. Con varios recortes seleccionados,
-el botón los restaura todos y, como el recorte, es todo o nada: si un original no se puede recuperar, los pasos
-ya dados se revierten y se avisa.
-
-**Tamaño de archivo.** Un recorte se comprime como los editores de imagen comprimen un PNG, así que no es mayor
-que la imagen de la que se cortó. Las máscaras se comprimen igual. **Compresión PNG**, en Ajustes, va de 1 (la más rápida, la mayor) a 9 (la más lenta, la menor); la imagen es
-idéntica en todos los niveles. El nivel se aplica cuando Datasetup se ejecuta a través de su servidor (el
-lanzador). Un navegador que abrió la carpeta por sí mismo solo tiene su propio nivel fijo, en torno a 6.
-
-**Exactitud.** Un PNG se recorta cortando sus propias filas, así que el resultado es exacto y conserva su perfil
-de color. Cualquier otro formato tiene que redibujarlo el navegador y se guarda como PNG; el perfil de color no
-se conserva. Brave, y Firefox con su ajuste de privacidad más estricto, añaden un ligero ruido a las imágenes que
-una página redibuja: ahí, todo lo que no sea un PNG se señala antes del recorte, como se indica arriba.
-
-## Etiquetas y descripciones
+  - [Capas](#capas)
+  - [Personalización](#personalización)
+- [Gestión del dataset](#gestión-del-dataset)
+  - [Resumen del dataset](#resumen-del-dataset)
+  - [Detección de duplicados](#detección-de-duplicados)
+  - [Recortar](#recortar)
+  - [Renombrar y numerar](#renombrar-y-numerar)
+  - [Exportar para entrenar](#exportar-para-entrenar)
+- [Archivos y seguridad](#archivos-y-seguridad)
+  - [Dónde se guardan las máscaras](#dónde-se-guardan-las-máscaras)
+  - [Subcarpetas](#subcarpetas)
+  - [Copias de seguridad](#copias-de-seguridad)
+  - [Recuperación tras un cierre inesperado](#recuperación-tras-un-cierre-inesperado)
+  - [Memoria y datos de la sesión](#memoria-y-datos-de-la-sesión)
+- [Referencia](#referencia)
+  - [Atajos de teclado](#atajos-de-teclado)
+  - [Ajustes](#ajustes)
+  - [Elegir un color](#elegir-un-color)
+  - [Modo servidor, salir y privacidad](#modo-servidor-salir-y-privacidad)
+
+## La lista de imágenes
 
 El interruptor situado a la izquierda de la barra superior cambia entre **Etiquetas & descripciones** y
 **Máscaras**. Ambos trabajan sobre la misma carpeta y la misma lista de imágenes. Datasetup se abre en Etiquetas
 & descripciones la primera vez, y después en el que se usó por última vez. Un enlace puede indicar en cuál abrir:
 añadir `?ws=masks` o `?ws=tags` a la dirección de la página.
-
-Cada imagen puede tener junto a ella dos archivos de texto, con el nombre de la imagen:
-
-- **Etiquetas** en `name.txt`: una lista separada por comas.
-- **Descripción** en `name.caption`: una descripción en frases.
-
-Ambas terminaciones pueden cambiarse en Ajustes. La lista muestra qué imágenes tienen qué archivo, y su filtro
-puede mostrar solo las imágenes sin archivo de etiquetas o sin archivo de descripción.
 
 ### Vistas de la lista de imágenes
 
@@ -317,55 +99,6 @@ En Etiquetas & descripciones se pueden elegir varias imágenes a la vez:
   las teclas de flecha recorren solo las imágenes seleccionadas.
 - **Las seleccionadas** las muestra una junto a otra, tan grandes como permita que quepan todas. Un clic en una
   la abre sola.
-
-### Pestañas del panel derecho
-
-El interruptor de la parte superior del panel derecho elige lo que este muestra:
-
-- **Esta imagen:** las etiquetas y la descripción de la imagen en pantalla.
-- **Seleccionadas:** lo que comparten las imágenes seleccionadas y en qué difieren. El panel pasa a esta pestaña
-  por sí solo cuando se selecciona más de una imagen.
-- **En lote:** añadir, quitar y sustituir en muchas imágenes.
-- **Autoetiquetar:** dejar que un modelo etiquetador sugiera etiquetas (véase [Autoetiquetado](#autoetiquetado)).
-- **Autodescribir:** dejar que un modelo de visión y lenguaje escriba descripciones (véase
-  [Autodescripción](#autodescripción)).
-
-Todo lo de Seleccionadas, En lote, Autoetiquetar y Autodescribir cambia el texto en memoria, exactamente igual que al teclear: las imágenes quedan sin guardar,
-no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
-
-### Seleccionadas
-
-- **Etiquetas en todas** es una casilla de texto que lista las etiquetas que tienen todas las imágenes
-  seleccionadas. Escribir una etiqueta y pulsar Enter para añadirla a todas; eliminar una para quitarla de todas;
-  cambiar una para renombrarla en su sitio. Esc abandona la edición.
-- **Etiquetas en algunas** muestra el resto como fichas, cada una con el número de imágenes seleccionadas que la
-  tienen. Un clic en una ficha solo la elige, y Ctrl + clic elige varias. Aparece entonces una barra con botones:
-  añadir a las imágenes que no las tienen, quitar de las que las tienen, renombrar (una sola etiqueta) o filtrar
-  la lista por ellas. Cada botón indica cuántas imágenes cambiaría; la cruz no elige ninguna.
-
-### En lote
-
-<img src="images/bulk.png" alt="La pestaña En lote: a qué imágenes y a qué archivos se aplica, y después filas para añadir, quitar, sustituir y mover etiquetas, depurarlas, y convertirlas o traducirlas" width="420">
-
-- **Aplicar a** las imágenes seleccionadas, las imágenes que muestra la lista, o todas.
-- **En** los archivos de etiquetas o los archivos de descripción.
-- **Añadir** al final, al principio o justo después de una etiqueta que se indique (solo en las imágenes que
-  tienen esa etiqueta).
-- **Quitar** y **Sustituir**. Una etiqueta puede sustituirse por varias, que ocupan su lugar.
-- **Al frente** lleva etiquetas, como una palabra de activación, al principio de todas las imágenes que las
-  tienen.
-- **Quitar etiquetas duplicadas**, y **Quitar etiquetas redundantes** (véase más abajo).
-
-Una acción que cambiaría más de una imagen indica antes cuántas y pregunta. Una etiqueta coincide sean cuales
-sean sus mayúsculas y minúsculas, y un espacio y un guion bajo cuentan como lo mismo. Un archivo de etiquetas
-solo se reescribe cuando la acción lo cambia de verdad.
-
-### Etiquetas del dataset
-
-La pestaña **Etiquetas del dataset**, en la parte inferior del panel, lista todas las etiquetas de la carpeta
-como fichas con el número de imágenes en que están, con una casilla de búsqueda y dos órdenes. Elegir una ficha
-para añadirla a las imágenes seleccionadas, filtrar por ella, renombrarla en todas partes o quitarla de todas
-partes.
 
 ### Filtrado
 
@@ -422,67 +155,54 @@ Todo lo que recorre la lista sigue el orden: A y D, un intervalo elegido con Shi
 como están cuando se elige el orden; una imagen no se mueve mientras se edita. Elegir el orden de nuevo para
 actualizarlo.
 
-### Resumen del dataset
+### Distintivos de cambios sin guardar
 
-<img src="images/overview.png" alt="El panel de resumen: recuentos de lo que tiene cada imagen, tamaños de imagen frente al tamaño de entrenamiento, proporciones de los buckets, las etiquetas más usadas y las longitudes en tokens" width="560">
+Bajo el nombre de una imagen, un distintivo verde (`mask`, `tags`, `caption`) significa que ese archivo existe y
+está guardado. Un distintivo naranja con un punto significa que ese elemento tiene cambios sin guardar. Los
+elementos del otro espacio de trabajo solo aparecen mientras están sin guardar, de modo que una máscara sin
+guardar se ve desde Etiquetas & descripciones y un texto sin guardar desde Máscaras.
 
-El botón del gráfico que hay sobre la lista de imágenes abre un panel de recuentos de la carpeta. No cambia nada.
+### Mostrar un archivo en el gestor de archivos
 
-- **Qué tiene cada imagen:** cuántas imágenes hay, y cuántas carecen de archivo de etiquetas, de archivo de
-  descripción o de máscara, tienen texto casi vacío o están sin guardar. Un recuento que lista algo es un enlace:
-  cierra el panel y activa ese filtro.
-- **Texto casi vacío** cuenta un archivo de etiquetas con menos de 3 etiquetas y una descripción con menos de 5
-  palabras, incluido un archivo vaciado. Ambos números pueden cambiarse en la parte superior del panel; 1 y 1 cuentan solo los archivos vacíos. Así es como aparece un archivo que se vació por accidente fuera de Datasetup; dentro de
-  Datasetup, guardar un texto vaciado elimina su archivo, así que la imagen cuenta entonces como «sin archivo de
-  etiquetas».
-- **Tamaño de imagen:** fijar el tamaño de entrenamiento en la parte superior, como el lado de un cuadrado en
-  píxeles o en megapíxeles (1 MP es el área de 1024 × 1024). Las imágenes con menos píxeles que eso son «algo
-  pequeñas», y con menos de la mitad, «muy pequeñas».
-- **Proporciones:** los buckets a los que un entrenador redimensionaría las imágenes con ese tamaño, con lados en
-  pasos de 64. Los entrenadores difieren en los detalles, así que los recuentos son orientativos. Una proporción
-  que solo tienen una o dos imágenes se muestra en naranja.
-- **Etiquetas:** las más usadas, cuántas distintas hay, y cuántas usa una sola imagen, que es donde se ve una
-  etiqueta mal escrita.
-- **Longitud en tokens:** cuántos textos de imágenes caen en cada escalón, para el tokenizador elegido en
-  Ajustes.
+Un clic derecho en una imagen de la lista o de la cuadrícula muestra uno de sus archivos en el gestor de
+archivos del sistema (el Explorador de archivos, Finder o el del escritorio Linux), con el archivo seleccionado.
+El menú enumera los archivos que existen: la imagen, su archivo de etiquetas, su archivo de descripción y su
+máscara.
 
-Cuatro filtros existen solo para estos enlaces: muy pequeñas, proporción inusual, texto casi vacío, una etiqueta
-usada una vez. Cada uno aparece en la fila de interruptores, en naranja, mientras está activado; un clic en él lo
-desactiva.
+- El mismo menú se abre desde el nombre de archivo que hay sobre el cuadro de etiquetas o de descripción, desde
+  el nombre de la imagen en la barra de estado y desde una miniatura cuando se muestran varias imágenes juntas.
+- Un archivo de etiquetas o de descripción que aún no se ha guardado no se ofrece.
+- Requiere el servidor, y solo funciona en el ordenador donde se ejecuta el servidor. En Linux, un gestor de
+  archivos al que no se le puede indicar qué archivo seleccionar abre la carpeta.
+- Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
 
-### Detección de duplicados
+## Etiquetas y descripciones
 
-![Tres copias de una misma imagen una junto a otra, cada una con su tamaño y lo que le pertenece, y los botones para apartar las demás](images/duplicates.png)
+Cada imagen puede tener junto a ella dos archivos de texto, con el nombre de la imagen:
 
-Activar **Duplicados**, el último de los interruptores que hay bajo «Filtrar por nombre». Datasetup examina cada imagen una vez, mostrando su
-progreso, y después lista solo las imágenes que tienen un duplicado, en grupos bajo encabezados.
+- **Etiquetas** en `name.txt`: una lista separada por comas.
+- **Descripción** en `name.caption`: una descripción en frases.
 
-| Nivel | Qué lista |
-|---|---|
-| Mismo archivo | copias que son iguales byte por byte |
-| Misma imagen | también la misma imagen redimensionada o guardada de nuevo: más pequeña, como JPEG, PNG o WebP, un poco más clara o más oscura, en gris, o con una pequeña marca añadida |
-| Similares | también imágenes que son casi iguales, como una a la que se le ha recortado un pequeño porcentaje de los bordes, o fotogramas de vídeo contiguos. Algunos de estos grupos no serán duplicados |
+Ambas terminaciones pueden cambiarse en Ajustes. La lista muestra qué imágenes tienen qué archivo, y su filtro
+puede mostrar solo las imágenes sin archivo de etiquetas o sin archivo de descripción.
 
-- **También copias reflejadas** cuenta además una copia reflejada de izquierda a derecha.
-- **Un clic en el encabezado de un grupo** selecciona sus imágenes y las muestra una junto a otra, cada una con
-  su tamaño, su tamaño de archivo y si tiene etiquetas, descripción o máscara.
-- **Conservar** señala la imagen que se propone que se quede: la mayor, después la que tiene más de entre
-  etiquetas, descripción y máscara, y después el archivo mayor. **Conservar esta**, en otra imagen, elige esa en
-  su lugar.
-- **Apartar las otras** mueve el resto del grupo, cada una con su máscara, sus etiquetas y su descripción, a una
-  carpeta llamada `duplicates` dentro de la propia carpeta de la imagen (el nombre puede cambiarse en Ajustes).
-  **Apartar todas las sobrantes** lo hace para todos los grupos listados. Es todo o nada: si un movimiento falla,
-  los ya hechos se revierten.
-- **No son duplicados** excluye un grupo de ahora en adelante. Ajustes puede hacer que esos grupos vuelvan.
-- La flecha circular examina de nuevo todas las imágenes, para cuando los archivos se han cambiado fuera de
-  Datasetup.
+### Pestañas del panel derecho
 
-No se elimina nada. Datasetup no lista lo que hay en `duplicates`; para que una imagen vuelva a listarse, hay que
-devolver sus archivos a mano. Un entrenador que lea subcarpetas leería esa carpeta: si es el caso, moverla a otro
-sitio antes de entrenar.
+El interruptor de la parte superior del panel derecho elige lo que este muestra:
 
-Lo que no puede encontrar: una copia a la que se ha recortado una décima parte o más, una copia girada, y las
-copias de imágenes que son casi de un solo color plano, donde hay demasiado poco que comparar.
+- **Esta imagen:** las etiquetas y la descripción de la imagen en pantalla.
+- **Seleccionadas:** lo que comparten las imágenes seleccionadas y en qué difieren. El panel pasa a esta pestaña
+  por sí solo cuando se selecciona más de una imagen.
+- **En lote:** añadir, quitar y sustituir en muchas imágenes.
+- **Autoetiquetar:** dejar que un modelo etiquetador sugiera etiquetas (véase [Autoetiquetado](#autoetiquetado)).
+- **Autodescribir:** dejar que un modelo de visión y lenguaje escriba descripciones (véase
+  [Autodescripción](#autodescripción)).
+
+Todo lo de Seleccionadas, En lote, Autoetiquetar y Autodescribir cambia el texto en memoria, exactamente igual que al teclear: las imágenes quedan sin guardar,
+no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
+
+- Arrastrar las barras que hay entre las secciones para cambiar su tamaño, y el borde izquierdo del panel para
+  ensancharlo. Un doble clic en una barra o en un borde lo devuelve a su tamaño habitual.
 
 ### Edición
 
@@ -557,6 +277,61 @@ interruptor solo está ahí mientras se cuentan los tokens.
 
 Ambas cosas son un paso para Deshacer.
 
+### Grupos de resaltado
+
+Un grupo es una lista de palabras con nombre y con un color. Sus palabras se colorean dondequiera que aparezcan,
+en las etiquetas y en la descripción, de modo que una revisión pueda guiarse por el color: la ropa en uno, el
+pelo en otro, y en un tercero las palabras que nunca deberían estar.
+
+- El botón **+** añade uno. No hay límite en su número, y cada uno tiene su propio color: un clic en su muestra
+  de color lo cambia.
+- Las palabras de un grupo ocupan una línea hasta que se hace clic en ellas; entonces la casilla se abre para
+  mostrarlas todas y se cierra de nuevo al salir. La flecha que hay junto a un grupo lo mantiene abierto; los dos
+  botones de la parte superior abren o cierran todos los grupos.
+- Arrastrar la esquina de una casilla de palabras para darle una altura propia. Conserva esa altura hasta que el
+  grupo se cierra.
+- Una palabra coincide entera, con cualesquiera mayúsculas y minúsculas, y un espacio y un guion bajo cuentan
+  como lo mismo: `long hair` también colorea `Long_Hair`, pero `hat` no colorea `hats`.
+- La casilla de verificación desactiva un grupo sin perder sus palabras.
+- Los grupos se guardan con los ajustes.
+
+### Seleccionadas
+
+- **Etiquetas en todas** es una casilla de texto que lista las etiquetas que tienen todas las imágenes
+  seleccionadas. Escribir una etiqueta y pulsar Enter para añadirla a todas; eliminar una para quitarla de todas;
+  cambiar una para renombrarla en su sitio. Esc abandona la edición.
+- **Etiquetas en algunas** muestra el resto como fichas, cada una con el número de imágenes seleccionadas que la
+  tienen. Un clic en una ficha solo la elige, y Ctrl + clic elige varias. Aparece entonces una barra con botones:
+  añadir a las imágenes que no las tienen, quitar de las que las tienen, renombrar (una sola etiqueta) o filtrar
+  la lista por ellas. Cada botón indica cuántas imágenes cambiaría; la cruz no elige ninguna.
+
+### En lote
+
+<img src="images/bulk.png" alt="La pestaña En lote: a qué imágenes y a qué archivos se aplica, y después filas para añadir, quitar, sustituir y mover etiquetas, depurarlas, y convertirlas o traducirlas" width="420">
+
+- **Aplicar a** las imágenes seleccionadas, las imágenes que muestra la lista, o todas.
+- **En** los archivos de etiquetas o los archivos de descripción.
+- **Añadir** al final, al principio o justo después de una etiqueta que se indique (solo en las imágenes que
+  tienen esa etiqueta).
+- **Quitar** y **Sustituir**. Una etiqueta puede sustituirse por varias, que ocupan su lugar.
+- **Al frente** lleva etiquetas, como una palabra de activación, al principio de todas las imágenes que las
+  tienen.
+- **Quitar etiquetas duplicadas**, y **Quitar etiquetas redundantes** (véase más abajo).
+- **Implícitas:** **Quitar etiquetas implícitas** y **Añadir etiquetas implícitas**, en las mismas imágenes (véase [Etiquetas implícitas](#etiquetas-implícitas)).
+- **Nombres:** **Convertir nombres de etiquetas…** entre los de Danbooru y los de e621 (véase [Convertir nombres de etiquetas](#convertir-nombres-de-etiquetas-entre-danbooru-y-e621)).
+- **Idioma:** **Traducir…** las etiquetas o las descripciones (véase [Traducciones](#traducciones)).
+
+Una acción que cambiaría más de una imagen indica antes cuántas y pregunta. Una etiqueta coincide sean cuales
+sean sus mayúsculas y minúsculas, y un espacio y un guion bajo cuentan como lo mismo. Un archivo de etiquetas
+solo se reescribe cuando la acción lo cambia de verdad.
+
+### Etiquetas del dataset
+
+La pestaña **Etiquetas del dataset**, en la parte inferior del panel, lista todas las etiquetas de la carpeta
+como fichas con el número de imágenes en que están, con una casilla de búsqueda y dos órdenes. Elegir una ficha
+para añadirla a las imágenes seleccionadas, filtrar por ella, renombrarla en todas partes o quitarla de todas
+partes.
+
 ### Etiquetas redundantes
 
 En la casilla Etiquetas, y en su vista de una por línea, unos subrayados ondulados señalan las etiquetas que
@@ -580,8 +355,6 @@ etcétera, de modo que dos vestidos de distinto color no se señalan). Un botón
 
 **Quitar etiquetas redundantes**, en En lote, quita solo las rojas. Las naranjas se dejan siempre a criterio del
 usuario.
-- Arrastrar las barras que hay entre las secciones para cambiar su tamaño, y el borde izquierdo del panel para
-  ensancharlo. Un doble clic en una barra o en un borde lo devuelve a su tamaño habitual.
 
 ### Etiquetas implícitas
 
@@ -670,7 +443,23 @@ permite probarlo:
   una pregunta; las etiquetas van de treinta en treinta por pregunta, y por una etiqueta solo se pregunta una
   vez.
 
-### Autoetiquetado
+### Guardar
+
+No se escribe nada hasta guardar, y recorrer las imágenes nunca cambia ni crea un archivo. Ctrl+S guarda la
+imagen en pantalla; Guardar todo guarda todas las imágenes con cambios sin guardar, máscaras incluidas.
+
+Cuando se guarda un archivo de etiquetas, este se depura, y la casilla muestra entonces exactamente lo que se
+escribió:
+
+- un solo separador (`, `) entre etiquetas, y un salto de línea cuenta como una coma;
+- sin espacios en los extremos de una etiqueta, y sin etiquetas vacías;
+- una etiqueta que aparece dos veces se conserva solo donde aparece primero.
+
+Una descripción solo pierde los espacios de sus extremos. Cada una de estas cosas puede cambiarse en Ajustes, y
+**Guardar etiquetas y descripciones tal como se escribieron** lo desactiva todo. Una casilla guardada vacía
+elimina su archivo.
+
+## Autoetiquetado
 
 Un modelo etiquetador examina cada imagen e indica lo seguro que está de cada etiqueta que conoce. El modelo se
 ejecuta en un proceso auxiliar del servidor, como SAM, así que el autoetiquetado requiere que Datasetup se inicie
@@ -760,7 +549,7 @@ etiquetas** deja cada imagen exactamente con las etiquetas del etiquetador. Amba
 elegidas que tienen resultados, preguntan antes cuando son más de una, no cambian nada en disco hasta guardar, y
 son un paso para Deshacer.
 
-### Autodescripción
+## Autodescripción
 
 Un modelo de visión y lenguaje (uno que puede mirar una imagen) escribe la descripción de cada imagen a partir de
 las instrucciones dadas y de las etiquetas de la imagen. Datasetup no incluye ningún modelo: usa uno que ejecuta
@@ -856,53 +645,216 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
 - Una barra muestra el progreso y **Detener** termina la ejecución tras la descripción en curso. La primera
   imagen tarda más cuando hay que cargar el modelo.
 
-### Guardar
+## Herramientas de máscara
 
-No se escribe nada hasta guardar, y recorrer las imágenes nunca cambia ni crea un archivo. Ctrl+S guarda la
-imagen en pantalla; Guardar todo guarda todas las imágenes con cambios sin guardar, máscaras incluidas.
+### Pincel y borrador
 
-Cuando se guarda un archivo de etiquetas, este se depura, y la casilla muestra entonces exactamente lo que se
-escribió:
+Tamaño, suavidad, intensidad y nivel de gris. **Fusión** puede ponerse en solo aclarar o solo oscurecer. El clic
+derecho pinta lo contrario, y Shift + clic traza una línea recta desde el último punto.
 
-- un solo separador (`, `) entre etiquetas, y un salto de línea cuenta como una coma;
-- sin espacios en los extremos de una etiqueta, y sin etiquetas vacías;
-- una etiqueta que aparece dos veces se conserva solo donde aparece primero.
+### Rellenar
 
-Una descripción solo pierde los espacios de sus extremos. Cada una de estas cosas puede cambiarse en Ajustes, y
-**Guardar etiquetas y descripciones tal como se escribieron** lo desactiva todo. Una casilla guardada vacía
-elimina su archivo.
+- **Muestra: Valores de la máscara** rellena la zona conectada de valor de máscara similar.
+- **Muestra: Colores de la imagen** rellena hacia fuera a través de colores similares, como una selección difusa
+  que rellena.
+- **Umbral** puede cambiarse justo después de un clic: el mismo relleno se rehace con el nuevo valor, así que se
+  puede subir o bajar con la rueda hasta que la zona sea la correcta.
+- **Desvanecer** suaviza el borde, **Contiguo** desactivado rellena todas las zonas que coinciden, y **Detenerse
+  en la máscara existente** impide que un relleno pase de los bordes pintados.
+- **Rellenar hasta la máscara** (activado por defecto) hace que un solo clic rellene por completo una zona
+  cerrada. El relleno sube por el borde difuminado de un contorno hecho con el pincel y absorbe los huecos y
+  píxeles sueltos de un borde irregular, de modo que no queda ninguna costura tenue entre el relleno y la máscara
+  que lo rodea. Desvanecer suaviza entonces el relleno solo hacia fuera.
 
-### Grupos de resaltado
+### Lazo
 
-Un grupo es una lista de palabras con nombre y con un color. Sus palabras se colorean dondequiera que aparezcan,
-en las etiquetas y en la descripción, de modo que una revisión pueda guiarse por el color: la ropa en uno, el
-pelo en otro, y en un tercero las palabras que nunca deberían estar.
+Contornear una zona para rellenarla.
 
-- El botón **+** añade uno. No hay límite en su número, y cada uno tiene su propio color: un clic en su muestra
-  de color lo cambia.
-- Las palabras de un grupo ocupan una línea hasta que se hace clic en ellas; entonces la casilla se abre para
-  mostrarlas todas y se cierra de nuevo al salir. La flecha que hay junto a un grupo lo mantiene abierto; los dos
-  botones de la parte superior abren o cierran todos los grupos.
-- Arrastrar la esquina de una casilla de palabras para darle una altura propia. Conserva esa altura hasta que el
-  grupo se cierra.
-- Una palabra coincide entera, con cualesquiera mayúsculas y minúsculas, y un espacio y un guion bajo cuentan
-  como lo mismo: `long hair` también colorea `Long_Hair`, pero `hat` no colorea `hats`.
-- La casilla de verificación desactiva un grupo sin perder sus palabras.
-- Los grupos se guardan con los ajustes.
+- **A mano alzada:** arrastrar.
+- **Líneas rectas** o **curva suave:** hacer clic en los puntos, y después Enter o doble clic para cerrar.
+- El antialias puede desactivarse, y un desvanecido suaviza el borde.
+- Si se empieza con el botón derecho del ratón, la zona se borra en lugar de rellenarse.
 
-### Elegir un color
+### Seleccionar, Clic SAM y Desplazar
 
-Todos los colores de Datasetup (un grupo de resaltado, la máscara, la selección) se eligen en el mismo pequeño
-selector, que se abre junto a la muestra de color en la que se hizo clic. (Ajustes tiene una opción para usar en
-su lugar el selector del sistema operativo, y este se usa por sí solo si el de Datasetup no puede mostrarse.) Arrastrar en el cuadrado y a lo largo de la barra de tono, teclear un valor hexadecimal o R, G y
-B, elegir uno de los colores ya preparados, o copiar y pegar un color. Se aplica sobre la marcha; Esc o **Hecho** lo cierra.
+- **Seleccionar** (V) limita a una zona las acciones del panel y SAM; véase [Selecciones](#selecciones).
+- **Clic SAM** (S) enmascara el objeto en el que se hace clic; véase [la página de SAM](sam.es.md).
+- **Desplazar** (T) mueve la vista. Mantener Espacio mientras se arrastra hace lo mismo desde cualquier herramienta.
 
-### Distintivos de cambios sin guardar
+### Expandir, contraer y suavizar
 
-Bajo el nombre de una imagen, un distintivo verde (`mask`, `tags`, `caption`) significa que ese archivo existe y
-está guardado. Un distintivo naranja con un punto significa que ese elemento tiene cambios sin guardar. Los
-elementos del otro espacio de trabajo solo aparecen mientras están sin guardar, de modo que una máscara sin
-guardar se ve desde Etiquetas & descripciones y un texto sin guardar desde Máscaras.
+- **Expandir / contraer** desplazan el contorno un número de píxeles, con un nuevo borde suave o duro.
+- **Suavizar bordes** iguala los contornos dentados, las muescas y los bultos (típicos de las máscaras de SAM)
+  sin expandir la máscara. **Fundido del borde** fija lo suave que queda el borde suavizado; 0 da un borde duro.
+
+### Limpiar
+
+Ambas actúan sobre cosas de hasta el ancho fijado, y dejan todo lo mayor exactamente como está.
+
+- **Rellenar huecos** rellena los huecos y resquicios encerrados, como los puntos que Rellenar deja a lo largo de
+  un borde hecho con el pincel.
+- **Quitar motas** elimina los puntos aislados y las líneas finas, como las manchas sueltas de SAM.
+
+Cómo elige Rellenar huecos el relleno:
+
+- El hueco, y el tenue anillo gris que lo rodea, se elevan al nivel de la máscara sólida que tienen alrededor. Un
+  hueco en una zona blanca pasa a ser blanco puro; un hueco en una zona de gris uniforme pasa a ser ese gris.
+- Las tenues depresiones grises encerradas en la máscara se elevan del mismo modo.
+- El anillo no se sigue más allá del ancho fijado desde el hueco, y nunca más cerca del exterior de la máscara
+  que del hueco, así que un borde exterior suave sigue siendo suave.
+
+### Copiar una máscara entre imágenes
+
+Copiar la máscara de una imagen y pegarla en otra, redimensionada para que encaje. **Pegar como** elige si
+sustituye la máscara que haya allí o se combina con ella. **De la anterior** pega la máscara de la imagen
+anterior en un solo paso.
+
+### Toda la máscara
+
+Desenfocar, umbral de blanco y negro, invertir, vaciar y rellenar.
+
+**Eliminar archivo** quita de la carpeta el archivo de máscara de la imagen, de modo que la imagen no tiene
+ninguna máscara. Antes se pregunta, y se guarda una copia cuando las copias de seguridad están activadas y aún no
+existe ninguna (véase [Copias de seguridad](#copias-de-seguridad)).
+
+### Las máscaras vacías no se guardan
+
+Guardar una máscara completamente negra no escribe ningún archivo. Si la imagen ya tenía un archivo de máscara,
+este se elimina (se guarda una copia cuando las copias de seguridad están activadas), así que una imagen vaciada
+es simplemente una imagen sin máscara.
+
+## Selecciones
+
+Por defecto, las acciones del panel derecho, y SAM, usan toda la máscara. La herramienta **Seleccionar** las
+limita. La selección nunca limita las herramientas de pintura: el pincel, el borrador, el relleno y el lazo
+siguen pintando en cualquier parte.
+
+### Dibujar una selección
+
+- **Rectángulo, contorno a mano alzada, líneas rectas, curva suave:** dibujar la zona.
+- Mantener Shift para añadir otra forma.
+- Arrastrar dentro de una selección para moverla, y arrastrar sus tiradores para redimensionarla.
+- Arrastrar los puntos de una curva para cambiar su forma.
+
+### Modificar una selección de líneas o de curva
+
+Las formas hechas con **Líneas rectas** o **Curva suave** conservan sus puntos, mostrados como pequeños círculos.
+
+- **Mover un punto:** arrastrar su círculo.
+- **Añadir un punto:** pulsar sobre el contorno donde se quiera. El nuevo punto ya queda agarrado, así que basta
+  con seguir arrastrando para colocarlo.
+- **Quitar un punto:** Alt + clic en él. Una forma conserva al menos tres.
+
+Los tiradores cuadrados de redimensionado quedan justo fuera de la forma, así que nunca tapan un punto ni el
+contorno.
+
+### Seleccionar zonas de máscara
+
+En el modo «Clic en zonas de máscara», un clic en una zona enmascarada conectada la selecciona entera, sin tener
+que dibujar ningún contorno.
+
+- Una zona es lo que está unido a media intensidad o más. Dos zonas cuyos tenues bordes suaves solo se tocan son
+  distintas, y cada una se lleva su propio borde suave.
+
+- Shift + clic añade o quita zonas.
+- Expandir, contraer, suavizar, desenfocar y Rellenar huecos actúan entonces solo sobre esas zonas, incluso donde
+  crecen más allá de sus bordes anteriores.
+
+### Cómo se muestra una selección
+
+- Los contornos, y las zonas de máscara elegidas con un clic, se dibujan en el color de selección. Si se parece
+  demasiado a los colores de la propia imagen, cambiarlo en **Ajustes → Visualización**.
+- Con **Contorno en movimiento** activado (el valor por defecto), las selecciones tienen un contorno discontinuo
+  que se mueve, como en los editores de imagen, de modo que su borde destaca sobre cualquier imagen. Desactivarlo
+  allí para tener un contorno fijo.
+- **Tamaño de los tiradores**, en el mismo lugar, hace los tiradores cuadrados y redondos más grandes y fáciles
+  de agarrar.
+
+### Actuar sobre una selección
+
+- **Invertir selección** pasa a todo lo demás.
+- **Borrar dentro** y **Rellenar dentro** la vacían o la rellenan.
+- Esc, un clic derecho con la herramienta Seleccionar, o la ✕ de la línea superior del panel la quitan.
+
+## Borrar y generar
+
+### Borrar de la imagen (inpainting)
+
+<img src="images/inpaint.png" alt="La herramienta Retocar en uso: trazos verdes sobre el sol, y la barra de la herramienta con Borrar, Generar y Quitar trazos" width="640">
+
+Todo lo anterior cambia la máscara. Esto cambia la propia imagen: algo que se marca, como una marca de agua, una
+firma o una línea de texto, se quita y se rellena de acuerdo con su entorno. Del relleno se encarga un modelo
+llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
+
+- **Marcar lo que debe desaparecer.** Elegir la herramienta **Retocar** (I) y pintar encima. Los trazos son
+  verdes y están en una capa propia: no son la máscara, no se guardan y no forman parte de Deshacer. El clic
+  derecho quita pintura; Shift + clic traza una línea recta desde el último punto; **Quitar trazos** vacía la
+  capa. Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
+  contorno o una zona elegida con SAM.
+- **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares
+  marcados. La primera vez tarda más, mientras se carga el modelo. **Expandir** es cuánto se extiende la zona
+  borrada más allá de lo marcado, para abarcar el borde difuso de una marca de agua.
+- **Aún no se escribe nada.** Una barra sobre la imagen ofrece **Mantener para ver el antes**, **Descartar** y
+  **Conservar**. Mientras está ahí, se puede marcar y borrar más encima. No se puede abrir otra imagen hasta
+  conservar o descartar.
+- **Conservar** escribe la imagen como `name.png` en el lugar de la imagen, fuera cual fuera su formato, tras
+  preguntar. La imagen tal como estaba se guarda con las [copias de seguridad](#copias-de-seguridad); con las
+  copias de seguridad desactivadas, se sustituye. La máscara, las etiquetas y la descripción siguen con la
+  imagen. Solo los lugares marcados y unos pocos píxeles a su alrededor difieren del original.
+- **Qué cabe esperar.** LaMa funciona bien con entornos lisos o regulares: cielo, paredes, tela, color plano. No
+  puede inventar detalle, así que algo grande sobre una cara o sobre un motivo complicado queda como un borrón.
+  Cada grupo de marcas se procesa a 512 por 512 píxeles, así que una zona marcada muy grande se rellena con menos
+  nitidez que una pequeña.
+- **Configurarlo.** La primera vez, **Configurar…** en la barra de Retocar descarga el modelo (208 MB; LaMa está
+  bajo la Apache License 2.0, y el archivo es la versión ONNX publicada por Carve en Hugging Face) en `models`,
+  junto al servidor. Se ejecuta con el mismo onnxruntime que el [autoetiquetado](#autoetiquetado): si este aún no
+  está configurado, se crea también un entorno de Python para ello. La pequeña cruz junto al estado vuelve a
+  eliminar el modelo.
+
+### Generar en la zona marcada (mediante ComfyUI)
+
+Para lo que Borrar no puede reconstruir, como una marca de agua sobre una cara o un motivo detallado, la zona
+marcada puede rellenarla en su lugar un modelo de difusión. Datasetup no ejecuta ningún modelo así. Entrega el
+trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que el modelo, el sampler
+(LanPaint, por ejemplo) y todos los ajustes son los del usuario.
+
+**Una sola vez: preparar un flujo de trabajo en ComfyUI.**
+
+1. Crear un flujo de trabajo de inpainting y asegurarse de que funciona al ejecutarlo en ComfyUI.
+2. Dar estos títulos a los nodos (doble clic en el título de un nodo, o clic derecho en el nodo y **Rename**), para que Datasetup sepa dónde va cada
+   cosa:
+   - **MS image**: el nodo Load Image de la imagen.
+   - **MS mask**: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara.
+     La máscara que envía Datasetup es blanca, y transparente, donde hay que rellenar, así que cualquiera de los
+     dos tipos de nodo la lee.
+   - **MS prompt** (opcional): el nodo de texto del prompt. **MS negative** (opcional): el del prompt
+     negativo.
+   - **MS seed** (opcional): un nodo con semilla, que recibe entonces una semilla nueva cada vez.
+   - **MS result** (opcional): el nodo Save Image o Preview Image cuya imagen se quiere. Sin él, se toma la
+     última imagen que genera el flujo de trabajo.
+3. Exportarlo con **Export (API)** en el menú File (o Workflow) de ComfyUI. Un flujo de trabajo guardado de la
+   forma normal no sirve, y Datasetup lo indica si se le da uno. Volver a exportar cada vez que se cambie el flujo
+   de trabajo.
+
+**En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar…** en la barra de la herramienta Retocar.
+
+- Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
+  **Comprobar**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
+- Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
+- Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
+  en ejecución.
+- El resultado espera bajo la misma barra que una imagen borrada: comparar, descartar, conservar, o marcar más y
+  repetir (con Borrar o con Generar).
+- **Cambiar solo la zona marcada** está marcado por defecto: de la imagen de ComfyUI solo se toma la zona
+  marcada, y unos pocos píxeles a su alrededor, llevada al tamaño de la imagen si el flujo de trabajo lo cambió,
+  y el resto de la imagen queda exactamente como estaba. Esto requiere que el borrado o el etiquetado estén
+  configurados, porque su proceso auxiliar hace ese trabajo. Desmarcado, o sin ese auxiliar, toda la imagen es la
+  de ComfyUI, y debe volver como un PNG del mismo tamaño.
+- Una dirección que no sea este equipo ni la red local se admite, se señala en el panel y se pregunta por ella
+  antes de la primera ejecución: la imagen, la máscara y el prompt se envían allí.
+
+Si ComfyUI rechaza el flujo de trabajo, se muestra su motivo (por ejemplo, un archivo de modelo que no tiene).
+Corregirlo en ComfyUI, volver a exportar y reintentar.
 
 ## Rueda de acciones
 
@@ -941,148 +893,151 @@ La rueda tiene dos capas al principio, y puede tener hasta cuatro. Mientras est�
 
 La rueda se guarda con los demás ajustes.
 
-## Atajos de teclado
+## Gestión del dataset
 
-Estas son las teclas por defecto, elegidas para quedar bajo la mano izquierda mientras la derecha sostiene el
-ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cualquiera.
+### Resumen del dataset
 
-| Tecla | Acción |
+<img src="images/overview.png" alt="El panel de resumen: recuentos de lo que tiene cada imagen, tamaños de imagen frente al tamaño de entrenamiento, proporciones de los buckets, las etiquetas más usadas y las longitudes en tokens" width="560">
+
+El botón del gráfico que hay sobre la lista de imágenes abre un panel de recuentos de la carpeta. No cambia nada.
+
+- **Qué tiene cada imagen:** cuántas imágenes hay, y cuántas carecen de archivo de etiquetas, de archivo de
+  descripción o de máscara, tienen texto casi vacío o están sin guardar. Un recuento que lista algo es un enlace:
+  cierra el panel y activa ese filtro.
+- **Texto casi vacío** cuenta un archivo de etiquetas con menos de 3 etiquetas y una descripción con menos de 5
+  palabras, incluido un archivo vaciado. Ambos números pueden cambiarse en la parte superior del panel; 1 y 1 cuentan solo los archivos vacíos. Así es como aparece un archivo que se vació por accidente fuera de Datasetup; dentro de
+  Datasetup, guardar un texto vaciado elimina su archivo, así que la imagen cuenta entonces como «sin archivo de
+  etiquetas».
+- **Tamaño de imagen:** fijar el tamaño de entrenamiento en la parte superior, como el lado de un cuadrado en
+  píxeles o en megapíxeles (1 MP es el área de 1024 × 1024). Las imágenes con menos píxeles que eso son «algo
+  pequeñas», y con menos de la mitad, «muy pequeñas».
+- **Proporciones:** los buckets a los que un entrenador redimensionaría las imágenes con ese tamaño, con lados en
+  pasos de 64. Los entrenadores difieren en los detalles, así que los recuentos son orientativos. Una proporción
+  que solo tienen una o dos imágenes se muestra en naranja.
+- **Etiquetas:** las más usadas, cuántas distintas hay, y cuántas usa una sola imagen, que es donde se ve una
+  etiqueta mal escrita.
+- **Longitud en tokens:** cuántos textos de imágenes caen en cada escalón, para el tokenizador elegido en
+  Ajustes.
+
+Cuatro filtros existen solo para estos enlaces: muy pequeñas, proporción inusual, texto casi vacío, una etiqueta
+usada una vez. Cada uno aparece en la fila de interruptores, en naranja, mientras está activado; un clic en él lo
+desactiva.
+
+### Detección de duplicados
+
+![Tres copias de una misma imagen una junto a otra, cada una con su tamaño y lo que le pertenece, y los botones para apartar las demás](images/duplicates.png)
+
+Activar **Duplicados**, el último de los interruptores que hay bajo «Filtrar por nombre». Datasetup examina cada imagen una vez, mostrando su
+progreso, y después lista solo las imágenes que tienen un duplicado, en grupos bajo encabezados.
+
+| Nivel | Qué lista |
 |---|---|
-| B / E / X | Pincel, borrador, alternar entre los dos |
-| G / W / V / S / T | Rellenar, lazo, seleccionar, clic SAM, desplazar |
-| I / Shift+I | Pincel de retoque / borrar de la imagen lo marcado |
-| 1 / 2, o Ctrl+rueda | Pincel más pequeño / más grande |
-| Rueda sobre un campo numérico que tiene el foco | Subir o bajar el número (Shift: de diez en diez) |
-| 3 / 4, o Shift+rueda | Pincel más duro / más suave |
-| A / D | Imagen anterior / siguiente |
-| Tab | Modo de vista siguiente |
-| Q (mantener) | La rueda de acciones: véase más abajo |
-| C, o el botón del ojo | Mostrar u ocultar la máscara |
-| F | Encajar en la ventana |
-| Shift+D / Shift+A / Shift+S | Expandir, contraer, suavizar bordes |
-| Shift+F / Shift+R | Rellenar huecos, quitar motas |
-| Shift+V / Ctrl+X | Invertir la selección, borrar dentro de ella |
-| Shift+W | Detectar por palabras |
-| Esc | Quitar la selección |
-| Ctrl+Z, Ctrl+Y | Deshacer, rehacer |
-| Ctrl+S, Ctrl+Shift+S | Guardar esta máscara, guardar todo |
-| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copiar máscara, pegar, pegar la máscara de la imagen anterior |
-| Rueda, Espacio + arrastrar, arrastrar con el botón central | Zoom, desplazar |
-| Clic derecho | Lo contrario de la herramienta: borrar con el pincel, rellenar de negro, quitar con el clic SAM |
-| Shift + clic | Línea recta desde el último punto del pincel |
-| Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
+| Mismo archivo | copias que son iguales byte por byte |
+| Misma imagen | también la misma imagen redimensionada o guardada de nuevo: más pequeña, como JPEG, PNG o WebP, un poco más clara o más oscura, en gris, o con una pequeña marca añadida |
+| Similares | también imágenes que son casi iguales, como una a la que se le ha recortado un pequeño porcentaje de los bordes, o fotogramas de vídeo contiguos. Algunos de estos grupos no serán duplicados |
 
-Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
-`]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
+- **También copias reflejadas** cuenta además una copia reflejada de izquierda a derecha.
+- **Un clic en el encabezado de un grupo** selecciona sus imágenes y las muestra una junto a otra, cada una con
+  su tamaño, su tamaño de archivo y si tiene etiquetas, descripción o máscara.
+- **Conservar** señala la imagen que se propone que se quede: la mayor, después la que tiene más de entre
+  etiquetas, descripción y máscara, y después el archivo mayor. **Conservar esta**, en otra imagen, elige esa en
+  su lugar.
+- **Apartar las otras** mueve el resto del grupo, cada una con su máscara, sus etiquetas y su descripción, a una
+  carpeta llamada `duplicates` dentro de la propia carpeta de la imagen (el nombre puede cambiarse en Ajustes).
+  **Apartar todas las sobrantes** lo hace para todos los grupos listados. Es todo o nada: si un movimiento falla,
+  los ya hechos se revierten.
+- **No son duplicados** excluye un grupo de ahora en adelante. Ajustes puede hacer que esos grupos vuelvan.
+- La flecha circular examina de nuevo todas las imágenes, para cuando los archivos se han cambiado fuera de
+  Datasetup.
 
-## Ajustes
+No se elimina nada. Datasetup no lista lo que hay en `duplicates`; para que una imagen vuelva a listarse, hay que
+devolver sus archivos a mano. Un entrenador que lea subcarpetas leería esa carpeta: si es el caso, moverla a otro
+sitio antes de entrenar.
 
-**Ajustes** tiene sus secciones a lo largo del lado izquierdo; un clic en una muestra sus ajustes:
+Lo que no puede encontrar: una copia a la que se ha recortado una décima parte o más, una copia girada, y las
+copias de imágenes que son casi de un solo color plano, donde hay demasiado poco que comparar.
 
-| Sección | Qué contiene |
+### Recortar
+
+<img src="images/crop.png" alt="Recorte: un rectángulo con tiradores sobre la imagen, y una barra con su posición, tamaño y proporción como números exactos" width="520">
+
+**Recortar**, en la barra superior de cualquiera de los dos espacios de trabajo, abre una barra de números sobre
+la imagen y un rectángulo en ella.
+
+- **X, Y, W, H** están en píxeles de la imagen y pueden teclearse con exactitud. Un número tecleado se respeta:
+  un nuevo X o Y acorta el rectángulo antes que moverlo.
+- **Forma:** libre, como la imagen, una lista de proporciones comunes, o dos números propios cualesquiera. El
+  rectángulo conserva entonces esa forma mientras se arrastra o se teclea.
+- Arrastrar un tirador para redimensionar, arrastrar dentro para mover, arrastrar fuera para dibujar uno nuevo.
+  Las teclas de flecha lo mueven un píxel, o diez con Shift. Enter recorta; Esc sale.
+
+**Qué escribe un recorte.** Primero se muestra el tamaño de cada imagen antes y después. Luego, para cada imagen:
+
+- el recorte se guarda como `name-crop.png`, con `name-crop-masklabel.png` cortada de forma equivalente y las
+  etiquetas y la descripción copiadas a `name-crop.txt` y `name-crop.caption`;
+- la imagen de la que procede, con su máscara, sus etiquetas y su descripción, se mueve sin cambios a una carpeta
+  llamada `originals` dentro de la propia carpeta de la imagen (el nombre es un ajuste).
+
+No se elimina nada. Datasetup no lista lo que hay en `originals`. Un entrenador que lea subcarpetas entrenaría
+con ello: si es el caso, mover antes esa carpeta a otro sitio.
+
+**Varias imágenes a la vez.** En Etiquetas & descripciones, seleccionar varias imágenes y recortar: el mismo
+rectángulo las recorta todas. Para una imagen de otro tamaño, el rectángulo se coloca en la misma posición
+relativa, y su tamaño resultante figura en la lista que se muestra antes.
+
+**Todo o nada.** Se comprueban todas las imágenes antes de tocar ningún archivo. Si algo lo impide, se muestra
+qué imágenes y por qué, y no se ha cambiado nada. Entonces se pueden recortar las demás sin ellas, cancelar para
+cambiar el rectángulo o la selección o, donde sea posible, recortar **igualmente**:
+
+| Impedimento | Qué hace «igualmente» |
 |---|---|
-| General | Los valores por defecto propios, qué ocurre al cerrar, el selector de color |
-| Visualización | Cómo se dibujan las máscaras y las selecciones |
-| Archivos y carpetas | Subcarpetas, copias de seguridad, las carpetas de los originales recortados y de los duplicados, la numeración al renombrar |
-| Máscaras | Dónde se guardan las máscaras y cómo se nombran, su tamaño y compresión, deshacer y memoria |
-| Etiquetas y descripciones | Terminaciones de archivo, qué ocurre al guardar, recuentos de tokens |
-| Ayuda con etiquetas | Sugerencias al escribir, y el subrayado de las etiquetas que pueden ser redundantes |
-| Herramientas de IA | Autoetiquetado, autodescripción, SAM 3.1 |
+| Ya existe un recorte con el mismo nombre | El recorte anterior se mueve también a `originals` |
+| No es un PNG, en un navegador que añade ruido de privacidad | Se recorta con ese ligero ruido en sus píxeles |
+| La imagen no se puede leer, el rectángulo la cubre entera, o dos imágenes recibirían el mismo nombre | No es posible: dejarla fuera |
 
-La casilla que hay sobre ellas encuentra un ajuste esté donde esté: escribir parte de su nombre o de su
-explicación (el texto que se muestra cuando el puntero se detiene sobre él), y se listan todos los ajustes que lo
-contienen, bajo el nombre de su sección. Vaciar la casilla, o hacer clic en una sección, para volver. La sección
-abierta por última vez es la que se muestra la próxima vez.
+Después, cada recorte se hace primero en memoria y solo entonces se escribe. Si falla un paso de la escritura,
+los pasos ya dados se revierten, y se avisa de que no se recortó ninguna imagen.
 
-**Idioma.** Ajustes → General → **Idioma** pone los textos propios de Datasetup en inglés, español (Español),
-japonés (日本語) o chino simplificado (简体中文). Si se deja en Automático, sigue el idioma del navegador. Se
-traducen los botones, los rótulos, las opciones, las explicaciones que se muestran cuando el puntero se detiene
-sobre un control, y los avisos, preguntas y recuentos que el programa escribe sobre la marcha. Siguen en inglés
-en todos los idiomas: lo que comunica el propio servidor (la mayoría de los mensajes de error, y el progreso de
-la instalación de SAM, del etiquetador y del descriptor), y lo que responde un modelo de lenguaje u otro
-programa. Esta guía, la guía de SAM y el README también están en los tres idiomas. Las traducciones se hicieron
-con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones son bienvenidas. Las etiquetas,
-las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
-la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
+**Recortar de nuevo y volver atrás.** Un recorte de `name-crop` conserva ese nombre, y el recorte anterior se une
+a los originales. **Restaurar original**, en la barra de recorte de una imagen recortada, recupera el primer
+original y su máscara, y aparta el recorte en `originals`, con los archivos `.bak` que tuviera. Las etiquetas y
+la descripción quedan como estén en ese momento, bajo el nombre del original. Con varios recortes seleccionados,
+el botón los restaura todos y, como el recorte, es todo o nada: si un original no se puede recuperar, los pasos
+ya dados se revierten y se avisa.
 
-Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
-valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para
-restablecer menos: doble clic en el nombre de un ajuste para ese solo, **↺ Restablecer** en la barra de opciones
-para la herramienta en uso, o **↺** en un grupo del panel.
+**Tamaño de archivo.** Un recorte se comprime como los editores de imagen comprimen un PNG, así que no es mayor
+que la imagen de la que se cortó. Las máscaras se comprimen igual. **Compresión PNG**, en Ajustes, va de 1 (la más rápida, la mayor) a 9 (la más lenta, la menor); la imagen es
+idéntica en todos los niveles. El nivel se aplica cuando Datasetup se ejecuta a través de su servidor (el
+lanzador). Un navegador que abrió la carpeta por sí mismo solo tiene su propio nivel fijo, en torno a 6.
 
-Cuando la página la sirve `datasetup_server.py`, los ajustes se guardan también en `local_settings.json`, junto a
-él, así que sobreviven a un navegador que borra su almacenamiento. Abierta directamente desde el disco, solo
-están en el navegador.
+**Exactitud.** Un PNG se recorta cortando sus propias filas, así que el resultado es exacto y conserva su perfil
+de color. Cualquier otro formato tiene que redibujarlo el navegador y se guarda como PNG; el perfil de color no
+se conserva. Brave, y Firefox con su ajuste de privacidad más estricto, añaden un ligero ruido a las imágenes que
+una página redibuja: ahí, todo lo que no sea un PNG se señala antes del recorte, como se indica arriba.
 
-## Memoria y datos de la sesión
+### Renombrar y numerar
 
-- Cada imagen que se visita conserva sus ediciones y su historial de deshacer y rehacer mientras la página está
-  abierta, guardada o no.
-- Cerrar o recargar la página descarta las ediciones sin guardar. El navegador pregunta antes.
-- Si las máscaras y su historial superan el límite de memoria fijado en Ajustes, se descarta primero el historial
-  más antiguo de las imágenes que no están en pantalla. Las máscaras sin guardar en sí nunca se descartan.
-- La cifra de **memoria** de abajo a la derecha cuenta lo que la página tiene cargado: las máscaras y su
-  historial, las miniaturas, la imagen en pantalla y los textos y listas leídos hasta ahora. Un clic muestra el
-  desglose.
+La flecha de **Guardar todo** tiene también **Renombrar y numerar…**. Da a las imágenes un mismo nombre y un
+número correlativo, en el orden de la lista: `meadow_001.jpg`, `meadow_002.png`, etcétera. Cada imagen conserva
+su tipo de archivo.
 
-## Archivos y salida
-
-- La máscara: `name-masklabel.png` junto a `name.jpg` (o el tipo que sea la imagen), salvo que se elija otra cosa
-  en [Dónde se guardan las máscaras](#dónde-se-guardan-las-máscaras).
-- `name.txt` y `name.caption` (o las terminaciones fijadas), solo cuando se guarda texto en el espacio de trabajo
-  Etiquetas & descripciones.
-- `name.png` en el lugar de la imagen cuando se conserva una imagen [borrada](#borrar-de-la-imagen-inpainting).
-- Una imagen recortada como `name-crop.png` con su máscara y sus archivos de texto, y una carpeta `originals`
-  para aquello de lo que se recortó (véase [Recortar](#recortar)).
-- Una carpeta `duplicates` que contiene las imágenes apartadas como duplicados, con sus archivos (véase
-  [Detección de duplicados](#detección-de-duplicados)).
-- Las copias de seguridad, que se describen a continuación.
-
-No se escribe nada más en la carpeta que se abre, ni nada fuera de ella. Junto al propio servidor, Datasetup
-guarda los ajustes (`local_settings.json`), las elecciones de SAM, del etiquetador y del descriptor (`local_sam.json`,
-`local_tagger.json`, `local_caption.json`, `local_comfy.json`)
-y, solo si se piden, las carpetas `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` y `tokenizers`.
-
-### Dónde se guardan las máscaras
-
-Ajustes → Máscaras → **Guardar las máscaras** tiene tres formas. En todas, las máscaras son archivos PNG, y lo
-blanco se entrena.
-
-| Forma | La máscara de `cat.jpg` en la carpeta `set` | La leen |
-|---|---|---|
-| Junto a la imagen, con una terminación | `set/cat-masklabel.png` | OneTrainer, Fizgig |
-| En una carpeta dentro de la de imágenes | `set/masks/cat.png` | ai-toolkit (`mask_path`), los scripts de kohya (`conditioning_data_dir`) |
-| En una carpeta junto a la de imágenes | `set_masks/cat.png` | los mismos dos |
-
-- **Terminación de las máscaras** cambia `-masklabel`, para un entrenador que quiera otra terminación, como
-  `_mask`. Elegir una con la que no termine el nombre de ninguna imagen, ya que un archivo que la tenga se toma
-  por una máscara.
-- **Carpeta de las máscaras** nombra la carpeta dentro de la carpeta de imágenes. Con las subcarpetas incluidas,
-  cada carpeta de imágenes tiene la suya. El nombre puede empezar por un punto: `.masks`.
-- **Su nombre añade** es lo que la carpeta situada junto a la de imágenes añade al nombre de esa carpeta:
-  `_masks` da `set_masks` para `set`. Las subcarpetas se repiten dentro de ella (`set_masks/sub/dog.png` para
-  `set/sub/dog.jpg`). Esta forma requiere el servidor de Datasetup: abierta como archivo, la página no puede
-  salir de la carpeta que se le da, y guarda las máscaras junto a las imágenes en su lugar.
-- **Cambiar cualquiera de estos con una carpeta abierta** ofrece mover las máscaras de esa carpeta al nuevo lugar
-  y nombre. Si un movimiento falla, los ya hechos se revierten. Si se dejan donde están, las máscaras antiguas
-  ya no cuentan como máscaras.
-- **En una carpeta, una máscara comparte el nombre con su imagen**, así que adondequiera que vaya una imagen, su
-  máscara va al lugar correspondiente: `originals/masks`, `duplicates/masks` y `backups/masks` dentro de la
-  carpeta de imágenes, u `originals`, `duplicates` y `backups` dentro de la carpeta situada junto a ella.
-
-**Qué hacen los entrenadores con una carpeta**, averiguado ejecutando el código de carga propio de cada uno sobre carpetas creadas aquí:
-
-| | ai-toolkit | los scripts de kohya |
-|---|---|---|
-| Subcarpetas de la carpeta de imágenes | Se leen como imágenes, todas, salvo las carpetas cuyos nombres empiezan por un punto | No se leen |
-| Encuentra una máscara | En `mask_path`, por el nombre de la imagen con `.jpg`, `.jpeg`, `.png` o `.webp`; solo en el nivel superior de esa carpeta, también para las imágenes de subcarpetas | En `conditioning_data_dir`, por el nombre de la imagen con cualquier terminación de imagen, así que se encuentra una máscara `.png` para una imagen `.jpg` |
-| Una imagen sin máscara | Se entrena entera | La ejecución se detiene con un error |
-
-Así que, para ai-toolkit, guardar las máscaras junto a la carpeta de imágenes o en `.masks`, nunca en una carpeta
-`masks` normal dentro de ella, y mantener `originals`, `backups` y `duplicates` fuera de lo que lee. Para los
-scripts de kohya, todas las imágenes necesitan una máscara. [Exportar](#exportar-para-entrenar) se ocupa de cada
-una de estas cosas. No se hizo un entrenamiento completo con ninguno de los dos; lo que se ejecutó es la parte de
-cada entrenador que lee la carpeta.
+- **Nombre** va antes del número. Si se deja vacío, las imágenes se llaman solo por sus números.
+- **Empezar en** es el primer número; **Dígitos** es cuántos dígitos tiene un número como mínimo (se usan más
+  cuando las imágenes los necesitan).
+- **Renombrar:** todas las imágenes que muestra la lista (así que un filtro la acota) o, cuando hay varias
+  elegidas, solo esas.
+- **Qué acompaña a una imagen:** sus etiquetas, su descripción y su máscara, y sus archivos en las carpetas de
+  copias de seguridad y de originales recortados. La lista que hay bajo las casillas muestra los primeros y los
+  últimos nombres nuevos antes de que ocurra nada.
+- **Subcarpetas:** cada una se numera por separado. **Ajustes → Archivos y carpetas → Al renombrar, numerar las subcarpetas de corrido** hace
+  que los números continúen de una carpeta a la siguiente. Una imagen nunca sale de su carpeta.
+- **Se detiene antes de empezar** cuando un nombre nuevo lo tiene ya un archivo que no se va a renombrar, cuando
+  un archivo suelto pasaría por las etiquetas, la descripción o la máscara de una imagen renombrada, o cuando dos
+  imágenes con el mismo nombre comparten sus archivos. Los cambios sin guardar tienen que guardarse antes. Si un
+  archivo no llega a moverse a mitad de camino, los movimientos ya hechos se revierten.
+- **Deshacer el último renombrado**, en el mismo menú, devuelve los nombres anteriores. Los nombres anteriores se
+  guardan en el almacenamiento del navegador para la página, así que esto funciona también tras un reinicio, en
+  el mismo navegador, hasta el siguiente renombrado.
 
 ### Exportar para entrenar
 
@@ -1143,43 +1098,64 @@ dataset a otra carpeta tal como lo quiere un entrenador, y no cambia nada en la 
 Abierta como archivo, sin el servidor, la página pide al navegador la carpeta de destino; la carpeta junto a la
 copia no se ofrece entonces, ya que el navegador solo da acceso a la carpeta elegida.
 
-### Renombrar y numerar
+## Archivos y seguridad
 
-La flecha de **Guardar todo** tiene también **Renombrar y numerar…**. Da a las imágenes un mismo nombre y un
-número correlativo, en el orden de la lista: `meadow_001.jpg`, `meadow_002.png`, etcétera. Cada imagen conserva
-su tipo de archivo.
+- La máscara: `name-masklabel.png` junto a `name.jpg` (o el tipo que sea la imagen), salvo que se elija otra cosa
+  en [Dónde se guardan las máscaras](#dónde-se-guardan-las-máscaras).
+- `name.txt` y `name.caption` (o las terminaciones fijadas), solo cuando se guarda texto en el espacio de trabajo
+  Etiquetas & descripciones.
+- `name.png` en el lugar de la imagen cuando se conserva una imagen [borrada](#borrar-de-la-imagen-inpainting).
+- Una imagen recortada como `name-crop.png` con su máscara y sus archivos de texto, y una carpeta `originals`
+  para aquello de lo que se recortó (véase [Recortar](#recortar)).
+- Una carpeta `duplicates` que contiene las imágenes apartadas como duplicados, con sus archivos (véase
+  [Detección de duplicados](#detección-de-duplicados)).
+- Las copias de seguridad, que se describen a continuación.
 
-- **Nombre** va antes del número. Si se deja vacío, las imágenes se llaman solo por sus números.
-- **Empezar en** es el primer número; **Dígitos** es cuántos dígitos tiene un número como mínimo (se usan más
-  cuando las imágenes los necesitan).
-- **Renombrar:** todas las imágenes que muestra la lista (así que un filtro la acota) o, cuando hay varias
-  elegidas, solo esas.
-- **Qué acompaña a una imagen:** sus etiquetas, su descripción y su máscara, y sus archivos en las carpetas de
-  copias de seguridad y de originales recortados. La lista que hay bajo las casillas muestra los primeros y los
-  últimos nombres nuevos antes de que ocurra nada.
-- **Subcarpetas:** cada una se numera por separado. **Ajustes → Archivos y carpetas → Al renombrar, numerar las subcarpetas de corrido** hace
-  que los números continúen de una carpeta a la siguiente. Una imagen nunca sale de su carpeta.
-- **Se detiene antes de empezar** cuando un nombre nuevo lo tiene ya un archivo que no se va a renombrar, cuando
-  un archivo suelto pasaría por las etiquetas, la descripción o la máscara de una imagen renombrada, o cuando dos
-  imágenes con el mismo nombre comparten sus archivos. Los cambios sin guardar tienen que guardarse antes. Si un
-  archivo no llega a moverse a mitad de camino, los movimientos ya hechos se revierten.
-- **Deshacer el último renombrado**, en el mismo menú, devuelve los nombres anteriores. Los nombres anteriores se
-  guardan en el almacenamiento del navegador para la página, así que esto funciona también tras un reinicio, en
-  el mismo navegador, hasta el siguiente renombrado.
+No se escribe nada más en la carpeta que se abre, ni nada fuera de ella. Junto al propio servidor, Datasetup
+guarda los ajustes (`local_settings.json`), las elecciones de SAM, del etiquetador y del descriptor (`local_sam.json`,
+`local_tagger.json`, `local_caption.json`, `local_comfy.json`)
+y, solo si se piden, las carpetas `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` y `tokenizers`.
 
-### Mostrar un archivo en el gestor de archivos
+### Dónde se guardan las máscaras
 
-Un clic derecho en una imagen de la lista o de la cuadrícula muestra uno de sus archivos en el gestor de
-archivos del sistema (el Explorador de archivos, Finder o el del escritorio Linux), con el archivo seleccionado.
-El menú enumera los archivos que existen: la imagen, su archivo de etiquetas, su archivo de descripción y su
-máscara.
+Ajustes → Máscaras → **Guardar las máscaras** tiene tres formas. En todas, las máscaras son archivos PNG, y lo
+blanco se entrena.
 
-- El mismo menú se abre desde el nombre de archivo que hay sobre el cuadro de etiquetas o de descripción, desde
-  el nombre de la imagen en la barra de estado y desde una miniatura cuando se muestran varias imágenes juntas.
-- Un archivo de etiquetas o de descripción que aún no se ha guardado no se ofrece.
-- Requiere el servidor, y solo funciona en el ordenador donde se ejecuta el servidor. En Linux, un gestor de
-  archivos al que no se le puede indicar qué archivo seleccionar abre la carpeta.
-- Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
+| Forma | La máscara de `cat.jpg` en la carpeta `set` | La leen |
+|---|---|---|
+| Junto a la imagen, con una terminación | `set/cat-masklabel.png` | OneTrainer, Fizgig |
+| En una carpeta dentro de la de imágenes | `set/masks/cat.png` | ai-toolkit (`mask_path`), los scripts de kohya (`conditioning_data_dir`) |
+| En una carpeta junto a la de imágenes | `set_masks/cat.png` | los mismos dos |
+
+- **Terminación de las máscaras** cambia `-masklabel`, para un entrenador que quiera otra terminación, como
+  `_mask`. Elegir una con la que no termine el nombre de ninguna imagen, ya que un archivo que la tenga se toma
+  por una máscara.
+- **Carpeta de las máscaras** nombra la carpeta dentro de la carpeta de imágenes. Con las subcarpetas incluidas,
+  cada carpeta de imágenes tiene la suya. El nombre puede empezar por un punto: `.masks`.
+- **Su nombre añade** es lo que la carpeta situada junto a la de imágenes añade al nombre de esa carpeta:
+  `_masks` da `set_masks` para `set`. Las subcarpetas se repiten dentro de ella (`set_masks/sub/dog.png` para
+  `set/sub/dog.jpg`). Esta forma requiere el servidor de Datasetup: abierta como archivo, la página no puede
+  salir de la carpeta que se le da, y guarda las máscaras junto a las imágenes en su lugar.
+- **Cambiar cualquiera de estos con una carpeta abierta** ofrece mover las máscaras de esa carpeta al nuevo lugar
+  y nombre. Si un movimiento falla, los ya hechos se revierten. Si se dejan donde están, las máscaras antiguas
+  ya no cuentan como máscaras.
+- **En una carpeta, una máscara comparte el nombre con su imagen**, así que adondequiera que vaya una imagen, su
+  máscara va al lugar correspondiente: `originals/masks`, `duplicates/masks` y `backups/masks` dentro de la
+  carpeta de imágenes, u `originals`, `duplicates` y `backups` dentro de la carpeta situada junto a ella.
+
+**Qué hacen los entrenadores con una carpeta**, averiguado ejecutando el código de carga propio de cada uno sobre carpetas creadas aquí:
+
+| | ai-toolkit | los scripts de kohya |
+|---|---|---|
+| Subcarpetas de la carpeta de imágenes | Se leen como imágenes, todas, salvo las carpetas cuyos nombres empiezan por un punto | No se leen |
+| Encuentra una máscara | En `mask_path`, por el nombre de la imagen con `.jpg`, `.jpeg`, `.png` o `.webp`; solo en el nivel superior de esa carpeta, también para las imágenes de subcarpetas | En `conditioning_data_dir`, por el nombre de la imagen con cualquier terminación de imagen, así que se encuentra una máscara `.png` para una imagen `.jpg` |
+| Una imagen sin máscara | Se entrena entera | La ejecución se detiene con un error |
+
+Así que, para ai-toolkit, guardar las máscaras junto a la carpeta de imágenes o en `.masks`, nunca en una carpeta
+`masks` normal dentro de ella, y mantener `originals`, `backups` y `duplicates` fuera de lo que lee. Para los
+scripts de kohya, todas las imágenes necesitan una máscara. [Exportar](#exportar-para-entrenar) se ocupa de cada
+una de estas cosas. No se hizo un entrenamiento completo con ninguno de los dos; lo que se ejecutó es la parte de
+cada entrenador que lee la carpeta.
 
 ### Subcarpetas
 
@@ -1239,13 +1215,108 @@ almacenamiento del navegador para la página. El historial de deshacer, las sele
 aplicó no se conservan. Puede desactivarse en **Ajustes → General**; un cambio hecho en los últimos tres segundos
 más o menos antes de un fallo puede no haberse apartado todavía.
 
-## Modo servidor
+### Memoria y datos de la sesión
+
+- Cada imagen que se visita conserva sus ediciones y su historial de deshacer y rehacer mientras la página está
+  abierta, guardada o no.
+- Cerrar o recargar la página descarta las ediciones sin guardar. El navegador pregunta antes.
+- Si las máscaras y su historial superan el límite de memoria fijado en Ajustes, se descarta primero el historial
+  más antiguo de las imágenes que no están en pantalla. Las máscaras sin guardar en sí nunca se descartan.
+- La cifra de **memoria** de abajo a la derecha cuenta lo que la página tiene cargado: las máscaras y su
+  historial, las miniaturas, la imagen en pantalla y los textos y listas leídos hasta ahora. Un clic muestra el
+  desglose.
+
+## Referencia
+
+### Atajos de teclado
+
+Estas son las teclas por defecto, elegidas para quedar bajo la mano izquierda mientras la derecha sostiene el
+ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cualquiera.
+
+| Tecla | Acción |
+|---|---|
+| B / E / X | Pincel, borrador, alternar entre los dos |
+| G / W / V / S / T | Rellenar, lazo, seleccionar, clic SAM, desplazar |
+| I / Shift+I | Pincel de retoque / borrar de la imagen lo marcado |
+| 1 / 2, o Ctrl+rueda | Pincel más pequeño / más grande |
+| Rueda sobre un campo numérico que tiene el foco | Subir o bajar el número (Shift: de diez en diez) |
+| 3 / 4, o Shift+rueda | Pincel más duro / más suave |
+| A / D | Imagen anterior / siguiente |
+| Tab | Modo de vista siguiente |
+| Q (mantener) | La [rueda de acciones](#rueda-de-acciones) |
+| C, o el botón del ojo | Mostrar u ocultar la máscara |
+| F | Encajar en la ventana |
+| Shift+D / Shift+A / Shift+S | Expandir, contraer, suavizar bordes |
+| Shift+F / Shift+R | Rellenar huecos, quitar motas |
+| Shift+V / Ctrl+X | Invertir la selección, borrar dentro de ella |
+| Shift+W | Detectar por palabras |
+| Esc | Quitar la selección |
+| Ctrl+Z, Ctrl+Y | Deshacer, rehacer |
+| Ctrl+S, Ctrl+Shift+S | Guardar esta máscara, guardar todo |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copiar máscara, pegar, pegar la máscara de la imagen anterior |
+| Rueda, Espacio + arrastrar, arrastrar con el botón central | Zoom, desplazar |
+| Clic derecho | Lo contrario de la herramienta: borrar con el pincel, rellenar de negro, quitar con el clic SAM |
+| Shift + clic | Línea recta desde el último punto del pincel |
+| Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
+
+Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
+`]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
+
+### Ajustes
+
+**Ajustes** tiene sus secciones a lo largo del lado izquierdo; un clic en una muestra sus ajustes:
+
+| Sección | Qué contiene |
+|---|---|
+| General | Los valores por defecto propios, qué ocurre al cerrar, el selector de color |
+| Visualización | Cómo se dibujan las máscaras y las selecciones |
+| Archivos y carpetas | Subcarpetas, copias de seguridad, las carpetas de los originales recortados y de los duplicados, la numeración al renombrar |
+| Máscaras | Dónde se guardan las máscaras y cómo se nombran, su tamaño y compresión, deshacer y memoria |
+| Etiquetas y descripciones | Terminaciones de archivo, qué ocurre al guardar, recuentos de tokens |
+| Ayuda con etiquetas | Sugerencias al escribir, y el subrayado de las etiquetas que pueden ser redundantes |
+| Herramientas de IA | Autoetiquetado, autodescripción, SAM 3.1 |
+
+La casilla que hay sobre ellas encuentra un ajuste esté donde esté: escribir parte de su nombre o de su
+explicación (el texto que se muestra cuando el puntero se detiene sobre él), y se listan todos los ajustes que lo
+contienen, bajo el nombre de su sección. Vaciar la casilla, o hacer clic en una sección, para volver. La sección
+abierta por última vez es la que se muestra la próxima vez.
+
+**Idioma.** Ajustes → General → **Idioma** pone los textos propios de Datasetup en inglés, español (Español),
+japonés (日本語) o chino simplificado (简体中文). Si se deja en Automático, sigue el idioma del navegador. Se
+traducen los botones, los rótulos, las opciones, las explicaciones que se muestran cuando el puntero se detiene
+sobre un control, y los avisos, preguntas y recuentos que el programa escribe sobre la marcha. Siguen en inglés
+en todos los idiomas: lo que comunica el propio servidor (la mayoría de los mensajes de error, y el progreso de
+la instalación de SAM, del etiquetador y del descriptor), y lo que responde un modelo de lenguaje u otro
+programa. Esta guía, la guía de SAM y el README también están en los tres idiomas. Las traducciones se hicieron
+con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones son bienvenidas. Las etiquetas,
+las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
+la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
+
+Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
+valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para
+restablecer menos: doble clic en el nombre de un ajuste para ese solo, **↺ Restablecer** en la barra de opciones
+para la herramienta en uso, o **↺** en un grupo del panel.
+
+Cuando la página la sirve `datasetup_server.py`, los ajustes se guardan también en `local_settings.json`, junto a
+él, así que sobreviven a un navegador que borra su almacenamiento. Abierta directamente desde el disco, solo
+están en el navegador.
+
+### Elegir un color
+
+Todos los colores de Datasetup (un grupo de resaltado, la máscara, la selección) se eligen en el mismo pequeño
+selector, que se abre junto a la muestra de color en la que se hizo clic. (Ajustes tiene una opción para usar en
+su lugar el selector del sistema operativo, y este se usa por sí solo si el de Datasetup no puede mostrarse.) Arrastrar en el cuadrado y a lo largo de la barra de tono, teclear un valor hexadecimal o R, G y
+B, elegir uno de los colores ya preparados, o copiar y pegar un color. Se aplica sobre la marcha; Esc o **Hecho** lo cierra.
+
+### Modo servidor, salir y privacidad
+
+**Modo servidor**
 
 En el modo servidor, **Abrir** muestra la ventana de carpetas propia de este equipo (la abre el servidor, ya que
 el navegador no puede). Si no se puede mostrar una ventana así, la página pide la ruta como texto en su lugar;
 Shift + clic en **Abrir** para escribir o pegar una ruta directamente.
 
-## Salir
+**Salir**
 
 - **Salir** ofrece guardar las máscaras sin guardar y después detiene el servidor; su ventana se cierra sola.
 - Cerrar la pestaña o el navegador también detiene el servidor, unos segundos después de que desaparezca la
@@ -1259,7 +1330,7 @@ Shift + clic en **Abrir** para escribir o pegar una ruta directamente.
   **Ajustes → General**. `--keep-running` en la línea de comandos del servidor también desactiva la detención
   automática.
 
-## Privacidad y referencia técnica
+**Privacidad y referencia técnica**
 
 Brave y Firefox pueden añadir un ligero ruido a las imágenes que una página lee de un canvas. Datasetup lee y
 escribe las máscaras PNG con su propio código, así que los valores de máscara siguen siendo exactos. Una máscara

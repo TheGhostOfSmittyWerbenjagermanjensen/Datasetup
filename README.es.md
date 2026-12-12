@@ -66,7 +66,7 @@ Todo se guarda como archivos sencillos junto a las imágenes, tal como los leen 
 Una máscara marca en qué partes de una imagen debe centrarse el entrenamiento. Datasetup la guarda como un
 archivo de imagen aparte.
 
-- **[Pintar a mano](docs/guide.es.md#herramientas):** pincel y borrador con tamaño, suavidad e intensidad ajustables; rellenar una zona por
+- **[Pintar a mano](docs/guide.es.md#herramientas-de-máscara):** pincel y borrador con tamaño, suavidad e intensidad ajustables; rellenar una zona por
   color; o trazar un contorno con el lazo.
 - **[Detectar objetos automáticamente](docs/sam.es.md) (opcional):** hacer clic en un objeto o describirlo con palabras, y SAM 3.1
   lo enmascara.
@@ -306,7 +306,7 @@ El panel de la derecha actúa sobre la máscara entera o sobre la selección:
 - **Copiar** una máscara de una imagen y pegarla en otra.
 - **Desenfocar**, **B y N**, **Invertir**, **Vaciar**, **Rellenar todo** y **Eliminar archivo**.
 
-Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas).
+Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas-de-máscara).
 
 ### Selecciones
 

@@ -4,273 +4,76 @@
 
 Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
-- [Tools](#tools)
-- [Selections](#selections)
-- [Cropping](#cropping)
+- [The image list](#the-image-list)
+  - [Image list views](#image-list-views)
+  - [Selecting multiple images](#selecting-multiple-images)
+  - [Filtering](#filtering)
+  - [Sorting](#sorting)
+  - [Unsaved badges](#unsaved-badges)
+  - [Showing a file in the file manager](#showing-a-file-in-the-file-manager)
 - [Tags and captions](#tags-and-captions)
+  - [Right panel tabs](#right-panel-tabs)
+  - [Editing](#editing)
+  - [Tag autocomplete](#tag-autocomplete)
+  - [Token counts](#token-counts)
+  - [Moving tags](#moving-tags)
+  - [Highlight groups](#highlight-groups)
+  - [Selected](#selected)
+  - [Bulk](#bulk)
+  - [Dataset tags](#dataset-tags)
+  - [Redundant tags](#redundant-tags)
+  - [Implied tags](#implied-tags)
+  - [Converting tag names between Danbooru and e621](#converting-tag-names-between-danbooru-and-e621)
+  - [Translations](#translations)
+  - [Saving](#saving)
+- [Auto-tagging](#auto-tagging)
+- [Auto-captioning](#auto-captioning)
+- [Mask tools](#mask-tools)
+  - [Brush and eraser](#brush-and-eraser)
+  - [Fill](#fill)
+  - [Lasso](#lasso)
+  - [Select, SAM click and Pan](#select-sam-click-and-pan)
+  - [Grow, shrink and smooth](#grow-shrink-and-smooth)
+  - [Clean up](#clean-up)
+  - [Copy a mask between images](#copy-a-mask-between-images)
+  - [Whole mask](#whole-mask)
+  - [Empty masks are not saved](#empty-masks-are-not-saved)
+- [Selections](#selections)
+  - [Drawing a selection](#drawing-a-selection)
+  - [Reshaping a lines or curve selection](#reshaping-a-lines-or-curve-selection)
+  - [Selecting mask areas](#selecting-mask-areas)
+  - [How a selection is shown](#how-a-selection-is-shown)
+  - [Acting on a selection](#acting-on-a-selection)
+- [Erasing and generating](#erasing-and-generating)
+  - [Erasing from the image (inpainting)](#erasing-from-the-image-inpainting)
+  - [Generating in the marked area (through ComfyUI)](#generating-in-the-marked-area-through-comfyui)
 - [Action wheel](#action-wheel)
-- [Keyboard shortcuts](#keyboard-shortcuts)
-- [Settings](#settings)
-- [Memory and session data](#memory-and-session-data)
-- [Files and output](#files-and-output)
-- [Server mode](#server-mode)
-- [Exiting](#exiting)
-- [Privacy and technical reference](#privacy-and-technical-reference)
-
-## Tools
-
-### Brush and eraser
-
-Size, softness, strength and grey level. **Blend** can be set to lighten only or darken only. Right-click
-paints the opposite, and Shift-click draws a straight line from the last point.
-
-### Fill
-
-- **Sample: Mask** fills the connected area of similar mask value.
-- **Sample: Image colours** fills outward through similar colours, like a fuzzy select that fills.
-- **Threshold** can be changed right after a click: the same fill is redone with the new value, so you can
-  scroll it up or down until the area is right.
-- **Feather** softens the edge, **Contiguous** off fills every matching area, and **Stop at existing mask**
-  keeps a fill from running past borders you painted.
-- **Fill up to the mask** (on by default) makes one click fill an enclosed area completely. The fill runs up the
-  faded edge of a brushed border and takes in stray holes and pixels along a rough edge, so no faint seam is left
-  between the fill and the mask around it. Feather then softens the fill outward only.
-
-### Lasso
-
-Outline an area to fill it.
-
-- **Freehand:** drag.
-- **Straight lines** or **smooth curve:** click the points, then Enter or double-click to close.
-- Anti-aliasing can be switched off, and a feather softens the edge.
-- Starting with the right mouse button erases the area instead.
-
-### Grow, shrink and smooth
-
-- **Grow / shrink** move the outline by a pixel count, with a soft or hard new edge.
-- **Smooth edges** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
-  **Edge fade** sets how soft the smoothed edge is; 0 gives a hard edge.
-
-### Clean up
-
-Both act on things up to the width you set, and leave anything larger exactly as it is.
-
-- **Fill holes** fills enclosed holes and gaps, such as the dots Fill leaves along a brushed border.
-- **Remove specks** deletes isolated dots and thin lines, such as stray patches from SAM.
-
-How Fill holes chooses the fill:
-
-- The hole, and the faint grey ring around it, are raised to the level of the solid mask around them. A hole in
-  a white area becomes plain white; a hole in an evenly grey area becomes that grey.
-- Faint grey dimples enclosed in the mask are raised in the same way.
-- The ring is followed no further than the set width from the hole, and never closer to the outside of the mask
-  than to the hole, so a soft outer edge stays soft.
-
-### Copy a mask between images
-
-Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
-mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
-
-### Erasing from the image (inpainting)
-
-<img src="images/inpaint.png" alt="The Inpaint tool in use: green strokes over the sun, and the tool's bar with Erase, Generate and Clear strokes" width="640">
-
-Everything above changes the mask. This changes the picture itself: something you mark, such as a watermark, a
-signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
-filling. It needs Datasetup to be started through its server.
-
-- **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
-  on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
-  paint away; Shift-click draws a straight line from the last point; **Clear strokes** empties the layer.
-  Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
-  works too.
-- **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
-  longer while the model loads. **Grow** is how far the erased area reaches beyond what you marked, to take in the
-  soft rim of a watermark.
-- **Nothing is written yet.** A bar over the image offers **Hold to see it before**, **Discard** and **Keep**.
-  While it is there you can mark and erase more on top. Another image cannot be opened until you keep or
-  discard.
-- **Keep** writes the picture as `name.png` in the image's place, whatever format it had, after asking. The image
-  as it was is kept with the [backups](#backups); with backups off it is replaced. The mask, tags and caption
-  stay with the image. Only the marked places and a few pixels around them differ from the original.
-- **What to expect.** LaMa is good at plain or regular surroundings: sky, walls, fabric, flat colour. It cannot
-  invent detail, so something large over a face or a complicated pattern comes out as a smear. Each group of marks
-  is worked on at 512 by 512 pixels, so a very large marked area is filled in less sharply than a small one.
-- **Setting it up.** The first time, **Set up…** on the Inpaint bar downloads the model (208 MB; LaMa is under the
-  Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
-  server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
-  environment for it is made as well. The small cross beside the state deletes the model again.
-
-### Generating in the marked area (through ComfyUI)
-
-For what Erase cannot rebuild, such as a watermark across a face or a detailed pattern, the marked place can be
-filled by a diffusion model instead. Datasetup runs no such model. It hands the job to **your own ComfyUI**, with
-a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
-
-**Once: prepare a workflow in ComfyUI.**
-
-1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
-2. Give these nodes titles (double-click a node's title, or right-click the node and choose **Rename**), so that Datasetup knows where things go:
-   - **MS image**: the Load Image node for the picture.
-   - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
-     Datasetup sends is white, and see-through, where to fill, so either kind of node reads it.
-   - **MS prompt** (optional): the text node for the prompt. **MS negative** (optional): the one for the negative
-     prompt.
-   - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
-   - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
-     picture the workflow makes is taken.
-3. Export it with **Export (API)** in ComfyUI's File (or Workflow) menu. An ordinarily saved workflow will not do,
-   and Datasetup says so if you give it one. Export again whenever you change the workflow.
-
-**In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
-
-- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
-  **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
-- Type the **prompt**: what should be in the marked place. Press **Generate**.
-- A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
-- The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
-  (with Erase or Generate).
-- **Change only the marked place** is ticked by default: only the marked place, and a few pixels around it, is
-  taken from ComfyUI's picture, brought to the image's size if the workflow changed it, and the rest of the image
-  stays exactly as it was. This needs erasing or tagging to be set up, because their helper does that work.
-  Unticked, or without that helper, the whole picture is ComfyUI's, and must come back as a PNG of the same size.
-- An address that is not this computer or your local network is allowed, marked in the panel, and asked about
-  before the first run: the image, the mask and the prompt are sent there.
-
-If ComfyUI refuses the workflow, its reason is shown (for example a model file it does not have). Fix it in
-ComfyUI, export again, and retry.
-
-### Whole mask
-
-Blur, black-and-white threshold, invert, clear, and fill.
-
-**Delete file** removes the image's mask file from the folder, so the image has no mask at all. It asks first,
-and keeps a copy when backups are on and none exists yet (see [Backups](#backups)).
-
-### Empty masks are not saved
-
-Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (a copy is kept
-when backups are on), so a cleared image is simply an image without a mask.
-
-## Selections
-
-By default the right panel's actions, and SAM, use the whole mask. The **Select** tool limits them. The
-selection never limits the painting tools: brush, eraser, fill and lasso still paint anywhere.
-
-### Drawing a selection
-
-- **Box, freehand outline, straight lines, smooth curve:** draw the area.
-- Hold Shift to add another shape.
-- Drag inside a selection to move it, and drag its handles to resize it.
-- Drag a curve's points to reshape it.
-
-### Reshaping a lines or curve selection
-
-Shapes made with **Straight lines** or **Smooth curve** keep their points, shown as small circles.
-
-- **Move a point:** drag its circle.
-- **Add a point:** press on the outline where you want it. The new point is already held, so keep dragging to
-  place it.
-- **Remove a point:** Alt-click it. A shape keeps at least three.
-
-The square resize handles sit just outside the shape, so they never cover a point or the outline.
-
-### Selecting mask areas
-
-In "Clicking mask areas" mode, click a connected masked area to select all of it, with no outline to draw.
-
-- An area is what is joined at half strength or more. Two areas whose faint soft edges only touch are separate,
-  and each takes its own soft edge with it.
-
-- Shift-click adds or removes areas.
-- Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
-  edges.
-
-### How a selection is shown
-
-- Outlines, and mask areas picked by clicking, are drawn in the selection colour. If it is too close to the
-  picture's own colours, change it under **Settings → Display**.
-- With **Moving outline** on (the default), selections have a dashed outline that moves, as in image editors,
-  so their edge stands out on any picture. Turn it off there for a still outline.
-- **Handle size**, in the same place, makes the square and round handles larger and easier to take hold of.
-
-### Acting on a selection
-
-- **Invert selection** swaps to everything else.
-- **Erase inside** and **Fill inside** clear or fill it.
-- Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
-
-## Cropping
-
-<img src="images/crop.png" alt="Cropping: a rectangle with handles over the image, and a bar with its position, size and shape as exact numbers" width="520">
-
-**Crop** in the top bar, in either workspace, opens a bar of numbers over the image and a rectangle on it.
-
-- **X, Y, W, H** are in pixels of the image and can be typed exactly. A typed number is kept: a new X or Y
-  shortens the rectangle sooner than move it.
-- **Shape:** free, as the image, a list of common ratios, or any two numbers of your own. The rectangle then
-  keeps that shape while you drag or type.
-- Drag a handle to resize, drag inside to move, drag outside to draw a new one. The arrow keys move it by one
-  pixel, or ten with Shift. Enter crops; Esc leaves.
-
-**What a crop writes.** You are first shown each image's size before and after. Then, for each image:
-
-- the crop is saved as `name-crop.png`, with `name-crop-masklabel.png` cut to match and the tags and caption
-  copied to `name-crop.txt` and `name-crop.caption`;
-- the image it came from, with its mask, tags and caption, is moved unchanged into a folder named `originals`
-  inside the image's own folder (the name is a setting).
-
-Nothing is deleted. Datasetup does not list what is in `originals`. A trainer that reads sub-folders would
-train on them: move that folder away first if yours does.
-
-**Several images at once.** In Tags & captions, select several images and crop: the one rectangle crops them
-all. For an image of another size, the rectangle is placed at the same relative position, and its own resulting
-size is in the list you are shown first.
-
-**All or nothing.** Every image is checked before any file is touched. If something stands in the way, you are
-shown which images and why, and nothing has been changed. You can then crop the others without them, cancel to
-change the rectangle or the selection, or, where it is possible, crop **anyway**:
-
-| In the way | What "anyway" does |
-|---|---|
-| A crop of the same name is already there | The earlier crop is moved into `originals` as well |
-| Not a PNG, in a browser that adds privacy noise | It is cropped with that slight noise in its pixels |
-| The image cannot be read, the rectangle covers all of it, or two images would get the same name | Not possible: leave it out |
-
-After that, every crop is made in memory first and only then written. If a step of the writing fails, the steps
-already taken are taken back, and you are told that no image was cropped.
-
-**Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
-originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
-mask, and puts the crop away in `originals`, with any `.bak` files it had. The tags and caption stay as they
-are at that moment, under the original's name. With several crops selected the button restores them all, and
-like cropping it is all or nothing: if one original cannot be brought back, the steps already taken are taken
-back and you are told.
-
-**File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
-from. Masks are packed the same way. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
-identical at every level. The level applies when Datasetup runs through its server (the launcher). A browser
-that opened the folder by itself has only its own fixed level, about 6.
-
-**Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
-Any other format has to be redrawn by the browser and is saved as a PNG; a colour profile is not kept. Brave,
-and Firefox with its strictest privacy setting, add slight noise to pictures a page redraws: there, anything
-but a PNG is reported before the crop, as above.
-
-## Tags and captions
+  - [Layers](#layers)
+  - [Customisation](#customisation)
+- [Managing the dataset](#managing-the-dataset)
+  - [Dataset overview](#dataset-overview)
+  - [Duplicate detection](#duplicate-detection)
+  - [Cropping](#cropping)
+  - [Rename and number](#rename-and-number)
+  - [Exporting for training](#exporting-for-training)
+- [Files and safety](#files-and-safety)
+  - [Where masks are kept](#where-masks-are-kept)
+  - [Sub-folders](#sub-folders)
+  - [Backups](#backups)
+  - [Crash recovery](#crash-recovery)
+  - [Memory and session data](#memory-and-session-data)
+- [Reference](#reference)
+  - [Keyboard shortcuts](#keyboard-shortcuts)
+  - [Settings](#settings)
+  - [Choosing a colour](#choosing-a-colour)
+  - [Server mode, exiting and privacy](#server-mode-exiting-and-privacy)
+
+## The image list
 
 The switch at the left of the top bar changes between **Tags & captions** and **Masks**. Both work on the same
 folder and the same list of images. Datasetup opens in Tags & captions the first time, and afterwards in
 whichever you used last. A link can name the one to open in: add `?ws=masks` or `?ws=tags` to the page's
 address.
-
-Each image can have two text files beside it, named after the image:
-
-- **Tags** in `name.txt`: a list separated by commas.
-- **Caption** in `name.caption`: a description in sentences.
-
-Both endings can be changed under Settings. The list shows which images have which file, and its filter can show
-only the images with no tags file or no caption file.
 
 ### Image list views
 
@@ -291,50 +94,6 @@ In Tags & captions, several images can be chosen together:
 - The image on screen is always one of the selected. A bar above it says which, and its arrows and the arrow
   keys step through the selected images only.
 - **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
-
-### Right panel tabs
-
-The switch at the top of the right panel chooses what it shows:
-
-- **This image:** the tags and caption of the image on screen.
-- **Selected:** what the selected images share and where they differ. The panel turns to this by itself when
-  you select more than one image.
-- **Bulk:** add, remove and replace across many images.
-- **Auto-tag:** let a tagging model suggest tags (see [Auto-tagging](#auto-tagging)).
-- **Auto-caption:** let a vision-language model write captions (see [Auto-captioning](#auto-captioning)).
-
-Everything in Selected, Bulk, Auto-tag and Auto-caption changes the text in memory, exactly as typing would: the images become unsaved,
-nothing is written until you save, and each action is one step for Undo.
-
-### Selected
-
-- **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
-  to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
-- **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
-  chip only chooses it, and Ctrl-click chooses several. A bar then appears with buttons: add to the images that
-  lack them, remove from those that have them, rename (one tag only), or filter the list by them. Each button
-  says how many images it would change; the cross chooses none.
-
-### Bulk
-
-<img src="images/bulk.png" alt="The Bulk tab: which images and which files it applies to, then rows to add, remove, replace and move tags, tidy them, and convert or translate them" width="420">
-
-- **Apply to** the selected images, the images the list is showing, or all of them.
-- **In** the tag files or the caption files.
-- **Add** at the end, at the start, or straight after a tag you name (only in images that have that tag).
-- **Remove** and **Replace**. A tag can be replaced by several, which take its place.
-- **To front** moves tags, such as a trigger word, to the front of every image that has them.
-- **Remove duplicate tags**, and **Remove redundant tags** (see below).
-
-An action that would change more than one image first says how many and asks. A tag matches whatever its letter
-case, and with a space and an underscore counting as the same. A tag file is only rewritten when the action
-really changes it.
-
-### Dataset tags
-
-The **Dataset tags** tab at the bottom of the panel lists every tag in the folder as a chip with the number of
-images it is on, with a search box and two orders. Choose a chip to add it to the selected images, filter by it,
-rename it everywhere, or remove it everywhere.
 
 ### Filtering
 
@@ -388,60 +147,51 @@ given by [Rename and number](#rename-and-number). The orders by tags and by capt
 when the order is chosen; an image does not move while you edit it. Choose the order again to bring it up to
 date.
 
-### Dataset overview
+### Unsaved badges
 
-<img src="images/overview.png" alt="The overview panel: counts of what each image has, image sizes against the training size, bucket shapes, the most used tags and token lengths" width="560">
+Under an image's name, a green badge (`mask`, `tags`, `caption`) means that file exists and is saved. An orange
+badge with a dot means that item has unsaved changes. The other workspace's items appear only while they are
+unsaved, so an unsaved mask is visible from Tags & captions and unsaved text from Masks.
 
-The chart button above the image list opens one panel of counts for the folder. It changes nothing.
+### Showing a file in the file manager
 
-- **What each image has:** how many images there are, and how many lack a tags file, a caption file or a mask,
-  have nearly empty text, or are unsaved. A count that lists something is a link: it closes the panel and switches
-  that filter on.
-- **Nearly empty text** counts a tags file with fewer than 3 tags and a caption with fewer than 5 words, an
-  emptied file included. Both numbers can be changed at the top of the panel; 1 and 1 count only empty files. This is how a file that was cleared by accident outside Datasetup shows up; inside
-  Datasetup, saving an emptied text removes its file, so the image then counts under "no tags file".
-- **Image size:** set the training size at the top, as the side of a square in pixels or as megapixels (1 MP is
-  the area of 1024 × 1024). Images with fewer pixels than that are "a little small", and with fewer than half
-  "much too small".
-- **Shapes:** the buckets a trainer would resize the images to at that size, sides in steps of 64. Trainers differ
-  in detail, so the counts are a guide. A shape that only one or two images have is shown in orange.
-- **Tags:** the most used, how many different ones there are, and how many are used by one image only, which is
-  where a misspelt tag shows.
-- **Length in tokens:** how many images' texts fall within each step, for the tokenizer chosen in Settings.
+Right-click an image in the list or the grid to show one of its files in your system's file manager (File
+Explorer, Finder, or the one your Linux desktop uses), with the file selected. The menu lists the files that
+exist: the image, its tags file, its caption file and its mask.
 
-Four filters exist only for these links: much too small, unusual shape, nearly empty text, a tag used once. Each
-shows in the row of switches, in orange, while it is on; a click on it switches it off.
+- The same menu opens from the file name above the Tags or Caption box, from the image's name in the status bar,
+  and from a tile when several images are shown side by side.
+- A tags or caption file that has not been saved yet is not offered.
+- It needs the server, and works only on the computer the server runs on. On Linux, a file manager that cannot
+  be told which file to select opens the folder instead.
+- Hold Shift while right-clicking for the browser's own menu.
 
-### Duplicate detection
+## Tags and captions
 
-![Three copies of one picture side by side, each with its size and what belongs to it, and the buttons to put the others away](images/duplicates.png)
+Each image can have two text files beside it, named after the image:
 
-Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its
-progress, and then lists only the images that have a duplicate, in sets under headings.
+- **Tags** in `name.txt`: a list separated by commas.
+- **Caption** in `name.caption`: a description in sentences.
 
-| Level | What it lists |
-|---|---|
-| Same file | copies that are equal byte for byte |
-| Same picture | also the same picture resized or saved again: smaller, as JPEG, PNG or WebP, a little lighter or darker, in grey, or with a small mark added |
-| Similar | also pictures that are nearly the same, such as one with a few percent cropped off its edges, or neighbouring video frames. Some of these sets will not be duplicates |
+Both endings can be changed under Settings. The list shows which images have which file, and its filter can show
+only the images with no tags file or no caption file.
 
-- **Mirrored copies too** also counts a left-to-right mirrored copy.
-- **Click a set's heading** to select its images and see them side by side, each with its size, file size and
-  whether it has tags, a caption or a mask.
-- **Keep** marks the image proposed to stay: the largest, then the one with more of tags, caption and mask, then
-  the larger file. **Keep this one** on another image chooses that one instead.
-- **Put the others away** moves the rest of the set, each with its mask, tags and caption, into a folder named
-  `duplicates` inside the image's own folder (the name can be changed in Settings). **Put all extras away** does
-  it for every set listed. It is all or nothing: if a move fails, those already made are taken back.
-- **Not duplicates** leaves a set out from now on. Settings can bring such sets back.
-- The round arrow looks at every image afresh, for when files were changed outside Datasetup.
+### Right panel tabs
 
-Nothing is deleted. Datasetup does not list what is in `duplicates`; to have an image listed again, move its
-files back by hand. A trainer that reads sub-folders would read that folder: move it away before training if
-yours does.
+The switch at the top of the right panel chooses what it shows:
 
-What it cannot find: a copy with a tenth or more cropped away, a rotated copy, and copies of pictures that are
-almost one flat colour, where there is too little to compare.
+- **This image:** the tags and caption of the image on screen.
+- **Selected:** what the selected images share and where they differ. The panel turns to this by itself when
+  you select more than one image.
+- **Bulk:** add, remove and replace across many images.
+- **Auto-tag:** let a tagging model suggest tags (see [Auto-tagging](#auto-tagging)).
+- **Auto-caption:** let a vision-language model write captions (see [Auto-captioning](#auto-captioning)).
+
+Everything in Selected, Bulk, Auto-tag and Auto-caption changes the text in memory, exactly as typing would: the images become unsaved,
+nothing is written until you save, and each action is one step for Undo.
+
+- Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
+  a bar or an edge to put it back to its usual size.
 
 ### Editing
 
@@ -509,6 +259,55 @@ later. It can be combined with the other filters. The switch is there only while
 
 Both are one step for Undo.
 
+### Highlight groups
+
+A group is a named list of words with a colour. Its words are coloured wherever they appear, in the tags and in
+the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
+there in a third.
+
+- The **+** button adds one. There is no limit on their number, and each has its own colour: click its swatch
+  to change it.
+- A group's words take one line until you click into them, then the box opens to show them all and shuts again
+  when you leave. The arrow beside a group keeps it open; the two buttons at the top open or shut every group.
+- Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
+- A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
+  also colours `Long_Hair`, but `hat` does not colour `hats`.
+- The tick box switches a group off without losing its words.
+- Groups are kept with your settings.
+
+### Selected
+
+- **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
+  to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
+- **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
+  chip only chooses it, and Ctrl-click chooses several. A bar then appears with buttons: add to the images that
+  lack them, remove from those that have them, rename (one tag only), or filter the list by them. Each button
+  says how many images it would change; the cross chooses none.
+
+### Bulk
+
+<img src="images/bulk.png" alt="The Bulk tab: which images and which files it applies to, then rows to add, remove, replace and move tags, tidy them, and convert or translate them" width="420">
+
+- **Apply to** the selected images, the images the list is showing, or all of them.
+- **In** the tag files or the caption files.
+- **Add** at the end, at the start, or straight after a tag you name (only in images that have that tag).
+- **Remove** and **Replace**. A tag can be replaced by several, which take its place.
+- **To front** moves tags, such as a trigger word, to the front of every image that has them.
+- **Remove duplicate tags**, and **Remove redundant tags** (see below).
+- **Implied:** **Remove implied tags** and **Add implied tags**, across the same images (see [Implied tags](#implied-tags)).
+- **Names:** **Convert tag names…** between Danbooru's and e621's (see [Converting tag names](#converting-tag-names-between-danbooru-and-e621)).
+- **Language:** **Translate…** the tags or captions (see [Translations](#translations)).
+
+An action that would change more than one image first says how many and asks. A tag matches whatever its letter
+case, and with a space and an underscore counting as the same. A tag file is only rewritten when the action
+really changes it.
+
+### Dataset tags
+
+The **Dataset tags** tab at the bottom of the panel lists every tag in the folder as a chip with the number of
+images it is on, with a search box and two orders. Choose a chip to add it to the selected images, filter by it,
+rename it everywhere, or remove it everywhere.
+
 ### Redundant tags
 
 In the Tags box, and in its one-per-line view, wavy underlines mark tags worth a second look:
@@ -529,8 +328,6 @@ the words taken as colours, and the words before which two colours count (`hair`
 dresses of different colours are not marked). A button brings the built-in ones back.
 
 **Remove redundant tags** in Bulk removes the red ones only. The orange ones are always left to you.
-- Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
-  a bar or an edge to put it back to its usual size.
 
 ### Implied tags
 
@@ -612,7 +409,21 @@ comparison was found. **Bulk → Language → Translate…** makes it possible t
 - It needs the server, and a language model that answers questions in words alone. Each caption is one
   question; tags go thirty to a question, and a tag is asked for only once.
 
-### Auto-tagging
+### Saving
+
+Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
+image on screen; Save all saves every image with unsaved changes, masks included.
+
+When a tag file is saved it is tidied, and the box then shows exactly what was written:
+
+- one separator (`, `) between tags, with a line break counting as a comma;
+- no spaces at the ends of a tag, and no empty tags;
+- a tag that appears twice is kept only where it first appears.
+
+A caption loses only the space at its ends. Each of these can be changed under Settings, and **Save tags and
+captions exactly as typed** turns all of it off. A box saved empty removes its file.
+
+## Auto-tagging
 
 A tagging model looks at each picture and says how sure it is of every tag it knows. The model runs in a helper
 process of the server, as SAM does, so auto-tagging needs Datasetup to be started through its server.
@@ -694,7 +505,7 @@ this image" at once.
 leaves each image with exactly the tagger's tags. Both apply to the chosen images that have results, ask first
 when that is more than one, change nothing on disk until you save, and are one step for Undo.
 
-### Auto-captioning
+## Auto-captioning
 
 A vision-language model (one that can look at a picture) writes each image's caption from your instructions and
 the image's tags. Datasetup does not include a model: it uses one you run yourself. It needs Datasetup to be
@@ -783,48 +594,196 @@ so and the first run asks first: each image, its tags and your instructions are 
 - A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
   model has to be loaded.
 
-### Saving
+## Mask tools
 
-Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
-image on screen; Save all saves every image with unsaved changes, masks included.
+### Brush and eraser
 
-When a tag file is saved it is tidied, and the box then shows exactly what was written:
+Size, softness, strength and grey level. **Blend** can be set to lighten only or darken only. Right-click
+paints the opposite, and Shift-click draws a straight line from the last point.
 
-- one separator (`, `) between tags, with a line break counting as a comma;
-- no spaces at the ends of a tag, and no empty tags;
-- a tag that appears twice is kept only where it first appears.
+### Fill
 
-A caption loses only the space at its ends. Each of these can be changed under Settings, and **Save tags and
-captions exactly as typed** turns all of it off. A box saved empty removes its file.
+- **Sample: Mask** fills the connected area of similar mask value.
+- **Sample: Image colours** fills outward through similar colours, like a fuzzy select that fills.
+- **Threshold** can be changed right after a click: the same fill is redone with the new value, so you can
+  scroll it up or down until the area is right.
+- **Feather** softens the edge, **Contiguous** off fills every matching area, and **Stop at existing mask**
+  keeps a fill from running past borders you painted.
+- **Fill up to the mask** (on by default) makes one click fill an enclosed area completely. The fill runs up the
+  faded edge of a brushed border and takes in stray holes and pixels along a rough edge, so no faint seam is left
+  between the fill and the mask around it. Feather then softens the fill outward only.
 
-### Highlight groups
+### Lasso
 
-A group is a named list of words with a colour. Its words are coloured wherever they appear, in the tags and in
-the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
-there in a third.
+Outline an area to fill it.
 
-- The **+** button adds one. There is no limit on their number, and each has its own colour: click its swatch
-  to change it.
-- A group's words take one line until you click into them, then the box opens to show them all and shuts again
-  when you leave. The arrow beside a group keeps it open; the two buttons at the top open or shut every group.
-- Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
-- A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
-  also colours `Long_Hair`, but `hat` does not colour `hats`.
-- The tick box switches a group off without losing its words.
-- Groups are kept with your settings.
+- **Freehand:** drag.
+- **Straight lines** or **smooth curve:** click the points, then Enter or double-click to close.
+- Anti-aliasing can be switched off, and a feather softens the edge.
+- Starting with the right mouse button erases the area instead.
 
-### Choosing a colour
+### Select, SAM click and Pan
 
-Every colour in Datasetup (a highlight group, the mask, the selection) is chosen in the same small picker,
-which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
-instead, and it is used by itself if Datasetup's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
-B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
+- **Select** (V) limits the panel's actions and SAM to an area; see [Selections](#selections).
+- **SAM click** (S) masks the object you click; see [the SAM page](sam.md).
+- **Pan** (T) moves the view. Holding Space while dragging does the same from any tool.
 
-### Unsaved badges
+### Grow, shrink and smooth
 
-Under an image's name, a green badge (`mask`, `tags`, `caption`) means that file exists and is saved. An orange
-badge with a dot means that item has unsaved changes. The other workspace's items appear only while they are
-unsaved, so an unsaved mask is visible from Tags & captions and unsaved text from Masks.
+- **Grow / shrink** move the outline by a pixel count, with a soft or hard new edge.
+- **Smooth edges** evens out jagged outlines, dents and bumps (typical of SAM masks) without growing the mask.
+  **Edge fade** sets how soft the smoothed edge is; 0 gives a hard edge.
+
+### Clean up
+
+Both act on things up to the width you set, and leave anything larger exactly as it is.
+
+- **Fill holes** fills enclosed holes and gaps, such as the dots Fill leaves along a brushed border.
+- **Remove specks** deletes isolated dots and thin lines, such as stray patches from SAM.
+
+How Fill holes chooses the fill:
+
+- The hole, and the faint grey ring around it, are raised to the level of the solid mask around them. A hole in
+  a white area becomes plain white; a hole in an evenly grey area becomes that grey.
+- Faint grey dimples enclosed in the mask are raised in the same way.
+- The ring is followed no further than the set width from the hole, and never closer to the outside of the mask
+  than to the hole, so a soft outer edge stays soft.
+
+### Copy a mask between images
+
+Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
+mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
+
+### Whole mask
+
+Blur, black-and-white threshold, invert, clear, and fill.
+
+**Delete file** removes the image's mask file from the folder, so the image has no mask at all. It asks first,
+and keeps a copy when backups are on and none exists yet (see [Backups](#backups)).
+
+### Empty masks are not saved
+
+Saving a wholly black mask writes no file. If the image already had a mask file, it is removed (a copy is kept
+when backups are on), so a cleared image is simply an image without a mask.
+
+## Selections
+
+By default the right panel's actions, and SAM, use the whole mask. The **Select** tool limits them. The
+selection never limits the painting tools: brush, eraser, fill and lasso still paint anywhere.
+
+### Drawing a selection
+
+- **Box, freehand outline, straight lines, smooth curve:** draw the area.
+- Hold Shift to add another shape.
+- Drag inside a selection to move it, and drag its handles to resize it.
+- Drag a curve's points to reshape it.
+
+### Reshaping a lines or curve selection
+
+Shapes made with **Straight lines** or **Smooth curve** keep their points, shown as small circles.
+
+- **Move a point:** drag its circle.
+- **Add a point:** press on the outline where you want it. The new point is already held, so keep dragging to
+  place it.
+- **Remove a point:** Alt-click it. A shape keeps at least three.
+
+The square resize handles sit just outside the shape, so they never cover a point or the outline.
+
+### Selecting mask areas
+
+In "Clicking mask areas" mode, click a connected masked area to select all of it, with no outline to draw.
+
+- An area is what is joined at half strength or more. Two areas whose faint soft edges only touch are separate,
+  and each takes its own soft edge with it.
+
+- Shift-click adds or removes areas.
+- Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
+  edges.
+
+### How a selection is shown
+
+- Outlines, and mask areas picked by clicking, are drawn in the selection colour. If it is too close to the
+  picture's own colours, change it under **Settings → Display**.
+- With **Moving outline** on (the default), selections have a dashed outline that moves, as in image editors,
+  so their edge stands out on any picture. Turn it off there for a still outline.
+- **Handle size**, in the same place, makes the square and round handles larger and easier to take hold of.
+
+### Acting on a selection
+
+- **Invert selection** swaps to everything else.
+- **Erase inside** and **Fill inside** clear or fill it.
+- Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
+
+## Erasing and generating
+
+### Erasing from the image (inpainting)
+
+<img src="images/inpaint.png" alt="The Inpaint tool in use: green strokes over the sun, and the tool's bar with Erase, Generate and Clear strokes" width="640">
+
+Everything above changes the mask. This changes the picture itself: something you mark, such as a watermark, a
+signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
+filling. It needs Datasetup to be started through its server.
+
+- **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
+  on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
+  paint away; Shift-click draws a straight line from the last point; **Clear strokes** empties the layer.
+  Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
+  works too.
+- **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
+  longer while the model loads. **Grow** is how far the erased area reaches beyond what you marked, to take in the
+  soft rim of a watermark.
+- **Nothing is written yet.** A bar over the image offers **Hold to see it before**, **Discard** and **Keep**.
+  While it is there you can mark and erase more on top. Another image cannot be opened until you keep or
+  discard.
+- **Keep** writes the picture as `name.png` in the image's place, whatever format it had, after asking. The image
+  as it was is kept with the [backups](#backups); with backups off it is replaced. The mask, tags and caption
+  stay with the image. Only the marked places and a few pixels around them differ from the original.
+- **What to expect.** LaMa is good at plain or regular surroundings: sky, walls, fabric, flat colour. It cannot
+  invent detail, so something large over a face or a complicated pattern comes out as a smear. Each group of marks
+  is worked on at 512 by 512 pixels, so a very large marked area is filled in less sharply than a small one.
+- **Setting it up.** The first time, **Set up…** on the Inpaint bar downloads the model (208 MB; LaMa is under the
+  Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
+  server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
+  environment for it is made as well. The small cross beside the state deletes the model again.
+
+### Generating in the marked area (through ComfyUI)
+
+For what Erase cannot rebuild, such as a watermark across a face or a detailed pattern, the marked place can be
+filled by a diffusion model instead. Datasetup runs no such model. It hands the job to **your own ComfyUI**, with
+a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
+
+**Once: prepare a workflow in ComfyUI.**
+
+1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
+2. Give these nodes titles (double-click a node's title, or right-click the node and choose **Rename**), so that Datasetup knows where things go:
+   - **MS image**: the Load Image node for the picture.
+   - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
+     Datasetup sends is white, and see-through, where to fill, so either kind of node reads it.
+   - **MS prompt** (optional): the text node for the prompt. **MS negative** (optional): the one for the negative
+     prompt.
+   - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
+   - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
+     picture the workflow makes is taken.
+3. Export it with **Export (API)** in ComfyUI's File (or Workflow) menu. An ordinarily saved workflow will not do,
+   and Datasetup says so if you give it one. Export again whenever you change the workflow.
+
+**In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
+
+- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
+  **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
+- Type the **prompt**: what should be in the marked place. Press **Generate**.
+- A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
+- The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
+  (with Erase or Generate).
+- **Change only the marked place** is ticked by default: only the marked place, and a few pixels around it, is
+  taken from ComfyUI's picture, brought to the image's size if the workflow changed it, and the rest of the image
+  stays exactly as it was. This needs erasing or tagging to be set up, because their helper does that work.
+  Unticked, or without that helper, the whole picture is ComfyUI's, and must come back as a PNG of the same size.
+- An address that is not this computer or your local network is allowed, marked in the panel, and asked about
+  before the first run: the image, the mask and the prompt are sent there.
+
+If ComfyUI refuses the workflow, its reason is shown (for example a model file it does not have). Fix it in
+ComfyUI, export again, and retry.
 
 ## Action wheel
 
@@ -863,139 +822,139 @@ The wheel has two layers to begin with, and can have up to four. While it is ope
 
 The wheel is kept with your other settings.
 
-## Keyboard shortcuts
+## Managing the dataset
 
-These are the defaults, chosen to sit under the left hand while the right holds the mouse. **Keys** in the top
-bar lists them all and lets you change any of them.
+### Dataset overview
 
-| Key | Action |
+<img src="images/overview.png" alt="The overview panel: counts of what each image has, image sizes against the training size, bucket shapes, the most used tags and token lengths" width="560">
+
+The chart button above the image list opens one panel of counts for the folder. It changes nothing.
+
+- **What each image has:** how many images there are, and how many lack a tags file, a caption file or a mask,
+  have nearly empty text, or are unsaved. A count that lists something is a link: it closes the panel and switches
+  that filter on.
+- **Nearly empty text** counts a tags file with fewer than 3 tags and a caption with fewer than 5 words, an
+  emptied file included. Both numbers can be changed at the top of the panel; 1 and 1 count only empty files. This is how a file that was cleared by accident outside Datasetup shows up; inside
+  Datasetup, saving an emptied text removes its file, so the image then counts under "no tags file".
+- **Image size:** set the training size at the top, as the side of a square in pixels or as megapixels (1 MP is
+  the area of 1024 × 1024). Images with fewer pixels than that are "a little small", and with fewer than half
+  "much too small".
+- **Shapes:** the buckets a trainer would resize the images to at that size, sides in steps of 64. Trainers differ
+  in detail, so the counts are a guide. A shape that only one or two images have is shown in orange.
+- **Tags:** the most used, how many different ones there are, and how many are used by one image only, which is
+  where a misspelt tag shows.
+- **Length in tokens:** how many images' texts fall within each step, for the tokenizer chosen in Settings.
+
+Four filters exist only for these links: much too small, unusual shape, nearly empty text, a tag used once. Each
+shows in the row of switches, in orange, while it is on; a click on it switches it off.
+
+### Duplicate detection
+
+![Three copies of one picture side by side, each with its size and what belongs to it, and the buttons to put the others away](images/duplicates.png)
+
+Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its
+progress, and then lists only the images that have a duplicate, in sets under headings.
+
+| Level | What it lists |
 |---|---|
-| B / E / X | Brush, eraser, switch between the two |
-| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
-| I / Shift+I | Inpaint brush / erase what is marked from the image |
-| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
-| Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
-| 3 / 4, or Shift+wheel | Harder / softer brush |
-| A / D | Previous / next image |
-| Tab | Next view mode |
-| Q (hold) | The action wheel: see below |
-| C, or the eye button | Show or hide the mask |
-| F | Fit to window |
-| Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
-| Shift+F / Shift+R | Fill holes, remove specks |
-| Shift+V / Ctrl+X | Invert the selection, erase inside it |
-| Shift+W | Detect from words |
-| Esc | Clear the selection |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
-| Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
-| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
-| Wheel, Space-drag, middle-drag | Zoom, pan |
-| Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
-| Shift-click | Straight line from the last brush point |
-| Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
+| Same file | copies that are equal byte for byte |
+| Same picture | also the same picture resized or saved again: smaller, as JPEG, PNG or WebP, a little lighter or darker, in grey, or with a small mark added |
+| Similar | also pictures that are nearly the same, such as one with a few percent cropped off its edges, or neighbouring video frames. Some of these sets will not be duplicates |
 
-The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
-L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
+- **Mirrored copies too** also counts a left-to-right mirrored copy.
+- **Click a set's heading** to select its images and see them side by side, each with its size, file size and
+  whether it has tags, a caption or a mask.
+- **Keep** marks the image proposed to stay: the largest, then the one with more of tags, caption and mask, then
+  the larger file. **Keep this one** on another image chooses that one instead.
+- **Put the others away** moves the rest of the set, each with its mask, tags and caption, into a folder named
+  `duplicates` inside the image's own folder (the name can be changed in Settings). **Put all extras away** does
+  it for every set listed. It is all or nothing: if a move fails, those already made are taken back.
+- **Not duplicates** leaves a set out from now on. Settings can bring such sets back.
+- The round arrow looks at every image afresh, for when files were changed outside Datasetup.
 
-## Settings
+Nothing is deleted. Datasetup does not list what is in `duplicates`; to have an image listed again, move its
+files back by hand. A trainer that reads sub-folders would read that folder: move it away before training if
+yours does.
 
-**Settings** has its sections down the left side; a click on one shows its settings:
+What it cannot find: a copy with a tenth or more cropped away, a rotated copy, and copies of pictures that are
+almost one flat colour, where there is too little to compare.
 
-| Section | What is in it |
+### Cropping
+
+<img src="images/crop.png" alt="Cropping: a rectangle with handles over the image, and a bar with its position, size and shape as exact numbers" width="520">
+
+**Crop** in the top bar, in either workspace, opens a bar of numbers over the image and a rectangle on it.
+
+- **X, Y, W, H** are in pixels of the image and can be typed exactly. A typed number is kept: a new X or Y
+  shortens the rectangle sooner than move it.
+- **Shape:** free, as the image, a list of common ratios, or any two numbers of your own. The rectangle then
+  keeps that shape while you drag or type.
+- Drag a handle to resize, drag inside to move, drag outside to draw a new one. The arrow keys move it by one
+  pixel, or ten with Shift. Enter crops; Esc leaves.
+
+**What a crop writes.** You are first shown each image's size before and after. Then, for each image:
+
+- the crop is saved as `name-crop.png`, with `name-crop-masklabel.png` cut to match and the tags and caption
+  copied to `name-crop.txt` and `name-crop.caption`;
+- the image it came from, with its mask, tags and caption, is moved unchanged into a folder named `originals`
+  inside the image's own folder (the name is a setting).
+
+Nothing is deleted. Datasetup does not list what is in `originals`. A trainer that reads sub-folders would
+train on them: move that folder away first if yours does.
+
+**Several images at once.** In Tags & captions, select several images and crop: the one rectangle crops them
+all. For an image of another size, the rectangle is placed at the same relative position, and its own resulting
+size is in the list you are shown first.
+
+**All or nothing.** Every image is checked before any file is touched. If something stands in the way, you are
+shown which images and why, and nothing has been changed. You can then crop the others without them, cancel to
+change the rectangle or the selection, or, where it is possible, crop **anyway**:
+
+| In the way | What "anyway" does |
 |---|---|
-| General | Your defaults, what happens on closing, the colour picker |
-| Display | How masks and selections are drawn |
-| Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
-| Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
-| Tags and captions | File endings, what happens on save, token counts |
-| Tag help | Suggestions while typing, and the underlining of tags that may be redundant |
-| AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
+| A crop of the same name is already there | The earlier crop is moved into `originals` as well |
+| Not a PNG, in a browser that adds privacy noise | It is cropped with that slight noise in its pixels |
+| The image cannot be read, the rectangle covers all of it, or two images would get the same name | Not possible: leave it out |
 
-The box above them finds a setting wherever it is: type part of its name or of its description (the text shown
-when the pointer rests on it), and every setting that has it is listed, under the name of its section. Empty the
-box, or click a section, to go back. The section last open is the one shown the next time.
+After that, every crop is made in memory first and only then written. If a step of the writing fails, the steps
+already taken are taken back, and you are told that no image was cropped.
 
-**Language.** Settings → General → **Language** puts Datasetup's own words in English, Spanish (Español),
-Japanese (日本語) or Simplified Chinese (简体中文). Left on Automatic, it follows your browser's language. The
-buttons, labels, choices, the descriptions shown when the pointer rests on a control, and the notices, questions
-and counts the program writes as it goes are translated. Still in English in every language: what the server
-itself reports (most error messages, and the progress of setting up SAM, the tagger and the captioner), and what
-a language model or another program answers. This guide, the SAM guide and the README are also in the three
-languages. The translations were made with the help of AI and have not been reviewed by native speakers:
-corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
-language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
+**Cropping again and going back.** A crop of `name-crop` keeps that name, and the earlier crop joins the
+originals. **Restore original**, in the crop bar of a cropped image, brings back the first original and its
+mask, and puts the crop away in `originals`, with any `.bak` files it had. The tags and caption stay as they
+are at that moment, under the original's name. With several crops selected the button restores them all, and
+like cropping it is all or nothing: if one original cannot be brought back, the steps already taken are taken
+back and you are told.
 
-Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
-current values as your own defaults and reset everything to them, or to the original values. To reset less:
-double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
-panel group.
+**File size.** A crop is packed the way image editors pack a PNG, so it is no larger than the image it was cut
+from. Masks are packed the same way. **PNG compression** in Settings goes from 1 (fastest, largest) to 9 (slowest, smallest); the picture is
+identical at every level. The level applies when Datasetup runs through its server (the launcher). A browser
+that opened the folder by itself has only its own fixed level, about 6.
 
-When the page is served by `datasetup_server.py`, settings are also kept in `local_settings.json` beside it,
-so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
+**Exactness.** A PNG is cropped by cutting its own rows, so the result is exact and keeps its colour profile.
+Any other format has to be redrawn by the browser and is saved as a PNG; a colour profile is not kept. Brave,
+and Firefox with its strictest privacy setting, add slight noise to pictures a page redraws: there, anything
+but a PNG is reported before the crop, as above.
 
-## Memory and session data
+### Rename and number
 
-- Every image you visit keeps its edits and its undo/redo history while the page is open, saved or not.
-- Closing or reloading the page discards unsaved edits. The browser asks first.
-- If the masks and their history pass the memory limit in Settings, the oldest history of images not on screen
-  is dropped first. Unsaved masks themselves are never dropped.
-- The **memory** figure at the bottom right counts what the page holds: masks and their history, thumbnails,
-  the image on screen, and the texts and lists read so far. Click it for a breakdown.
+The arrow on **Save all** also has **Rename and number…**. It gives the images one name and a running number, in
+the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image keeps its kind of file.
 
-## Files and output
-
-- The mask: `name-masklabel.png` beside `name.jpg` (or whatever the image is), unless you choose otherwise under
-  [Where masks are kept](#where-masks-are-kept).
-- `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
-  workspace.
-- `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
-- A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
-  cropped from (see [Cropping](#cropping)).
-- A folder `duplicates` holding the images you put away as duplicates, with their files (see
-  [Duplicate detection](#duplicate-detection)).
-- Backups, described next.
-
-Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Datasetup
-keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
-`local_tagger.json`, `local_caption.json`, `local_comfy.json`)
-and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` and `tokenizers`.
-
-### Where masks are kept
-
-Settings → Masks → **Keep masks** has three ways. Masks are PNG files in each, and white is trained.
-
-| Way | The mask of `cat.jpg` in the folder `set` | Read by |
-|---|---|---|
-| Beside the image, with an ending | `set/cat-masklabel.png` | OneTrainer, Fizgig |
-| In a folder inside the image folder | `set/masks/cat.png` | ai-toolkit (`mask_path`), kohya's scripts (`conditioning_data_dir`) |
-| In a folder beside the image folder | `set_masks/cat.png` | the same two |
-
-- **Mask files end in** changes `-masklabel`, for a trainer that wants another ending such as `_mask`. Choose one
-  that no image's name ends with, since a file with it is taken as a mask.
-- **Masks go to the folder** names the folder inside the image folder. With sub-folders included, each folder of
-  images has its own. The name may begin with a dot: `.masks`.
-- **Its name adds** is what the folder beside the image folder adds to that folder's name: `_masks` gives
-  `set_masks` for `set`. Sub-folders are repeated inside it (`set_masks/sub/dog.png` for `set/sub/dog.jpg`). This
-  way needs Datasetup's server: opened as a file, the page cannot reach outside the folder you give it, and keeps
-  masks beside the images instead.
-- **Changing any of these with a folder open** offers to move that folder's masks to the new place and name. If a
-  move fails, those already made are taken back. Left where they are, the old masks no longer count as masks.
-- **In a folder, a mask shares its name with its image**, so wherever an image goes its mask goes to the matching
-  place: `originals/masks`, `duplicates/masks` and `backups/masks` inside the image folder, or `originals`,
-  `duplicates` and `backups` inside the folder beside it.
-
-**What the trainers do with a folder**, found by running each one's own loading code over folders made here:
-
-| | ai-toolkit | kohya's scripts |
-|---|---|---|
-| Sub-folders of the image folder | Read as images, every one, except folders whose names begin with a dot | Not read |
-| Finds a mask | In `mask_path`, by the image's name with `.jpg`, `.jpeg`, `.png` or `.webp`; only at the top of that folder, also for images in sub-folders | In `conditioning_data_dir`, by the image's name with any image ending, so a `.png` mask for a `.jpg` image is found |
-| An image without a mask | Trained whole | The run stops with an error |
-
-So for ai-toolkit, keep masks beside the image folder or in `.masks`, never in a plain `masks` folder inside it,
-and keep `originals`, `backups` and `duplicates` out of what it reads. For kohya's scripts every image needs a
-mask. [Exporting](#exporting-for-training) takes care of each of these. A whole training run was not made with
-either; what was run is the part of each trainer that reads the folder.
+- **Name** comes before the number. Left empty, the images are called by their numbers alone.
+- **Start at** is the first number; **Digits** is how many digits a number has at least (more are used when the
+  images need them).
+- **Rename:** all the images the list shows (so a filter narrows it), or, when several are chosen, only those.
+- **What goes with an image:** its tags, caption and mask, and its files in the folders of backups and of crop
+  originals. The list under the boxes shows the first and the last new names before anything happens.
+- **Sub-folders:** each is numbered by itself. **Settings → Files and folders → When renaming, number sub-folders in one run** makes
+  the numbers run on from one folder into the next. An image never leaves its folder.
+- **It stops before it starts** when a new name is taken by a file that is not being renamed, when a stray file
+  would pass for a renamed image's tags, caption or mask, or when two images of one name share their files.
+  Unsaved changes have to be saved first. Should a file fail to move half way, the moves already made are taken
+  back.
+- **Undo the last renaming**, in the same menu, puts the old names back. The old names are kept in the browser's
+  storage for the page, so this works after a restart too, in the same browser, until the next renaming.
 
 ### Exporting for training
 
@@ -1049,38 +1008,60 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
 Opened as a file, without the server, the page asks the browser for the destination folder; the folder beside
 the copy is then not on offer, since the browser gives access to the chosen folder only.
 
-### Rename and number
+## Files and safety
 
-The arrow on **Save all** also has **Rename and number…**. It gives the images one name and a running number, in
-the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image keeps its kind of file.
+- The mask: `name-masklabel.png` beside `name.jpg` (or whatever the image is), unless you choose otherwise under
+  [Where masks are kept](#where-masks-are-kept).
+- `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
+  workspace.
+- `name.png` in the image's place when you keep an [erased](#erasing-from-the-image-inpainting) picture.
+- A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
+  cropped from (see [Cropping](#cropping)).
+- A folder `duplicates` holding the images you put away as duplicates, with their files (see
+  [Duplicate detection](#duplicate-detection)).
+- Backups, described next.
 
-- **Name** comes before the number. Left empty, the images are called by their numbers alone.
-- **Start at** is the first number; **Digits** is how many digits a number has at least (more are used when the
-  images need them).
-- **Rename:** all the images the list shows (so a filter narrows it), or, when several are chosen, only those.
-- **What goes with an image:** its tags, caption and mask, and its files in the folders of backups and of crop
-  originals. The list under the boxes shows the first and the last new names before anything happens.
-- **Sub-folders:** each is numbered by itself. **Settings → Files and folders → When renaming, number sub-folders in one run** makes
-  the numbers run on from one folder into the next. An image never leaves its folder.
-- **It stops before it starts** when a new name is taken by a file that is not being renamed, when a stray file
-  would pass for a renamed image's tags, caption or mask, or when two images of one name share their files.
-  Unsaved changes have to be saved first. Should a file fail to move half way, the moves already made are taken
-  back.
-- **Undo the last renaming**, in the same menu, puts the old names back. The old names are kept in the browser's
-  storage for the page, so this works after a restart too, in the same browser, until the next renaming.
+Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Datasetup
+keeps your settings (`local_settings.json`), your SAM, tagger and captioner choices (`local_sam.json`,
+`local_tagger.json`, `local_caption.json`, `local_comfy.json`)
+and, only if you ask for them, the folders `sam_env`, `tag_env`, `cap_env`, `models`, `tag_lists` and `tokenizers`.
 
-### Showing a file in the file manager
+### Where masks are kept
 
-Right-click an image in the list or the grid to show one of its files in your system's file manager (File
-Explorer, Finder, or the one your Linux desktop uses), with the file selected. The menu lists the files that
-exist: the image, its tags file, its caption file and its mask.
+Settings → Masks → **Keep masks** has three ways. Masks are PNG files in each, and white is trained.
 
-- The same menu opens from the file name above the Tags or Caption box, from the image's name in the status bar,
-  and from a tile when several images are shown side by side.
-- A tags or caption file that has not been saved yet is not offered.
-- It needs the server, and works only on the computer the server runs on. On Linux, a file manager that cannot
-  be told which file to select opens the folder instead.
-- Hold Shift while right-clicking for the browser's own menu.
+| Way | The mask of `cat.jpg` in the folder `set` | Read by |
+|---|---|---|
+| Beside the image, with an ending | `set/cat-masklabel.png` | OneTrainer, Fizgig |
+| In a folder inside the image folder | `set/masks/cat.png` | ai-toolkit (`mask_path`), kohya's scripts (`conditioning_data_dir`) |
+| In a folder beside the image folder | `set_masks/cat.png` | the same two |
+
+- **Mask files end in** changes `-masklabel`, for a trainer that wants another ending such as `_mask`. Choose one
+  that no image's name ends with, since a file with it is taken as a mask.
+- **Masks go to the folder** names the folder inside the image folder. With sub-folders included, each folder of
+  images has its own. The name may begin with a dot: `.masks`.
+- **Its name adds** is what the folder beside the image folder adds to that folder's name: `_masks` gives
+  `set_masks` for `set`. Sub-folders are repeated inside it (`set_masks/sub/dog.png` for `set/sub/dog.jpg`). This
+  way needs Datasetup's server: opened as a file, the page cannot reach outside the folder you give it, and keeps
+  masks beside the images instead.
+- **Changing any of these with a folder open** offers to move that folder's masks to the new place and name. If a
+  move fails, those already made are taken back. Left where they are, the old masks no longer count as masks.
+- **In a folder, a mask shares its name with its image**, so wherever an image goes its mask goes to the matching
+  place: `originals/masks`, `duplicates/masks` and `backups/masks` inside the image folder, or `originals`,
+  `duplicates` and `backups` inside the folder beside it.
+
+**What the trainers do with a folder**, found by running each one's own loading code over folders made here:
+
+| | ai-toolkit | kohya's scripts |
+|---|---|---|
+| Sub-folders of the image folder | Read as images, every one, except folders whose names begin with a dot | Not read |
+| Finds a mask | In `mask_path`, by the image's name with `.jpg`, `.jpeg`, `.png` or `.webp`; only at the top of that folder, also for images in sub-folders | In `conditioning_data_dir`, by the image's name with any image ending, so a `.png` mask for a `.jpg` image is found |
+| An image without a mask | Trained whole | The run stops with an error |
+
+So for ai-toolkit, keep masks beside the image folder or in `.masks`, never in a plain `masks` folder inside it,
+and keep `originals`, `backups` and `duplicates` out of what it reads. For kohya's scripts every image needs a
+mask. [Exporting](#exporting-for-training) takes care of each of these. A whole training run was not made with
+either; what was run is the part of each trainer that reads the folder.
 
 ### Sub-folders
 
@@ -1137,13 +1118,103 @@ storage for the page. The undo history, selections and a crop that was not appli
 turned off under **Settings → General**; a change made in the last three seconds or so before a crash may not
 have been put aside yet.
 
-## Server mode
+### Memory and session data
+
+- Every image you visit keeps its edits and its undo/redo history while the page is open, saved or not.
+- Closing or reloading the page discards unsaved edits. The browser asks first.
+- If the masks and their history pass the memory limit in Settings, the oldest history of images not on screen
+  is dropped first. Unsaved masks themselves are never dropped.
+- The **memory** figure at the bottom right counts what the page holds: masks and their history, thumbnails,
+  the image on screen, and the texts and lists read so far. Click it for a breakdown.
+
+## Reference
+
+### Keyboard shortcuts
+
+These are the defaults, chosen to sit under the left hand while the right holds the mouse. **Keys** in the top
+bar lists them all and lets you change any of them.
+
+| Key | Action |
+|---|---|
+| B / E / X | Brush, eraser, switch between the two |
+| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
+| I / Shift+I | Inpaint brush / erase what is marked from the image |
+| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
+| 3 / 4, or Shift+wheel | Harder / softer brush |
+| A / D | Previous / next image |
+| Tab | Next view mode |
+| Q (hold) | The [action wheel](#action-wheel) |
+| C, or the eye button | Show or hide the mask |
+| F | Fit to window |
+| Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
+| Shift+F / Shift+R | Fill holes, remove specks |
+| Shift+V / Ctrl+X | Invert the selection, erase inside it |
+| Shift+W | Detect from words |
+| Esc | Clear the selection |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
+| Wheel, Space-drag, middle-drag | Zoom, pan |
+| Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
+| Shift-click | Straight line from the last brush point |
+| Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
+
+The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
+L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
+
+### Settings
+
+**Settings** has its sections down the left side; a click on one shows its settings:
+
+| Section | What is in it |
+|---|---|
+| General | Your defaults, what happens on closing, the colour picker |
+| Display | How masks and selections are drawn |
+| Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
+| Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
+| Tags and captions | File endings, what happens on save, token counts |
+| Tag help | Suggestions while typing, and the underlining of tags that may be redundant |
+| AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
+
+The box above them finds a setting wherever it is: type part of its name or of its description (the text shown
+when the pointer rests on it), and every setting that has it is listed, under the name of its section. Empty the
+box, or click a section, to go back. The section last open is the one shown the next time.
+
+**Language.** Settings → General → **Language** puts Datasetup's own words in English, Spanish (Español),
+Japanese (日本語) or Simplified Chinese (简体中文). Left on Automatic, it follows your browser's language. The
+buttons, labels, choices, the descriptions shown when the pointer rests on a control, and the notices, questions
+and counts the program writes as it goes are translated. Still in English in every language: what the server
+itself reports (most error messages, and the progress of setting up SAM, the tagger and the captioner), and what
+a language model or another program answers. This guide, the SAM guide and the README are also in the three
+languages. The translations were made with the help of AI and have not been reviewed by native speakers:
+corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
+language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
+
+Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
+current values as your own defaults and reset everything to them, or to the original values. To reset less:
+double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
+panel group.
+
+When the page is served by `datasetup_server.py`, settings are also kept in `local_settings.json` beside it,
+so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
+
+### Choosing a colour
+
+Every colour in Datasetup (a highlight group, the mask, the selection) is chosen in the same small picker,
+which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
+instead, and it is used by itself if Datasetup's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
+B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
+
+### Server mode, exiting and privacy
+
+**Server mode**
 
 In server mode, **Open** shows this computer's own folder window (the server opens it, since the
 browser cannot). If no such window can be shown, the page asks for the path as text instead; Shift-click
 **Open** to type or paste a path directly.
 
-## Exiting
+**Exiting**
 
 - **Exit** offers to save unsaved masks, then stops the server; its window closes by itself.
 - Closing the tab or the browser also stops the server, a few seconds after the last Datasetup tab is gone.
@@ -1154,7 +1225,7 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 - Both the question about unsaved masks and the automatic stop can be turned off under **Settings → General**.
   `--keep-running` on the server's command line also disables the automatic stop.
 
-## Privacy and technical reference
+**Privacy and technical reference**
 
 Brave and Firefox can add slight noise to pictures a page reads back from a canvas. Datasetup reads and
 writes PNG masks with its own code, so mask values stay exact. A mask stored as something other than PNG
