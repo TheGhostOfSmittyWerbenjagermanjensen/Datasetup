@@ -874,6 +874,35 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the fol
                "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
 
 
+def _reveal_windows(full):
+    """Ask the Windows shell to show the file: SHOpenFolderAndSelectItems, which uses a window that already shows
+    the folder and scrolls to the file, where `explorer /select` opens a new window each time and leaves the file
+    out of sight. -> False when the shell could not be asked, and the caller falls back on that command."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        shell32, ole32 = ctypes.windll.shell32, ctypes.windll.ole32
+        ole32.CoInitialize.argtypes, ole32.CoInitialize.restype = [ctypes.c_void_p], ctypes.c_long
+        shell32.ILCreateFromPathW.argtypes, shell32.ILCreateFromPathW.restype = [wintypes.LPCWSTR], ctypes.c_void_p
+        shell32.ILFree.argtypes, shell32.ILFree.restype = [ctypes.c_void_p], None
+        shell32.SHOpenFolderAndSelectItems.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, wintypes.DWORD]
+        shell32.SHOpenFolderAndSelectItems.restype = ctypes.c_long
+        began = ole32.CoInitialize(None)              # each request has its own thread; below 0, COM is already set up another way
+        try:
+            item = shell32.ILCreateFromPathW(full)
+            if not item:
+                return False
+            try:                                      # with no list of items, the path itself is the one to select
+                return shell32.SHOpenFolderAndSelectItems(item, 0, None, 0) == 0
+            finally:
+                shell32.ILFree(item)
+        finally:
+            if began >= 0:
+                ole32.CoUninitialize()
+    except (OSError, AttributeError, ImportError, ValueError, TypeError):
+        return False
+
+
 def reveal(full):
     """Show the file `full` in this computer's file manager, selected where the file manager can be told to.
     -> {"selected": bool}; ValueError when the file is gone or no file manager could be started."""
@@ -887,7 +916,8 @@ def reveal(full):
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     try:
         if sys.platform == "win32":
-            subprocess.Popen('explorer /select,"' + full + '"')     # Explorer's own spelling; a Windows path holds no quote
+            if not _reveal_windows(full):
+                subprocess.Popen('explorer /select,"' + full + '"')  # Explorer's own spelling; a Windows path holds no quote
             return {"selected": True}
         if sys.platform == "darwin":
             subprocess.Popen(["open", "-R", full], **quiet)
