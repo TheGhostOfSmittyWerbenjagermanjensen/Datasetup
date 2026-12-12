@@ -16,6 +16,8 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
   const drag = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(150); };
   const clipOf = async (sel, pad = 10) => { const r = await page.locator(sel).boundingBox(); return { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: r.width + pad * 2, height: r.height + pad * 2 }; };
   const shot = (name, clip) => page.screenshot({ path: path.join(OUT, name), clip });
+  // The two top bars are taken in a 1920 window, where the keys show beside the words and the options fit one row.
+  const wide = async (fn) => { await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(400); await fn(); await page.setViewportSize({ width: 1760, height: 1000 }); await page.waitForTimeout(400); };
 
   // the Tags & captions workspace, which the page opens in: tags coloured by group, a caption, token counts
   await page.waitForFunction(() => Datasetup.tokCount('a') !== null);
@@ -25,7 +27,7 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
     { name: 'Place', color: '#4caf7a', words: 'meadow, hills, tree, outdoors', on: true }]));
   await page.waitForTimeout(500); await shot('tags.png');
   // its top bar, which has no tools and no options bar under it
-  { const r = await page.locator('header').boundingBox(); await shot('toolbar-tags.png', { x: 0, y: 0, width: 1760, height: r.y + r.height + 2 }); }
+  await wide(async () => { const r = await page.locator('header').boundingBox(); await shot('toolbar-tags.png', { x: 0, y: 0, width: 1920, height: r.y + r.height + 2 }); });
 
   // the switches under "Filter by name", two of them on
   await page.click('#fcNotags'); await page.click('#fcNocap'); await page.waitForTimeout(300);
@@ -62,7 +64,7 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
 
   // the top bar and the options bar of the SAM click tool
   await page.keyboard.press('s'); await page.waitForTimeout(500); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-  { const r = await page.locator('#opts').boundingBox(); await shot('toolbar.png', { x: 0, y: 0, width: 1760, height: r.y + r.height + 2 }); }
+  await wide(async () => { const r = await page.locator('#opts').boundingBox(); await shot('toolbar.png', { x: 0, y: 0, width: 1920, height: r.y + r.height + 2 }); });
 
   // the SAM set-up panel
   await page.click('#bSettings'); await page.evaluate(() => Datasetup.secReveal('bSamSetup')); await page.click('#bSamSetup'); await page.waitForTimeout(500);
