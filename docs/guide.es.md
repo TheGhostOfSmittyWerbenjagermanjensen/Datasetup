@@ -1149,6 +1149,20 @@ su tipo de archivo.
   guardan en el almacenamiento del navegador para la página, así que esto funciona también tras un reinicio, en
   el mismo navegador, hasta el siguiente renombrado.
 
+### Mostrar un archivo en el gestor de archivos
+
+Un clic derecho en una imagen de la lista o de la cuadrícula muestra uno de sus archivos en el gestor de
+archivos del sistema (el Explorador de archivos, Finder o el del escritorio Linux), con el archivo seleccionado.
+El menú enumera los archivos que existen: la imagen, su archivo de etiquetas, su archivo de descripción y su
+máscara.
+
+- El mismo menú se abre desde el nombre de archivo que hay sobre el cuadro de etiquetas o de descripción, desde
+  el nombre de la imagen en la barra de estado y desde una miniatura cuando se muestran varias imágenes juntas.
+- Un archivo de etiquetas o de descripción que aún no se ha guardado no se ofrece.
+- Requiere el servidor, y solo funciona en el ordenador donde se ejecuta el servidor. En Linux, un gestor de
+  archivos al que no se le puede indicar qué archivo seleccionar abre la carpeta.
+- Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
+
 ### Subcarpetas
 
 **Incluir subcarpetas**, en Ajustes, lista también las imágenes de las carpetas que hay dentro de la que se abre;

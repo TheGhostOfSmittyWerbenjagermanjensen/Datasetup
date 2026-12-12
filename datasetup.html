@@ -1656,6 +1656,7 @@ function buildList() {
     const tags = document.createElement('div'); tags.className = 'tags';
     row.append(c, nm, tags); e.row = row; e.thumb = c;
     row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
+    row.addEventListener('contextmenu', (ev) => revealMenu(ev, e));
     list.append(row); thumbObserver.observe(row); updateRow(e);
   });
   applyFilter(); setTimeout(pumpThumbs, 300);
@@ -3998,7 +3999,7 @@ function renderSelGrid() {
       const tile = document.createElement('div'); tile.className = 'tile'; tile._entry = e;
       const c = document.createElement('canvas'); c.width = c.height = px;
       const nm = document.createElement('span'); nm.textContent = e.rel;
-      tile.append(c, nm); tile.onclick = () => { showAll = false; paintPicked(); gotoIndex(state.entries.indexOf(e)); };
+      tile.append(c, nm); tile.addEventListener('contextmenu', (ev) => revealMenu(ev, e)); tile.onclick = () => { showAll = false; paintPicked(); gotoIndex(state.entries.indexOf(e)); };
       grid.append(tile); jobs.push([e, c]);
     }
     dupDress(grid);
@@ -4153,6 +4154,46 @@ function wireList() {
 }
 function showFiltMode() { $('bFiltAll').classList.toggle('on', S.filtMode !== 'any'); $('bFiltAny').classList.toggle('on', S.filtMode === 'any'); }
 
+/* ============================================================ showing a file in the system's file manager
+   A right-click on an image in the list, on a tile of the chosen images, on the file name above the Tags or
+   Caption box, or on the name in the status bar offers the files that go with the image. Only the server can
+   start the file manager, so without it the menu says so. */
+function revealWord() { const os = MS && MS.os || ''; return os === 'win32' ? lt('Show in File Explorer') : os === 'darwin' ? lt('Show in Finder') : lt('Show in the file manager'); }
+/* The files of the image `e` that are there: [{ label, rel, ext }]. `only` keeps one kind: 'tags' or 'caption'. */
+function revealItems(e, only) {
+  const out = [];
+  if (!only) out.push({ label: ltf('Image: {name}', { name: e.name }), rel: e.rel });
+  for (const kind of ['tags', 'caption']) {
+    if ((only && only !== kind) || !(e.has && e.has[kind])) continue;
+    const name = e.stem + extOf(kind);
+    out.push({ label: kind === 'tags' ? ltf('Tags file: {name}', { name }) : ltf('Caption file: {name}', { name }), rel: e.rel, ext: extOf(kind) });
+  }
+  if (!only && e.hasMask && e.maskName) out.push({ label: ltf('Mask: {name}', { name: e.maskName }), rel: relOf(e, maskLane(), e.maskName) });
+  return out;
+}
+async function revealGo(item) {
+  try {
+    const q = new URLSearchParams({ rel: item.rel }); if (item.ext) q.set('ext', item.ext);
+    const r = await (await api('/api/reveal?' + q, { method: 'POST' })).json();
+    if (!r.selected) toast(lt('The folder is open. This file manager cannot be told which file to select.'));
+  } catch (err) { toast(err.message || String(err), true); }
+}
+function revealMenu(ev, e, only) {
+  if (!e || ev.shiftKey) return;                           // with Shift, the browser's own menu
+  ev.preventDefault();
+  const menu = $('ctx'); menu.textContent = '';
+  const head = document.createElement('div'); head.className = 'note'; menu.append(head);
+  const items = MS ? revealItems(e, only) : [];
+  head.textContent = !MS ? lt('Showing a file in the file manager needs Datasetup’s server.') : items.length ? revealWord() : lt('That file is not there yet. It is written when you save.');
+  for (const it of items) { const b = document.createElement('button'); b.textContent = it.label; b.onclick = () => { menu.hidden = true; revealGo(it); }; menu.append(b); }
+  menu.hidden = false;
+  menu.style.left = Math.max(6, Math.min(ev.clientX, innerWidth - menu.offsetWidth - 6)) + 'px'; menu.style.top = Math.max(6, Math.min(ev.clientY, innerHeight - menu.offsetHeight - 6)) + 'px';
+}
+function wireReveal() {
+  $('tagInfo').addEventListener('contextmenu', (ev) => revealMenu(ev, curEntry(), 'tags'));
+  $('capInfo').addEventListener('contextmenu', (ev) => revealMenu(ev, curEntry(), 'caption'));
+  $('sName').addEventListener('contextmenu', (ev) => revealMenu(ev, curEntry()));
+}
 /* ============================================================ the selected images, bulk edits, the dataset's tags */
 /* The right panel of Tags & captions has three faces: "This image" (its two text boxes), "Selected" (what the chosen
    images share and where they differ) and "Bulk" (add, remove, replace across many). Below them, a tab lists every
@@ -7773,6 +7814,8 @@ const TIPS = {
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
+  sName: 'The image that is open. Right-click to show its files in the file manager.',
+  tagInfo: 'The tags file of this image. Right-click to show it in the file manager.', capInfo: 'The caption file of this image. Right-click to show it in the file manager.',
   sMem: 'What Datasetup is holding in memory. Click for a breakdown.',
   bSettings: 'Defaults, memory, backups and SAM set-up.',
   bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
@@ -7949,7 +7992,7 @@ function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = tru
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -8011,7 +8054,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { thumbCfg, memParts, memNote, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { thumbCfg, revealItems, memParts, memNote, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

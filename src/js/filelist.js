@@ -14,6 +14,7 @@ function buildList() {
     const tags = document.createElement('div'); tags.className = 'tags';
     row.append(c, nm, tags); e.row = row; e.thumb = c;
     row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
+    row.addEventListener('contextmenu', (ev) => revealMenu(ev, e));
     list.append(row); thumbObserver.observe(row); updateRow(e);
   });
   applyFilter(); setTimeout(pumpThumbs, 300);

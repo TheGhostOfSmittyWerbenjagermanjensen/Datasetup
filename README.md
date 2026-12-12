@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.20.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.21.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **English** · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -84,6 +84,8 @@ A mask marks which parts of an image training should focus on. Datasetup saves i
 - **Rename and number** images together with their tag, caption and mask files. It can be undone.
 - **Export for training:** a clean copy of the dataset, optionally resized or converted, with masks placed
   where your trainer expects them.
+- **Show a file in your file manager:** right-click an image to open File Explorer, Finder or your Linux file
+  manager with the image, its tags file, its caption file or its mask selected.
 - **Crash recovery:** if the browser crashes or the tab is closed, unsaved tags, captions and masks are
   offered again the next time the folder is opened.
 

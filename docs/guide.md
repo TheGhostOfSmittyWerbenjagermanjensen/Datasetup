@@ -1051,6 +1051,19 @@ the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image 
 - **Undo the last renaming**, in the same menu, puts the old names back. The old names are kept in the browser's
   storage for the page, so this works after a restart too, in the same browser, until the next renaming.
 
+### Showing a file in the file manager
+
+Right-click an image in the list or the grid to show one of its files in your system's file manager (File
+Explorer, Finder, or the one your Linux desktop uses), with the file selected. The menu lists the files that
+exist: the image, its tags file, its caption file and its mask.
+
+- The same menu opens from the file name above the Tags or Caption box, from the image's name in the status bar,
+  and from a tile when several images are shown side by side.
+- A tags or caption file that has not been saved yet is not offered.
+- It needs the server, and works only on the computer the server runs on. On Linux, a file manager that cannot
+  be told which file to select opens the folder instead.
+- Hold Shift while right-clicking for the browser's own menu.
+
 ### Sub-folders
 
 **Include sub-folders**, under Settings, also lists the images in folders inside the one you open; switching it

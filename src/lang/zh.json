@@ -967,7 +967,10 @@
   "tool.lasso": "勾勒一个区域的轮廓，用灰度值填充它。用右键开始则改为擦除它。",
   "tool.select": "选择面板的操作和 SAM 的作用范围：矩形、轮廓，或整块蒙版区域。此后 SAM 只在其中工作，并以更大的尺寸查看它。右键点击清除选区。",
   "thumbAhead": "生成可见的缩略图之后，还会继续生成列表下方的缩略图，最多 1,000 张，这样滚动时它们已经准备好了。如果读取整个文件夹很慢（例如在网络驱动器上），请关闭此项。",
-  "sMem": "Datasetup 当前占用的内存。点击查看明细。"
+  "sMem": "Datasetup 当前占用的内存。点击查看明细。",
+  "sName": "当前打开的图像。右键点击可在文件管理器中显示它的文件。",
+  "tagInfo": "这张图像的标签文件。右键点击可在文件管理器中显示它。",
+  "capInfo": "这张图像的描述文件。右键点击可在文件管理器中显示它。"
  },
  "msgs": {
   "the graphics card": "显卡",
@@ -2025,6 +2028,16 @@
   "Tags and captions read so far": "目前已读取的标签和描述",
   "Tag lists and dictionaries": "标签列表和词典",
   "Unsaved erase result": "未保存的擦除结果",
-  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "浏览器为页面本身占用的内存比这更多，文本和列表的数字是估算值。SAM、打标和描述模型在单独的程序中运行，不计入此处。"
+  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "浏览器为页面本身占用的内存比这更多，文本和列表的数字是估算值。SAM、打标和描述模型在单独的程序中运行，不计入此处。",
+  "Show in File Explorer": "在文件资源管理器中显示",
+  "Show in Finder": "在访达中显示",
+  "Show in the file manager": "在文件管理器中显示",
+  "Image: {name}": "图像：{name}",
+  "Tags file: {name}": "标签文件：{name}",
+  "Caption file: {name}": "描述文件：{name}",
+  "Mask: {name}": "蒙版：{name}",
+  "The folder is open. This file manager cannot be told which file to select.": "文件夹已打开。无法让这个文件管理器选中指定的文件。",
+  "Showing a file in the file manager needs Datasetup’s server.": "在文件管理器中显示文件需要 Datasetup 的服务器。",
+  "That file is not there yet. It is written when you save.": "该文件尚不存在。保存时才会写入。"
  }
 }

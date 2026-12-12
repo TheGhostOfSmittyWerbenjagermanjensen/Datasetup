@@ -1,6 +1,6 @@
 # Datasetup
 
-![Versión](https://img.shields.io/badge/version-2.20.0-8f73d6)
+![Versión](https://img.shields.io/badge/version-2.21.0-8f73d6)
 ![Licencia](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -97,6 +97,9 @@ archivo de imagen aparte.
   deshacer.
 - **Exportar para entrenar:** una copia limpia del dataset, opcionalmente redimensionada o convertida, con las
   máscaras donde las espera el entrenador.
+- **Mostrar un archivo en el gestor de archivos:** un clic derecho en una imagen abre el Explorador de archivos,
+  Finder o el gestor de archivos de Linux con la imagen, su archivo de etiquetas, su archivo de descripción o su
+  máscara seleccionados.
 - **Recuperación tras un cierre inesperado:** si el navegador falla o se cierra la pestaña, las etiquetas,
   descripciones y máscaras sin guardar se ofrecen de nuevo la próxima vez que se abre la carpeta.
 

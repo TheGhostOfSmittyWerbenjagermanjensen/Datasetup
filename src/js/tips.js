@@ -172,6 +172,8 @@ const TIPS = {
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
+  sName: 'The image that is open. Right-click to show its files in the file manager.',
+  tagInfo: 'The tags file of this image. Right-click to show it in the file manager.', capInfo: 'The caption file of this image. Right-click to show it in the file manager.',
   sMem: 'What Datasetup is holding in memory. Click for a breakdown.',
   bSettings: 'Defaults, memory, backups and SAM set-up.',
   bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
