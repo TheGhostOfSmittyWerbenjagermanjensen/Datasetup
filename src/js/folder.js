@@ -246,7 +246,7 @@ async function loadListing(be) {
   let out;
   try { out = await be.list(); } catch (e) { backend = prevBackend; throw e; }
   out.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true, sensitivity: 'base' }));
-  closeDoc();
+  closeDoc(); thumbClear();
   docs.clear(); histBytes = 0; texts.clear(); textsEra++; allTextsState = 0; picked.clear(); pickAnchor = -1; showAll = false; bulkUndo.length = bulkRedo.length = 0;
   state.entries = out; state.cur = -1;
   buildList();

@@ -163,6 +163,16 @@ const D = 'data2/';
   await filt('red dress'); ok(await vis() === '01,02', 'the filter works in any order', await vis()); await filt('');
   await sortTo('name'); ok(await order() === '01,02,03,04' && !(await page.evaluate(() => document.getElementById('bSort').classList.contains('on'))), 'and by name again');
 
+  // ---------------- a grid taller than its column, and thumbnails made once
+  await page.evaluate(() => { Datasetup.setSetting('listMode', 'grid'); Datasetup.setSetting('gridSize', 320); }); await page.waitForTimeout(900);
+  r = await page.evaluate(() => { const l = document.getElementById('list'); return { over: l.scrollHeight > l.clientHeight + 50, tiles: [...l.querySelectorAll('.row')].filter(x => x.style.display !== 'none').map(x => { const b = x.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); }), track: parseFloat(getComputedStyle(l).gridTemplateRows) }; });
+  ok(r.over && r.tiles.length === 4 && r.tiles.every(t => t === r.tiles[0] && t.split('x')[0] === t.split('x')[1]) && Math.abs(r.track - parseInt(r.tiles[0])) < 2, 'thumbnails stay square when the grid is taller than its column and has to scroll', r);
+  let reads = 0; page.on('request', q => { if (/\/api\/file\?/.test(q.url())) reads++; });
+  await page.click('#bList'); await page.waitForTimeout(500); await page.click('#bGrid'); await page.waitForTimeout(700);
+  r = await page.evaluate(() => [...document.querySelectorAll('#list .row canvas')].slice(0, 2).map(c => c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]));
+  ok(reads === 0 && r.every(a => a > 0), 'going to the list and back to the grid draws the thumbnails without reading the images again', { reads, r });
+  await page.evaluate(() => { Datasetup.setSetting('gridSize', 96); Datasetup.setSetting('listMode', 'list'); }); await page.waitForTimeout(400);
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);
