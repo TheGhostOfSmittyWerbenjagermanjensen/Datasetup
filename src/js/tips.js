@@ -46,7 +46,7 @@ const TIPS = {
   gnPrompt: 'What should appear in the marked place. It goes into the workflow’s node titled “MS prompt”.', gnNeg: 'Goes into the node titled “MS negative”, if the workflow has one.',
   gnBlend: 'Ticked, only the marked place (and a few pixels around it) is taken from ComfyUI’s picture, and the rest of the image stays exactly as it was. Unticked, the whole picture is ComfyUI’s. Needs erasing or tagging to be set up.',
   bGnGo: 'Send the image, the mask and the prompt to ComfyUI and wait for the result. It is only shown until you keep it.',
-  gnUrl: 'Where your ComfyUI listens. Usually http://127.0.0.1:8188.', gnFile: 'The workflow you exported from ComfyUI with Export (API).', bGnFile: 'Choose the workflow file in a window.',
+  gnUrl: 'Where your ComfyUI listens. Usually http://127.0.0.1:8188; the desktop app may use another port, such as 8000.', gnFile: 'The workflow you exported from ComfyUI with Export (API).', bGnFile: 'Choose the workflow file in a window.',
   bGnUse: 'Remember the address and the workflow, see whether ComfyUI answers, and look for the titled nodes.',
   bGenStop: 'Tell ComfyUI to stop. Nothing is changed.',
   bErSetup: 'Fetch what erasing needs: the LaMa model, and a Python environment with onnxruntime if there is none yet. You are asked first.', bErCancel: 'Stop the set-up.', bErRemove: 'Delete the downloaded LaMa model to free disk space. You are asked first.',

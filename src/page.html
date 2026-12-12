@@ -678,13 +678,13 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
   <details><summary class="note" style="cursor:pointer">How to prepare the workflow</summary>
-  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (right-click a node, Title):<br>
+  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br>
   <b>MS image</b>: the Load Image node for the picture.<br>
   <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>
   <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br>
   <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br>
   <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br>
-  Export it with <b>Export (API)</b> in ComfyUI's Workflow (or File) menu and give that file above. Export again whenever you change the workflow.</div></details>
+  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.</div></details>
   </div>
 </div>
 <div id="tc" hidden></div>

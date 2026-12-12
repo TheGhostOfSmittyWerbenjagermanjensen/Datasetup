@@ -118,7 +118,7 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
 **Una sola vez: preparar un flujo de trabajo en ComfyUI.**
 
 1. Crear un flujo de trabajo de inpainting y asegurarse de que funciona al ejecutarlo en ComfyUI.
-2. Dar estos títulos a los nodos (clic derecho en un nodo, **Title**), para que Datasetup sepa dónde va cada
+2. Dar estos títulos a los nodos (doble clic en el título de un nodo, o clic derecho en el nodo y **Rename**), para que Datasetup sepa dónde va cada
    cosa:
    - **MS image**: el nodo Load Image de la imagen.
    - **MS mask**: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara.
@@ -129,13 +129,13 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
    - **MS seed** (opcional): un nodo con semilla, que recibe entonces una semilla nueva cada vez.
    - **MS result** (opcional): el nodo Save Image o Preview Image cuya imagen se quiere. Sin él, se toma la
      última imagen que genera el flujo de trabajo.
-3. Exportarlo con **Export (API)** en el menú Workflow (o File) de ComfyUI. Un flujo de trabajo guardado de la
+3. Exportarlo con **Export (API)** en el menú File (o Workflow) de ComfyUI. Un flujo de trabajo guardado de la
    forma normal no sirve, y Datasetup lo indica si se le da uno. Volver a exportar cada vez que se cambie el flujo
    de trabajo.
 
 **En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar…** en la barra de la herramienta Retocar.
 
-- Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`) y el archivo exportado, y pulsar
+- Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
   **Comprobar**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
 - Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
 - Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
