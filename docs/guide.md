@@ -1,5 +1,7 @@
 # Datasetup: the full guide
 
+**English** · [Español](guide.es.md) · [日本語](guide.ja.md) · [简体中文](guide.zh.md)
+
 Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 
 - [Tools](#tools)
@@ -726,8 +728,9 @@ box, or click a section, to go back. The section last open is the one shown the 
 Japanese (日本語) or Simplified Chinese (简体中文). Left on Automatic, it follows your browser's language. The
 buttons, labels, choices, the descriptions shown when the pointer rests on a control, and the notices, questions
 and counts the program writes as it goes are translated. Still in English in every language: what the server
-itself reports (most error messages, and the progress of setting up SAM, the tagger and the captioner), what a
-language model or another program answers, and this guide. The translations were made with the help of AI and have not been reviewed by native speakers:
+itself reports (most error messages, and the progress of setting up SAM, the tagger and the captioner), and what
+a language model or another program answers. This guide, the SAM guide and the README are also in the three
+languages. The translations were made with the help of AI and have not been reviewed by native speakers:
 corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
 language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
 

@@ -226,8 +226,8 @@ El panel derecho tiene cinco pestañas:
   T5 (Flux, SD3), con una marca en el texto donde termina cada tramo de 75 tokens de CLIP.
 - **Las etiquetas que pueden ser redundantes** se subrayan: `dress` junto a `red dress`.
 
-Más en la [guía completa](docs/guide.md#tags-and-captions) (la guía está en inglés), que también trata el
-[autoetiquetado](docs/guide.md#auto-tagging) y la [autodescripción](docs/guide.md#auto-captioning).
+Más en la [guía completa](docs/guide.es.md#etiquetas-y-descripciones), que también trata el
+[autoetiquetado](docs/guide.es.md#autoetiquetado) y la [autodescripción](docs/guide.es.md#autodescripción).
 
 ## Buscar imágenes: filtros y duplicados
 
@@ -252,7 +252,7 @@ Tres cosas acotan la lista, y funcionan juntas:
 *Duplicados: las imágenes de un grupo una junto a otra. Se propone conservar una; las demás se mueven a una
 carpeta `duplicates` con sus etiquetas, descripciones y máscaras.*
 
-Más en la guía: [el filtro](docs/guide.md#the-filter) y [buscar duplicados](docs/guide.md#finding-duplicates).
+Más en la guía: [el filtro](docs/guide.es.md#el-filtro) y [buscar duplicados](docs/guide.es.md#buscar-duplicados).
 
 ## Exportar para entrenar
 
@@ -267,8 +267,8 @@ formato; sus máscaras las siguen. Nada cambia en la carpeta abierta.
 <img src="docs/images/export.png" alt="El diálogo de exportación: la carpeta de destino, el entrenador al que se destina la copia con lo que hay que decirle, y un recuento de lo que se copiará" width="420">
 
 Algunos entrenadores, ai-toolkit entre ellos, leen como imágenes todas las carpetas que hay dentro de la carpeta
-de imágenes, y para eso está la exportación. Más en la guía: [exportar](docs/guide.md#exporting-for-training) y
-[dónde se guardan las máscaras](docs/guide.md#where-masks-are-kept).
+de imágenes, y para eso está la exportación. Más en la guía: [exportar](docs/guide.es.md#exportar-para-entrenar) y
+[dónde se guardan las máscaras](docs/guide.es.md#dónde-se-guardan-las-máscaras).
 
 ## Herramientas de máscara
 
@@ -279,7 +279,7 @@ de imágenes, y para eso está la exportación. Más en la guía: [exportar](doc
 | **Lazo** | Contornear una zona para rellenarla: a mano alzada, con líneas rectas o con una curva suave |
 | **Seleccionar** | Limitar a una zona las acciones del panel y SAM |
 | **Clic SAM** | Hacer clic en un objeto para enmascararlo (requiere [SAM](#sam-31-opcional)) |
-| **Retocar** | Marcar un lugar de la propia imagen para borrarlo o regenerarlo (véase [la guía](docs/guide.md#erasing-from-the-image-inpainting)) |
+| **Retocar** | Marcar un lugar de la propia imagen para borrarlo o regenerarlo (véase [la guía](docs/guide.es.md#borrar-de-la-imagen-inpainting)) |
 | **Desplazar** | Mover la vista |
 
 El panel de la derecha actúa sobre la máscara entera o sobre la selección:
@@ -291,9 +291,9 @@ El panel de la derecha actúa sobre la máscara entera o sobre la selección:
 - **Desenfocar**, **B y N**, **Invertir**, **Vaciar**, **Rellenar todo** y **Eliminar archivo**.
 
 **Recortar**, en la barra superior de ambos espacios de trabajo, corta la imagen en pantalla o todas las
-seleccionadas con un mismo rectángulo y conserva los originales ([guía](docs/guide.md#cropping)).
+seleccionadas con un mismo rectángulo y conserva los originales ([guía](docs/guide.es.md#recortar)).
 
-Las opciones de cada herramienta se describen en la [guía completa](docs/guide.md#tools).
+Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas).
 
 ## Seleccionar dónde se aplican las acciones y SAM
 
@@ -306,7 +306,7 @@ una zona.
 - **Quitarla:** Esc, o la ✕ de la línea superior del panel.
 - **Verla:** las selecciones tienen un contorno discontinuo en movimiento; su color puede cambiarse en Ajustes.
 
-La selección nunca limita las herramientas de pintura. Más en la [guía completa](docs/guide.md#selections).
+La selección nunca limita las herramientas de pintura. Más en la [guía completa](docs/guide.es.md#selecciones).
 
 ## La rueda de acciones
 
@@ -321,7 +321,7 @@ para ejecutarla. Soltar en el centro, o pulsar Esc, para cancelar.
 - **Una rueda propia:** **Teclas → Personalizar la rueda de acciones…** fija qué acción va en cada lugar, añade
   capas y cambia las teclas de capa.
 
-Más en la [guía completa](docs/guide.md#the-action-wheel).
+Más en la [guía completa](docs/guide.es.md#la-rueda-de-acciones).
 
 <img src="docs/images/wheel-editor.png" alt="El editor de la rueda: cada capa como una cuadrícula de opciones dispuestas como la rueda" width="420">
 
@@ -346,7 +346,7 @@ barra superior, las lista todas y permite cambiar cualquiera.
 | Clic derecho | Lo contrario de la herramienta: borrar con el pincel, quitar con el clic SAM |
 
 Mientras el cursor de texto está en una casilla de texto, las teclas de letras escriben, así que ahí solo actúan
-Ctrl+S, Ctrl+Z y similares, y Page Up y Page Down cambian de imagen. La [lista completa](docs/guide.md#keys)
+Ctrl+S, Ctrl+Z y similares, y Page Up y Page Down cambian de imagen. La [lista completa](docs/guide.es.md#teclas)
 tiene el resto.
 
 ## SAM 3.1 (opcional)
@@ -366,15 +366,15 @@ Hay dos formas de dar a SAM lo que necesita:
    propia de Datasetup. Con una tarjeta NVIDIA son unos 5 GB. El modelo es de Meta y está sujeto a la SAM License
    de Meta, que restringe algunos usos; Datasetup muestra sus términos antes de descargar.
 
-El panel indica lo que ha encontrado o lo que falta. [La página de SAM](docs/sam.md) explica qué carpeta indicar
+El panel indica lo que ha encontrado o lo que falta. [La página de SAM](docs/sam.es.md) explica qué carpeta indicar
 para cada programa, qué significan los mensajes y cómo obtener mejores resultados con el clic SAM.
 
 ## Más
 
-- [La guía completa](docs/guide.md): etiquetas y descripciones a fondo, autoetiquetado y autodescripción, las
+- [La guía completa](docs/guide.es.md): etiquetas y descripciones a fondo, autoetiquetado y autodescripción, las
   opciones de cada herramienta, todas las teclas, los ajustes, qué se guarda y dónde, y las protecciones de
   privacidad.
-- [SAM 3.1](docs/sam.md): la instalación en detalle, y cómo trabajar con SAM.
+- [SAM 3.1](docs/sam.es.md): la instalación en detalle, y cómo trabajar con SAM.
 - [Notas de desarrollo](DEVELOPMENT.md): cómo se construye y se prueba.
 - [Política de seguridad](SECURITY.md).
 

@@ -1,5 +1,7 @@
 # Datasetup: SAM 3.1
 
+**English** · [Español](sam.es.md) · [日本語](sam.ja.md) · [简体中文](sam.zh.md)
+
 The [README](../README.md#sam-31-optional) has the short version. This page has the rest.
 
 - [What SAM needs](#what-sam-needs)
