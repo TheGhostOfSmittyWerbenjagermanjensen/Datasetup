@@ -34,9 +34,9 @@ function pumpThumbs() {
     thumbStart(e);
   }
   /* With nothing in sight left to draw, the rest of the folder is drawn ahead, two images at a time, so that
-     scrolling later finds the thumbnails there. It stops after thumbCfg.ahead images, or once the kept copies
+     scrolling later finds the thumbnails there. It can be switched off in Settings, and stops after thumbCfg.ahead images, or once the kept copies
      fill half their allowance, so that a very large folder is not read from end to end. */
-  while (thumbBusy < 2 && !thumbQueue.length && thumbAhead < thumbCfg.ahead && thumbBytes < thumbCap / 2) {
+  while (S.thumbAhead && thumbBusy < 2 && !thumbQueue.length && thumbAhead < thumbCfg.ahead && thumbBytes < thumbCap / 2) {
     const e = state.entries.find(x => x.row && !x.row._asked && !x.hide);
     if (!e) break;
     thumbAhead++; thumbStart(e);

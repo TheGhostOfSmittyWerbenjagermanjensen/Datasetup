@@ -572,7 +572,9 @@
   "Files and folders": "Archivos y carpetas",
   "Tags and captions": "Etiquetas y descripciones",
   "Tag help": "Ayuda con etiquetas",
-  "AI tools": "Herramientas de IA"
+  "AI tools": "Herramientas de IA",
+  "Image list": "Lista de imágenes",
+  "Make thumbnails ahead of time": "Crear las miniaturas por adelantado"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -962,7 +964,8 @@
   "tool.sam": "Clic en un objeto y SAM lo aplica a la máscara según indique Resultado (lo añade, salvo que se cambie); el clic derecho hace lo contrario. Shift + clic añade un punto al mismo objeto cuando faltó una parte; Ctrl+Shift + clic (o Shift + clic derecho, salvo en Firefox) marca un punto que excluir. Hacer antes una selección para limitar hasta dónde llega.",
   "tool.pan": "Arrastrar para mover la imagen.",
   "tool.lasso": "Contornear una zona para rellenarla con el nivel de gris. Empezar con el botón derecho para borrarla en su lugar.",
-  "tool.select": "Elegir dónde se aplican las acciones del panel y SAM: un rectángulo, un contorno o zonas enteras de máscara. SAM trabaja entonces solo dentro, y lo ve a mayor tamaño. El clic derecho la quita."
+  "tool.select": "Elegir dónde se aplican las acciones del panel y SAM: un rectángulo, un contorno o zonas enteras de máscara. SAM trabaja entonces solo dentro, y lo ve a mayor tamaño. El clic derecho la quita.",
+  "thumbAhead": "Después de las miniaturas a la vista, se crean también las que están más abajo en la lista, hasta 1000 imágenes, para que estén listas al desplazarse. Desactívalo si leer toda la carpeta es lento, como en una unidad de red."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2002,6 +2005,8 @@
   "<b>This browser cannot open a folder by itself.</b><br><br><b>Firefox:</b> start <code>Start Datasetup.bat</code> (or <code>python datasetup_server.py --folder \"your folder\" --open</code>) and use the page it opens.<br><br><b>Brave:</b> open <code>brave://flags/#file-system-access-api</code>, set it to Enabled, relaunch, and reload this page.<br><br>Chrome and Edge work as they are.": "<b>Este navegador no puede abrir una carpeta por sí solo.</b><br><br><b>Firefox:</b> iniciar <code>Start Datasetup.bat</code> (o <code>python datasetup_server.py --folder \"your folder\" --open</code>) y usar la página que abre.<br><br><b>Brave:</b> abrir <code>brave://flags/#file-system-access-api</code>, ponerlo en Enabled, reiniciar el navegador y recargar esta página.<br><br>Chrome y Edge funcionan tal cual.",
   "“{x}”": "«{x}»",
   ".": ".",
-  "; ": "; "
+  "; ": "; ",
+  "Downloading… {got} of {total} MB": "Descargando… {got} de {total} MB",
+  "Downloading… {got} MB": "Descargando… {got} MB"
  }
 }

@@ -754,6 +754,8 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <label class="c two"><span>Colour</span><button class="swatch" data-color="selColor"></button></label>
   <label class="c chk"><input type="checkbox" data-k="selAnts"><span>Moving outline ("marching ants")</span></label>
   <label class="c"><span>Handle size</span><input type="range" data-k="handleSize" min="5" max="24" step="1"><input type="number" data-k="handleSize" min="5" max="40" step="1"></label>
+  <h3>Image list</h3>
+  <label class="c chk"><input type="checkbox" data-k="thumbAhead"><span>Make thumbnails ahead of time</span></label>
   </section>
   <section data-sec="files" data-name="Files and folders">
   <h3>The open folder</h3>
@@ -1106,7 +1108,7 @@ const FACTORY = {
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
-  sysPicker: false, listMode: 'list', gridSize: 96, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
+  sysPicker: false, listMode: 'list', gridSize: 96, thumbAhead: true, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
   keys: {},                                 // key changes: action id -> key
 };
 const DEFAULTS = FACTORY;
@@ -1206,6 +1208,7 @@ function onSetting(k) {
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
   if (k.startsWith('ac')) showPanels();
   if (k === 'listMode') applyListMode(true);
+  if (k === 'thumbAhead') pumpThumbs();
   if (k === 'gridSize') { applyListMode(false); clearTimeout(gridTimer); gridTimer = setTimeout(() => { if (S.listMode === 'grid') applyListMode(true); }, 250); }
   if (k === 'filtMode' || k === 'filtMatch') { showFiltMode(); applyFilter(); }
   if (k === 'workspace') setWorkspace(S.workspace);
@@ -1323,6 +1326,17 @@ async function withBusy(label, fn) {
   try { return await fn(); }
   catch (e) { console.error(e); toast(String(e && e.message || e), true); }
   finally { $('busy').style.display = 'none'; }
+}
+/* The same for a small file the server fetches: the note also says how much of it has arrived. */
+async function withDownload(fn) {
+  let on = true;
+  (async () => { while (on) { await new Promise(r => setTimeout(r, 400)); if (!on) break; try { busyBytes(await samApi('/api/fetching')); } catch (e) {} } })();
+  try { return await withBusy(lt('Downloading…'), fn); } finally { on = false; }
+}
+function busyBytes(f) {
+  if (!f || !f.on) return;
+  const mb = n => (n / 1e6).toFixed(1);
+  $('busy').textContent = f.total ? ltf('Downloading… {got} of {total} MB', { got: mb(f.got), total: mb(f.total) }) : ltf('Downloading… {got} MB', { got: mb(f.got) });
 }
 
 /* A name or a tag inside a sentence, in the quotation marks of the language. */
@@ -1652,9 +1666,9 @@ function pumpThumbs() {
     thumbStart(e);
   }
   /* With nothing in sight left to draw, the rest of the folder is drawn ahead, two images at a time, so that
-     scrolling later finds the thumbnails there. It stops after thumbCfg.ahead images, or once the kept copies
+     scrolling later finds the thumbnails there. It can be switched off in Settings, and stops after thumbCfg.ahead images, or once the kept copies
      fill half their allowance, so that a very large folder is not read from end to end. */
-  while (thumbBusy < 2 && !thumbQueue.length && thumbAhead < thumbCfg.ahead && thumbBytes < thumbCap / 2) {
+  while (S.thumbAhead && thumbBusy < 2 && !thumbQueue.length && thumbAhead < thumbCfg.ahead && thumbBytes < thumbCap / 2) {
     const e = state.entries.find(x => x.row && !x.row._asked && !x.hide);
     if (!e) break;
     thumbAhead++; thumbStart(e);
@@ -5025,7 +5039,7 @@ async function tcGet() {
     : ltf('Download the {site} tag list ({mb} MB) for autocomplete? It comes from DraconicDragon’s archive on GitHub, which is released into the public domain (the Unlicense). The tags, their counts and their other names were gathered from {site}, and include adult terms. It is kept beside Datasetup’s server and used only on this computer.', { mb, site: missing[0] === 'e621' ? 'e621' : 'Danbooru' });
   if (await ask(q, [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bTcGet');
-  await withBusy(lt('Downloading…'), async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
+  await withDownload(async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); await tcLoad(); });
   toast(lt('The tag list is ready.'));
 }
 function wireComplete() {
@@ -5184,7 +5198,7 @@ function tokShow() {
   note.style.display = note.textContent ? '' : 'none';
 }
 async function tokGet() {
-  try { await withBusy(lt('Downloading…'), async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
+  try { await withDownload(async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
   catch (e) { toast(e.message || String(e), true); }
 }
 function wireTokens() { $('bTokGet').onclick = tokGet; tokShow(); if (tokKind()) tokFetch(tokKind()); }
@@ -6358,7 +6372,7 @@ async function impGet() {
   const from = both ? lt('They come from the deepghs collection on Hugging Face (Danbooru, June 2024) and DraconicDragon’s archive on GitHub (e621’s export of May 2025), and are kept on this computer.') : e6 ? lt('It comes from DraconicDragon’s archive on GitHub (e621’s export of May 2025), and is kept on this computer.') : lt('It comes from the deepghs collection on Hugging Face (Danbooru, June 2024), and is kept on this computer.');
   if (await ask(what + ' ' + from + ' ' + lt('Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bImpGet');
-  try { await withBusy(lt('Downloading…'), async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast(lt('The list of implications is ready.')); }
+  try { await withDownload(async () => { for (const id of missing) imp.info = await (await api('/api/know/get?id=' + id, { method: 'POST' })).json(); await impLoad(); }); toast(lt('The list of implications is ready.')); }
   catch (e) { toast(e.message || String(e), true); }
 }
 /* Under the Tags box, when asked for: the implied tags this image does not have, each a click away. */
@@ -6443,7 +6457,7 @@ async function convOpen() {
     if (!MS) { await ask(lt('Converting goes by the two sites’ tag lists, which Datasetup’s server fetches. Start Datasetup with its server to use it.'), [['ok', lt('OK'), true]]); return; }
     const mb = missing.reduce((a, id) => a + (((tcInfo && tcInfo.lists) || {})[id] || {}).mb || 0, 0);
     if (await ask(lt('Converting goes by Danbooru’s and e621’s tag lists, the ones autocomplete uses.') + ' ' + (missing.length > 1 ? lt('Neither is on this computer yet.') : missing[0] === 'e621' ? lt('e621’s is not on this computer yet.') : lt('Danbooru’s is not on this computer yet.')) + ' ' + (missing.length > 1 ? (mb ? ltf('Download them ({mb} MB) from DraconicDragon’s archive on GitHub?', { mb: mb.toFixed(1) }) : lt('Download them from DraconicDragon’s archive on GitHub?')) : (mb ? ltf('Download it ({mb} MB) from DraconicDragon’s archive on GitHub?', { mb: mb.toFixed(1) }) : lt('Download it from DraconicDragon’s archive on GitHub?'))) + ' ' + lt('Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
-    try { await withBusy(lt('Downloading…'), async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
+    try { await withDownload(async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
     tcShowSettings(); missing = await convLists(); if (missing.length) { toast(lt('The lists could not be read.'), true); return; }
   }
   await loadAllTexts();
@@ -6536,7 +6550,7 @@ async function trGet() {
   if (!MS) return;
   if (await ask(lt('Download the dictionary of Japanese names for Danbooru’s tags (6.9 MB)? It comes from p1atdev’s dataset on Hugging Face (October 2024; the names were gathered and filled in by a language model, without review by a person), and is kept on this computer. Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bTrGet');
-  try { await withBusy(lt('Downloading…'), async () => { tr.info = await (await api('/api/know/get?id=ja', { method: 'POST' })).json(); await trLoad(); }); toast(lt('The dictionary is ready.')); } catch (e) { toast(e.message || String(e), true); }
+  try { await withDownload(async () => { tr.info = await (await api('/api/know/get?id=ja', { method: 'POST' })).json(); await trLoad(); }); toast(lt('The dictionary is ready.')); } catch (e) { toast(e.message || String(e), true); }
 }
 /* One question to the user's language model, text only. */
 async function trAsk(system, user, max) {
@@ -7810,6 +7824,7 @@ const TIPS = {
   bRedunReset: 'Forget every “both are right in this image”, so that those pairs are underlined again there.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
   gridSize: 'The size of the thumbnails in the grid.',
+  thumbAhead: 'After the thumbnails in view, those further down the list are made too, for up to 1,000 images, so that scrolling finds them ready. Switch this off if reading the whole folder is slow, as on a network drive.',
   tFilter: 'Show only images whose tags or caption hold these words. Commas separate conditions. A minus, or NOT, in front of a term means it must be absent. “|” or OR between terms means either will do; AND joins terms inside such a choice. * stands for any run of characters and ? for one. Double quotes take everything inside them as written. Unsaved edits count.',
   bFiltAll: 'An image must match every term.', bFiltAny: 'An image may match any one of the terms.',
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',
@@ -7928,7 +7943,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { thumbCfg, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { thumbCfg, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

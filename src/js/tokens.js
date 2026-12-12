@@ -148,7 +148,7 @@ function tokShow() {
   note.style.display = note.textContent ? '' : 'none';
 }
 async function tokGet() {
-  try { await withBusy(lt('Downloading…'), async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
+  try { await withDownload(async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
   catch (e) { toast(e.message || String(e), true); }
 }
 function wireTokens() { $('bTokGet').onclick = tokGet; tokShow(); if (tokKind()) tokFetch(tokKind()); }

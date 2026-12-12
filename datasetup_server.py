@@ -39,6 +39,7 @@ import collections
 import gzip
 import hashlib
 import http.client
+import io
 import json
 import os
 import re
@@ -1308,16 +1309,58 @@ def torch_index():
     return ["--index-url", "https://download.pytorch.org/whl/cpu"], "the processor-only build (no NVIDIA card was found; SAM will be slow)"
 
 
+def _amount(got, total=0):
+    """'12.4 of 80.0 MB' or '1.20 of 3.40 GB'; without a total, just what has arrived."""
+    unit, div, places = ("GB", 1e9, 2) if max(got, total) >= 1e9 else ("MB", 1e6, 1)
+    return (f"{got / div:.{places}f} of {total / div:.{places}f} {unit}" if total else f"{got / div:.{places}f} {unit}")
+
+
+def _pip_raw(cmd):
+    """The same installer command, asked to report each download's bytes as lines this program can read, where the
+    installer there is new enough to (pip 24.1). The step that updates the installer itself is left as it is."""
+    if "--progress-bar" not in cmd or cmd[-2:] == ["--upgrade", "pip"]:
+        return cmd
+    try:
+        out = subprocess.run([cmd[0], "-m", "pip", "--version"], capture_output=True, timeout=60,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.decode("utf-8", "replace")
+        m = re.match(r"pip (\d+)\.(\d+)", out)
+        if not m or (int(m.group(1)), int(m.group(2))) < (24, 1):
+            return cmd
+    except (OSError, subprocess.SubprocessError):
+        return cmd
+    i = cmd.index("--progress-bar")
+    return cmd[:i + 1] + ["raw"] + cmd[i + 2:]
+
+
+def _step_line(line, seen, _job):
+    """One line of the installer's output. Its reports of a download's bytes become the job's percentage and
+    "x of y MB"; -> True for those, which are not shown or kept as they stand."""
+    m = re.match(r"Progress (\d+) of (\d+)$", line)
+    if m:
+        got, total = int(m.group(1)), int(m.group(2))
+        _job["percent"] = round(100 * got / total, 1) if total else None
+        _job["detail"] = (seen["name"] + ": " if seen.get("name") else "") + _amount(got, total)
+        seen["bar"] = True
+        return True
+    m = re.match(r"Downloading (\S+)", line)
+    if m:
+        seen["name"] = "-".join(m.group(1).rstrip("/").split("/")[-1].split("#")[0].split("-")[:2])[:60]   # name and version
+    if seen.pop("bar", None):
+        _job["percent"] = None                    # that file has arrived: what follows has no measure
+    return False
+
+
 def _run_step(cmd, _job=None):
     """Run one installer command, showing its latest line as the detail. Raises SamError when it fails."""
     _job = _job or globals()["_job"]              # the tagger's set-up passes its own
+    cmd, seen = _pip_raw(cmd), {}
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _job["proc"] = proc
     last, errors = [], []
     for raw in iter(proc.stdout.readline, b""):
         line = raw.decode("utf-8", "replace").strip()
-        if line:
+        if line and not _step_line(line, seen, _job):
             last = (last + [line])[-6:]
             if line.startswith("ERROR"):
                 errors = (errors + [line])[-3:]       # the installer's own reasons say more than its closing lines
@@ -1325,6 +1368,8 @@ def _run_step(cmd, _job=None):
             print("  [setup] " + line, flush=True)
     code = proc.wait()
     _job["proc"] = None
+    if seen.get("bar"):
+        _job["percent"] = None
     if _job["cancel"]:
         raise SamError("Cancelled.")
     if code:
@@ -1364,7 +1409,7 @@ def _download_model(url=MODEL_URL, out="", _job=None):
             f.write(chunk)
             got += len(chunk)
             _job["percent"] = round(100 * got / total, 1) if total else None
-            _job["detail"] = f"{got / 1e9:.2f} of {total / 1e9:.2f} GB" if total else f"{got / 1e9:.2f} GB"
+            _job["detail"] = _amount(got, total)
     if total and got < total:
         raise SamError("The download stopped early. Press the button again to carry on from where it stopped.")
     os.replace(part, out)
@@ -2383,6 +2428,30 @@ def taglists_status():
                             "file": os.path.basename(path)} for lid, (path, mb) in TAG_LISTS.items()}}
 
 
+_fetch = {"on": False, "got": 0, "total": 0}     # the small download in hand, for the page's "x of y MB"
+
+
+def _fetch_into(url, f, limit, too_large, digest=None):
+    """Read `url` into the open file `f`, keeping _fetch up to date as it arrives. More than `limit` bytes is a
+    ValueError saying `too_large`."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Datasetup"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            _fetch.update(on=True, got=0, total=int(r.headers.get("Content-Length") or 0))
+            while True:
+                chunk = r.read(1 << 16)
+                if not chunk:
+                    break
+                f.write(chunk)
+                if digest:
+                    digest.update(chunk)
+                _fetch["got"] += len(chunk)
+                if _fetch["got"] > limit:
+                    raise ValueError(too_large)
+    finally:
+        _fetch["on"] = False
+
+
 def taglist_get(lid):
     """Download one of the offered lists, unless it is there already."""
     if lid not in TAG_LISTS:
@@ -2395,15 +2464,9 @@ def taglist_get(lid):
             if test:
                 shutil.copyfile(os.path.join(test, lid + ".csv"), out + ".part")
             else:
-                req = urllib.request.Request(LISTS_URL + TAG_LISTS[lid][0], headers={"User-Agent": "Datasetup"})
-                with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
-                    while True:
-                        chunk = r.read(1 << 18)
-                        if not chunk:
-                            break
-                        f.write(chunk)
-                        if f.tell() > 80 * 1024 * 1024:
-                            raise ValueError("The list is far larger than expected, so it was not kept.")
+                with open(out + ".part", "wb") as f:
+                    _fetch_into(LISTS_URL + TAG_LISTS[lid][0], f, 80 * 1024 * 1024,
+                                "The list is far larger than expected, so it was not kept.")
         except OSError as err:
             raise ValueError(f"The tag list could not be downloaded ({getattr(err, 'reason', err)}). Check the internet connection.")
         os.replace(out + ".part", out)
@@ -2441,17 +2504,9 @@ def know_get(kid):
             if test:
                 shutil.copyfile(os.path.join(test, kid + ext), out + ".part")
             else:
-                req = urllib.request.Request(url, headers={"User-Agent": "Datasetup"})
                 h = hashlib.sha256()
-                with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
-                    while True:
-                        chunk = r.read(1 << 18)
-                        if not chunk:
-                            break
-                        f.write(chunk)
-                        h.update(chunk)
-                        if f.tell() > 80 * 1024 * 1024:
-                            raise ValueError("The file is far larger than expected, so it was not kept.")
+                with open(out + ".part", "wb") as f:
+                    _fetch_into(url, f, 80 * 1024 * 1024, "The file is far larger than expected, so it was not kept.", h)
                 if h.hexdigest() != sha:
                     os.remove(out + ".part")
                     raise ValueError("The file that came is not the one Datasetup expects, so it was not kept.")
@@ -2595,11 +2650,12 @@ def tokens_get():
             if test:
                 shutil.copyfile(os.path.join(test, "t5_spiece.model"), out + ".part")
             else:
-                req = urllib.request.Request(T5_URL, headers={"User-Agent": "Datasetup"})
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    data = r.read(8 * 1024 * 1024 + 1)
-                if len(data) > 8 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != T5_SHA256:
-                    raise ValueError("The file that arrived is not the T5 vocabulary Datasetup expects, so it was not kept.")
+                wrong = "The file that arrived is not the T5 vocabulary Datasetup expects, so it was not kept."
+                buf = io.BytesIO()
+                _fetch_into(T5_URL, buf, 8 * 1024 * 1024, wrong)
+                data = buf.getvalue()
+                if hashlib.sha256(data).hexdigest() != T5_SHA256:
+                    raise ValueError(wrong)
                 with open(out + ".part", "wb") as f:
                     f.write(data)
         except OSError as err:
@@ -3502,6 +3558,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],
                                            "seconds": round(time.time() - _comfy["since"]) if _comfy["busy"] else 0})
                     return self._json(comfy_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/fetching":
+                    return self._json(dict(_fetch))
                 if url.path == "/api/export":
                     return self._json(dict(_export))
                 if url.path == "/api/recover/list":

@@ -42,7 +42,7 @@ async function trGet() {
   if (!MS) return;
   if (await ask(lt('Download the dictionary of Japanese names for Danbooru’s tags (6.9 MB)? It comes from p1atdev’s dataset on Hugging Face (October 2024; the names were gathered and filled in by a language model, without review by a person), and is kept on this computer. Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSettings').hidden = false; secReveal('bTrGet');
-  try { await withBusy(lt('Downloading…'), async () => { tr.info = await (await api('/api/know/get?id=ja', { method: 'POST' })).json(); await trLoad(); }); toast(lt('The dictionary is ready.')); } catch (e) { toast(e.message || String(e), true); }
+  try { await withDownload(async () => { tr.info = await (await api('/api/know/get?id=ja', { method: 'POST' })).json(); await trLoad(); }); toast(lt('The dictionary is ready.')); } catch (e) { toast(e.message || String(e), true); }
 }
 /* One question to the user's language model, text only. */
 async function trAsk(system, user, max) {

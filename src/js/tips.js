@@ -290,6 +290,7 @@ const TIPS = {
   bRedunReset: 'Forget every “both are right in this image”, so that those pairs are underlined again there.',
   bList: 'Show the images as a list.', bGrid: 'Show the images as a grid of thumbnails.',
   gridSize: 'The size of the thumbnails in the grid.',
+  thumbAhead: 'After the thumbnails in view, those further down the list are made too, for up to 1,000 images, so that scrolling finds them ready. Switch this off if reading the whole folder is slow, as on a network drive.',
   tFilter: 'Show only images whose tags or caption hold these words. Commas separate conditions. A minus, or NOT, in front of a term means it must be absent. “|” or OR between terms means either will do; AND joins terms inside such a choice. * stands for any run of characters and ? for one. Double quotes take everything inside them as written. Unsaved edits count.',
   bFiltAll: 'An image must match every term.', bFiltAny: 'An image may match any one of the terms.',
   filtMatch: 'How a term must match. Whole tags: it is one of the image’s tags exactly, or a whole word or phrase of its caption. Whole words: a whole word or phrase anywhere, so “hat” also finds the tag “red hat”. Any part: anywhere at all, so “hat” also finds “that”. Letter case never matters, and a space and an underscore count as the same.',

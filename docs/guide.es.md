@@ -300,7 +300,8 @@ sigue siendo una lista hasta que se pulsa el botón de cuadrícula.
 
 Las miniaturas se crean una sola vez y se guardan en memoria hasta que se abre otra carpeta; no se escribe nada
 en el disco. Las que no están a la vista se preparan por adelantado, hasta 1000 imágenes, para que estén listas al
-desplazarse.
+desplazarse. Si leer toda la carpeta es lento, como en una unidad de red, se puede desactivar en
+Ajustes → Visualización.
 
 ### Elegir varias imágenes
 

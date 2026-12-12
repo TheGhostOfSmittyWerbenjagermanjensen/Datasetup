@@ -66,7 +66,7 @@ async function convOpen() {
     if (!MS) { await ask(lt('Converting goes by the two sites’ tag lists, which Datasetup’s server fetches. Start Datasetup with its server to use it.'), [['ok', lt('OK'), true]]); return; }
     const mb = missing.reduce((a, id) => a + (((tcInfo && tcInfo.lists) || {})[id] || {}).mb || 0, 0);
     if (await ask(lt('Converting goes by Danbooru’s and e621’s tag lists, the ones autocomplete uses.') + ' ' + (missing.length > 1 ? lt('Neither is on this computer yet.') : missing[0] === 'e621' ? lt('e621’s is not on this computer yet.') : lt('Danbooru’s is not on this computer yet.')) + ' ' + (missing.length > 1 ? (mb ? ltf('Download them ({mb} MB) from DraconicDragon’s archive on GitHub?', { mb: mb.toFixed(1) }) : lt('Download them from DraconicDragon’s archive on GitHub?')) : (mb ? ltf('Download it ({mb} MB) from DraconicDragon’s archive on GitHub?', { mb: mb.toFixed(1) }) : lt('Download it from DraconicDragon’s archive on GitHub?'))) + ' ' + lt('Nothing about your images is sent.'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
-    try { await withBusy(lt('Downloading…'), async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
+    try { await withDownload(async () => { for (const id of missing) tcInfo = await (await api('/api/taglist/get?id=' + id, { method: 'POST' })).json(); }); } catch (e) { toast(e.message || String(e), true); return; }
     tcShowSettings(); missing = await convLists(); if (missing.length) { toast(lt('The lists could not be read.'), true); return; }
   }
   await loadAllTexts();

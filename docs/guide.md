@@ -275,7 +275,8 @@ workspace. In the grid, the slider beside them sets the thumbnail size. Drag the
 wider; a wide column stays a list until you press the grid button.
 
 Thumbnails are made once and kept in memory until another folder is opened; nothing is written to disk. Those
-out of sight are made ahead of time, for up to 1,000 images, so that scrolling finds them ready.
+out of sight are made ahead of time, for up to 1,000 images, so that scrolling finds them ready. If reading the
+whole folder is slow, as on a network drive, switch this off under Settings → Display.
 
 ### Choosing several images
 
