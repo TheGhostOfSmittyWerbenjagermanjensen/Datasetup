@@ -8,14 +8,14 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 - [Selections](#selections)
 - [Cropping](#cropping)
 - [Tags and captions](#tags-and-captions)
-- [The action wheel](#the-action-wheel)
-- [Keys](#keys)
-- [Settings and defaults](#settings-and-defaults)
-- [What is kept, and for how long](#what-is-kept-and-for-how-long)
-- [Files it writes](#files-it-writes)
-- [Opening a folder through the server](#opening-a-folder-through-the-server)
-- [Closing](#closing)
-- [Privacy protections and exact values](#privacy-protections-and-exact-values)
+- [Action wheel](#action-wheel)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Settings](#settings)
+- [Memory and session data](#memory-and-session-data)
+- [Files and output](#files-and-output)
+- [Server mode](#server-mode)
+- [Exiting](#exiting)
+- [Privacy and technical reference](#privacy-and-technical-reference)
 
 ## Tools
 
@@ -268,7 +268,7 @@ Each image can have two text files beside it, named after the image:
 Both endings can be changed under Settings. The list shows which images have which file, and its filter can show
 only the images with no tags file or no caption file.
 
-### The image list: list or grid
+### Image list views
 
 The two buttons at the top of the left column switch between a list and a grid of thumbnails, in either
 workspace. In the grid, the slider beside them sets the thumbnail size. Drag the column's right edge to make it
@@ -278,7 +278,7 @@ Thumbnails are made once and kept in memory until another folder is opened; noth
 out of sight are made ahead of time, for up to 1,000 images, so that scrolling finds them ready. If reading the
 whole folder is slow, as on a network drive, switch this off under Settings → Display.
 
-### Choosing several images
+### Selecting multiple images
 
 In Tags & captions, several images can be chosen together:
 
@@ -288,7 +288,7 @@ In Tags & captions, several images can be chosen together:
   keys step through the selected images only.
 - **All selected** shows them side by side, as large as lets them all fit. Click one to open it on its own.
 
-### The five faces of the right panel
+### Right panel tabs
 
 The switch at the top of the right panel chooses what it shows:
 
@@ -330,7 +330,7 @@ The **Dataset tags** tab at the bottom of the panel lists every tag in the folde
 images it is on, with a search box and two orders. Choose a chip to add it to the selected images, filter by it,
 rename it everywhere, or remove it everywhere.
 
-### The filter
+### Filtering
 
 Three things narrow the image list, and they work together: an image is listed only if it passes all of them.
 
@@ -368,7 +368,7 @@ The menu beside All / Any sets how a term must match:
 | Whole words | also the tag `red hat` |
 | Any part | also `that` |
 
-### The order of the list
+### Sorting
 
 The button with two arrows above the list sets the order: by **name** (as the folder is read), **date changed**
 (oldest first), **image size** in pixels, **file size**, **number of tags**, or **caption length**, each from
@@ -380,7 +380,7 @@ given by [Rename and number](#rename-and-number). The orders by tags and by capt
 when the order is chosen; an image does not move while you edit it. Choose the order again to bring it up to
 date.
 
-### The overview
+### Dataset overview
 
 The chart button above the image list opens one panel of counts for the folder. It changes nothing.
 
@@ -402,7 +402,7 @@ The chart button above the image list opens one panel of counts for the folder. 
 Four filters exist only for these links: much too small, unusual shape, nearly empty text, a tag used once. Each
 shows in the row of switches, in orange, while it is on; a click on it switches it off.
 
-### Finding duplicates
+### Duplicate detection
 
 Switch on **Duplicates**, the last of the switches under "Filter by name". Datasetup looks at every image once, showing its
 progress, and then lists only the images that have a duplicate, in sets under headings.
@@ -497,7 +497,7 @@ later. It can be combined with the other filters. The switch is there only while
 
 Both are one step for Undo.
 
-### Tags that may be redundant
+### Redundant tags
 
 In the Tags box, and in its one-per-line view, wavy underlines mark tags worth a second look:
 
@@ -599,161 +599,6 @@ comparison was found. **Bulk → Language → Translate…** makes it possible t
 - **In place of the text:** as an unsaved change that Undo takes back.
 - It needs the server, and a language model that answers questions in words alone. Each caption is one
   question; tags go thirty to a question, and a tag is asked for only once.
-
-### Saving
-
-Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
-image on screen; Save all saves every image with unsaved changes, masks included.
-
-When a tag file is saved it is tidied, and the box then shows exactly what was written:
-
-- one separator (`, `) between tags, with a line break counting as a comma;
-- no spaces at the ends of a tag, and no empty tags;
-- a tag that appears twice is kept only where it first appears.
-
-A caption loses only the space at its ends. Each of these can be changed under Settings, and **Save tags and
-captions exactly as typed** turns all of it off. A box saved empty removes its file.
-
-### Highlight groups
-
-A group is a named list of words with a colour. Its words are coloured wherever they appear, in the tags and in
-the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
-there in a third.
-
-- The **+** button adds one. There is no limit on their number, and each has its own colour: click its swatch
-  to change it.
-- A group's words take one line until you click into them, then the box opens to show them all and shuts again
-  when you leave. The arrow beside a group keeps it open; the two buttons at the top open or shut every group.
-- Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
-- A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
-  also colours `Long_Hair`, but `hat` does not colour `hats`.
-- The tick box switches a group off without losing its words.
-- Groups are kept with your settings.
-
-### Choosing a colour
-
-Every colour in Datasetup (a highlight group, the mask, the selection) is chosen in the same small picker,
-which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
-instead, and it is used by itself if Datasetup's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
-B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
-
-### Unsaved badges
-
-Under an image's name, a green badge (`mask`, `tags`, `caption`) means that file exists and is saved. An orange
-badge with a dot means that item has unsaved changes. The other workspace's items appear only while they are
-unsaved, so an unsaved mask is visible from Tags & captions and unsaved text from Masks.
-
-## The action wheel
-
-Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
-let go of the key to run it. Other keys do nothing while it is open.
-
-- **Cancel:** let go in the centre, or press Esc.
-- **Quick tap:** tapping Q instead of holding it leaves the wheel open, to click an action with the mouse.
-  Click outside it, or press Q or Esc, to close it.
-- **Amounts:** while Grow, Shrink, Smooth, Fill holes, Remove specks or Blur is highlighted, the mouse wheel
-  changes its pixel amount, shown in the centre.
-
-### Layers
-
-The wheel has two layers to begin with, and can have up to four. While it is open:
-
-- **D** and **F** move to the previous and next layer. They are under the fingers that rest there while the
-  little finger holds Q.
-- A **right-click** moves to the next layer.
-- The **mouse wheel** changes layer when nothing is highlighted.
-- **1 to 4** jump straight to a layer.
-
-### Making it your own
-
-**Keys → Customise the action wheel…** shows each layer as a grid laid out like the wheel.
-
-- Choose any action for any place, or leave a place empty.
-- Add or remove layers.
-- Change the two layer keys: click one, then press the new key. They only apply while the wheel is open, so
-  they can be keys that do something else the rest of the time.
-- Q itself is changed in the main Keys list ("Action wheel (hold)").
-
-The wheel is kept with your other settings.
-
-## Keys
-
-These are the defaults, chosen to sit under the left hand while the right holds the mouse. **Keys** in the top
-bar lists them all and lets you change any of them.
-
-| Key | Action |
-|---|---|
-| B / E / X | Brush, eraser, switch between the two |
-| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
-| I / Shift+I | Inpaint brush / erase what is marked from the image |
-| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
-| Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
-| 3 / 4, or Shift+wheel | Harder / softer brush |
-| A / D | Previous / next image |
-| Tab | Next view mode |
-| Q (hold) | The action wheel: see below |
-| C, or the eye button | Show or hide the mask |
-| F | Fit to window |
-| Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
-| Shift+F / Shift+R | Fill holes, remove specks |
-| Shift+V / Ctrl+X | Invert the selection, erase inside it |
-| Shift+W | Detect from words |
-| Esc | Clear the selection |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
-| Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
-| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
-| Wheel, Space-drag, middle-drag | Zoom, pan |
-| Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
-| Shift-click | Straight line from the last brush point |
-| Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
-
-The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
-L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
-
-## Settings and defaults
-
-**Settings** has its sections down the left side; a click on one shows its settings:
-
-| Section | What is in it |
-|---|---|
-| General | Your defaults, what happens on closing, the colour picker |
-| Display | How masks and selections are drawn |
-| Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
-| Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
-| Tags and captions | File endings, what happens on save, token counts |
-| Tag help | Suggestions while typing, and the underlining of tags that may be redundant |
-| AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
-
-The box above them finds a setting wherever it is: type part of its name or of its description (the text shown
-when the pointer rests on it), and every setting that has it is listed, under the name of its section. Empty the
-box, or click a section, to go back. The section last open is the one shown the next time.
-
-**Language.** Settings → General → **Language** puts Datasetup's own words in English, Spanish (Español),
-Japanese (日本語) or Simplified Chinese (简体中文). Left on Automatic, it follows your browser's language. The
-buttons, labels, choices, the descriptions shown when the pointer rests on a control, and the notices, questions
-and counts the program writes as it goes are translated. Still in English in every language: what the server
-itself reports (most error messages, and the progress of setting up SAM, the tagger and the captioner), and what
-a language model or another program answers. This guide, the SAM guide and the README are also in the three
-languages. The translations were made with the help of AI and have not been reviewed by native speakers:
-corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
-language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
-
-Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
-current values as your own defaults and reset everything to them, or to the original values. To reset less:
-double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
-panel group.
-
-When the page is served by `datasetup_server.py`, settings are also kept in `local_settings.json` beside it,
-so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
-
-## What is kept, and for how long
-
-- Every image you visit keeps its edits and its undo/redo history while the page is open, saved or not.
-- Closing or reloading the page discards unsaved edits. The browser asks first.
-- If the masks and their history pass the memory limit in Settings, the oldest history of images not on screen
-  is dropped first. Unsaved masks themselves are never dropped.
-- The **memory** figure at the bottom right counts what the page holds: masks and their history, thumbnails,
-  the image on screen, and the texts and lists read so far. Click it for a breakdown.
 
 ### Auto-tagging
 
@@ -926,7 +771,162 @@ so and the first run asks first: each image, its tags and your instructions are 
 - A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
   model has to be loaded.
 
-## Files it writes
+### Saving
+
+Nothing is written until you save, and looking through images never changes or creates a file. Ctrl+S saves the
+image on screen; Save all saves every image with unsaved changes, masks included.
+
+When a tag file is saved it is tidied, and the box then shows exactly what was written:
+
+- one separator (`, `) between tags, with a line break counting as a comma;
+- no spaces at the ends of a tag, and no empty tags;
+- a tag that appears twice is kept only where it first appears.
+
+A caption loses only the space at its ends. Each of these can be changed under Settings, and **Save tags and
+captions exactly as typed** turns all of it off. A box saved empty removes its file.
+
+### Highlight groups
+
+A group is a named list of words with a colour. Its words are coloured wherever they appear, in the tags and in
+the caption, so that a review can go by colour: clothing in one, hair in another, words that should never be
+there in a third.
+
+- The **+** button adds one. There is no limit on their number, and each has its own colour: click its swatch
+  to change it.
+- A group's words take one line until you click into them, then the box opens to show them all and shuts again
+  when you leave. The arrow beside a group keeps it open; the two buttons at the top open or shut every group.
+- Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
+- A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
+  also colours `Long_Hair`, but `hat` does not colour `hats`.
+- The tick box switches a group off without losing its words.
+- Groups are kept with your settings.
+
+### Choosing a colour
+
+Every colour in Datasetup (a highlight group, the mask, the selection) is chosen in the same small picker,
+which opens beside the swatch you clicked. (Settings has an option to use the operating system's picker
+instead, and it is used by itself if Datasetup's cannot be shown.) Drag in the square and along the hue bar, type a hex value or R, G and
+B, pick one of the ready-made colours, or copy and paste a colour. It applies as you go; Esc or **Done** closes it.
+
+### Unsaved badges
+
+Under an image's name, a green badge (`mask`, `tags`, `caption`) means that file exists and is saved. An orange
+badge with a dot means that item has unsaved changes. The other workspace's items appear only while they are
+unsaved, so an unsaved mask is visible from Tags & captions and unsaved text from Masks.
+
+## Action wheel
+
+Hold **Q** with the pointer over the image and a ring of eight actions opens around it. Move towards one and
+let go of the key to run it. Other keys do nothing while it is open.
+
+- **Cancel:** let go in the centre, or press Esc.
+- **Quick tap:** tapping Q instead of holding it leaves the wheel open, to click an action with the mouse.
+  Click outside it, or press Q or Esc, to close it.
+- **Amounts:** while Grow, Shrink, Smooth, Fill holes, Remove specks or Blur is highlighted, the mouse wheel
+  changes its pixel amount, shown in the centre.
+
+### Layers
+
+The wheel has two layers to begin with, and can have up to four. While it is open:
+
+- **D** and **F** move to the previous and next layer. They are under the fingers that rest there while the
+  little finger holds Q.
+- A **right-click** moves to the next layer.
+- The **mouse wheel** changes layer when nothing is highlighted.
+- **1 to 4** jump straight to a layer.
+
+### Customization
+
+**Keys → Customise the action wheel…** shows each layer as a grid laid out like the wheel.
+
+- Choose any action for any place, or leave a place empty.
+- Add or remove layers.
+- Change the two layer keys: click one, then press the new key. They only apply while the wheel is open, so
+  they can be keys that do something else the rest of the time.
+- Q itself is changed in the main Keys list ("Action wheel (hold)").
+
+The wheel is kept with your other settings.
+
+## Keyboard shortcuts
+
+These are the defaults, chosen to sit under the left hand while the right holds the mouse. **Keys** in the top
+bar lists them all and lets you change any of them.
+
+| Key | Action |
+|---|---|
+| B / E / X | Brush, eraser, switch between the two |
+| G / W / V / S / T | Fill, lasso, select, SAM click, pan |
+| I / Shift+I | Inpaint brush / erase what is marked from the image |
+| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
+| 3 / 4, or Shift+wheel | Harder / softer brush |
+| A / D | Previous / next image |
+| Tab | Next view mode |
+| Q (hold) | The action wheel: see below |
+| C, or the eye button | Show or hide the mask |
+| F | Fit to window |
+| Shift+D / Shift+A / Shift+S | Grow, shrink, smooth edges |
+| Shift+F / Shift+R | Fill holes, remove specks |
+| Shift+V / Ctrl+X | Invert the selection, erase inside it |
+| Shift+W | Detect from words |
+| Esc | Clear the selection |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
+| Wheel, Space-drag, middle-drag | Zoom, pan |
+| Right-click | The opposite of the tool: erase with the brush, fill with black, remove with SAM click |
+| Shift-click | Straight line from the last brush point |
+| Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
+
+The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
+L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
+
+## Settings
+
+**Settings** has its sections down the left side; a click on one shows its settings:
+
+| Section | What is in it |
+|---|---|
+| General | Your defaults, what happens on closing, the colour picker |
+| Display | How masks and selections are drawn |
+| Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
+| Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
+| Tags and captions | File endings, what happens on save, token counts |
+| Tag help | Suggestions while typing, and the underlining of tags that may be redundant |
+| AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
+
+The box above them finds a setting wherever it is: type part of its name or of its description (the text shown
+when the pointer rests on it), and every setting that has it is listed, under the name of its section. Empty the
+box, or click a section, to go back. The section last open is the one shown the next time.
+
+**Language.** Settings → General → **Language** puts Datasetup's own words in English, Spanish (Español),
+Japanese (日本語) or Simplified Chinese (简体中文). Left on Automatic, it follows your browser's language. The
+buttons, labels, choices, the descriptions shown when the pointer rests on a control, and the notices, questions
+and counts the program writes as it goes are translated. Still in English in every language: what the server
+itself reports (most error messages, and the progress of setting up SAM, the tagger and the captioner), and what
+a language model or another program answers. This guide, the SAM guide and the README are also in the three
+languages. The translations were made with the help of AI and have not been reviewed by native speakers:
+corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
+language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
+
+Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
+current values as your own defaults and reset everything to them, or to the original values. To reset less:
+double-click a setting's name for that one, **↺ Reset** on the options bar for the current tool, or **↺** on a
+panel group.
+
+When the page is served by `datasetup_server.py`, settings are also kept in `local_settings.json` beside it,
+so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
+
+## Memory and session data
+
+- Every image you visit keeps its edits and its undo/redo history while the page is open, saved or not.
+- Closing or reloading the page discards unsaved edits. The browser asks first.
+- If the masks and their history pass the memory limit in Settings, the oldest history of images not on screen
+  is dropped first. Unsaved masks themselves are never dropped.
+- The **memory** figure at the bottom right counts what the page holds: masks and their history, thumbnails,
+  the image on screen, and the texts and lists read so far. Click it for a breakdown.
+
+## Files and output
 
 - The mask: `name-masklabel.png` beside `name.jpg` (or whatever the image is), unless you choose otherwise under
   [Where masks are kept](#where-masks-are-kept).
@@ -936,7 +936,7 @@ so and the first run asks first: each image, its tags and your instructions are 
 - A cropped image as `name-crop.png` with its mask and text files, and a folder `originals` for what it was
   cropped from (see [Cropping](#cropping)).
 - A folder `duplicates` holding the images you put away as duplicates, with their files (see
-  [Finding duplicates](#finding-duplicates)).
+  [Duplicate detection](#duplicate-detection)).
 - Backups, described next.
 
 Nothing else is written in the folder you open, and nothing outside it. Beside the server itself, Datasetup
@@ -1012,7 +1012,7 @@ dataset into another folder as a trainer wants it, and changes nothing in the fo
   file; left empty it is `images`. With 0 repeats no such folder is made. Masks are not read this way: for
   masked loss the scripts need a dataset config file, with the paths the dialog names.
 - **Image size:** *As they are* copies each image untouched. *No larger than the training size* brings an image
-  with more pixels than the training size of [the overview](#the-overview) down to that many, in its own shape;
+  with more pixels than the training size of [the overview](#dataset-overview) down to that many, in its own shape;
   *Longest side at most* brings the longer side down to a number of pixels you give. No image is ever made
   larger. Where the trainer would shrink the images anyway, this saves disk space and loading time.
 - **Image format:** *As they are*, or every image as PNG, JPEG or WebP, with a quality for the last two (95 to
@@ -1086,7 +1086,7 @@ place. All of this is under Settings:
 To get a file back, copy it out of the backups folder over the present one (with Datasetup closed, or the folder
 opened again afterwards).
 
-### Unsaved work is kept for recovery
+### Crash recovery
 
 Unsaved tags, captions and masks are in the page's memory until you save. So that a closed tab, a browser crash
 or a power cut does not lose them, a copy of each unsaved one is put aside a few seconds after it changes, and
@@ -1106,24 +1106,24 @@ storage for the page. The undo history, selections and a crop that was not appli
 turned off under **Settings → General**; a change made in the last three seconds or so before a crash may not
 have been put aside yet.
 
-## Opening a folder through the server
+## Server mode
 
 In server mode, **Open** shows this computer's own folder window (the server opens it, since the
 browser cannot). If no such window can be shown, the page asks for the path as text instead; Shift-click
 **Open** to type or paste a path directly.
 
-## Closing
+## Exiting
 
 - **Exit** offers to save unsaved masks, then stops the server; its window closes by itself.
 - Closing the tab or the browser also stops the server, a few seconds after the last Datasetup tab is gone.
   A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
   "leave" or "stay", so use **Exit** when you want to be offered a save.
 - If the page goes away without a save (a crash, a closed browser), the unsaved work is offered again the next
-  time the folder is opened; see [Unsaved work is kept for recovery](#unsaved-work-is-kept-for-recovery).
+  time the folder is opened; see [Crash recovery](#crash-recovery).
 - Both the question about unsaved masks and the automatic stop can be turned off under **Settings → General**.
   `--keep-running` on the server's command line also disables the automatic stop.
 
-## Privacy protections and exact values
+## Privacy and technical reference
 
 Brave and Firefox can add slight noise to pictures a page reads back from a canvas. Datasetup reads and
 writes PNG masks with its own code, so mask values stay exact. A mask stored as something other than PNG

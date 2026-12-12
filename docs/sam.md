@@ -2,18 +2,18 @@
 
 **English** · [Español](sam.es.md) · [日本語](sam.ja.md) · [简体中文](sam.zh.md)
 
-The [README](../README.md#sam-31-optional) has the short version. This page has the rest.
+The [README](../README.md#sam-31-integration-optional) has the short version. This page has the rest.
 
-- [What SAM needs](#what-sam-needs)
-- [Use an existing installation](#use-an-existing-installation-the-usual-way)
-- [Let Datasetup set it up](#let-datasetup-set-it-up)
+- [Requirements](#requirements)
+- [Use an existing installation](#using-an-existing-installation)
+- [Automatic setup](#automatic-setup)
 - [Using SAM](#using-sam)
 - [Limiting SAM to a selection](#limiting-sam-to-a-selection)
 - [Keeping SAM click to one area](#keeping-sam-click-to-one-area)
-- [When SAM misses part of a feature](#when-sam-misses-part-of-a-feature)
+- [Improving detection](#improving-detection)
 - [Other SAM installations](#other-sam-installations)
 
-## What SAM needs
+## Requirements
 
 A web page cannot run the model, so Datasetup's server does, in a helper process of its own. SAM needs two
 things on your computer: a Python that has PyTorch, and the SAM 3.1 model file
@@ -25,7 +25,7 @@ first time you pick the SAM click tool. There are two ways to give SAM what it n
 
 <img src="images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Datasetup's own set-up" width="440">
 
-## Use an existing installation (the usual way)
+## Using an existing installation
 
 If a program on this computer already runs SAM 3.1, point Datasetup at it and nothing has to be downloaded.
 
@@ -55,7 +55,7 @@ changes nothing there. The panel then says what it found, or what is missing:
 The choice is remembered in `local_sam.json` beside the server (Git ignores it). From the command line,
 `--sam "C:\ComfyUI"` gives the same folder; it applies until a choice has been saved from the page.
 
-## Let Datasetup set it up
+## Automatic setup
 
 For a computer with no such program. **Set up inside Datasetup** makes a Python environment in a folder named
 `sam_env` beside the server, installs PyTorch and a few packages into it, and downloads the model into
@@ -101,7 +101,7 @@ passed on only under the same licence. Datasetup shows this before it downloads 
 The first use after starting loads the model, which takes a few seconds. While you wait, the message at the
 top of the image says what SAM is doing and for how long.
 
-### If SAM does not answer
+### Troubleshooting
 
 Open **Settings → AI tools → Set up SAM…** and unfold **What SAM's helper last said**. It shows the last lines the SAM
 process wrote: the step it reached, or the error that stopped it. The same lines appear in the server's window,
@@ -140,7 +140,7 @@ one.
 - **Any existing mask:** everything already masked is a wall, including earlier SAM results and masks loaded
   from disk.
 
-## When SAM misses part of a feature
+## Improving detection
 
 ### Add points to the same click
 

@@ -4,18 +4,18 @@
 
 *Traducción realizada con ayuda de IA y no revisada por un hablante nativo; las correcciones son bienvenidas (como issue o pull request).*
 
-El [README](../README.es.md#sam-31-opcional) tiene la versión corta. Esta página tiene el resto.
+El [README](../README.es.md#integración-con-sam-31-opcional) tiene la versión corta. Esta página tiene el resto.
 
-- [Qué necesita SAM](#qué-necesita-sam)
-- [Usar una instalación existente](#usar-una-instalación-existente-la-forma-habitual)
-- [Dejar que Datasetup lo instale](#dejar-que-datasetup-lo-instale)
+- [Requisitos](#requisitos)
+- [Usar una instalación existente](#usar-una-instalación-existente)
+- [Instalación automática](#instalación-automática)
 - [Usar SAM](#usar-sam)
 - [Limitar SAM a una selección](#limitar-sam-a-una-selección)
 - [Limitar el clic SAM a una sola zona](#limitar-el-clic-sam-a-una-sola-zona)
-- [Cuando SAM se deja parte de un elemento](#cuando-sam-se-deja-parte-de-un-elemento)
+- [Mejorar la detección](#mejorar-la-detección)
 - [Otras instalaciones de SAM](#otras-instalaciones-de-sam)
 
-## Qué necesita SAM
+## Requisitos
 
 Una página web no puede ejecutar el modelo, así que lo hace el servidor de Datasetup, en un proceso auxiliar
 propio. SAM necesita dos cosas en el equipo: un Python que tenga PyTorch y el archivo de modelo de SAM 3.1
@@ -28,7 +28,7 @@ necesita.
 
 <img src="images/sam-setup.png" alt="El panel Configurar SAM: una carpeta de programa, un archivo de modelo y la instalación propia de Datasetup" width="440">
 
-## Usar una instalación existente (la forma habitual)
+## Usar una instalación existente
 
 Si un programa de este equipo ya ejecuta SAM 3.1, basta con indicárselo a Datasetup y no hay que descargar nada.
 
@@ -58,7 +58,7 @@ nada. Después, el panel indica lo que ha encontrado, o lo que falta:
 La elección se recuerda en `local_sam.json`, junto al servidor (Git lo ignora). Desde la línea de comandos,
 `--sam "C:\ComfyUI"` indica la misma carpeta; se aplica hasta que se haya guardado una elección desde la página.
 
-## Dejar que Datasetup lo instale
+## Instalación automática
 
 Para un equipo sin ningún programa así. **Instalar dentro de Datasetup** crea un entorno de Python en una
 carpeta llamada `sam_env` junto al servidor, instala en él PyTorch y unos pocos paquetes, y descarga el modelo en
@@ -107,7 +107,7 @@ que las copias solo se transmitan bajo la misma licencia. Datasetup lo muestra a
 El primer uso tras el inicio carga el modelo, lo que tarda unos segundos. Durante la espera, el mensaje de la
 parte superior de la imagen indica qué está haciendo SAM y desde hace cuánto.
 
-### Si SAM no responde
+### Solución de problemas
 
 Abrir **Ajustes → Herramientas de IA → Configurar SAM…** y desplegar **Último mensaje del auxiliar de SAM**.
 Muestra las últimas líneas que escribió el proceso de SAM: el paso al que llegó, o el error que lo detuvo. Las
@@ -148,7 +148,7 @@ en la línea, aunque sea de un solo píxel.
 - **Cualquier máscara existente:** todo lo ya enmascarado es un muro, incluidos los resultados anteriores de SAM
   y las máscaras cargadas del disco.
 
-## Cuando SAM se deja parte de un elemento
+## Mejorar la detección
 
 ### Añadir puntos al mismo clic
 

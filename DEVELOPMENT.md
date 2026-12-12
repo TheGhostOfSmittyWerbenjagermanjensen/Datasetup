@@ -501,13 +501,14 @@ Windows machine. The worker's `stage` (what it is doing) and its last lines of o
 cd tests && bash run_all.sh
 ```
 
-Needs Node with Playwright and Chromium, and Python with Pillow and numpy. Twenty suites, 821 checks at the time
-of writing, all passing. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
+Needs Node with Playwright and Chromium, and Python with Pillow and numpy. The script prints one line per suite
+with its number of passed checks, and a last line with the totals; no count is kept in this file, because it
+changes with every feature. `regen.py` builds the data. The suites drive the real page with mouse and keyboard and
 read results through `window.Datasetup`, which exists for that purpose.
 
 Working rules that have proved their worth:
 
-- For a small change, run only the suites it could affect, not all twenty-five; say which were run. Run everything
+- For a small change, run only the suites it could affect, not all of them; say which were run. Run everything
   (`bash run_all.sh`) for changes that reach across the page (the history, settings, key handling, saving, the
   server), before a pull request, and whenever unsure. The checks on GitHub run all of them on every pull
   request in any case.
