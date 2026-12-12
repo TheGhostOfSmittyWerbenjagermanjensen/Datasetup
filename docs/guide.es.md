@@ -817,8 +817,11 @@ están en el navegador.
 - Cada imagen que se visita conserva sus ediciones y su historial de deshacer y rehacer mientras la página está
   abierta, guardada o no.
 - Cerrar o recargar la página descarta las ediciones sin guardar. El navegador pregunta antes.
-- Si la memoria total supera el límite fijado en Ajustes, se descarta primero el historial más antiguo de las
-  imágenes que no están en pantalla. Las máscaras sin guardar en sí nunca se descartan.
+- Si las máscaras y su historial superan el límite de memoria fijado en Ajustes, se descarta primero el historial
+  más antiguo de las imágenes que no están en pantalla. Las máscaras sin guardar en sí nunca se descartan.
+- La cifra de **memoria** de abajo a la derecha cuenta lo que la página tiene cargado: las máscaras y su
+  historial, las miniaturas, la imagen en pantalla y los textos y listas leídos hasta ahora. Un clic muestra el
+  desglose.
 
 ### Autoetiquetado
 

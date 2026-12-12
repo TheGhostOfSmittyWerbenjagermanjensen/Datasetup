@@ -398,6 +398,12 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
 #convTable table{border-collapse:collapse;width:100%;font-size:13px} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}
 #dataSort{flex:0 1 auto;min-width:56px;max-width:150px} #dataFind{flex:0 1 110px;min-width:50px}
+
+/* the memory figure in the status bar is a button, and its panel opens above it */
+footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -6px;color:var(--muted)} footer #sMem:hover,footer #sMem:focus-visible{background:#2b3140;color:var(--text)} footer #sMem[hidden]{display:none}
+#popMem{top:auto;bottom:34px;right:8px;width:400px} #popMem .ovhead{margin-bottom:0;justify-content:space-between} #memBody{display:grid;gap:8px}
+#popMem .ovrows .memsub{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-2px;white-space:normal} #popMem .memsub a{color:#8ab4f8}
+.memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}
 </style>
 </head>
 <body>
@@ -724,7 +730,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 
 <footer>
   <span class="grow" id="sName">No folder open</span>
-  <span id="sDims"></span><span id="sPos"></span><span id="sHist"></span><span id="sMem"></span><span id="sZoom"></span>
+  <span id="sDims"></span><span id="sZoom"></span><span id="sPos"></span><span id="sHist"></span><button id="sMem" hidden></button>
 </footer>
 </div>
 
@@ -957,6 +963,10 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
+</div>
+<div id="popMem" class="pop" hidden>
+  <div class="ovhead"><b id="memTitle"></b><span class="note">in this page</span></div>
+  <div id="memBody"></div>
 </div>
 <div id="popOverview" class="pop" hidden>
   <div class="ovhead"><b id="ovTitle"></b><span id="ovSub" class="note"></span><span class="grow"></span><button id="bOvClose" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>
@@ -4019,6 +4029,7 @@ async function drawThumb(e, c, contain) {
     const g = c.getContext('2d'); g.clearRect(0, 0, px, px); g.imageSmoothingQuality = 'high';
     g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
     if (!thumbs.has(e) || thumbs.get(e).bmp !== bmp) bmp.close();
+    memPaintSoon();
   } catch (err) {}
 }
 function thumbPx() { return S.listMode === 'grid' ? Math.min(512, Math.round(S.gridSize * Math.min(2, window.devicePixelRatio || 1))) : 40; }
@@ -4933,7 +4944,7 @@ async function tcLoad() {
       const r = await fetch('/api/taglist?' + new URLSearchParams(id === 'file' ? { path: S.tcFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
       if (r.status === 404) tcLists.set(id, null);
       else if (!r.ok) { tcLists.set(id, null); if (id === 'file') toast(ltf('Your tag list could not be read: {error}', { error: (await r.text()).slice(0, 200) }), true); }
-      else tcLists.set(id, parseTagList(await r.text(), id));
+      else { const text = await r.text(); tcLists.set(id, parseTagList(text, id)); memNote('tc:' + id, text.length, () => !!tcLists.get(id)); }
     } catch (e) { tcLists.set(id, null); }
   }
   tcShowSettings();
@@ -5046,7 +5057,7 @@ function wireComplete() {
   for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
   $('bTcGet').onclick = tcGet;
   $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
-  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; tcLists.set('file', parseTagList(await f.text(), 'file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
+  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; const text = await f.text(); tcLists.set('file', parseTagList(text, 'file')); memNote('tc:file', text.length, () => !!tcLists.get('file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
   (async () => { if (MS) { try { tcInfo = await samApi('/api/taglists'); } catch (e) {} } await tcLoad(); })();
 }
 /* ============================================================ counting tokens */
@@ -5146,7 +5157,7 @@ async function tokFetch(k) {
   if (tok.asked[k]) return; tok.asked[k] = true;
   try {
     const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
-    if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
+    if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; memNote('tok:' + k, text.length, () => !!tok[k]); }
   } catch (e) { tok.asked[k] = false; }
   tokShow(); renderBacks(); textInfo('tags'); textInfo('caption'); if (tokLongOn()) applyFilter();
 }
@@ -6346,7 +6357,7 @@ async function impLoad() {
     try {
       const r = await fetch('/api/know/read?' + new URLSearchParams(id === 'file' ? { path: S.impFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
       if (!r.ok) { imp.files.set(id, null); if (id === 'file' && r.status !== 404) toast(ltf('Your list of implications could not be read: {error}', { error: (await r.text()).slice(0, 200) }), true); }
-      else imp.files.set(id, impParse(await r.text()));
+      else { const text = await r.text(); imp.files.set(id, impParse(text)); memNote('imp:' + id, text.length, () => !!imp.files.get(id)); }
     } catch (e) { imp.files.set(id, null); }
   }
   impBuild();
@@ -6387,7 +6398,7 @@ function impShowMiss() {
 function wireImplies() {
   $('bImpGet').onclick = impGet;
   $('bImpFile').onclick = async () => { if (!MS) { $('impFilePick').click(); return; } try { const j = await samApi('/api/pick?what=knowfile&start=', 'POST'); if (j.path) setSetting('impFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(e.message || String(e), true); } };
-  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; imp.own = impParse(await f.text()); await impLoad(); toast(lt('Your list is in use until this page closes.')); };
+  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; const text = await f.text(); imp.own = impParse(text); memNote('imp:own', text.length, () => !!imp.own); await impLoad(); toast(lt('Your list is in use until this page closes.')); };
   (async () => { if (MS) { try { imp.info = await samApi('/api/know'); } catch (e) {} } await impLoad(); })();
 }
 /* ============================================================ Danbooru's tag names and e621's */
@@ -6446,7 +6457,7 @@ async function convLists() {
     const have = tcLists.get(id);
     if (have) { conv.lists.set(id, convIndex(have)); continue; }
     if (!MS) continue;
-    try { const r = await fetch('/api/taglist?' + new URLSearchParams({ id }), { headers: { 'X-MS-Token': MS.token } }); if (r.ok) conv.lists.set(id, convIndex(parseTagList(await r.text(), id))); } catch (e) {}
+    try { const r = await fetch('/api/taglist?' + new URLSearchParams({ id }), { headers: { 'X-MS-Token': MS.token } }); if (r.ok) { const text = await r.text(); conv.lists.set(id, convIndex(parseTagList(text, id))); memNote('conv:' + id, text.length, () => !!conv.lists.get(id)); } } catch (e) {}
   }
   return ['danbooru', 'e621'].filter(id => !conv.lists.get(id));
 }
@@ -6532,7 +6543,7 @@ async function trLoad() {
   if (S.trFrom === 'ja' && !tr.dict && MS) {
     try {
       const r = await fetch('/api/know/read?id=ja', { headers: { 'X-MS-Token': MS.token } });
-      if (r.ok) { const d = new Map(), rev = new Map(); for (const line of (await r.text()).split('\n')) { const c = line.split('\t'); if (c.length < 2) continue; const k = normText(c[0]); d.set(k, c.slice(1)); for (const n of c.slice(1)) if (!rev.has(n)) rev.set(n, k); } tr.dict = d; tr.rev = rev; }
+      if (r.ok) { const d = new Map(), rev = new Map(), text = await r.text(); memNote('tr', text.length, () => !!tr.dict); for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 2) continue; const k = normText(c[0]); d.set(k, c.slice(1)); for (const n of c.slice(1)) if (!rev.has(n)) rev.set(n, k); } tr.dict = d; tr.rev = rev; }
     } catch (e) {}
   }
   trShowSettings();
@@ -7253,7 +7264,7 @@ window.addEventListener('keydown', (e) => {
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
-  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popWheel').hidden)) { closePops(); return; }
+  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
     if (e.key === 'Enter') { e.preventDefault(); finishLasso(); return; }
@@ -7434,6 +7445,62 @@ function renderWheelEditor() {
   showWheelKeys();
 }
 
+/* ============================================================ what the page holds in memory
+   The figure in the status bar, and the panel it opens. Two things have a limit: the masks with their undo history
+   (the Memory setting) and the thumbnails. The rest is counted or estimated without one. Lists and dictionaries
+   say what they hold with memNote when they are read; texts are estimated from their length. */
+const memNotes = new Map();          // key -> { bytes, alive() }
+function memNote(key, chars, alive) { memNotes.set(key, { bytes: chars * 4, alive }); }   // parsed, a list takes a few times its text
+let memTextAt = 0, memTextBytes = 0;
+function memParts() {
+  let masks = 0; for (const d of docs.values()) masks += d.mask.length + (d.manual ? d.manual.length : 0);
+  if (performance.now() - memTextAt > 2000) {
+    memTextAt = performance.now(); memTextBytes = 0;
+    for (const t of texts.values()) for (const k of ['tags', 'caption']) if (t[k]) memTextBytes += 2 * ((t[k].text || '').length + (t[k].saved || '').length);
+  }
+  let lists = 0; for (const n of memNotes.values()) if (n.alive()) lists += n.bytes;
+  const image = doc ? doc.iw * doc.ih * 4 : 0;
+  const erase = inpPending ? inpPending.blob.size + (inpPending.orig ? image : 0) : 0;
+  const p = { masks, undo: histBytes, thumbs: thumbBytes, image, text: memTextBytes, lists, erase };
+  p.total = masks + histBytes + thumbBytes + image + memTextBytes + lists + erase;
+  return p;
+}
+let memTimer = 0, memSoonTimer = 0;
+function memPaint() {
+  const p = memParts();
+  $('sMem').innerHTML = p.total ? ltf('memory <b>{mb}</b>', { mb: fmtMB(p.total) }) : ''; $('sMem').hidden = !p.total;
+  if (!$('popMem').hidden) memShow(p);
+}
+function memPaintSoon() { if (!memSoonTimer) memSoonTimer = setTimeout(() => { memSoonTimer = 0; memPaint(); }, 400); }
+function memShow(p) {
+  const body = $('memBody'), el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+  const mb = n => n > 0 && n < 10485760 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576).toLocaleString('en-US');
+  body.textContent = ''; $('memTitle').textContent = ltf('Memory: {mb}', { mb: fmtMB(p.total) });
+  body.append(el('h3', '', lt('With a limit')));
+  const rows = el('div', 'ovrows');
+  const limited = (label, used, cap, sub) => {
+    const track = el('span', 'track'), fill = el('span', 'fill' + (used >= cap * 0.9 ? ' warn' : '')); fill.style.cssText = 'display:block;width:' + Math.min(100, 100 * used / cap).toFixed(1) + '%'; track.append(fill);
+    rows.append(el('span', 'l', label), track, el('span', 'n', ltf('{used} of {cap} MB', { used: mb(used), cap: mb(cap) })), sub);
+  };
+  const s1 = el('span', 'memsub', ltn(docs.size, '{n} mask, {mb}', '{n} masks, {mb}', { mb: fmtMB(p.masks) }) + ' · ' + ltf('undo history, {mb}', { mb: fmtMB(p.undo) }) + ' · ');
+  const go = el('a', '', lt('Change the limit')); go.href = '#'; go.onclick = (e) => { e.preventDefault(); closePops(); $('popSettings').hidden = false; secReveal('memMB'); }; s1.append(go);
+  limited(lt('Masks and undo'), p.masks + p.undo, S.memMB * 1048576, s1);
+  limited(lt('Thumbnails'), p.thumbs, thumbCap, el('span', 'memsub', ltn(thumbs.size, '{n} image', '{n} images')));
+  body.append(rows);
+  const free = [[lt('The image on screen'), p.image], [lt('Tags and captions read so far'), p.text], [lt('Tag lists and dictionaries'), p.lists], [lt('Unsaved erase result'), p.erase]].filter(r => r[1] > 0);
+  if (free.length) {
+    body.append(el('h3', '', lt('Without a limit')));
+    const plain = el('div', 'memplain'); for (const [l, n] of free) plain.append(el('span', '', l), el('span', 'n', fmtMB(n))); body.append(plain);
+  }
+  body.append(el('div', 'note', lt('The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.')));
+}
+function memToggle() {
+  const open = $('popMem').hidden; closePops(); clearInterval(memTimer);
+  if (!open) return;
+  $('popMem').hidden = false; memTextAt = 0; memPaint();
+  memTimer = setInterval(() => { if ($('popMem').hidden) clearInterval(memTimer); else memPaint(); }, 1000);
+}
+function wireMemory() { $('sMem').onclick = memToggle; }
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 function updateUi() {
@@ -7459,12 +7526,12 @@ function updateUi() {
     $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b> mask <b>{w}×{h}</b>', { iw: doc.iw, ih: doc.ih, w: doc.w, h: doc.h });
     $('sHist').innerHTML = ltf('undo <b>{u}</b> redo <b>{r}</b>', { u: doc.undo.length, r: doc.redo.length });
     if (ws === 'tags') { $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b>', { iw: doc.iw, ih: doc.ih }); $('sHist').textContent = ''; }
-    $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
+    $('sZoom').innerHTML = ltf('zoom <b>{pct}%</b>', { pct: Math.round(view.scale * 100) });
   } else {
     $('sName').textContent = backend ? ltn(state.entries.length, '{n} image', '{n} images') : lt('No folder open');
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
-  $('sMem').innerHTML = docs.size ? ltf('memory <b>{mb}</b>', { mb: fmtMB(memoryUsed()) }) : '';
+  memPaint();
   document.title = (dirtyCount ? '● ' : '') + 'Datasetup';
 }
 
@@ -7706,6 +7773,7 @@ const TIPS = {
   bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
+  sMem: 'What Datasetup is holding in memory. Click for a breakdown.',
   bSettings: 'Defaults, memory, backups and SAM set-up.',
   bSaveDefaults: 'Make the current values of every setting, keys included, the ones Reset returns to.',
   bResetUser: 'Put every setting back to the defaults you saved (or the original ones if you saved none).',
@@ -7877,11 +7945,11 @@ function applyTips() {
 /* ============================================================ wiring */
 /* What the empty page says about how to begin; kept so that it can be said again in another language. */
 function emptyHowSet(en) { const el = $('emptyHow'); if (en) el._en = en; if (el._en) el.innerHTML = lt(el._en); }
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popMem').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
 
-bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
+bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
 wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
@@ -7943,7 +8011,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { thumbCfg, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { thumbCfg, memParts, memNote, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

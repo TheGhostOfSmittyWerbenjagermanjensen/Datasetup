@@ -361,7 +361,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 
 <footer>
   <span class="grow" id="sName">No folder open</span>
-  <span id="sDims"></span><span id="sPos"></span><span id="sHist"></span><span id="sMem"></span><span id="sZoom"></span>
+  <span id="sDims"></span><span id="sZoom"></span><span id="sPos"></span><span id="sHist"></span><button id="sMem" hidden></button>
 </footer>
 </div>
 
@@ -594,6 +594,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
+</div>
+<div id="popMem" class="pop" hidden>
+  <div class="ovhead"><b id="memTitle"></b><span class="note">in this page</span></div>
+  <div id="memBody"></div>
 </div>
 <div id="popOverview" class="pop" hidden>
   <div class="ovhead"><b id="ovTitle"></b><span id="ovSub" class="note"></span><span class="grow"></span><button id="bOvClose" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>

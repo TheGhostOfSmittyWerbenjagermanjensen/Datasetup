@@ -89,6 +89,7 @@ async function drawThumb(e, c, contain) {
     const g = c.getContext('2d'); g.clearRect(0, 0, px, px); g.imageSmoothingQuality = 'high';
     g.drawImage(bmp, (px - bmp.width * s) / 2, (px - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
     if (!thumbs.has(e) || thumbs.get(e).bmp !== bmp) bmp.close();
+    memPaintSoon();
   } catch (err) {}
 }
 function thumbPx() { return S.listMode === 'grid' ? Math.min(512, Math.round(S.gridSize * Math.min(2, window.devicePixelRatio || 1))) : 40; }

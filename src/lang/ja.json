@@ -574,7 +574,8 @@
   "Blue": "青",
   "Done": "完了",
   "Image list": "画像リスト",
-  "Make thumbnails ahead of time": "サムネイルを先に作っておく"
+  "Make thumbnails ahead of time": "サムネイルを先に作っておく",
+  "in this page": "このページ内"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -965,7 +966,8 @@
   "tool.pan": "ドラッグで画像を移動します。",
   "tool.lasso": "領域を輪郭で囲み、グレー値で塗りつぶします。右ボタンで始めると、代わりに消去します。",
   "tool.select": "パネルのアクションと SAM を適用する場所を選びます: 矩形、輪郭、またはマスク領域全体です。SAM はその内側だけで働き、そこを拡大して見ます。右クリックで解除します。",
-  "thumbAhead": "表示中のサムネイルに続いて、リストの下のほうの分も最大 1,000 枚まで作っておき、スクロールしたときにすぐ表示できるようにします。ネットワークドライブなど、フォルダー全体の読み込みが遅い場合はオフにしてください。"
+  "thumbAhead": "表示中のサムネイルに続いて、リストの下のほうの分も最大 1,000 枚まで作っておき、スクロールしたときにすぐ表示できるようにします。ネットワークドライブなど、フォルダー全体の読み込みが遅い場合はオフにしてください。",
+  "sMem": "Datasetup がメモリに保持しているものです。クリックすると内訳を表示します。"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2007,6 +2009,22 @@
   ".": "。",
   "; ": "、",
   "Downloading… {got} of {total} MB": "ダウンロード中… {got} / {total} MB",
-  "Downloading… {got} MB": "ダウンロード中… {got} MB"
+  "Downloading… {got} MB": "ダウンロード中… {got} MB",
+  "zoom <b>{pct}%</b>": "ズーム <b>{pct}%</b>",
+  "Memory: {mb}": "メモリ: {mb}",
+  "With a limit": "上限あり",
+  "Without a limit": "上限なし",
+  "{used} of {cap} MB": "{used} / {cap} MB",
+  "{n} mask, {mb}": "マスク {n} 枚、{mb}",
+  "{n} masks, {mb}": "マスク {n} 枚、{mb}",
+  "undo history, {mb}": "元に戻す履歴、{mb}",
+  "Change the limit": "上限を変更",
+  "Masks and undo": "マスクと元に戻す履歴",
+  "Thumbnails": "サムネイル",
+  "The image on screen": "表示中の画像",
+  "Tags and captions read so far": "これまでに読み込んだタグとキャプション",
+  "Tag lists and dictionaries": "タグリストと辞書",
+  "Unsaved erase result": "未保存の消去結果",
+  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "ブラウザーはページ自体のためにこれより多くのメモリを使います。テキストとリストの数値は推定です。SAM、タグ付け、キャプション生成のモデルは別のプログラムで動くため、ここには含まれません。"
  }
 }

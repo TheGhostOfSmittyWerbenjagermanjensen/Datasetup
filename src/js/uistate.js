@@ -24,12 +24,12 @@ function updateUi() {
     $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b> mask <b>{w}×{h}</b>', { iw: doc.iw, ih: doc.ih, w: doc.w, h: doc.h });
     $('sHist').innerHTML = ltf('undo <b>{u}</b> redo <b>{r}</b>', { u: doc.undo.length, r: doc.redo.length });
     if (ws === 'tags') { $('sDims').innerHTML = ltf('image <b>{iw}×{ih}</b>', { iw: doc.iw, ih: doc.ih }); $('sHist').textContent = ''; }
-    $('sZoom').innerHTML = `<b>${Math.round(view.scale * 100)}%</b>`;
+    $('sZoom').innerHTML = ltf('zoom <b>{pct}%</b>', { pct: Math.round(view.scale * 100) });
   } else {
     $('sName').textContent = backend ? ltn(state.entries.length, '{n} image', '{n} images') : lt('No folder open');
     for (const id of ['sDims', 'sPos', 'sHist', 'sZoom']) $(id).textContent = '';
   }
-  $('sMem').innerHTML = docs.size ? ltf('memory <b>{mb}</b>', { mb: fmtMB(memoryUsed()) }) : '';
+  memPaint();
   document.title = (dirtyCount ? '● ' : '') + 'Datasetup';
 }
 

@@ -24,7 +24,7 @@ async function trLoad() {
   if (S.trFrom === 'ja' && !tr.dict && MS) {
     try {
       const r = await fetch('/api/know/read?id=ja', { headers: { 'X-MS-Token': MS.token } });
-      if (r.ok) { const d = new Map(), rev = new Map(); for (const line of (await r.text()).split('\n')) { const c = line.split('\t'); if (c.length < 2) continue; const k = normText(c[0]); d.set(k, c.slice(1)); for (const n of c.slice(1)) if (!rev.has(n)) rev.set(n, k); } tr.dict = d; tr.rev = rev; }
+      if (r.ok) { const d = new Map(), rev = new Map(), text = await r.text(); memNote('tr', text.length, () => !!tr.dict); for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 2) continue; const k = normText(c[0]); d.set(k, c.slice(1)); for (const n of c.slice(1)) if (!rev.has(n)) rev.set(n, k); } tr.dict = d; tr.rev = rev; }
     } catch (e) {}
   }
   trShowSettings();

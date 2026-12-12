@@ -574,7 +574,8 @@
   "Tag help": "标签辅助",
   "AI tools": "AI 工具",
   "Image list": "图像列表",
-  "Make thumbnails ahead of time": "提前生成缩略图"
+  "Make thumbnails ahead of time": "提前生成缩略图",
+  "in this page": "本页面内"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -965,7 +966,8 @@
   "tool.pan": "拖动可移动图像。",
   "tool.lasso": "勾勒一个区域的轮廓，用灰度值填充它。用右键开始则改为擦除它。",
   "tool.select": "选择面板的操作和 SAM 的作用范围：矩形、轮廓，或整块蒙版区域。此后 SAM 只在其中工作，并以更大的尺寸查看它。右键点击清除选区。",
-  "thumbAhead": "生成可见的缩略图之后，还会继续生成列表下方的缩略图，最多 1,000 张，这样滚动时它们已经准备好了。如果读取整个文件夹很慢（例如在网络驱动器上），请关闭此项。"
+  "thumbAhead": "生成可见的缩略图之后，还会继续生成列表下方的缩略图，最多 1,000 张，这样滚动时它们已经准备好了。如果读取整个文件夹很慢（例如在网络驱动器上），请关闭此项。",
+  "sMem": "Datasetup 当前占用的内存。点击查看明细。"
  },
  "msgs": {
   "the graphics card": "显卡",
@@ -2007,6 +2009,22 @@
   ".": "。",
   "; ": "；",
   "Downloading… {got} of {total} MB": "正在下载… {got} / {total} MB",
-  "Downloading… {got} MB": "正在下载… {got} MB"
+  "Downloading… {got} MB": "正在下载… {got} MB",
+  "zoom <b>{pct}%</b>": "缩放 <b>{pct}%</b>",
+  "Memory: {mb}": "内存：{mb}",
+  "With a limit": "有上限",
+  "Without a limit": "无上限",
+  "{used} of {cap} MB": "{used} / {cap} MB",
+  "{n} mask, {mb}": "{n} 个蒙版，{mb}",
+  "{n} masks, {mb}": "{n} 个蒙版，{mb}",
+  "undo history, {mb}": "撤销历史，{mb}",
+  "Change the limit": "更改上限",
+  "Masks and undo": "蒙版与撤销",
+  "Thumbnails": "缩略图",
+  "The image on screen": "屏幕上的图像",
+  "Tags and captions read so far": "目前已读取的标签和描述",
+  "Tag lists and dictionaries": "标签列表和词典",
+  "Unsaved erase result": "未保存的擦除结果",
+  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "浏览器为页面本身占用的内存比这更多，文本和列表的数字是估算值。SAM、打标和描述模型在单独的程序中运行，不计入此处。"
  }
 }

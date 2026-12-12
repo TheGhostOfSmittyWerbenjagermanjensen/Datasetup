@@ -574,7 +574,8 @@
   "Tag help": "Ayuda con etiquetas",
   "AI tools": "Herramientas de IA",
   "Image list": "Lista de imágenes",
-  "Make thumbnails ahead of time": "Crear las miniaturas por adelantado"
+  "Make thumbnails ahead of time": "Crear las miniaturas por adelantado",
+  "in this page": "en esta página"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -965,7 +966,8 @@
   "tool.pan": "Arrastrar para mover la imagen.",
   "tool.lasso": "Contornear una zona para rellenarla con el nivel de gris. Empezar con el botón derecho para borrarla en su lugar.",
   "tool.select": "Elegir dónde se aplican las acciones del panel y SAM: un rectángulo, un contorno o zonas enteras de máscara. SAM trabaja entonces solo dentro, y lo ve a mayor tamaño. El clic derecho la quita.",
-  "thumbAhead": "Después de las miniaturas a la vista, se crean también las que están más abajo en la lista, hasta 1000 imágenes, para que estén listas al desplazarse. Desactívalo si leer toda la carpeta es lento, como en una unidad de red."
+  "thumbAhead": "Después de las miniaturas a la vista, se crean también las que están más abajo en la lista, hasta 1000 imágenes, para que estén listas al desplazarse. Desactívalo si leer toda la carpeta es lento, como en una unidad de red.",
+  "sMem": "Lo que Datasetup tiene en memoria. Clic para ver el desglose."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2007,6 +2009,22 @@
   ".": ".",
   "; ": "; ",
   "Downloading… {got} of {total} MB": "Descargando… {got} de {total} MB",
-  "Downloading… {got} MB": "Descargando… {got} MB"
+  "Downloading… {got} MB": "Descargando… {got} MB",
+  "zoom <b>{pct}%</b>": "zoom <b>{pct}%</b>",
+  "Memory: {mb}": "Memoria: {mb}",
+  "With a limit": "Con límite",
+  "Without a limit": "Sin límite",
+  "{used} of {cap} MB": "{used} de {cap} MB",
+  "{n} mask, {mb}": "{n} máscara, {mb}",
+  "{n} masks, {mb}": "{n} máscaras, {mb}",
+  "undo history, {mb}": "historial de deshacer, {mb}",
+  "Change the limit": "Cambiar el límite",
+  "Masks and undo": "Máscaras y deshacer",
+  "Thumbnails": "Miniaturas",
+  "The image on screen": "La imagen en pantalla",
+  "Tags and captions read so far": "Etiquetas y descripciones leídas hasta ahora",
+  "Tag lists and dictionaries": "Listas de etiquetas y diccionarios",
+  "Unsaved erase result": "Resultado de borrado sin guardar",
+  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "El navegador usa más que esto para la propia página, y las cifras de textos y listas son estimaciones. Los modelos de SAM, etiquetado y descripción se ejecutan en programas aparte y no se cuentan aquí."
  }
 }

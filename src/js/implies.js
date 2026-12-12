@@ -71,7 +71,7 @@ async function impLoad() {
     try {
       const r = await fetch('/api/know/read?' + new URLSearchParams(id === 'file' ? { path: S.impFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
       if (!r.ok) { imp.files.set(id, null); if (id === 'file' && r.status !== 404) toast(ltf('Your list of implications could not be read: {error}', { error: (await r.text()).slice(0, 200) }), true); }
-      else imp.files.set(id, impParse(await r.text()));
+      else { const text = await r.text(); imp.files.set(id, impParse(text)); memNote('imp:' + id, text.length, () => !!imp.files.get(id)); }
     } catch (e) { imp.files.set(id, null); }
   }
   impBuild();
@@ -112,6 +112,6 @@ function impShowMiss() {
 function wireImplies() {
   $('bImpGet').onclick = impGet;
   $('bImpFile').onclick = async () => { if (!MS) { $('impFilePick').click(); return; } try { const j = await samApi('/api/pick?what=knowfile&start=', 'POST'); if (j.path) setSetting('impFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(e.message || String(e), true); } };
-  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; imp.own = impParse(await f.text()); await impLoad(); toast(lt('Your list is in use until this page closes.')); };
+  $('impFilePick').onchange = async () => { const f = $('impFilePick').files[0]; if (!f) return; const text = await f.text(); imp.own = impParse(text); memNote('imp:own', text.length, () => !!imp.own); await impLoad(); toast(lt('Your list is in use until this page closes.')); };
   (async () => { if (MS) { try { imp.info = await samApi('/api/know'); } catch (e) {} } await impLoad(); })();
 }

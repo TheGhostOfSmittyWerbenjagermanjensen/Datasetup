@@ -131,6 +131,29 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.click('#bSettings'); sx = await secs();
   ok(sx.open === 'files', 'the section last open is open the next time', sx.open); await page.keyboard.press('Escape');
 
+  // ---------------- the status bar's zoom and memory figures, and the memory panel
+  await page.waitForTimeout(900);
+  let sb = await page.evaluate(() => [...document.querySelector('footer').children].filter(x => x.textContent.trim()).map(x => x.id + ':' + x.textContent.trim()));
+  ok(sb.length === 5 && /^sDims:image \d+×\d+ mask/.test(sb[1]) && /^sZoom:zoom \d+%$/.test(sb[2]) && /^sHist:undo/.test(sb[3]) && /^sMem:memory [\d.]+ MB$/.test(sb[4]), 'the zoom, with its word, follows the image size; memory comes last', sb);
+  let mpx = await page.evaluate(() => Datasetup.memParts());
+  ok(mpx.thumbs > 0 && mpx.image > 0 && mpx.masks > 0 && mpx.total === mpx.masks + mpx.undo + mpx.thumbs + mpx.image + mpx.text + mpx.lists + mpx.erase, 'the memory figure counts thumbnails and the image on screen with the masks', mpx);
+  ok(await page.evaluate(() => document.getElementById('popMem').hidden && !!document.getElementById('sMem').title), 'the figure is a button with a description');
+  await page.click('#sMem');
+  let mm = await page.evaluate(() => { const p = document.getElementById('popMem'); return { open: !p.hidden, title: document.getElementById('memTitle').textContent, status: document.getElementById('sMem').textContent, rows: [...p.querySelectorAll('.ovrows .l')].map(x => x.textContent).join('|'), caps: [...p.querySelectorAll('.ovrows .n')].map(x => x.textContent).join('|'), free: [...p.querySelectorAll('.memplain span:not(.n)')].map(x => x.textContent).join('|'), bottom: Math.round(innerHeight - p.getBoundingClientRect().bottom), fits: p.scrollHeight <= p.clientHeight + 1 }; });
+  ok(mm.open && mm.title === 'Memory: ' + mm.status.replace('memory ', '') && mm.rows === 'Masks and undo|Thumbnails' && /of 1,024 MB\|[\d.]+ of 256 MB$/.test(mm.caps) && /The image on screen/.test(mm.free) && !/erase/.test(mm.free) && mm.bottom > 20 && mm.bottom < 60 && mm.fits,
+    'a click opens a panel above it: the same total, the two limits with what they hold, and the rest without the rows that are empty', mm);
+  await page.evaluate(() => Datasetup.memNote('test', 5 * 1048576 / 4, () => true)); await page.waitForTimeout(1300);
+  mm = await page.evaluate(() => [...document.querySelectorAll('#popMem .memplain span')].map(x => x.textContent).join('|'));
+  ok(/Tag lists and dictionaries\|\d+\.\d MB/.test(mm) && (await page.evaluate(() => Datasetup.memParts().lists)) >= 5 * 1048576, 'the panel keeps itself up to date while it is open', mm);
+  await page.click('#popMem a'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => document.getElementById('popMem').hidden && !document.getElementById('popSettings').hidden && document.querySelector('[data-k="memMB"]').getBoundingClientRect().height > 0), 'its link opens Settings at the memory limit');
+  await page.keyboard.press('Escape'); await page.click('#sMem'); await page.keyboard.press('Escape');
+  ok(await page.evaluate(() => document.getElementById('popMem').hidden), 'Esc closes the panel');
+  await page.evaluate(() => Datasetup.setWorkspace('tags')); await page.waitForTimeout(300);
+  sb = await page.evaluate(() => [...document.querySelector('footer').children].filter(x => x.textContent.trim()).map(x => x.id).join());
+  ok(sb === 'sName,sDims,sZoom,sMem', 'in Tags & captions the memory figure is there too', sb);
+  await page.evaluate(() => Datasetup.setWorkspace('masks'));
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);
