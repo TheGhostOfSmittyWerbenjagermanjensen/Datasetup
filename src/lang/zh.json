@@ -429,7 +429,7 @@
   "A program’s server": "程序的服务器",
   "A GGUF file": "GGUF 文件",
   "A safetensors model": "safetensors 模型",
-  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.": "适用于 LM Studio、llama.cpp 的服务器、KoboldCpp、Ollama，以及其他以 OpenAI 聊天格式应答的程序。在那里加载一个视觉模型并开启其服务器（LM Studio 中：Developer 选项卡，<b>Start server</b>）。Datasetup 会把每张图像及其指令发送到该地址。",
+  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the top left of the Model Server page, which older versions call Developer). Datasetup sends each image and its instructions to that address.": "适用于 LM Studio、llama.cpp 的服务器、KoboldCpp、Ollama，以及其他以 OpenAI 聊天格式应答的程序。在那里加载一个视觉模型并开启其服务器（在 LM Studio 中：Model Server 页面左上角的开关，旧版本中该页面叫 Developer）。Datasetup 会把每张图像及其指令发送到该地址。",
   "Address": "地址",
   "http://127.0.0.1:1234": "http://127.0.0.1:1234",
   "Model (leave empty to use the one the server has loaded)": "模型（留空则使用服务器已加载的模型）",

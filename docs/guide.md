@@ -845,8 +845,8 @@ started through its server.
 are three ways:
 
 - **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
-  in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab,
-  **Start server**), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
+  in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the
+  top left of the Model Server page, which older versions call Developer), then give its address, usually `http://127.0.0.1:1234` for LM Studio. Leave **Model** empty
   to use what the server has loaded, or pick one of the names it lists. An **API key** is only for servers that
   ask for one; it is kept in `local_caption.json` beside Datasetup's server and is never shown again.
 - **A GGUF file:** for a model you have as files. Give the top folder of a program whose Python has

@@ -429,7 +429,7 @@
   "A program’s server": "El servidor de un programa",
   "A GGUF file": "Un archivo GGUF",
   "A safetensors model": "Un modelo safetensors",
-  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.": "Para LM Studio, el servidor de llama.cpp, KoboldCpp, Ollama y cualquier otro que responda en el formato de chat de OpenAI. Cargar allí un modelo de visión y activar su servidor (en LM Studio: la pestaña Developer, <b>Start server</b>). Datasetup envía cada imagen y sus instrucciones a esa dirección.",
+  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the top left of the Model Server page, which older versions call Developer). Datasetup sends each image and its instructions to that address.": "Para LM Studio, el servidor de llama.cpp, KoboldCpp, Ollama y cualquier otro que responda en el formato de chat de OpenAI. Cargar allí un modelo de visión y activar su servidor (en LM Studio: el interruptor de arriba a la izquierda en la página Model Server, que en versiones anteriores se llama Developer). Datasetup envía cada imagen y sus instrucciones a esa dirección.",
   "Address": "Dirección",
   "http://127.0.0.1:1234": "http://127.0.0.1:1234",
   "Model (leave empty to use the one the server has loaded)": "Modelo (vacío: el que tenga cargado el servidor)",

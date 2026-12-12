@@ -150,7 +150,7 @@ Datasetup、学習ツールやツールの名前（OneTrainer、Fizgig、ai-tool
 llama.cpp、SAM 3.1、LaMa、Danbooru、e621、Hugging Face、GitHub、CLIP、T5、PNG、JPEG、WebP、GGUF、ONNX、LoRA、SDXL、Flux…）、
 ファイル名・末尾・パス（`name.txt`、`.caption`、`-masklabel`、`masks`、`originals`、`backups`、`duplicates`）、例のタグ（cat ears、long hair、
 red dress…）、キー名（Ctrl、Shift、Alt、Tab、Enter、Esc、Space、Backspace）、演算子 OR / AND / NOT、`{tags}` などのプレースホルダー、
-ComfyUI や LM Studio の画面上の英語名（Export (API)、Load Image、Start server、MS image など）、ライセンス名（MIT License、SAM License）。
+ComfyUI や LM Studio の画面上の英語名（Export (API)、Load Image、Model Server、MS image など）、ライセンス名（MIT License、SAM License）。
 
 ## スタイル
 

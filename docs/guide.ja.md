@@ -844,8 +844,7 @@ L、H、M、R、`=`、`-`、矢印キー、PageUp / PageDown、Ctrl+Enter。
 方法は 3 つあります。
 
 - **プログラムのサーバー:** LM Studio、llama.cpp のサーバー、KoboldCpp、Ollama など、OpenAI のチャット形式で
-  応答するものです。そこでビジョンモデルを読み込み、サーバーを有効にして（LM Studio では Developer タブの
-  **Start server**）、そのアドレスを指定します。LM Studio では通常 `http://127.0.0.1:1234` です。**モデル**を空欄にすると
+  応答するものです。そこでビジョンモデルを読み込み、サーバーを有効にして（LM Studio では Model Server ページの左上にあるスイッチ。以前のバージョンではこのページは Developer という名前です）、そのアドレスを指定します。LM Studio では通常 `http://127.0.0.1:1234` です。**モデル**を空欄にすると
   サーバーが読み込んでいるものを使い、一覧に出る名前から選ぶこともできます。**API キー**は、それを求めるサーバーの
   ためだけのものです。Datasetup のサーバーの隣の `local_caption.json` に保存され、二度と表示されません。
 - **GGUF ファイル:** ファイルとして持っているモデル向けです。`llama-cpp-python` を備えた Python を持つ

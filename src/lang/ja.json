@@ -435,7 +435,7 @@
   "A program’s server": "プログラムのサーバー",
   "A GGUF file": "GGUF ファイル",
   "A safetensors model": "safetensors モデル",
-  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the Developer tab, <b>Start server</b>). Datasetup sends each image and its instructions to that address.": "LM Studio、llama.cpp のサーバー、KoboldCpp、Ollama など、OpenAI のチャット形式で応答するもの向けです。そこでビジョンモデルを読み込み、サーバーを有効にします（LM Studio では Developer タブの <b>Start server</b>）。Datasetup は各画像と指示をそのアドレスに送ります。",
+  "For LM Studio, llama.cpp's server, KoboldCpp, Ollama and anything else that answers in the OpenAI chat form. Load a vision model there and switch its server on (in LM Studio: the switch at the top left of the Model Server page, which older versions call Developer). Datasetup sends each image and its instructions to that address.": "LM Studio、llama.cpp のサーバー、KoboldCpp、Ollama など、OpenAI のチャット形式で応答するもの向けです。そこでビジョンモデルを読み込み、サーバーを有効にします（LM Studio では Model Server ページの左上にあるスイッチ。以前のバージョンではこのページは Developer という名前です）。Datasetup は各画像と指示をそのアドレスに送ります。",
   "Address": "アドレス",
   "http://127.0.0.1:1234": "http://127.0.0.1:1234",
   "Model (leave empty to use the one the server has loaded)": "モデル（空欄ならサーバーが読み込んでいるものを使用）",

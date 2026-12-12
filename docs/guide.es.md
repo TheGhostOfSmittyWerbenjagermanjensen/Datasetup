@@ -920,8 +920,7 @@ el propio usuario. Requiere que Datasetup se inicie a través de su servidor.
 tres formas:
 
 - **El servidor de un programa:** LM Studio, el servidor de llama.cpp, KoboldCpp, Ollama, o cualquier otro que
-  responda en el formato de chat de OpenAI. Cargar allí un modelo de visión y activar su servidor (en LM Studio:
-  la pestaña Developer, **Start server**), y después indicar su dirección, normalmente `http://127.0.0.1:1234`
+  responda en el formato de chat de OpenAI. Cargar allí un modelo de visión y activar su servidor (en LM Studio: el interruptor de arriba a la izquierda en la página Model Server, que en versiones anteriores se llama Developer), y después indicar su dirección, normalmente `http://127.0.0.1:1234`
   para LM Studio. Dejar **Modelo** vacío para usar el que el servidor tenga cargado, o elegir uno de los nombres
   que lista. Una **Clave de API** es solo para los servidores que la piden; se guarda en `local_caption.json`,
   junto al servidor de Datasetup, y no vuelve a mostrarse nunca.
