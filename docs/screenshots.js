@@ -24,6 +24,8 @@ const fs = require('fs'), SET = path.resolve(process.argv[2] || 'sample_set');
     { name: 'Clothes', color: '#d9a441', words: 'yellow coat, blue coat', on: true },
     { name: 'Place', color: '#4caf7a', words: 'meadow, hills, tree, outdoors', on: true }]));
   await page.waitForTimeout(500); await shot('tags.png');
+  // its top bar, which has no tools and no options bar under it
+  { const r = await page.locator('header').boundingBox(); await shot('toolbar-tags.png', { x: 0, y: 0, width: 1760, height: r.y + r.height + 2 }); }
 
   // the switches under "Filter by name", two of them on
   await page.click('#fcNotags'); await page.click('#fcNocap'); await page.waitForTimeout(300);

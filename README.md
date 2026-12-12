@@ -186,7 +186,13 @@ Rest the pointer on any control for a one-line description of what it does.
 
 ## Interface overview
 
+![The top bar in the Tags & captions workspace](docs/images/toolbar-tags.png)
+
+*The top bar in Tags & captions.*
+
 ![The top bar in the Masks workspace with the tools, and under it the options of the tool in use](docs/images/toolbar.png)
+
+*The top bar in Masks, with the tools and, under it, the options of the tool in use.*
 
 - **Top bar:** the two workspaces, Open, Save and Save all (its arrow holds Export), undo, the mask tools while
   in Masks, image navigation, Fit, Crop, the view mode, Keys, Settings and Exit.

@@ -202,7 +202,13 @@ Al dejar el puntero sobre cualquier control aparece una explicación de una lín
 
 ## La interfaz
 
+![La barra superior en el espacio de trabajo Etiquetas & descripciones](docs/images/toolbar-tags.png)
+
+*La barra superior en Etiquetas & descripciones.*
+
 ![La barra superior en el espacio de trabajo Máscaras con las herramientas y, debajo, las opciones de la herramienta en uso](docs/images/toolbar.png)
+
+*La barra superior en Máscaras, con las herramientas y, debajo, las opciones de la herramienta en uso.*
 
 - **Barra superior:** los dos espacios de trabajo, Abrir, Guardar y Guardar todo (su flecha contiene Exportar),
   deshacer, las herramientas de máscara cuando se está en Máscaras, la navegación entre imágenes, Encajar,
