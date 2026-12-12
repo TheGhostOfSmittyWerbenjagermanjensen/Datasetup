@@ -58,7 +58,7 @@ function renderSelGrid() {
       const tile = document.createElement('div'); tile.className = 'tile'; tile._entry = e;
       const c = document.createElement('canvas'); c.width = c.height = px;
       const nm = document.createElement('span'); nm.textContent = e.rel;
-      tile.append(c, nm); tile.onclick = () => { showAll = false; paintPicked(); gotoIndex(state.entries.indexOf(e)); };
+      tile.append(c, nm); tile.addEventListener('contextmenu', (ev) => revealMenu(ev, e)); tile.onclick = () => { showAll = false; paintPicked(); gotoIndex(state.entries.indexOf(e)); };
       grid.append(tile); jobs.push([e, c]);
     }
     dupDress(grid);

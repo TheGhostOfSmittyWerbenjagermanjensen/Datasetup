@@ -967,7 +967,10 @@
   "tool.lasso": "領域を輪郭で囲み、グレー値で塗りつぶします。右ボタンで始めると、代わりに消去します。",
   "tool.select": "パネルのアクションと SAM を適用する場所を選びます: 矩形、輪郭、またはマスク領域全体です。SAM はその内側だけで働き、そこを拡大して見ます。右クリックで解除します。",
   "thumbAhead": "表示中のサムネイルに続いて、リストの下のほうの分も最大 1,000 枚まで作っておき、スクロールしたときにすぐ表示できるようにします。ネットワークドライブなど、フォルダー全体の読み込みが遅い場合はオフにしてください。",
-  "sMem": "Datasetup がメモリに保持しているものです。クリックすると内訳を表示します。"
+  "sMem": "Datasetup がメモリに保持しているものです。クリックすると内訳を表示します。",
+  "sName": "開いている画像です。右クリックすると、そのファイルをファイルマネージャーで表示できます。",
+  "tagInfo": "この画像のタグファイルです。右クリックすると、ファイルマネージャーで表示できます。",
+  "capInfo": "この画像のキャプションファイルです。右クリックすると、ファイルマネージャーで表示できます。"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2025,6 +2028,16 @@
   "Tags and captions read so far": "これまでに読み込んだタグとキャプション",
   "Tag lists and dictionaries": "タグリストと辞書",
   "Unsaved erase result": "未保存の消去結果",
-  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "ブラウザーはページ自体のためにこれより多くのメモリを使います。テキストとリストの数値は推定です。SAM、タグ付け、キャプション生成のモデルは別のプログラムで動くため、ここには含まれません。"
+  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "ブラウザーはページ自体のためにこれより多くのメモリを使います。テキストとリストの数値は推定です。SAM、タグ付け、キャプション生成のモデルは別のプログラムで動くため、ここには含まれません。",
+  "Show in File Explorer": "エクスプローラーで表示",
+  "Show in Finder": "Finder で表示",
+  "Show in the file manager": "ファイルマネージャーで表示",
+  "Image: {name}": "画像: {name}",
+  "Tags file: {name}": "タグファイル: {name}",
+  "Caption file: {name}": "キャプションファイル: {name}",
+  "Mask: {name}": "マスク: {name}",
+  "The folder is open. This file manager cannot be told which file to select.": "フォルダーを開きました。このファイルマネージャーでは、選択するファイルを指定できません。",
+  "Showing a file in the file manager needs Datasetup’s server.": "ファイルマネージャーでファイルを表示するには、Datasetup のサーバーが必要です。",
+  "That file is not there yet. It is written when you save.": "そのファイルはまだありません。保存すると書き込まれます。"
  }
 }

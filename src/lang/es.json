@@ -967,7 +967,10 @@
   "tool.lasso": "Contornear una zona para rellenarla con el nivel de gris. Empezar con el botón derecho para borrarla en su lugar.",
   "tool.select": "Elegir dónde se aplican las acciones del panel y SAM: un rectángulo, un contorno o zonas enteras de máscara. SAM trabaja entonces solo dentro, y lo ve a mayor tamaño. El clic derecho la quita.",
   "thumbAhead": "Después de las miniaturas a la vista, se crean también las que están más abajo en la lista, hasta 1000 imágenes, para que estén listas al desplazarse. Desactívalo si leer toda la carpeta es lento, como en una unidad de red.",
-  "sMem": "Lo que Datasetup tiene en memoria. Clic para ver el desglose."
+  "sMem": "Lo que Datasetup tiene en memoria. Clic para ver el desglose.",
+  "sName": "La imagen abierta. Clic derecho para mostrar sus archivos en el gestor de archivos.",
+  "tagInfo": "El archivo de etiquetas de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
+  "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2025,6 +2028,16 @@
   "Tags and captions read so far": "Etiquetas y descripciones leídas hasta ahora",
   "Tag lists and dictionaries": "Listas de etiquetas y diccionarios",
   "Unsaved erase result": "Resultado de borrado sin guardar",
-  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "El navegador usa más que esto para la propia página, y las cifras de textos y listas son estimaciones. Los modelos de SAM, etiquetado y descripción se ejecutan en programas aparte y no se cuentan aquí."
+  "The browser uses more than this for the page itself, and the figures for text and lists are estimates. Models for SAM, tagging and captioning run in separate programs and are not counted here.": "El navegador usa más que esto para la propia página, y las cifras de textos y listas son estimaciones. Los modelos de SAM, etiquetado y descripción se ejecutan en programas aparte y no se cuentan aquí.",
+  "Show in File Explorer": "Mostrar en el Explorador de archivos",
+  "Show in Finder": "Mostrar en Finder",
+  "Show in the file manager": "Mostrar en el gestor de archivos",
+  "Image: {name}": "Imagen: {name}",
+  "Tags file: {name}": "Archivo de etiquetas: {name}",
+  "Caption file: {name}": "Archivo de descripción: {name}",
+  "Mask: {name}": "Máscara: {name}",
+  "The folder is open. This file manager cannot be told which file to select.": "La carpeta está abierta. A este gestor de archivos no se le puede indicar qué archivo seleccionar.",
+  "Showing a file in the file manager needs Datasetup’s server.": "Mostrar un archivo en el gestor de archivos requiere el servidor de Datasetup.",
+  "That file is not there yet. It is written when you save.": "Ese archivo aún no existe. Se escribe al guardar."
  }
 }

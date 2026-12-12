@@ -152,6 +152,39 @@ print('JSON' + json.dumps(out))`;
     ok(t.join('|') === 'Downloading… 3.2 of 12.4 MB|Downloading… 3.2 MB|x', 'and shows it in the note at the top', t);
   }
 
+  // ---------------- showing a file in the file manager (the server is told a file to write to instead of starting one)
+  {
+    const said = () => (fs.existsSync('reveal.log') ? fs.readFileSync('reveal.log', 'utf8').trim().split('\n').filter(Boolean) : []).map(x => x.replace(/\\/g, '/').split('/').slice(-2).join('/'));
+    const menu = () => page.evaluate(() => { const m = document.getElementById('ctx'); return m.hidden ? null : { head: m.querySelector('.note').textContent, items: [...m.querySelectorAll('button')].map(b => b.textContent) }; });
+    await page.evaluate(() => Datasetup.setWorkspace('tags')); await page.waitForTimeout(300);
+    const rowOf = (name) => page.locator('#list .row', { hasText: name }).first();
+    const es = await page.evaluate(() => Datasetup.state.entries.map(e => ({ name: e.name, stem: e.stem, tags: !!e.has.tags, cap: !!e.has.caption, mask: e.hasMask ? e.maskName : '' })));
+    const withTags = es.find(e => e.tags && !e.mask && !e.cap), withMask = es.find(e => e.mask && !e.tags && !e.cap);
+    ok(withTags && withTags.name === 'a_gray8.jpg' && withMask, 'the folder has an image with a tags file only and one with a mask only', [withTags, withMask]);
+    await rowOf(withTags.name).click({ button: 'right' });
+    let m = await menu();
+    ok(m && /^Show in /.test(m.head) && m.items.join('|') === `Image: ${withTags.name}|Tags file: ${withTags.stem}.txt`, 'a right-click on an image in the list offers its files that are there: here the image and its tags file', m);
+    await page.click('#ctx button:nth-of-type(2)'); await page.waitForTimeout(300);
+    ok((await menu()) === null && said().join() === `data/${withTags.stem}.txt`, 'choosing one asks the server to show that file', said());
+    await rowOf(withMask.name).click({ button: 'right' }); m = await menu();
+    ok(m && m.items.join('|') === `Image: ${withMask.name}|Mask: ${withMask.mask}`, 'an image with a mask offers the mask, and no text file it does not have', m);
+    await page.click('#ctx button:nth-of-type(1)'); await page.waitForTimeout(300);
+    await rowOf(withMask.name).click({ button: 'right' }); await page.click('#ctx button:nth-of-type(2)'); await page.waitForTimeout(300);
+    ok(said().slice(1).join() === `data/${withMask.name},data/${withMask.mask}`, 'the image and the mask are shown the same way', said());
+    await page.keyboard.press('Escape');
+    await rowOf('a_gray8.jpg').click(); await page.waitForFunction(() => /a_gray8\.txt/.test(document.getElementById('tagInfo').textContent));
+    await page.click('#tagInfo', { button: 'right' }); m = await menu();
+    ok(m && m.items.join('|') === 'Tags file: a_gray8.txt', 'the file name above the Tags box offers the tags file', m); await page.keyboard.press('Escape');
+    await page.click('#capInfo', { button: 'right' }); m = await menu();
+    ok(m && m.items.length === 0 && /not there yet/.test(m.head), 'a caption file that does not exist yet is not offered, and the menu says why', m); await page.keyboard.press('Escape');
+    await page.click('#sName', { button: 'right' }); m = await menu();
+    ok(m && m.items.join('|') === 'Image: a_gray8.jpg|Tags file: a_gray8.txt' && (await page.evaluate(() => !!document.getElementById('sName').title && !!document.getElementById('tagInfo').title)), 'the name in the status bar offers all of them, and these places say so when pointed at', m); await page.keyboard.press('Escape');
+    const r = await page.evaluate(async () => { const go = async (q) => { const x = await fetch('/api/reveal?' + q, { method: 'POST', headers: { 'X-MS-Token': window.MS_SERVER.token } }); return x.status; }; return [await go('rel=' + encodeURIComponent('../expected.json')), await go('rel=nothing.jpg'), await go('rel=a_gray8.jpg&ext=.py'), await go('rel=a_gray8.jpg&ext=.caption')]; });
+    ok(r.join() === '400,400,400,400' && said().length === 3, 'the server shows only files of the open folder that exist, and no file of a kind it does not handle', r);
+    ok(typeof (await page.evaluate(() => window.MS_SERVER.os)) === 'string', 'the page is told the system, to name its file manager');
+    await page.evaluate(() => Datasetup.setWorkspace('masks')); await page.waitForTimeout(300);
+  }
+
   await page.screenshot({ path: 'shot_server.png' });
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

@@ -394,6 +394,9 @@ Standard library only: the server needs nothing installed. Endpoints:
 - `/ping`, `/bye`, `/forget`: page presence. The server stops itself a few seconds after the last page leaves
   (`--keep-running` disables this). A reload must not stop it.
 - `DATASETUP_TEST_PICK` stands in for the folder dialog in tests.
+- `/api/reveal` shows one of the open folder's files in the system's file manager (Explorer's `/select`, `open -R`,
+  or the desktop's `FileManager1.ShowItems` with `xdg-open` of the folder as the fallback). It answers only requests
+  from this computer. `DATASETUP_TEST_REVEAL` names a file that is told the path instead, in tests.
 
 ## SAM
 

@@ -54,7 +54,7 @@ import urllib.error
 import urllib.request
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlencode, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
 MODEL_NAME = "sam3.1_multiplex_fp16.safetensors"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -872,6 +872,44 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the fol
                "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
                "hfmodel": "Choose the model's folder (the one with config.json)",
                "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
+
+
+def reveal(full):
+    """Show the file `full` in this computer's file manager, selected where the file manager can be told to.
+    -> {"selected": bool}; ValueError when the file is gone or no file manager could be started."""
+    if not os.path.isfile(full):
+        raise ValueError("That file is not there (any more).")
+    test = os.environ.get("DATASETUP_TEST_REVEAL")          # for the automated checks: a file that is told instead
+    if test:
+        with open(test, "a", encoding="utf-8") as f:
+            f.write(full + "\n")
+        return {"selected": True}
+    quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    try:
+        if sys.platform == "win32":
+            subprocess.Popen('explorer /select,"' + full + '"')     # Explorer's own spelling; a Windows path holds no quote
+            return {"selected": True}
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", full], **quiet)
+            return {"selected": True}
+        uri = "file://" + quote(full)                               # the desktop's shared way to ask for a file to be shown
+        asks = (["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
+                 "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + uri + "']", ""],
+                ["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "--type=method_call",
+                 "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems", "array:string:" + uri, "string:"])
+        for cmd in asks:
+            if shutil.which(cmd[0]):
+                try:
+                    if subprocess.run(cmd, timeout=10, **quiet).returncode == 0:
+                        return {"selected": True}
+                except subprocess.SubprocessError:
+                    pass
+        if shutil.which("xdg-open"):                                # no such file manager: its folder, at least
+            subprocess.Popen(["xdg-open", os.path.dirname(full)], **quiet)
+            return {"selected": False}
+    except OSError as err:
+        raise ValueError(f"The file manager could not be started ({err}).")
+    raise ValueError("No file manager could be started on this computer.")
 
 
 def pick_path(start="", what="dataset"):
@@ -3532,7 +3570,7 @@ class Handler(BaseHTTPRequestHandler):
                     html = f.read().decode("utf-8")
                 info = json.dumps({"token": _state["token"], "folder": _state["folder"], "sam": effective()["ready"],
                                    "samSetup": True, "tagger": tag_effective()["ready"], "captioner": True, "settings": read_settings(),
-                                   "test": bool(_state["args"].mock or _state["args"].test_sam)})
+                                   "test": bool(_state["args"].mock or _state["args"].test_sam), "os": sys.platform})
                 tag = "<script>window.MS_SERVER=" + info.replace("</", "<\\/") + ";</script>"
                 return self._send(200, html.replace("</head>", tag + "</head>", 1).encode("utf-8"),
                                   "text/html; charset=utf-8")
@@ -3677,6 +3715,15 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/erase":                 # a picture and a mask in, the picture with those places filled out
                     code, ctype, out = erase_call(self._body(), int(q.get("grow", 6) or 0), int(q.get("level", 6) or 6))
                     return self._send(code, out, ctype)
+                if url.path == "/api/reveal":                # show one of the open folder's files in the file manager
+                    self._body()
+                    if self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+                        return self._text(403, "The file manager opens on the computer the server runs on, so this "
+                                               "works only from that computer.")
+                    if q.get("ext"):
+                        folder, name, _ = text_path(q.get("rel", ""), q["ext"])
+                        return self._json(reveal(os.path.join(folder, name)))
+                    return self._json(reveal(inside(q.get("rel", ""), masks=True)))
                 if url.path == "/api/comfy/use":
                     return self._json(comfy_use(self._body()))
                 if url.path == "/api/comfy/stop":

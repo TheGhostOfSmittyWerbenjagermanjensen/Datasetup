@@ -5,8 +5,8 @@
 The [README](../README.md#sam-31-integration-optional) has the short version. This page has the rest.
 
 - [Requirements](#requirements)
-- [Use an existing installation](#using-an-existing-installation)
-- [Automatic setup](#automatic-setup)
+- [Using an existing installation](#using-an-existing-installation)
+- [Automatic set-up](#automatic-set-up)
 - [Using SAM](#using-sam)
 - [Limiting SAM to a selection](#limiting-sam-to-a-selection)
 - [Keeping SAM click to one area](#keeping-sam-click-to-one-area)
@@ -55,7 +55,7 @@ changes nothing there. The panel then says what it found, or what is missing:
 The choice is remembered in `local_sam.json` beside the server (Git ignores it). From the command line,
 `--sam "C:\ComfyUI"` gives the same folder; it applies until a choice has been saved from the page.
 
-## Automatic setup
+## Automatic set-up
 
 For a computer with no such program. **Set up inside Datasetup** makes a Python environment in a folder named
 `sam_env` beside the server, installs PyTorch and a few packages into it, and downloads the model into

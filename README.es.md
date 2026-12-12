@@ -1,6 +1,6 @@
 # Datasetup
 
-![Versión](https://img.shields.io/badge/version-2.20.0-8f73d6)
+![Versión](https://img.shields.io/badge/version-2.21.0-8f73d6)
 ![Licencia](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -19,9 +19,9 @@ Todo se guarda como archivos sencillos junto a las imágenes, tal como los leen 
   propia imagen, que leen ai-toolkit y los scripts de kohya. El blanco se entrena, el negro no, y el gris cuenta
   en parte.
 
-![El espacio de trabajo Etiquetas y descripciones: la lista de imágenes, la imagen, y sus etiquetas y su descripción a la derecha, con las etiquetas coloreadas por grupo](docs/images/tags.png)
+![El espacio de trabajo Etiquetas & descripciones: la lista de imágenes, la imagen, y sus etiquetas y su descripción a la derecha, con las etiquetas coloreadas por grupo](docs/images/tags.png)
 
-*Etiquetas y descripciones: las etiquetas y la descripción de cada imagen junto a ella, con recuentos de tokens y las palabras de los grupos propios coloreadas.*
+*Etiquetas & descripciones: las etiquetas y la descripción de cada imagen junto a ella, con recuentos de tokens y las palabras de los grupos propios coloreadas.*
 
 ![El espacio de trabajo Máscaras: las herramientas, y una máscara que se pinta en rojo sobre el abrigo amarillo de una figura, dentro de un rectángulo de selección](docs/images/editor.png)
 
@@ -34,33 +34,31 @@ Todo se guarda como archivos sencillos junto a las imágenes, tal como los leen 
 - [Ejecutar Datasetup](#ejecutar-datasetup)
 - [Inicio rápido](#inicio-rápido)
 - [La interfaz](#la-interfaz)
-- [Etiquetas y descripciones](#etiquetas-y-descripciones)
-- [Filtrado y detección de duplicados](#filtrado-y-detección-de-duplicados)
-- [Exportar para entrenar](#exportar-para-entrenar)
-- [Herramientas de máscara](#herramientas-de-máscara)
-- [Selecciones](#selecciones)
-- [Rueda de acciones](#rueda-de-acciones)
-- [Atajos de teclado](#atajos-de-teclado)
+- [Etiquetas y descripciones](#etiquetas-y-descripciones): edición, cambios en lote, autoetiquetado y autodescripción
+- [Máscaras](#máscaras): las herramientas, las selecciones, el borrado y la rueda de acciones
 - [Integración con SAM 3.1 (opcional)](#integración-con-sam-31-opcional)
+- [Gestión del dataset](#gestión-del-dataset): filtrado, duplicados, recorte, renombrado y exportación
+- [Atajos de teclado](#atajos-de-teclado)
 - [Documentación](#documentación): la guía completa y la página de SAM
 
 ## Funciones
 
-**Etiquetas y descripciones** (el espacio de trabajo en el que se abre Datasetup)
+**Etiquetas & descripciones** (el espacio de trabajo en el que se abre Datasetup)
 
-- **Editar las etiquetas y la descripción junto a la imagen**, con autocompletado de etiquetas de Danbooru o
+- **[Editar las etiquetas y la descripción junto a la imagen](docs/guide.es.md#etiquetas-y-descripciones)**, con autocompletado de etiquetas de Danbooru o
   e621, recuentos de tokens en vivo para CLIP o T5 y resaltado en color de los grupos de palabras que se elijan.
-- **Editar muchas imágenes a la vez:** añadir, quitar, sustituir o reordenar etiquetas en las imágenes
+- **[Editar muchas imágenes a la vez](docs/guide.es.md#en-lote):** añadir, quitar, sustituir o reordenar etiquetas en las imágenes
   seleccionadas o en todo el dataset.
-- **Autoetiquetar (opcional)** con un modelo etiquetador: WD, JoyTag, PixAI, Camie y otros.
-- **Autodescribir (opcional)** con un modelo de visión y lenguaje que se ejecuta en el propio ordenador: a
+- **[Autoetiquetar](docs/guide.es.md#autoetiquetado) (opcional)** con un modelo etiquetador: WD, JoyTag, PixAI, Camie y otros.
+- **[Autodescribir](docs/guide.es.md#autodescripción) (opcional)** con un modelo de visión y lenguaje que se ejecuta en el propio ordenador: a
   través de LM Studio o un programa similar, o desde un archivo de modelo GGUF o safetensors.
 - **Detectar etiquetas innecesarias:** se subrayan las etiquetas que probablemente se repiten entre sí, y también
   las que ya están implícitas en otra (`animal ears` junto a `cat ears`). Las etiquetas implícitas pueden
-  quitarse o añadirse en todo el dataset.
-- **Convertir nombres de etiquetas** entre las convenciones de Danbooru y las de e621, con una vista previa de
+  quitarse o añadirse en todo el dataset
+  ([etiquetas redundantes](docs/guide.es.md#etiquetas-redundantes), [etiquetas implícitas](docs/guide.es.md#etiquetas-implícitas)).
+- **[Convertir nombres de etiquetas](docs/guide.es.md#convertir-nombres-de-etiquetas-entre-danbooru-y-e621)** entre las convenciones de Danbooru y las de e621, con una vista previa de
   cada cambio.
-- **Traducir etiquetas y descripciones:** ver qué significa una etiqueta en otro idioma, o escribir etiquetas y
+- **[Traducir etiquetas y descripciones](docs/guide.es.md#traducciones):** ver qué significa una etiqueta en otro idioma, o escribir etiquetas y
   descripciones traducidas para modelos entrenados con prompts en dos idiomas.
 
 **Máscaras**
@@ -68,40 +66,44 @@ Todo se guarda como archivos sencillos junto a las imágenes, tal como los leen 
 Una máscara marca en qué partes de una imagen debe centrarse el entrenamiento. Datasetup la guarda como un
 archivo de imagen aparte.
 
-- **Pintar a mano:** pincel y borrador con tamaño, suavidad e intensidad ajustables; rellenar una zona por
+- **[Pintar a mano](docs/guide.es.md#herramientas-de-máscara):** pincel y borrador con tamaño, suavidad e intensidad ajustables; rellenar una zona por
   color; o trazar un contorno con el lazo.
-- **Detectar objetos automáticamente (opcional):** hacer clic en un objeto o describirlo con palabras, y SAM 3.1
+- **[Detectar objetos automáticamente](docs/sam.es.md) (opcional):** hacer clic en un objeto o describirlo con palabras, y SAM 3.1
   lo enmascara.
-- **Retocar una máscara:** expandirla, contraerla, suavizar bordes, rellenar huecos, quitar motas, desenfocarla,
+- **[Retocar una máscara](docs/guide.es.md#limpiar):** expandirla, contraerla, suavizar bordes, rellenar huecos, quitar motas, desenfocarla,
   aplicar un umbral o invertirla, o copiarla de otra imagen.
-- **Trabajar solo en una zona:** dibujar una selección para limitar a esa zona las acciones de retoque y SAM.
-- **Quitar partes no deseadas de una imagen (opcional):** pintar sobre una marca de agua o un objeto que sobra
+- **[Trabajar solo en una zona](docs/guide.es.md#selecciones):** dibujar una selección para limitar a esa zona las acciones de retoque y SAM.
+- **[Quitar partes no deseadas de una imagen](docs/guide.es.md#borrar-de-la-imagen-inpainting) (opcional):** pintar sobre una marca de agua o un objeto que sobra
   y hacer que se rellene, con el modelo LaMa o con un flujo de trabajo del ComfyUI propio.
-- **Rueda de acciones:** un menú emergente junto al puntero con las acciones más usadas, que se puede
+- **[Rueda de acciones](docs/guide.es.md#rueda-de-acciones):** un menú emergente junto al puntero con las acciones más usadas, que se puede
   reorganizar.
 
 **Gestión del dataset**
 
 - **Recorrer una carpeta entera:** cada imagen aparece con sus etiquetas, su descripción y su máscara. Cada
   imagen conserva sus cambios sin guardar y su propio historial de deshacer mientras se trabaja en otras.
-- **Filtrar y ordenar:** buscar imágenes por nombre, por etiquetas o palabras (con OR, NOT y comodines) o por
+- **[Filtrar](docs/guide.es.md#filtrado) y [ordenar](docs/guide.es.md#ordenación):** buscar imágenes por nombre, por etiquetas o palabras (con OR, NOT y comodines) o por
   condición, como sin descripción, sin guardar o por encima del límite de tokens. Ordenar por nombre, fecha,
   tamaño, número de etiquetas o longitud de la descripción.
-- **Resumen del dataset:** qué tiene cada imagen, los tamaños frente a la resolución de entrenamiento, los
+- **[Resumen del dataset](docs/guide.es.md#resumen-del-dataset):** qué tiene cada imagen, los tamaños frente a la resolución de entrenamiento, los
   buckets por relación de aspecto, el uso de etiquetas y las longitudes en tokens. Cada cifra enlaza con las
   imágenes correspondientes.
-- **Encontrar duplicados:** archivos idénticos, la misma imagen redimensionada o guardada de nuevo, y casi
+- **[Encontrar duplicados](docs/guide.es.md#detección-de-duplicados):** archivos idénticos, la misma imagen redimensionada o guardada de nuevo, y casi
   duplicados. Los sobrantes se mueven a una carpeta, nunca se eliminan.
-- **Recortar** una imagen o muchas con el mismo rectángulo. Los originales se conservan.
-- **Renombrar y numerar** las imágenes junto con sus archivos de etiquetas, descripción y máscara. Se puede
+- **[Recortar](docs/guide.es.md#recortar)** una imagen o muchas con el mismo rectángulo. Los originales se conservan.
+- **[Renombrar y numerar](docs/guide.es.md#renombrar-y-numerar)** las imágenes junto con sus archivos de etiquetas, descripción y máscara. Se puede
   deshacer.
-- **Exportar para entrenar:** una copia limpia del dataset, opcionalmente redimensionada o convertida, con las
+- **[Exportar para entrenar](docs/guide.es.md#exportar-para-entrenar):** una copia limpia del dataset, opcionalmente redimensionada o convertida, con las
   máscaras donde las espera el entrenador.
-- **Recuperación tras un cierre inesperado:** si el navegador falla o se cierra la pestaña, las etiquetas,
+- **[Mostrar un archivo en el gestor de archivos](docs/guide.es.md#mostrar-un-archivo-en-el-gestor-de-archivos):** un clic derecho en una imagen abre el Explorador de archivos,
+  Finder o el gestor de archivos de Linux con la imagen, su archivo de etiquetas, su archivo de descripción o su
+  máscara seleccionados.
+- **[Recuperación tras un cierre inesperado](docs/guide.es.md#recuperación-tras-un-cierre-inesperado):** si el navegador falla o se cierra la pestaña, las etiquetas,
   descripciones y máscaras sin guardar se ofrecen de nuevo la próxima vez que se abre la carpeta.
 
-Todos los atajos de teclado pueden cambiarse y todos los ajustes se recuerdan. Las funciones opcionales solo
-descargan lo que necesitan cuando se pide, o usan un programa que ya se tenga.
+Los textos propios de Datasetup pueden mostrarse en inglés, español, japonés o chino simplificado. Todos los
+atajos de teclado pueden cambiarse y todos los ajustes se recuerdan. Las funciones opcionales solo descargan lo
+que necesitan cuando se pide, o usan un programa que ya se tenga.
 
 ## Instalación
 
@@ -188,13 +190,16 @@ El servidor solo escucha en el propio equipo (`127.0.0.1`) y se detiene solo al 
 
 1. Pulsar **Abrir** y elegir la carpeta con las imágenes. Las subcarpetas pueden incluirse en Ajustes.
 2. Elegir una imagen de la lista. Datasetup se abre en **Etiquetas & descripciones**: las etiquetas y la
-   descripción de la imagen están a la derecha, para escribirlas o cambiarlas. Las pestañas de encima dan acceso
-   a los cambios en muchas imágenes, al autoetiquetado y a la autodescripción.
-3. Para las máscaras, pulsar **Máscaras** arriba a la izquierda. La máscara de la imagen, si la tiene, se muestra
+   descripción de la imagen están a la derecha, para escribirlas o cambiarlas. Al escribir una etiqueta aparecen
+   sugerencias.
+3. Para cambiar muchas imágenes a la vez, seleccionarlas con Ctrl + clic, Shift + clic o Ctrl+A y usar las
+   pestañas **Seleccionadas** y **En lote**. **Autoetiquetar** y **Autodescribir** rellenan las etiquetas y las
+   descripciones con un modelo.
+4. Para las máscaras, pulsar **Máscaras** arriba a la izquierda. La máscara de la imagen, si la tiene, se muestra
    en rojo sobre la imagen.
-4. Pintar con el **Pincel** (B); el clic derecho borra. **Rellenar** (G) inunda una zona. La rueda hace zoom, y
-   mantener Espacio mientras se arrastra mueve la vista.
-5. Pulir la máscara con el panel de la derecha: **Expandir**, **Suavizar**, **Rellenar huecos**, etc.
+5. Pintar con el **Pincel** (B); el clic derecho borra. **Rellenar** (G) inunda una zona. Pulir la máscara con el
+   panel de la derecha: **Expandir**, **Suavizar**, **Rellenar huecos**, etc. La rueda hace zoom, y mantener
+   Espacio mientras se arrastra mueve la vista.
 6. Pulsar **Ctrl+S** para guardar, o **Guardar todo** para todo lo cambiado. Después, **D** para la imagen
    siguiente.
 
@@ -202,7 +207,13 @@ Al dejar el puntero sobre cualquier control aparece una explicación de una lín
 
 ## La interfaz
 
+![La barra superior en el espacio de trabajo Etiquetas & descripciones](docs/images/toolbar-tags.png)
+
+*La barra superior en Etiquetas & descripciones.*
+
 ![La barra superior en el espacio de trabajo Máscaras con las herramientas y, debajo, las opciones de la herramienta en uso](docs/images/toolbar.png)
+
+*La barra superior en Máscaras, con las herramientas y, debajo, las opciones de la herramienta en uso.*
 
 - **Barra superior:** los dos espacios de trabajo, Abrir, Guardar y Guardar todo (su flecha contiene Exportar),
   deshacer, las herramientas de máscara cuando se está en Máscaras, la navegación entre imágenes, Encajar,
@@ -227,16 +238,141 @@ El panel derecho tiene cinco pestañas:
 | **Autoetiquetar** | Sugerencias de un modelo etiquetador, para aceptarlas una a una o todas juntas |
 | **Autodescribir** | Descripciones escritas por un modelo de visión y lenguaje, con un prompt propio |
 
+<img src="docs/images/bulk.png" alt="La pestaña En lote: a qué imágenes y a qué archivos se aplica, y después filas para añadir, quitar, sustituir y mover etiquetas, depurarlas, y convertirlas o traducirlas" width="420">
+
+*La pestaña En lote, con tres imágenes seleccionadas.*
+
 - **Seleccionar varias imágenes** con Ctrl + clic, Shift + clic o Ctrl+A; **Las seleccionadas** las muestra una
   junto a otra.
 - **Los recuentos de tokens** están junto a los de etiquetas y palabras, para CLIP (SD 1.5, SDXL, Illustrious) o
   T5 (Flux, SD3), con una marca en el texto donde termina cada tramo de 75 tokens de CLIP.
 - **Las etiquetas que pueden ser redundantes** se subrayan: `dress` junto a `red dress`.
 
-Más en la [guía completa](docs/guide.es.md#etiquetas-y-descripciones), que también trata el
-[autoetiquetado](docs/guide.es.md#autoetiquetado) y la [autodescripción](docs/guide.es.md#autodescripción).
+- **Las etiquetas implícitas** también se subrayan (`animal ears` junto a `cat ears`), y los nombres de etiquetas
+  pueden [convertirse](docs/guide.es.md#convertir-nombres-de-etiquetas-entre-danbooru-y-e621) entre Danbooru y e621 o
+  [traducirse](docs/guide.es.md#traducciones).
 
-## Filtrado y detección de duplicados
+Más en la [guía completa](docs/guide.es.md#etiquetas-y-descripciones).
+
+### Autoetiquetado (opcional)
+
+Un modelo etiquetador examina cada imagen y sugiere etiquetas, que se aceptan una a una o todas juntas. No se
+escribe nada hasta que se guarda.
+
+- **Modelos:** WD v3 y WD 1.4, PixAI, JoyTag, Idolsankaku y Camie pueden descargarse desde el panel; otros de los
+  mismos tipos funcionan desde una carpeta que se indique.
+- **Configuración:** **Ajustes → Herramientas de IA → Configurar el etiquetador…**. Usar un programa de este
+  equipo cuyo Python tenga `onnxruntime`, o dejar que Datasetup cree su propio entorno. Requiere el servidor de
+  Datasetup.
+
+Más en la [guía completa](docs/guide.es.md#autoetiquetado).
+
+### Autodescripción (opcional)
+
+Un modelo de visión y lenguaje escribe la descripción de cada imagen a partir de las instrucciones que se le den
+y de las etiquetas de la imagen. Datasetup no incluye ningún modelo; usa uno que se ejecute por cuenta propia.
+
+- **Tres formas de llegar a un modelo:** un programa con servidor (LM Studio, el servidor de llama.cpp,
+  KoboldCpp, Ollama), un archivo GGUF o un modelo safetensors.
+- **Configuración:** **Ajustes → Herramientas de IA → Configurar el descriptor…**. Requiere el servidor de
+  Datasetup.
+
+Más en la [guía completa](docs/guide.es.md#autodescripción).
+
+## Máscaras
+
+Una máscara es una imagen en escala de grises del tamaño de la imagen: el blanco se entrena, el negro no, y el
+gris cuenta en parte. En el espacio de trabajo **Máscaras** se muestra en rojo sobre la imagen. Pintarla con las
+herramientas, dejar que [SAM](#integración-con-sam-31-opcional) detecte un objeto y después pulir el resultado
+con el panel de la derecha.
+
+### Herramientas de máscara
+
+| Herramienta | Qué hace |
+|---|---|
+| **Pincel**, **Borrador** | Pintar o quitar máscara, con tamaño, suavidad, intensidad y nivel de gris |
+| **Rellenar** | Inundar una zona, por valor de máscara o por color de la imagen |
+| **Lazo** | Contornear una zona para rellenarla: a mano alzada, con líneas rectas o con una curva suave |
+| **Seleccionar** | Limitar a una zona las acciones del panel y SAM |
+| **Clic SAM** | Hacer clic en un objeto para enmascararlo (requiere [SAM](#integración-con-sam-31-opcional)) |
+| **Retocar** | Marcar un lugar de la propia imagen para borrarlo o regenerarlo (véase [Borrar de la imagen](#borrar-de-la-imagen-opcional)) |
+| **Desplazar** | Mover la vista |
+
+El panel de la derecha actúa sobre la máscara entera o sobre la selección:
+
+- **Expandir / contraer** el contorno un número de píxeles.
+- **Suavizar bordes** para igualar los contornos dentados.
+- **Rellenar huecos** y **Quitar motas** para limpiar pequeños defectos.
+- **Copiar** una máscara de una imagen y pegarla en otra.
+- **Desenfocar**, **B y N**, **Invertir**, **Vaciar**, **Rellenar todo** y **Eliminar archivo**.
+
+Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas-de-máscara).
+
+### Selecciones
+
+Por defecto, las acciones del panel, y SAM, usan toda la máscara. La herramienta **Seleccionar** las limita a
+una zona.
+
+- **Dibujarla:** un rectángulo, un contorno a mano alzada, líneas rectas o una curva suave. Shift añade otra.
+- **O hacer clic:** en el modo «Clic en zonas de máscara», un clic en una zona enmascarada la selecciona entera.
+- **Ajustarla:** arrastrar dentro para moverla, arrastrar los tiradores para redimensionarla.
+- **Quitarla:** Esc, o la ✕ de la línea superior del panel.
+- **Verla:** las selecciones tienen un contorno discontinuo en movimiento; su color puede cambiarse en Ajustes.
+
+La selección nunca limita las herramientas de pintura. Más en la [guía completa](docs/guide.es.md#selecciones).
+
+### Borrar de la imagen (opcional)
+
+La herramienta **Retocar** cambia la propia imagen, no la máscara: se pinta sobre una marca de agua, una firma o
+un objeto que sobra, y se rellena de acuerdo con su entorno.
+
+<img src="docs/images/inpaint.png" alt="La herramienta Retocar en uso: trazos verdes sobre el sol, y la barra de la herramienta con Borrar, Generar y Quitar trazos" width="640">
+
+*El sol marcado para borrarlo. Los trazos verdes no son la máscara y nunca se guardan.*
+
+- **Borrar** rellena el lugar marcado con el modelo LaMa, que Datasetup descarga la primera vez que se usa
+  (208 MB). Funciona bien con entornos sencillos como cielo, paredes y tela.
+- **Generar…** envía el lugar marcado al ComfyUI propio, con un prompt y un flujo de trabajo creado allí, para
+  los casos que LaMa no resuelve.
+- **No se escribe nada** hasta que se pulsa **Conservar**; el original va a las copias de seguridad.
+
+Más en la guía: [borrar](docs/guide.es.md#borrar-de-la-imagen-inpainting) y
+[generar mediante ComfyUI](docs/guide.es.md#generar-en-la-zona-marcada-mediante-comfyui).
+
+### Rueda de acciones
+
+<img src="docs/images/wheel.png" alt="La rueda de acciones abierta sobre una imagen, con Expandir resaltado y su cantidad en el centro" width="460">
+
+Al mantener **Q** sobre la imagen se abre junto al puntero un anillo de ocho acciones. Mover hacia una y soltar
+para ejecutarla. Soltar en el centro, o pulsar Esc, para cancelar.
+
+La rueda del ratón cambia la cantidad de la acción resaltada, y **Teclas → Personalizar la rueda de acciones…**
+fija qué acción va en cada lugar. Las capas, el toque rápido y el editor están en la
+[guía completa](docs/guide.es.md#rueda-de-acciones).
+
+## Integración con SAM 3.1 (opcional)
+
+SAM enmascara un objeto a partir de un clic o de unas pocas palabras que lo describan. Necesita un Python con
+PyTorch y el archivo de modelo de SAM 3.1 en el equipo. Iniciar Datasetup a través de su servidor y abrir
+**Ajustes → Herramientas de IA → Configurar SAM…**.
+
+<img src="docs/images/sam-setup.png" alt="El panel Configurar SAM: una carpeta de programa, un archivo de modelo y la instalación propia de Datasetup" width="440">
+
+Hay dos formas de dar a SAM lo que necesita:
+
+1. **Usar una instalación existente.** Si ComfyUI, Fizgig u otro programa de este equipo ya ejecuta SAM 3.1,
+   indicar su carpeta principal: la que contiene tanto su entorno de Python como sus modelos. No se descarga
+   nada, y allí no se cambia nada.
+2. **Dejar que Datasetup lo instale.** Un solo botón crea un entorno de Python y descarga el modelo en la carpeta
+   propia de Datasetup. Con una tarjeta NVIDIA son unos 5 GB. El modelo es de Meta y está sujeto a la SAM License
+   de Meta, que restringe algunos usos; Datasetup muestra sus términos antes de descargar.
+
+El panel indica lo que ha encontrado o lo que falta. [La página de SAM](docs/sam.es.md) explica qué carpeta indicar
+para cada programa, qué significan los mensajes y cómo obtener mejores resultados con el clic SAM.
+
+## Gestión del dataset
+
+### Filtrado, resumen y duplicados
 
 <img src="docs/images/filters.png" alt="Los filtros sobre la lista de imágenes: una casilla de nombre, una fila de interruptores con iconos, dos de ellos activados y nombrados en una línea debajo, y la casilla de etiquetas o palabras" width="300">
 
@@ -259,9 +395,28 @@ Tres cosas acotan la lista, y funcionan juntas:
 *Duplicados: las imágenes de un grupo una junto a otra. Se propone conservar una; las demás se mueven a una
 carpeta `duplicates` con sus etiquetas, descripciones y máscaras.*
 
-Más en la guía: [el filtro](docs/guide.es.md#filtrado) y [buscar duplicados](docs/guide.es.md#detección-de-duplicados).
+La lista también puede ordenarse por nombre, fecha, tamaño, número de etiquetas o longitud de la descripción.
+Más en la guía: [filtrado](docs/guide.es.md#filtrado), [ordenación](docs/guide.es.md#ordenación), [el resumen](docs/guide.es.md#resumen-del-dataset)
+y [duplicados](docs/guide.es.md#detección-de-duplicados).
 
-## Exportar para entrenar
+### Recortar
+
+**Recortar**, en la barra superior de ambos espacios de trabajo, corta la imagen en pantalla, o todas las
+seleccionadas, con un mismo rectángulo. La máscara se corta de la misma forma, las etiquetas y la descripción se
+copian, y los originales se mueven a una carpeta `originals`; no se elimina nada.
+
+<img src="docs/images/crop.png" alt="Recorte: un rectángulo con tiradores sobre la imagen, y una barra con su posición, tamaño y proporción como números exactos" width="520">
+
+Más en la [guía completa](docs/guide.es.md#recortar).
+
+### Renombrar y numerar
+
+La flecha de **Guardar todo** tiene **Renombrar y numerar…**, que da a las imágenes un mismo nombre y un número
+correlativo en el orden de la lista, como `meadow_001.jpg`. Las etiquetas, las descripciones, las máscaras y las
+copias de seguridad se renombran con su imagen, y se puede deshacer. Más en la
+[guía completa](docs/guide.es.md#renombrar-y-numerar).
+
+### Exportar para entrenar
 
 <img src="docs/images/save-menu.png" alt="La flecha del botón Guardar todo, abierta, con Exportar para entrenar en su menú" width="420">
 
@@ -277,60 +432,14 @@ Algunos entrenadores, ai-toolkit entre ellos, leen como imágenes todas las carp
 de imágenes, y para eso está la exportación. Más en la guía: [exportar](docs/guide.es.md#exportar-para-entrenar) y
 [dónde se guardan las máscaras](docs/guide.es.md#dónde-se-guardan-las-máscaras).
 
-## Herramientas de máscara
+### Mantener el trabajo a salvo
 
-| Herramienta | Qué hace |
-|---|---|
-| **Pincel**, **Borrador** | Pintar o quitar máscara, con tamaño, suavidad, intensidad y nivel de gris |
-| **Rellenar** | Inundar una zona, por valor de máscara o por color de la imagen |
-| **Lazo** | Contornear una zona para rellenarla: a mano alzada, con líneas rectas o con una curva suave |
-| **Seleccionar** | Limitar a una zona las acciones del panel y SAM |
-| **Clic SAM** | Hacer clic en un objeto para enmascararlo (requiere [SAM](#integración-con-sam-31-opcional)) |
-| **Retocar** | Marcar un lugar de la propia imagen para borrarlo o regenerarlo (véase [la guía](docs/guide.es.md#borrar-de-la-imagen-inpainting)) |
-| **Desplazar** | Mover la vista |
-
-El panel de la derecha actúa sobre la máscara entera o sobre la selección:
-
-- **Expandir / contraer** el contorno un número de píxeles.
-- **Suavizar bordes** para igualar los contornos dentados.
-- **Rellenar huecos** y **Quitar motas** para limpiar pequeños defectos.
-- **Copiar** una máscara de una imagen y pegarla en otra.
-- **Desenfocar**, **B y N**, **Invertir**, **Vaciar**, **Rellenar todo** y **Eliminar archivo**.
-
-**Recortar**, en la barra superior de ambos espacios de trabajo, corta la imagen en pantalla o todas las
-seleccionadas con un mismo rectángulo y conserva los originales ([guía](docs/guide.es.md#recortar)).
-
-Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas).
-
-## Selecciones
-
-Por defecto, las acciones del panel, y SAM, usan toda la máscara. La herramienta **Seleccionar** las limita a
-una zona.
-
-- **Dibujarla:** un rectángulo, un contorno a mano alzada, líneas rectas o una curva suave. Shift añade otra.
-- **O hacer clic:** en el modo «Clic en zonas de máscara», un clic en una zona enmascarada la selecciona entera.
-- **Ajustarla:** arrastrar dentro para moverla, arrastrar los tiradores para redimensionarla.
-- **Quitarla:** Esc, o la ✕ de la línea superior del panel.
-- **Verla:** las selecciones tienen un contorno discontinuo en movimiento; su color puede cambiarse en Ajustes.
-
-La selección nunca limita las herramientas de pintura. Más en la [guía completa](docs/guide.es.md#selecciones).
-
-## Rueda de acciones
-
-<img src="docs/images/wheel.png" alt="La rueda de acciones abierta sobre una imagen, con Expandir resaltado y su cantidad en el centro" width="460">
-
-Al mantener **Q** sobre la imagen se abre junto al puntero un anillo de ocho acciones. Mover hacia una y soltar
-para ejecutarla. Soltar en el centro, o pulsar Esc, para cancelar.
-
-- **Cantidades:** la rueda del ratón cambia la cantidad en píxeles de la acción resaltada.
-- **Capas:** con Q mantenida, D y F pasan a la capa anterior y a la siguiente.
-- **Toque rápido:** un toque de Q deja la rueda abierta, para hacer clic en una acción.
-- **Una rueda propia:** **Teclas → Personalizar la rueda de acciones…** fija qué acción va en cada lugar, añade
-  capas y cambia las teclas de capa.
-
-Más en la [guía completa](docs/guide.es.md#rueda-de-acciones).
-
-<img src="docs/images/wheel-editor.png" alt="El editor de la rueda: cada capa como una cuadrícula de opciones dispuestas como la rueda" width="420">
+- **Copias de seguridad:** antes de cambiar por primera vez una máscara o un archivo de texto, se conserva una
+  copia ([guía](docs/guide.es.md#copias-de-seguridad)).
+- **Recuperación tras un cierre inesperado:** las etiquetas, descripciones y máscaras sin guardar se ofrecen de
+  nuevo tras un fallo o al cerrarse la pestaña ([guía](docs/guide.es.md#recuperación-tras-un-cierre-inesperado)).
+- **Mostrar en el gestor de archivos:** un clic derecho en una imagen abre su carpeta con uno de sus archivos
+  seleccionado ([guía](docs/guide.es.md#mostrar-un-archivo-en-el-gestor-de-archivos)).
 
 ## Atajos de teclado
 
@@ -355,26 +464,6 @@ barra superior, las lista todas y permite cambiar cualquiera.
 Mientras el cursor de texto está en una casilla de texto, las teclas de letras escriben, así que ahí solo actúan
 Ctrl+S, Ctrl+Z y similares, y Page Up y Page Down cambian de imagen. La [lista completa](docs/guide.es.md#atajos-de-teclado)
 tiene el resto.
-
-## Integración con SAM 3.1 (opcional)
-
-SAM enmascara un objeto a partir de un clic o de unas pocas palabras que lo describan. Necesita un Python con
-PyTorch y el archivo de modelo de SAM 3.1 en el equipo. Iniciar Datasetup a través de su servidor y abrir
-**Ajustes → Herramientas de IA → Configurar SAM…**.
-
-<img src="docs/images/sam-setup.png" alt="El panel Configurar SAM: una carpeta de programa, un archivo de modelo y la instalación propia de Datasetup" width="440">
-
-Hay dos formas de dar a SAM lo que necesita:
-
-1. **Usar una instalación existente.** Si ComfyUI, Fizgig u otro programa de este equipo ya ejecuta SAM 3.1,
-   indicar su carpeta principal: la que contiene tanto su entorno de Python como sus modelos. No se descarga
-   nada, y allí no se cambia nada.
-2. **Dejar que Datasetup lo instale.** Un solo botón crea un entorno de Python y descarga el modelo en la carpeta
-   propia de Datasetup. Con una tarjeta NVIDIA son unos 5 GB. El modelo es de Meta y está sujeto a la SAM License
-   de Meta, que restringe algunos usos; Datasetup muestra sus términos antes de descargar.
-
-El panel indica lo que ha encontrado o lo que falta. [La página de SAM](docs/sam.es.md) explica qué carpeta indicar
-para cada programa, qué significan los mensajes y cómo obtener mejores resultados con el clic SAM.
 
 ## Documentación
 
