@@ -24,70 +24,73 @@ Everything is kept as plain files beside your images, the way trainers read them
 
 ## Contents
 
-- [What it does](#what-it-does)
-- [Get it](#get-it)
-- [Start it](#start-it)
-- [First steps](#first-steps)
-- [Layout](#layout)
+- [Features](#features)
+- [Installation](#installation)
+- [Running Datasetup](#running-datasetup)
+- [Quick start](#quick-start)
+- [Interface overview](#interface-overview)
 - [Tags and captions](#tags-and-captions)
-- [Finding images: filters and duplicates](#finding-images-filters-and-duplicates)
-- [Export for training](#export-for-training)
+- [Filtering and duplicate detection](#filtering-and-duplicate-detection)
+- [Exporting for training](#exporting-for-training)
 - [Mask tools](#mask-tools)
-- [Selecting where actions and SAM apply](#selecting-where-actions-and-sam-apply)
-- [The action wheel](#the-action-wheel)
-- [Keys](#keys)
-- [SAM 3.1 (optional)](#sam-31-optional)
-- [More](#more): the full guide and the SAM page
+- [Selections](#selections)
+- [Action wheel](#action-wheel)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [SAM 3.1 integration (optional)](#sam-31-integration-optional)
+- [Documentation](#documentation): the full guide and the SAM page
 
-## What it does
+## Features
 
-**For the whole folder**
+**Tags and captions** (the workspace Datasetup opens in)
 
-- **Works through a folder at a time.** Every image is listed with its tags, caption and mask; move between them
-  with A and D. Each image keeps its unsaved edits and its own undo history while you work on the others.
-- **Keeps unsaved work safe:** if the browser crashes or the tab is closed, the unsaved tags, captions and masks
-  are offered again when the folder is next opened.
-- **Filters that combine:** by name, by tags or words (with OR, NOT and wildcards), and by switches such as no
-  caption file, unsaved, or over the token limit. The list can be put in order by name, date, size, number of
-  tags or caption length.
-- **An overview** of the set: what each image has, sizes against your training size, the buckets they fall into,
-  tag use and token lengths, each with a link to the images in question.
-- **Finds duplicates:** the same file, the same picture resized or saved again, or nearly the same; the extras
-  are put away in a folder, never deleted.
-- **Marks implied tags** (`animal ears` beside `cat ears`), from Danbooru's or e621's implications, and removes
-  or adds them in bulk.
-- **Translates:** shows what tags are called in Japanese (a dictionary) or any language (your own language
-  model), and writes translated tags or captions for models that take prompts in two languages.
-- **Converts tag names** between Danbooru's and e621's, showing every change first.
-- **Renames and numbers** the images, with everything that belongs to them, and can undo it.
-- **Crops** one image or many with one rectangle, keeping the originals.
-- **Exports for training:** a clean copy of the set, with masks where your trainer wants them.
-
-**Tags and captions** (the workspace it opens in)
-
-- **Edit** each image's tags and caption, with tag autocomplete, token counts for CLIP or T5, and words coloured
-  by groups you define.
-- **Change many at once:** add, remove, replace or reorder tags across the selected images or the whole set.
+- **Edit tags and captions beside the image**, with tag autocomplete from Danbooru or e621, live token counts
+  for CLIP or T5, and colour highlighting for groups of words you choose.
+- **Edit many images at once:** add, remove, replace or reorder tags across the selected images or the whole
+  dataset.
 - **Auto-tag (optional)** with a tagger model: WD, JoyTag, PixAI, Camie and others.
-- **Auto-caption (optional)** with a vision-language model you run yourself: LM Studio and the like, a GGUF
-  file, or a safetensors model.
+- **Auto-caption (optional)** with a vision-language model running on your own computer: through LM Studio or
+  a similar program, or from a GGUF or safetensors model file.
+- **Spot unnecessary tags:** tags that likely repeat each other are underlined, and so are tags already implied
+  by another (`animal ears` beside `cat ears`). Implied tags can be removed or added across the dataset.
+- **Convert tag names** between Danbooru's and e621's conventions, with a preview of every change.
+- **Translate tags and captions:** see what a tag means in another language, or write translated tags and
+  captions for models trained on prompts in two languages.
 
-**Masks** (the second workspace)
+**Masks**
 
-- **Painting tools:** brush and eraser with size, softness, strength and grey level; fill by mask value or by
-  image colour; lasso with freehand, straight-line and curved outlines.
-- **Actions on the mask:** grow, shrink, smooth edges, fill holes, remove specks, blur, threshold, invert, and
-  copying a mask from one image to another.
-- **Selections:** limit those actions, and SAM, to a box, an outline, or mask areas you click.
-- **SAM 3.1 detection (optional):** click an object, or describe it in words.
-- **Erase or regenerate part of an image (optional):** paint over a watermark and have it filled in by the LaMa
-  model, or by your own ComfyUI.
-- **An action wheel** at the pointer for the actions you use most, with your own layout.
+A mask marks which parts of an image training should focus on. Datasetup saves it as a separate image file.
 
-Every key can be changed, and every setting is remembered. The optional parts fetch what they need only when
-you ask, or use a program you already have.
+- **Paint by hand:** brush and eraser with adjustable size, softness and strength; fill an area by colour; or
+  trace an outline with the lasso.
+- **Detect objects automatically (optional):** click an object or describe it in words, and SAM 3.1 masks it.
+- **Clean up a mask:** grow, shrink, smooth edges, fill holes, remove specks, blur, threshold or invert it, or
+  copy it from another image.
+- **Work on one area only:** draw a selection to limit the clean-up actions and SAM to that area.
+- **Remove unwanted parts of an image (optional):** paint over a watermark or stray object and have it filled
+  in, either by the LaMa model or by your own ComfyUI workflow.
+- **Action wheel:** a pop-up menu at the pointer for the actions you use most, which you can rearrange.
 
-## Get it
+**Managing the dataset**
+
+- **Browse a whole folder:** every image is listed with its tags, caption and mask. Each image keeps its
+  unsaved edits and its own undo history while you work on others.
+- **Filter and sort:** find images by name, by tags or words (with OR, NOT and wildcards), or by condition,
+  such as no caption, unsaved, or over the token limit. Sort by name, date, size, tag count or caption length.
+- **Dataset overview:** a summary of what each image has, image sizes against your training resolution,
+  aspect-ratio buckets, tag usage and token lengths. Each figure links to the images behind it.
+- **Find duplicates:** identical files, the same picture resized or re-saved, and near-duplicates. Extras are
+  moved to a folder, never deleted.
+- **Crop** one image or many with the same rectangle. The originals are kept.
+- **Rename and number** images together with their tag, caption and mask files. It can be undone.
+- **Export for training:** a clean copy of the dataset, optionally resized or converted, with masks placed
+  where your trainer expects them.
+- **Crash recovery:** if the browser crashes or the tab is closed, unsaved tags, captions and masks are
+  offered again the next time the folder is opened.
+
+Every keyboard shortcut can be changed, and every setting is remembered. The optional features download what
+they need only when you ask, or use a program you already have.
+
+## Installation
 
 - **Download:** take `Datasetup-v<version>.zip` from the
   [latest release](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup/releases/latest) and
@@ -97,7 +100,7 @@ you ask, or use a program you already have.
 
 Nothing is installed. To remove Datasetup, delete its folder.
 
-## Start it
+## Running Datasetup
 
 There are two ways to run it. Both edit the same files in the same way.
 
@@ -111,7 +114,7 @@ There are two ways to run it. Both edit the same files in the same way.
 If in doubt, use the server: it works everywhere and is needed for every optional part. Editing tags, captions
 and masks, the filters, duplicates, cropping and export work both ways.
 
-### By browser
+### Browser support
 
 Listed roughly by how widely each is used on desktop computers.
 
@@ -131,7 +134,7 @@ as the table says but have had less testing; if one does not, the server is the 
 The first time a page opens a folder directly, the browser asks for permission to view and then to edit the
 files in it. Both are needed.
 
-### By operating system
+### Platform notes
 
 **Windows.** Double-click `Start Datasetup.bat`. It starts the server and opens
 `http://127.0.0.1:8765/` in your default browser. Dragging a dataset folder onto the `.bat` opens that folder
@@ -167,7 +170,7 @@ Add `--folder "path/to/your/set"` to open a folder straight away, `--port 9000` 
 
 The server listens on your own computer only (`127.0.0.1`) and stops by itself when you close Datasetup.
 
-## First steps
+## Quick start
 
 1. Press **Open** and choose the folder with your images. Sub-folders can be included under Settings.
 2. Pick an image in the list. Datasetup opens in **Tags & captions**: the image's tags and caption are at the
@@ -181,7 +184,7 @@ The server listens on your own computer only (`127.0.0.1`) and stops by itself w
 
 Rest the pointer on any control for a one-line description of what it does.
 
-## Layout
+## Interface overview
 
 ![The top bar in the Masks workspace with the tools, and under it the options of the tool in use](docs/images/toolbar.png)
 
@@ -214,7 +217,7 @@ The right panel has five tabs:
 More in the [full guide](docs/guide.md#tags-and-captions), which also covers
 [auto-tagging](docs/guide.md#auto-tagging) and [auto-captioning](docs/guide.md#auto-captioning).
 
-## Finding images: filters and duplicates
+## Filtering and duplicate detection
 
 <img src="docs/images/filters.png" alt="The filters above the image list: a name box, a row of icon switches with two switched on and named in a line under them, and the box for tags or words" width="300">
 
@@ -235,9 +238,9 @@ Three things narrow the list, and they work together:
 *Duplicates: a set's images side by side. One is proposed to keep; the others are moved into a `duplicates` folder
 with their tags, captions and masks.*
 
-More in the guide: [the filter](docs/guide.md#the-filter) and [finding duplicates](docs/guide.md#finding-duplicates).
+More in the guide: [the filter](docs/guide.md#filtering) and [finding duplicates](docs/guide.md#duplicate-detection).
 
-## Export for training
+## Exporting for training
 
 <img src="docs/images/save-menu.png" alt="The arrow on the Save all button, open, with Export for training in its menu" width="420">
 
@@ -261,7 +264,7 @@ export is for. More in the guide: [exporting](docs/guide.md#exporting-for-traini
 | **Fill** | Flood an area, by mask value or by image colour |
 | **Lasso** | Outline an area to fill it: freehand, straight lines or a smooth curve |
 | **Select** | Limit the panel's actions and SAM to an area |
-| **SAM click** | Click an object to mask it (needs [SAM](#sam-31-optional)) |
+| **SAM click** | Click an object to mask it (needs [SAM](#sam-31-integration-optional)) |
 | **Inpaint** | Mark a place in the image itself to erase or regenerate (see [the guide](docs/guide.md#erasing-from-the-image-inpainting)) |
 | **Pan** | Move the view |
 
@@ -278,7 +281,7 @@ rectangle and keeps the originals ([guide](docs/guide.md#cropping)).
 
 Each tool's options are described in the [full guide](docs/guide.md#tools).
 
-## Selecting where actions and SAM apply
+## Selections
 
 By default the panel's actions, and SAM, use the whole mask. The **Select** tool limits them to an area.
 
@@ -290,7 +293,7 @@ By default the panel's actions, and SAM, use the whole mask. The **Select** tool
 
 The selection never limits the painting tools. More in the [full guide](docs/guide.md#selections).
 
-## The action wheel
+## Action wheel
 
 <img src="docs/images/wheel.png" alt="The action wheel open over an image, with Grow highlighted and its amount in the centre" width="460">
 
@@ -303,11 +306,11 @@ it. Let go in the centre, or press Esc, to cancel.
 - **Your own wheel:** **Keys → Customise the action wheel…** sets which action sits where, adds layers, and
   changes the layer keys.
 
-More in the [full guide](docs/guide.md#the-action-wheel).
+More in the [full guide](docs/guide.md#action-wheel).
 
 <img src="docs/images/wheel-editor.png" alt="The wheel's editor: each layer as a grid of choices laid out like the wheel" width="420">
 
-## Keys
+## Keyboard shortcuts
 
 The defaults sit under the left hand while the right holds the mouse. **Keys** in the top bar lists them all
 and lets you change any of them.
@@ -328,9 +331,9 @@ and lets you change any of them.
 | Right-click | The opposite of the tool: erase with the brush, remove with SAM click |
 
 While the caret is in a text box the letter keys type, so there only Ctrl+S, Ctrl+Z and their like act, and
-Page Up and Page Down change image. The [full list](docs/guide.md#keys) has the rest.
+Page Up and Page Down change image. The [full list](docs/guide.md#keyboard-shortcuts) has the rest.
 
-## SAM 3.1 (optional)
+## SAM 3.1 integration (optional)
 
 SAM masks an object from a click, or from a few words describing it. It needs a Python with PyTorch and the
 SAM 3.1 model file on your computer. Start Datasetup through its server and open **Settings → AI tools → Set up SAM…**.
@@ -349,7 +352,7 @@ There are two ways to give SAM what it needs:
 The panel says what it found, or what is missing. [The SAM page](docs/sam.md) covers which folder to give for
 each program, what the messages mean, and how to get better results from SAM click.
 
-## More
+## Documentation
 
 - [The full guide](docs/guide.md): tags and captions in depth, auto-tagging and auto-captioning, every tool's
   options, all the keys, settings, what is saved and where, and the privacy protections.

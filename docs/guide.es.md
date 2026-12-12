@@ -10,14 +10,14 @@ Todo lo que el [README](../README.es.md) deja fuera. Para SAM, véase [sam.es.md
 - [Selecciones](#selecciones)
 - [Recortar](#recortar)
 - [Etiquetas y descripciones](#etiquetas-y-descripciones)
-- [La rueda de acciones](#la-rueda-de-acciones)
-- [Teclas](#teclas)
-- [Ajustes y valores por defecto](#ajustes-y-valores-por-defecto)
-- [Qué se conserva, y durante cuánto tiempo](#qué-se-conserva-y-durante-cuánto-tiempo)
-- [Archivos que escribe](#archivos-que-escribe)
-- [Abrir una carpeta a través del servidor](#abrir-una-carpeta-a-través-del-servidor)
-- [Cerrar](#cerrar)
-- [Protecciones de privacidad y valores exactos](#protecciones-de-privacidad-y-valores-exactos)
+- [Rueda de acciones](#rueda-de-acciones)
+- [Atajos de teclado](#atajos-de-teclado)
+- [Ajustes](#ajustes)
+- [Memoria y datos de la sesión](#memoria-y-datos-de-la-sesión)
+- [Archivos y salida](#archivos-y-salida)
+- [Modo servidor](#modo-servidor)
+- [Salir](#salir)
+- [Privacidad y referencia técnica](#privacidad-y-referencia-técnica)
 
 ## Herramientas
 
@@ -291,7 +291,7 @@ Cada imagen puede tener junto a ella dos archivos de texto, con el nombre de la 
 Ambas terminaciones pueden cambiarse en Ajustes. La lista muestra qué imágenes tienen qué archivo, y su filtro
 puede mostrar solo las imágenes sin archivo de etiquetas o sin archivo de descripción.
 
-### La lista de imágenes: lista o cuadrícula
+### Vistas de la lista de imágenes
 
 Los dos botones de la parte superior de la columna izquierda cambian entre una lista y una cuadrícula de
 miniaturas, en cualquiera de los dos espacios de trabajo. En la cuadrícula, el deslizador que hay junto a ellos
@@ -303,7 +303,7 @@ en el disco. Las que no están a la vista se preparan por adelantado, hasta 1000
 desplazarse. Si leer toda la carpeta es lento, como en una unidad de red, se puede desactivar en
 Ajustes → Visualización.
 
-### Elegir varias imágenes
+### Seleccionar varias imágenes
 
 En Etiquetas & descripciones se pueden elegir varias imágenes a la vez:
 
@@ -314,7 +314,7 @@ En Etiquetas & descripciones se pueden elegir varias imágenes a la vez:
 - **Las seleccionadas** las muestra una junto a otra, tan grandes como permita que quepan todas. Un clic en una
   la abre sola.
 
-### Las cinco pestañas del panel derecho
+### Pestañas del panel derecho
 
 El interruptor de la parte superior del panel derecho elige lo que este muestra:
 
@@ -361,7 +361,7 @@ como fichas con el número de imágenes en que están, con una casilla de búsqu
 para añadirla a las imágenes seleccionadas, filtrar por ella, renombrarla en todas partes o quitarla de todas
 partes.
 
-### El filtro
+### Filtrado
 
 Tres cosas acotan la lista de imágenes, y actúan juntas: una imagen solo se lista si las supera todas.
 
@@ -401,7 +401,7 @@ El menú que hay junto a Todo / Cualquiera fija cómo debe coincidir un término
 | Palabras enteras | también la etiqueta `red hat` |
 | Cualquier parte | también `that` |
 
-### El orden de la lista
+### Ordenación
 
 El botón con dos flechas que hay sobre la lista fija el orden: por **nombre** (tal como se lee la carpeta),
 **fecha de cambio** (primero las más antiguas), **tamaño de imagen** en píxeles, **tamaño de archivo**, **número
@@ -414,7 +414,7 @@ Todo lo que recorre la lista sigue el orden: A y D, un intervalo elegido con Shi
 como están cuando se elige el orden; una imagen no se mueve mientras se edita. Elegir el orden de nuevo para
 actualizarlo.
 
-### El resumen
+### Resumen del dataset
 
 El botón del gráfico que hay sobre la lista de imágenes abre un panel de recuentos de la carpeta. No cambia nada.
 
@@ -440,7 +440,7 @@ Cuatro filtros existen solo para estos enlaces: muy pequeñas, proporción inusu
 usada una vez. Cada uno aparece en la fila de interruptores, en naranja, mientras está activado; un clic en él lo
 desactiva.
 
-### Buscar duplicados
+### Detección de duplicados
 
 Activar **Duplicados**, el último de los interruptores que hay bajo «Filtrar por nombre». Datasetup examina cada imagen una vez, mostrando su
 progreso, y después lista solo las imágenes que tienen un duplicado, en grupos bajo encabezados.
@@ -545,7 +545,7 @@ interruptor solo está ahí mientras se cuentan los tokens.
 
 Ambas cosas son un paso para Deshacer.
 
-### Etiquetas que pueden ser redundantes
+### Etiquetas redundantes
 
 En la casilla Etiquetas, y en su vista de una por línea, unos subrayados ondulados señalan las etiquetas que
 merecen una segunda mirada:
@@ -657,171 +657,6 @@ permite probarlo:
 - Requiere el servidor, y un modelo de lenguaje que responda a preguntas solo con palabras. Cada descripción es
   una pregunta; las etiquetas van de treinta en treinta por pregunta, y por una etiqueta solo se pregunta una
   vez.
-
-### Guardar
-
-No se escribe nada hasta guardar, y recorrer las imágenes nunca cambia ni crea un archivo. Ctrl+S guarda la
-imagen en pantalla; Guardar todo guarda todas las imágenes con cambios sin guardar, máscaras incluidas.
-
-Cuando se guarda un archivo de etiquetas, este se depura, y la casilla muestra entonces exactamente lo que se
-escribió:
-
-- un solo separador (`, `) entre etiquetas, y un salto de línea cuenta como una coma;
-- sin espacios en los extremos de una etiqueta, y sin etiquetas vacías;
-- una etiqueta que aparece dos veces se conserva solo donde aparece primero.
-
-Una descripción solo pierde los espacios de sus extremos. Cada una de estas cosas puede cambiarse en Ajustes, y
-**Guardar etiquetas y descripciones tal como se escribieron** lo desactiva todo. Una casilla guardada vacía
-elimina su archivo.
-
-### Grupos de resaltado
-
-Un grupo es una lista de palabras con nombre y con un color. Sus palabras se colorean dondequiera que aparezcan,
-en las etiquetas y en la descripción, de modo que una revisión pueda guiarse por el color: la ropa en uno, el
-pelo en otro, y en un tercero las palabras que nunca deberían estar.
-
-- El botón **+** añade uno. No hay límite en su número, y cada uno tiene su propio color: un clic en su muestra
-  de color lo cambia.
-- Las palabras de un grupo ocupan una línea hasta que se hace clic en ellas; entonces la casilla se abre para
-  mostrarlas todas y se cierra de nuevo al salir. La flecha que hay junto a un grupo lo mantiene abierto; los dos
-  botones de la parte superior abren o cierran todos los grupos.
-- Arrastrar la esquina de una casilla de palabras para darle una altura propia. Conserva esa altura hasta que el
-  grupo se cierra.
-- Una palabra coincide entera, con cualesquiera mayúsculas y minúsculas, y un espacio y un guion bajo cuentan
-  como lo mismo: `long hair` también colorea `Long_Hair`, pero `hat` no colorea `hats`.
-- La casilla de verificación desactiva un grupo sin perder sus palabras.
-- Los grupos se guardan con los ajustes.
-
-### Elegir un color
-
-Todos los colores de Datasetup (un grupo de resaltado, la máscara, la selección) se eligen en el mismo pequeño
-selector, que se abre junto a la muestra de color en la que se hizo clic. (Ajustes tiene una opción para usar en
-su lugar el selector del sistema operativo, y este se usa por sí solo si el de Datasetup no puede mostrarse.) Arrastrar en el cuadrado y a lo largo de la barra de tono, teclear un valor hexadecimal o R, G y
-B, elegir uno de los colores ya preparados, o copiar y pegar un color. Se aplica sobre la marcha; Esc o **Hecho** lo cierra.
-
-### Distintivos de cambios sin guardar
-
-Bajo el nombre de una imagen, un distintivo verde (`mask`, `tags`, `caption`) significa que ese archivo existe y
-está guardado. Un distintivo naranja con un punto significa que ese elemento tiene cambios sin guardar. Los
-elementos del otro espacio de trabajo solo aparecen mientras están sin guardar, de modo que una máscara sin
-guardar se ve desde Etiquetas & descripciones y un texto sin guardar desde Máscaras.
-
-## La rueda de acciones
-
-Al mantener **Q** con el puntero sobre la imagen, se abre a su alrededor un anillo de ocho acciones. Mover hacia
-una y soltar la tecla para ejecutarla. Las demás teclas no hacen nada mientras está abierta.
-
-- **Cancelar:** soltar en el centro, o pulsar Esc.
-- **Toque rápido:** un toque de Q, en lugar de mantenerla, deja la rueda abierta, para hacer clic en una acción
-  con el ratón. Un clic fuera de ella, o pulsar Q o Esc, la cierra.
-- **Cantidades:** mientras está resaltado Expandir, Contraer, Suavizar, Rellenar huecos, Quitar motas o
-  Desenfocar, la rueda del ratón cambia su cantidad en píxeles, que se muestra en el centro.
-
-### Capas
-
-La rueda tiene dos capas al principio, y puede tener hasta cuatro. Mientras está abierta:
-
-- **D** y **F** pasan a la capa anterior y a la siguiente. Quedan bajo los dedos que descansan ahí mientras el
-  meñique mantiene Q.
-- Un **clic derecho** pasa a la capa siguiente.
-- La **rueda del ratón** cambia de capa cuando no hay nada resaltado.
-- **1 a 4** saltan directamente a una capa.
-
-### Una rueda propia
-
-**Teclas → Personalizar la rueda de acciones…** muestra cada capa como una cuadrícula dispuesta como la rueda.
-
-- Elegir cualquier acción para cualquier lugar, o dejar un lugar vacío.
-- Añadir o quitar capas.
-- Cambiar las dos teclas de capa: un clic en una, y después pulsar la nueva tecla. Solo valen mientras la rueda
-  está abierta, así que pueden ser teclas que hagan otra cosa el resto del tiempo.
-- La propia Q se cambia en la lista principal de Teclas («Rueda de acciones (mantener)»).
-
-La rueda se guarda con los demás ajustes.
-
-## Teclas
-
-Estas son las teclas por defecto, elegidas para quedar bajo la mano izquierda mientras la derecha sostiene el
-ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cualquiera.
-
-| Tecla | Acción |
-|---|---|
-| B / E / X | Pincel, borrador, alternar entre los dos |
-| G / W / V / S / T | Rellenar, lazo, seleccionar, clic SAM, desplazar |
-| I / Shift+I | Pincel de retoque / borrar de la imagen lo marcado |
-| 1 / 2, o Ctrl+rueda | Pincel más pequeño / más grande |
-| Rueda sobre un campo numérico que tiene el foco | Subir o bajar el número (Shift: de diez en diez) |
-| 3 / 4, o Shift+rueda | Pincel más duro / más suave |
-| A / D | Imagen anterior / siguiente |
-| Tab | Modo de vista siguiente |
-| Q (mantener) | La rueda de acciones: véase más abajo |
-| C, o el botón del ojo | Mostrar u ocultar la máscara |
-| F | Encajar en la ventana |
-| Shift+D / Shift+A / Shift+S | Expandir, contraer, suavizar bordes |
-| Shift+F / Shift+R | Rellenar huecos, quitar motas |
-| Shift+V / Ctrl+X | Invertir la selección, borrar dentro de ella |
-| Shift+W | Detectar por palabras |
-| Esc | Quitar la selección |
-| Ctrl+Z, Ctrl+Y | Deshacer, rehacer |
-| Ctrl+S, Ctrl+Shift+S | Guardar esta máscara, guardar todo |
-| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copiar máscara, pegar, pegar la máscara de la imagen anterior |
-| Rueda, Espacio + arrastrar, arrastrar con el botón central | Zoom, desplazar |
-| Clic derecho | Lo contrario de la herramienta: borrar con el pincel, rellenar de negro, quitar con el clic SAM |
-| Shift + clic | Línea recta desde el último punto del pincel |
-| Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
-
-Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
-`]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
-
-## Ajustes y valores por defecto
-
-**Ajustes** tiene sus secciones a lo largo del lado izquierdo; un clic en una muestra sus ajustes:
-
-| Sección | Qué contiene |
-|---|---|
-| General | Los valores por defecto propios, qué ocurre al cerrar, el selector de color |
-| Visualización | Cómo se dibujan las máscaras y las selecciones |
-| Archivos y carpetas | Subcarpetas, copias de seguridad, las carpetas de los originales recortados y de los duplicados, la numeración al renombrar |
-| Máscaras | Dónde se guardan las máscaras y cómo se nombran, su tamaño y compresión, deshacer y memoria |
-| Etiquetas y descripciones | Terminaciones de archivo, qué ocurre al guardar, recuentos de tokens |
-| Ayuda con etiquetas | Sugerencias al escribir, y el subrayado de las etiquetas que pueden ser redundantes |
-| Herramientas de IA | Autoetiquetado, autodescripción, SAM 3.1 |
-
-La casilla que hay sobre ellas encuentra un ajuste esté donde esté: escribir parte de su nombre o de su
-explicación (el texto que se muestra cuando el puntero se detiene sobre él), y se listan todos los ajustes que lo
-contienen, bajo el nombre de su sección. Vaciar la casilla, o hacer clic en una sección, para volver. La sección
-abierta por última vez es la que se muestra la próxima vez.
-
-**Idioma.** Ajustes → General → **Idioma** pone los textos propios de Datasetup en inglés, español (Español),
-japonés (日本語) o chino simplificado (简体中文). Si se deja en Automático, sigue el idioma del navegador. Se
-traducen los botones, los rótulos, las opciones, las explicaciones que se muestran cuando el puntero se detiene
-sobre un control, y los avisos, preguntas y recuentos que el programa escribe sobre la marcha. Siguen en inglés
-en todos los idiomas: lo que comunica el propio servidor (la mayoría de los mensajes de error, y el progreso de
-la instalación de SAM, del etiquetador y del descriptor), y lo que responde un modelo de lenguaje u otro
-programa. Esta guía, la guía de SAM y el README también están en los tres idiomas. Las traducciones se hicieron
-con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones son bienvenidas. Las etiquetas,
-las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
-la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
-
-Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
-valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para
-restablecer menos: doble clic en el nombre de un ajuste para ese solo, **↺ Restablecer** en la barra de opciones
-para la herramienta en uso, o **↺** en un grupo del panel.
-
-Cuando la página la sirve `datasetup_server.py`, los ajustes se guardan también en `local_settings.json`, junto a
-él, así que sobreviven a un navegador que borra su almacenamiento. Abierta directamente desde el disco, solo
-están en el navegador.
-
-## Qué se conserva, y durante cuánto tiempo
-
-- Cada imagen que se visita conserva sus ediciones y su historial de deshacer y rehacer mientras la página está
-  abierta, guardada o no.
-- Cerrar o recargar la página descarta las ediciones sin guardar. El navegador pregunta antes.
-- Si las máscaras y su historial superan el límite de memoria fijado en Ajustes, se descarta primero el historial
-  más antiguo de las imágenes que no están en pantalla. Las máscaras sin guardar en sí nunca se descartan.
-- La cifra de **memoria** de abajo a la derecha cuenta lo que la página tiene cargado: las máscaras y su
-  historial, las miniaturas, la imagen en pantalla y los textos y listas leídos hasta ahora. Un clic muestra el
-  desglose.
 
 ### Autoetiquetado
 
@@ -1009,7 +844,172 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
 - Una barra muestra el progreso y **Detener** termina la ejecución tras la descripción en curso. La primera
   imagen tarda más cuando hay que cargar el modelo.
 
-## Archivos que escribe
+### Guardar
+
+No se escribe nada hasta guardar, y recorrer las imágenes nunca cambia ni crea un archivo. Ctrl+S guarda la
+imagen en pantalla; Guardar todo guarda todas las imágenes con cambios sin guardar, máscaras incluidas.
+
+Cuando se guarda un archivo de etiquetas, este se depura, y la casilla muestra entonces exactamente lo que se
+escribió:
+
+- un solo separador (`, `) entre etiquetas, y un salto de línea cuenta como una coma;
+- sin espacios en los extremos de una etiqueta, y sin etiquetas vacías;
+- una etiqueta que aparece dos veces se conserva solo donde aparece primero.
+
+Una descripción solo pierde los espacios de sus extremos. Cada una de estas cosas puede cambiarse en Ajustes, y
+**Guardar etiquetas y descripciones tal como se escribieron** lo desactiva todo. Una casilla guardada vacía
+elimina su archivo.
+
+### Grupos de resaltado
+
+Un grupo es una lista de palabras con nombre y con un color. Sus palabras se colorean dondequiera que aparezcan,
+en las etiquetas y en la descripción, de modo que una revisión pueda guiarse por el color: la ropa en uno, el
+pelo en otro, y en un tercero las palabras que nunca deberían estar.
+
+- El botón **+** añade uno. No hay límite en su número, y cada uno tiene su propio color: un clic en su muestra
+  de color lo cambia.
+- Las palabras de un grupo ocupan una línea hasta que se hace clic en ellas; entonces la casilla se abre para
+  mostrarlas todas y se cierra de nuevo al salir. La flecha que hay junto a un grupo lo mantiene abierto; los dos
+  botones de la parte superior abren o cierran todos los grupos.
+- Arrastrar la esquina de una casilla de palabras para darle una altura propia. Conserva esa altura hasta que el
+  grupo se cierra.
+- Una palabra coincide entera, con cualesquiera mayúsculas y minúsculas, y un espacio y un guion bajo cuentan
+  como lo mismo: `long hair` también colorea `Long_Hair`, pero `hat` no colorea `hats`.
+- La casilla de verificación desactiva un grupo sin perder sus palabras.
+- Los grupos se guardan con los ajustes.
+
+### Elegir un color
+
+Todos los colores de Datasetup (un grupo de resaltado, la máscara, la selección) se eligen en el mismo pequeño
+selector, que se abre junto a la muestra de color en la que se hizo clic. (Ajustes tiene una opción para usar en
+su lugar el selector del sistema operativo, y este se usa por sí solo si el de Datasetup no puede mostrarse.) Arrastrar en el cuadrado y a lo largo de la barra de tono, teclear un valor hexadecimal o R, G y
+B, elegir uno de los colores ya preparados, o copiar y pegar un color. Se aplica sobre la marcha; Esc o **Hecho** lo cierra.
+
+### Distintivos de cambios sin guardar
+
+Bajo el nombre de una imagen, un distintivo verde (`mask`, `tags`, `caption`) significa que ese archivo existe y
+está guardado. Un distintivo naranja con un punto significa que ese elemento tiene cambios sin guardar. Los
+elementos del otro espacio de trabajo solo aparecen mientras están sin guardar, de modo que una máscara sin
+guardar se ve desde Etiquetas & descripciones y un texto sin guardar desde Máscaras.
+
+## Rueda de acciones
+
+Al mantener **Q** con el puntero sobre la imagen, se abre a su alrededor un anillo de ocho acciones. Mover hacia
+una y soltar la tecla para ejecutarla. Las demás teclas no hacen nada mientras está abierta.
+
+- **Cancelar:** soltar en el centro, o pulsar Esc.
+- **Toque rápido:** un toque de Q, en lugar de mantenerla, deja la rueda abierta, para hacer clic en una acción
+  con el ratón. Un clic fuera de ella, o pulsar Q o Esc, la cierra.
+- **Cantidades:** mientras está resaltado Expandir, Contraer, Suavizar, Rellenar huecos, Quitar motas o
+  Desenfocar, la rueda del ratón cambia su cantidad en píxeles, que se muestra en el centro.
+
+### Capas
+
+La rueda tiene dos capas al principio, y puede tener hasta cuatro. Mientras está abierta:
+
+- **D** y **F** pasan a la capa anterior y a la siguiente. Quedan bajo los dedos que descansan ahí mientras el
+  meñique mantiene Q.
+- Un **clic derecho** pasa a la capa siguiente.
+- La **rueda del ratón** cambia de capa cuando no hay nada resaltado.
+- **1 a 4** saltan directamente a una capa.
+
+### Personalización
+
+**Teclas → Personalizar la rueda de acciones…** muestra cada capa como una cuadrícula dispuesta como la rueda.
+
+- Elegir cualquier acción para cualquier lugar, o dejar un lugar vacío.
+- Añadir o quitar capas.
+- Cambiar las dos teclas de capa: un clic en una, y después pulsar la nueva tecla. Solo valen mientras la rueda
+  está abierta, así que pueden ser teclas que hagan otra cosa el resto del tiempo.
+- La propia Q se cambia en la lista principal de Teclas («Rueda de acciones (mantener)»).
+
+La rueda se guarda con los demás ajustes.
+
+## Atajos de teclado
+
+Estas son las teclas por defecto, elegidas para quedar bajo la mano izquierda mientras la derecha sostiene el
+ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cualquiera.
+
+| Tecla | Acción |
+|---|---|
+| B / E / X | Pincel, borrador, alternar entre los dos |
+| G / W / V / S / T | Rellenar, lazo, seleccionar, clic SAM, desplazar |
+| I / Shift+I | Pincel de retoque / borrar de la imagen lo marcado |
+| 1 / 2, o Ctrl+rueda | Pincel más pequeño / más grande |
+| Rueda sobre un campo numérico que tiene el foco | Subir o bajar el número (Shift: de diez en diez) |
+| 3 / 4, o Shift+rueda | Pincel más duro / más suave |
+| A / D | Imagen anterior / siguiente |
+| Tab | Modo de vista siguiente |
+| Q (mantener) | La rueda de acciones: véase más abajo |
+| C, o el botón del ojo | Mostrar u ocultar la máscara |
+| F | Encajar en la ventana |
+| Shift+D / Shift+A / Shift+S | Expandir, contraer, suavizar bordes |
+| Shift+F / Shift+R | Rellenar huecos, quitar motas |
+| Shift+V / Ctrl+X | Invertir la selección, borrar dentro de ella |
+| Shift+W | Detectar por palabras |
+| Esc | Quitar la selección |
+| Ctrl+Z, Ctrl+Y | Deshacer, rehacer |
+| Ctrl+S, Ctrl+Shift+S | Guardar esta máscara, guardar todo |
+| Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copiar máscara, pegar, pegar la máscara de la imagen anterior |
+| Rueda, Espacio + arrastrar, arrastrar con el botón central | Zoom, desplazar |
+| Clic derecho | Lo contrario de la herramienta: borrar con el pincel, rellenar de negro, quitar con el clic SAM |
+| Shift + clic | Línea recta desde el último punto del pincel |
+| Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
+
+Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
+`]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
+
+## Ajustes
+
+**Ajustes** tiene sus secciones a lo largo del lado izquierdo; un clic en una muestra sus ajustes:
+
+| Sección | Qué contiene |
+|---|---|
+| General | Los valores por defecto propios, qué ocurre al cerrar, el selector de color |
+| Visualización | Cómo se dibujan las máscaras y las selecciones |
+| Archivos y carpetas | Subcarpetas, copias de seguridad, las carpetas de los originales recortados y de los duplicados, la numeración al renombrar |
+| Máscaras | Dónde se guardan las máscaras y cómo se nombran, su tamaño y compresión, deshacer y memoria |
+| Etiquetas y descripciones | Terminaciones de archivo, qué ocurre al guardar, recuentos de tokens |
+| Ayuda con etiquetas | Sugerencias al escribir, y el subrayado de las etiquetas que pueden ser redundantes |
+| Herramientas de IA | Autoetiquetado, autodescripción, SAM 3.1 |
+
+La casilla que hay sobre ellas encuentra un ajuste esté donde esté: escribir parte de su nombre o de su
+explicación (el texto que se muestra cuando el puntero se detiene sobre él), y se listan todos los ajustes que lo
+contienen, bajo el nombre de su sección. Vaciar la casilla, o hacer clic en una sección, para volver. La sección
+abierta por última vez es la que se muestra la próxima vez.
+
+**Idioma.** Ajustes → General → **Idioma** pone los textos propios de Datasetup en inglés, español (Español),
+japonés (日本語) o chino simplificado (简体中文). Si se deja en Automático, sigue el idioma del navegador. Se
+traducen los botones, los rótulos, las opciones, las explicaciones que se muestran cuando el puntero se detiene
+sobre un control, y los avisos, preguntas y recuentos que el programa escribe sobre la marcha. Siguen en inglés
+en todos los idiomas: lo que comunica el propio servidor (la mayoría de los mensajes de error, y el progreso de
+la instalación de SAM, del etiquetador y del descriptor), y lo que responde un modelo de lenguaje u otro
+programa. Esta guía, la guía de SAM y el README también están en los tres idiomas. Las traducciones se hicieron
+con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones son bienvenidas. Las etiquetas,
+las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
+la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
+
+Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
+valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para
+restablecer menos: doble clic en el nombre de un ajuste para ese solo, **↺ Restablecer** en la barra de opciones
+para la herramienta en uso, o **↺** en un grupo del panel.
+
+Cuando la página la sirve `datasetup_server.py`, los ajustes se guardan también en `local_settings.json`, junto a
+él, así que sobreviven a un navegador que borra su almacenamiento. Abierta directamente desde el disco, solo
+están en el navegador.
+
+## Memoria y datos de la sesión
+
+- Cada imagen que se visita conserva sus ediciones y su historial de deshacer y rehacer mientras la página está
+  abierta, guardada o no.
+- Cerrar o recargar la página descarta las ediciones sin guardar. El navegador pregunta antes.
+- Si las máscaras y su historial superan el límite de memoria fijado en Ajustes, se descarta primero el historial
+  más antiguo de las imágenes que no están en pantalla. Las máscaras sin guardar en sí nunca se descartan.
+- La cifra de **memoria** de abajo a la derecha cuenta lo que la página tiene cargado: las máscaras y su
+  historial, las miniaturas, la imagen en pantalla y los textos y listas leídos hasta ahora. Un clic muestra el
+  desglose.
+
+## Archivos y salida
 
 - La máscara: `name-masklabel.png` junto a `name.jpg` (o el tipo que sea la imagen), salvo que se elija otra cosa
   en [Dónde se guardan las máscaras](#dónde-se-guardan-las-máscaras).
@@ -1019,7 +1019,7 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
 - Una imagen recortada como `name-crop.png` con su máscara y sus archivos de texto, y una carpeta `originals`
   para aquello de lo que se recortó (véase [Recortar](#recortar)).
 - Una carpeta `duplicates` que contiene las imágenes apartadas como duplicados, con sus archivos (véase
-  [Buscar duplicados](#buscar-duplicados)).
+  [Detección de duplicados](#detección-de-duplicados)).
 - Las copias de seguridad, que se describen a continuación.
 
 No se escribe nada más en la carpeta que se abre, ni nada fuera de ella. Junto al propio servidor, Datasetup
@@ -1103,7 +1103,7 @@ dataset a otra carpeta tal como lo quiere un entrenador, y no cambia nada en la 
   0 repeticiones no se crea esa carpeta. Las máscaras no se leen de esta forma: para la pérdida con máscara, los
   scripts necesitan un archivo de configuración del dataset, con las rutas que indica el diálogo.
 - **Tamaño de imagen:** *Tal como están* copia cada imagen sin tocarla. *No mayores que el tamaño de
-  entrenamiento* reduce una imagen con más píxeles que el tamaño de entrenamiento de [el resumen](#el-resumen) a
+  entrenamiento* reduce una imagen con más píxeles que el tamaño de entrenamiento de [el resumen](#resumen-del-dataset) a
   esa cantidad, con su propia proporción; *Lado mayor como máximo* reduce el lado más largo a un número de
   píxeles que se indica. Ninguna imagen se agranda nunca. Donde el entrenador reduciría las imágenes de todos
   modos, esto ahorra espacio en disco y tiempo de carga.
@@ -1187,7 +1187,7 @@ Datasetup no recibe copia. Eliminar un archivo de máscara lo mueve al mismo lug
 Para recuperar un archivo, copiarlo de la carpeta de copias de seguridad sobre el actual (con Datasetup cerrado,
 o abriendo de nuevo la carpeta después).
 
-### El trabajo sin guardar se conserva para recuperarlo
+### Recuperación tras un cierre inesperado
 
 Las etiquetas, descripciones y máscaras sin guardar están en la memoria de la página hasta que se guardan. Para
 que una pestaña cerrada, un fallo del navegador o un corte de corriente no las pierda, se aparta una copia de
@@ -1207,13 +1207,13 @@ almacenamiento del navegador para la página. El historial de deshacer, las sele
 aplicó no se conservan. Puede desactivarse en **Ajustes → General**; un cambio hecho en los últimos tres segundos
 más o menos antes de un fallo puede no haberse apartado todavía.
 
-## Abrir una carpeta a través del servidor
+## Modo servidor
 
 En el modo servidor, **Abrir** muestra la ventana de carpetas propia de este equipo (la abre el servidor, ya que
 el navegador no puede). Si no se puede mostrar una ventana así, la página pide la ruta como texto en su lugar;
 Shift + clic en **Abrir** para escribir o pegar una ruta directamente.
 
-## Cerrar
+## Salir
 
 - **Salir** ofrece guardar las máscaras sin guardar y después detiene el servidor; su ventana se cierra sola.
 - Cerrar la pestaña o el navegador también detiene el servidor, unos segundos después de que desaparezca la
@@ -1222,12 +1222,12 @@ Shift + clic en **Abrir** para escribir o pegar una ruta directamente.
   quiere que se ofrezca guardar.
 - Si la página desaparece sin guardar (un fallo, un navegador cerrado), el trabajo sin guardar se ofrece de nuevo
   la próxima vez que se abre la carpeta; véase
-  [El trabajo sin guardar se conserva para recuperarlo](#el-trabajo-sin-guardar-se-conserva-para-recuperarlo).
+  [Recuperación tras un cierre inesperado](#recuperación-tras-un-cierre-inesperado).
 - Tanto la pregunta sobre las máscaras sin guardar como la detención automática pueden desactivarse en
   **Ajustes → General**. `--keep-running` en la línea de comandos del servidor también desactiva la detención
   automática.
 
-## Protecciones de privacidad y valores exactos
+## Privacidad y referencia técnica
 
 Brave y Firefox pueden añadir un ligero ruido a las imágenes que una página lee de un canvas. Datasetup lee y
 escribe las máscaras PNG con su propio código, así que los valores de máscara siguen siendo exactos. Una máscara

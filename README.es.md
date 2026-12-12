@@ -29,74 +29,81 @@ Todo se guarda como archivos sencillos junto a las imágenes, tal como los leen 
 
 ## Contenido
 
-- [Qué hace](#qué-hace)
-- [Obtenerlo](#obtenerlo)
-- [Iniciarlo](#iniciarlo)
-- [Primeros pasos](#primeros-pasos)
-- [Disposición](#disposición)
+- [Funciones](#funciones)
+- [Instalación](#instalación)
+- [Ejecutar Datasetup](#ejecutar-datasetup)
+- [Inicio rápido](#inicio-rápido)
+- [La interfaz](#la-interfaz)
 - [Etiquetas y descripciones](#etiquetas-y-descripciones)
-- [Buscar imágenes: filtros y duplicados](#buscar-imágenes-filtros-y-duplicados)
+- [Filtrado y detección de duplicados](#filtrado-y-detección-de-duplicados)
 - [Exportar para entrenar](#exportar-para-entrenar)
 - [Herramientas de máscara](#herramientas-de-máscara)
-- [Seleccionar dónde se aplican las acciones y SAM](#seleccionar-dónde-se-aplican-las-acciones-y-sam)
-- [La rueda de acciones](#la-rueda-de-acciones)
-- [Teclas](#teclas)
-- [SAM 3.1 (opcional)](#sam-31-opcional)
-- [Más](#más): la guía completa y la página de SAM
+- [Selecciones](#selecciones)
+- [Rueda de acciones](#rueda-de-acciones)
+- [Atajos de teclado](#atajos-de-teclado)
+- [Integración con SAM 3.1 (opcional)](#integración-con-sam-31-opcional)
+- [Documentación](#documentación): la guía completa y la página de SAM
 
-## Qué hace
+## Funciones
 
-**Para toda la carpeta**
+**Etiquetas y descripciones** (el espacio de trabajo en el que se abre Datasetup)
 
-- **Trabaja con una carpeta entera a la vez.** Cada imagen aparece con sus etiquetas, su descripción y su máscara;
-  se pasa de una a otra con A y D. Cada imagen conserva sus cambios sin guardar y su propio historial de deshacer
-  mientras se trabaja en las demás.
-- **Protege el trabajo sin guardar:** si el navegador falla o se cierra la pestaña, las etiquetas, descripciones
-  y máscaras sin guardar se ofrecen de nuevo la próxima vez que se abre la carpeta.
-- **Filtros que se combinan:** por nombre, por etiquetas o palabras (con OR, NOT y comodines) y con interruptores
-  como sin archivo de descripción, sin guardar o por encima del límite de tokens. La lista puede ordenarse por
-  nombre, fecha, tamaño, número de etiquetas o longitud de la descripción.
-- **Un resumen** del dataset: qué tiene cada imagen, los tamaños frente al tamaño de entrenamiento, los buckets
-  en que caen, el uso de etiquetas y las longitudes en tokens, cada dato con un enlace a las imágenes en cuestión.
-- **Encuentra duplicados:** el mismo archivo, la misma imagen redimensionada o guardada de nuevo, o casi la
-  misma; los sobrantes se apartan a una carpeta, nunca se eliminan.
-- **Señala las etiquetas implícitas** (`animal ears` junto a `cat ears`), según las implicaciones de Danbooru o
-  de e621, y las quita o las añade en lote.
-- **Traduce:** muestra cómo se llaman las etiquetas en japonés (un diccionario) o en cualquier idioma (un modelo
-  de lenguaje propio), y escribe etiquetas o descripciones traducidas para modelos que aceptan prompts en dos
-  idiomas.
-- **Convierte nombres de etiquetas** entre los de Danbooru y los de e621, mostrando antes cada cambio.
-- **Renombra y numera** las imágenes, con todo lo que les pertenece, y puede deshacerlo.
-- **Recorta** una imagen o muchas con un mismo rectángulo, conservando los originales.
-- **Exporta para entrenar:** una copia limpia del dataset, con las máscaras donde las quiere el entrenador.
-
-**Etiquetas y descripciones** (el espacio de trabajo en el que se abre)
-
-- **Editar** las etiquetas y la descripción de cada imagen, con autocompletado de etiquetas, recuentos de tokens
-  para CLIP o T5 y palabras coloreadas por grupos definidos por uno mismo.
-- **Cambiar muchas a la vez:** añadir, quitar, sustituir o reordenar etiquetas en las imágenes seleccionadas o en
-  todo el dataset.
+- **Editar las etiquetas y la descripción junto a la imagen**, con autocompletado de etiquetas de Danbooru o
+  e621, recuentos de tokens en vivo para CLIP o T5 y resaltado en color de los grupos de palabras que se elijan.
+- **Editar muchas imágenes a la vez:** añadir, quitar, sustituir o reordenar etiquetas en las imágenes
+  seleccionadas o en todo el dataset.
 - **Autoetiquetar (opcional)** con un modelo etiquetador: WD, JoyTag, PixAI, Camie y otros.
-- **Autodescribir (opcional)** con un modelo de visión y lenguaje ejecutado por uno mismo: LM Studio y similares,
-  un archivo GGUF o un modelo safetensors.
+- **Autodescribir (opcional)** con un modelo de visión y lenguaje que se ejecuta en el propio ordenador: a
+  través de LM Studio o un programa similar, o desde un archivo de modelo GGUF o safetensors.
+- **Detectar etiquetas innecesarias:** se subrayan las etiquetas que probablemente se repiten entre sí, y también
+  las que ya están implícitas en otra (`animal ears` junto a `cat ears`). Las etiquetas implícitas pueden
+  quitarse o añadirse en todo el dataset.
+- **Convertir nombres de etiquetas** entre las convenciones de Danbooru y las de e621, con una vista previa de
+  cada cambio.
+- **Traducir etiquetas y descripciones:** ver qué significa una etiqueta en otro idioma, o escribir etiquetas y
+  descripciones traducidas para modelos entrenados con prompts en dos idiomas.
 
-**Máscaras** (el segundo espacio de trabajo)
+**Máscaras**
 
-- **Herramientas de pintura:** pincel y borrador con tamaño, suavidad, intensidad y nivel de gris; relleno por
-  valor de máscara o por color de la imagen; lazo con contornos a mano alzada, de líneas rectas y curvos.
-- **Acciones sobre la máscara:** expandir, contraer, suavizar bordes, rellenar huecos, quitar motas, desenfocar,
-  umbral, invertir y copiar una máscara de una imagen a otra.
-- **Selecciones:** limitan esas acciones, y SAM, a un rectángulo, un contorno o las zonas de máscara en que se
-  haga clic.
-- **Detección con SAM 3.1 (opcional):** hacer clic en un objeto o describirlo con palabras.
-- **Borrar o regenerar parte de una imagen (opcional):** pintar sobre una marca de agua y hacer que la rellene el
-  modelo LaMa, o el ComfyUI propio.
-- **Una rueda de acciones** junto al puntero para las acciones más usadas, con disposición propia.
+Una máscara marca en qué partes de una imagen debe centrarse el entrenamiento. Datasetup la guarda como un
+archivo de imagen aparte.
 
-Todas las teclas pueden cambiarse y todos los ajustes se recuerdan. Las partes opcionales solo obtienen lo que
-necesitan cuando se pide, o usan un programa que ya se tenga.
+- **Pintar a mano:** pincel y borrador con tamaño, suavidad e intensidad ajustables; rellenar una zona por
+  color; o trazar un contorno con el lazo.
+- **Detectar objetos automáticamente (opcional):** hacer clic en un objeto o describirlo con palabras, y SAM 3.1
+  lo enmascara.
+- **Retocar una máscara:** expandirla, contraerla, suavizar bordes, rellenar huecos, quitar motas, desenfocarla,
+  aplicar un umbral o invertirla, o copiarla de otra imagen.
+- **Trabajar solo en una zona:** dibujar una selección para limitar a esa zona las acciones de retoque y SAM.
+- **Quitar partes no deseadas de una imagen (opcional):** pintar sobre una marca de agua o un objeto que sobra
+  y hacer que se rellene, con el modelo LaMa o con un flujo de trabajo del ComfyUI propio.
+- **Rueda de acciones:** un menú emergente junto al puntero con las acciones más usadas, que se puede
+  reorganizar.
 
-## Obtenerlo
+**Gestión del dataset**
+
+- **Recorrer una carpeta entera:** cada imagen aparece con sus etiquetas, su descripción y su máscara. Cada
+  imagen conserva sus cambios sin guardar y su propio historial de deshacer mientras se trabaja en otras.
+- **Filtrar y ordenar:** buscar imágenes por nombre, por etiquetas o palabras (con OR, NOT y comodines) o por
+  condición, como sin descripción, sin guardar o por encima del límite de tokens. Ordenar por nombre, fecha,
+  tamaño, número de etiquetas o longitud de la descripción.
+- **Resumen del dataset:** qué tiene cada imagen, los tamaños frente a la resolución de entrenamiento, los
+  buckets por relación de aspecto, el uso de etiquetas y las longitudes en tokens. Cada cifra enlaza con las
+  imágenes correspondientes.
+- **Encontrar duplicados:** archivos idénticos, la misma imagen redimensionada o guardada de nuevo, y casi
+  duplicados. Los sobrantes se mueven a una carpeta, nunca se eliminan.
+- **Recortar** una imagen o muchas con el mismo rectángulo. Los originales se conservan.
+- **Renombrar y numerar** las imágenes junto con sus archivos de etiquetas, descripción y máscara. Se puede
+  deshacer.
+- **Exportar para entrenar:** una copia limpia del dataset, opcionalmente redimensionada o convertida, con las
+  máscaras donde las espera el entrenador.
+- **Recuperación tras un cierre inesperado:** si el navegador falla o se cierra la pestaña, las etiquetas,
+  descripciones y máscaras sin guardar se ofrecen de nuevo la próxima vez que se abre la carpeta.
+
+Todos los atajos de teclado pueden cambiarse y todos los ajustes se recuerdan. Las funciones opcionales solo
+descargan lo que necesitan cuando se pide, o usan un programa que ya se tenga.
+
+## Instalación
 
 - **Descarga:** tomar `Datasetup-v<version>.zip` de la
   [última versión publicada](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup/releases/latest) y
@@ -106,7 +113,7 @@ necesitan cuando se pide, o usan un programa que ya se tenga.
 
 No se instala nada. Para quitar Datasetup, basta eliminar su carpeta.
 
-## Iniciarlo
+## Ejecutar Datasetup
 
 Hay dos formas de ejecutarlo. Ambas editan los mismos archivos de la misma manera.
 
@@ -121,7 +128,7 @@ En caso de duda, usar el servidor: funciona en todas partes y hace falta para to
 edición de etiquetas, descripciones y máscaras, los filtros, los duplicados, el recorte y la exportación
 funcionan de las dos formas.
 
-### Por navegador
+### Navegadores compatibles
 
 Ordenados aproximadamente según lo extendido de su uso en equipos de escritorio.
 
@@ -141,7 +148,7 @@ comportarse como indica la tabla, pero se han probado menos; si alguno no lo hac
 La primera vez que una página abre una carpeta directamente, el navegador pide permiso para ver y después para
 editar los archivos que contiene. Hacen falta ambos.
 
-### Por sistema operativo
+### Notas por sistema operativo
 
 **Windows.** Doble clic en `Start Datasetup.bat`. Inicia el servidor y abre
 `http://127.0.0.1:8765/` en el navegador predeterminado. Arrastrar una carpeta de dataset sobre el `.bat` abre
@@ -177,7 +184,7 @@ Añadir `--folder "path/to/your/set"` para abrir una carpeta directamente, `--po
 
 El servidor solo escucha en el propio equipo (`127.0.0.1`) y se detiene solo al cerrar Datasetup.
 
-## Primeros pasos
+## Inicio rápido
 
 1. Pulsar **Abrir** y elegir la carpeta con las imágenes. Las subcarpetas pueden incluirse en Ajustes.
 2. Elegir una imagen de la lista. Datasetup se abre en **Etiquetas & descripciones**: las etiquetas y la
@@ -193,7 +200,7 @@ El servidor solo escucha en el propio equipo (`127.0.0.1`) y se detiene solo al 
 
 Al dejar el puntero sobre cualquier control aparece una explicación de una línea sobre lo que hace.
 
-## Disposición
+## La interfaz
 
 ![La barra superior en el espacio de trabajo Máscaras con las herramientas y, debajo, las opciones de la herramienta en uso](docs/images/toolbar.png)
 
@@ -229,7 +236,7 @@ El panel derecho tiene cinco pestañas:
 Más en la [guía completa](docs/guide.es.md#etiquetas-y-descripciones), que también trata el
 [autoetiquetado](docs/guide.es.md#autoetiquetado) y la [autodescripción](docs/guide.es.md#autodescripción).
 
-## Buscar imágenes: filtros y duplicados
+## Filtrado y detección de duplicados
 
 <img src="docs/images/filters.png" alt="Los filtros sobre la lista de imágenes: una casilla de nombre, una fila de interruptores con iconos, dos de ellos activados y nombrados en una línea debajo, y la casilla de etiquetas o palabras" width="300">
 
@@ -252,7 +259,7 @@ Tres cosas acotan la lista, y funcionan juntas:
 *Duplicados: las imágenes de un grupo una junto a otra. Se propone conservar una; las demás se mueven a una
 carpeta `duplicates` con sus etiquetas, descripciones y máscaras.*
 
-Más en la guía: [el filtro](docs/guide.es.md#el-filtro) y [buscar duplicados](docs/guide.es.md#buscar-duplicados).
+Más en la guía: [el filtro](docs/guide.es.md#filtrado) y [buscar duplicados](docs/guide.es.md#detección-de-duplicados).
 
 ## Exportar para entrenar
 
@@ -278,7 +285,7 @@ de imágenes, y para eso está la exportación. Más en la guía: [exportar](doc
 | **Rellenar** | Inundar una zona, por valor de máscara o por color de la imagen |
 | **Lazo** | Contornear una zona para rellenarla: a mano alzada, con líneas rectas o con una curva suave |
 | **Seleccionar** | Limitar a una zona las acciones del panel y SAM |
-| **Clic SAM** | Hacer clic en un objeto para enmascararlo (requiere [SAM](#sam-31-opcional)) |
+| **Clic SAM** | Hacer clic en un objeto para enmascararlo (requiere [SAM](#integración-con-sam-31-opcional)) |
 | **Retocar** | Marcar un lugar de la propia imagen para borrarlo o regenerarlo (véase [la guía](docs/guide.es.md#borrar-de-la-imagen-inpainting)) |
 | **Desplazar** | Mover la vista |
 
@@ -295,7 +302,7 @@ seleccionadas con un mismo rectángulo y conserva los originales ([guía](docs/g
 
 Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas).
 
-## Seleccionar dónde se aplican las acciones y SAM
+## Selecciones
 
 Por defecto, las acciones del panel, y SAM, usan toda la máscara. La herramienta **Seleccionar** las limita a
 una zona.
@@ -308,7 +315,7 @@ una zona.
 
 La selección nunca limita las herramientas de pintura. Más en la [guía completa](docs/guide.es.md#selecciones).
 
-## La rueda de acciones
+## Rueda de acciones
 
 <img src="docs/images/wheel.png" alt="La rueda de acciones abierta sobre una imagen, con Expandir resaltado y su cantidad en el centro" width="460">
 
@@ -321,11 +328,11 @@ para ejecutarla. Soltar en el centro, o pulsar Esc, para cancelar.
 - **Una rueda propia:** **Teclas → Personalizar la rueda de acciones…** fija qué acción va en cada lugar, añade
   capas y cambia las teclas de capa.
 
-Más en la [guía completa](docs/guide.es.md#la-rueda-de-acciones).
+Más en la [guía completa](docs/guide.es.md#rueda-de-acciones).
 
 <img src="docs/images/wheel-editor.png" alt="El editor de la rueda: cada capa como una cuadrícula de opciones dispuestas como la rueda" width="420">
 
-## Teclas
+## Atajos de teclado
 
 Las teclas por defecto quedan bajo la mano izquierda mientras la derecha sostiene el ratón. **Teclas**, en la
 barra superior, las lista todas y permite cambiar cualquiera.
@@ -346,10 +353,10 @@ barra superior, las lista todas y permite cambiar cualquiera.
 | Clic derecho | Lo contrario de la herramienta: borrar con el pincel, quitar con el clic SAM |
 
 Mientras el cursor de texto está en una casilla de texto, las teclas de letras escriben, así que ahí solo actúan
-Ctrl+S, Ctrl+Z y similares, y Page Up y Page Down cambian de imagen. La [lista completa](docs/guide.es.md#teclas)
+Ctrl+S, Ctrl+Z y similares, y Page Up y Page Down cambian de imagen. La [lista completa](docs/guide.es.md#atajos-de-teclado)
 tiene el resto.
 
-## SAM 3.1 (opcional)
+## Integración con SAM 3.1 (opcional)
 
 SAM enmascara un objeto a partir de un clic o de unas pocas palabras que lo describan. Necesita un Python con
 PyTorch y el archivo de modelo de SAM 3.1 en el equipo. Iniciar Datasetup a través de su servidor y abrir
@@ -369,7 +376,7 @@ Hay dos formas de dar a SAM lo que necesita:
 El panel indica lo que ha encontrado o lo que falta. [La página de SAM](docs/sam.es.md) explica qué carpeta indicar
 para cada programa, qué significan los mensajes y cómo obtener mejores resultados con el clic SAM.
 
-## Más
+## Documentación
 
 - [La guía completa](docs/guide.es.md): etiquetas y descripciones a fondo, autoetiquetado y autodescripción, las
   opciones de cada herramienta, todas las teclas, los ajustes, qué se guarda y dónde, y las protecciones de
