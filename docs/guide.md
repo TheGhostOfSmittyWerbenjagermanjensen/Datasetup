@@ -750,8 +750,10 @@ so they survive a browser that clears its storage. Opened directly from disk, th
 
 - Every image you visit keeps its edits and its undo/redo history while the page is open, saved or not.
 - Closing or reloading the page discards unsaved edits. The browser asks first.
-- If total memory passes the limit in Settings, the oldest history of images not on screen is dropped first.
-  Unsaved masks themselves are never dropped.
+- If the masks and their history pass the memory limit in Settings, the oldest history of images not on screen
+  is dropped first. Unsaved masks themselves are never dropped.
+- The **memory** figure at the bottom right counts what the page holds: masks and their history, thumbnails,
+  the image on screen, and the texts and lists read so far. Click it for a breakdown.
 
 ### Auto-tagging
 

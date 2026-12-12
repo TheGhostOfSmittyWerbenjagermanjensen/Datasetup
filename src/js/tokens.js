@@ -96,7 +96,7 @@ async function tokFetch(k) {
   if (tok.asked[k]) return; tok.asked[k] = true;
   try {
     const r = await fetch('/api/tokens?kind=' + k, { headers: { 'X-MS-Token': MS.token } });
-    if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; }
+    if (r.ok) { const text = await r.text(); tok[k] = k === 'clip' ? clipLoad(text) : t5Load(text); tok.have[k] = true; memNote('tok:' + k, text.length, () => !!tok[k]); }
   } catch (e) { tok.asked[k] = false; }
   tokShow(); renderBacks(); textInfo('tags'); textInfo('caption'); if (tokLongOn()) applyFilter();
 }

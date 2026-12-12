@@ -41,7 +41,7 @@ async function tcLoad() {
       const r = await fetch('/api/taglist?' + new URLSearchParams(id === 'file' ? { path: S.tcFile } : { id }), { headers: { 'X-MS-Token': MS.token } });
       if (r.status === 404) tcLists.set(id, null);
       else if (!r.ok) { tcLists.set(id, null); if (id === 'file') toast(ltf('Your tag list could not be read: {error}', { error: (await r.text()).slice(0, 200) }), true); }
-      else tcLists.set(id, parseTagList(await r.text(), id));
+      else { const text = await r.text(); tcLists.set(id, parseTagList(text, id)); memNote('tc:' + id, text.length, () => !!tcLists.get(id)); }
     } catch (e) { tcLists.set(id, null); }
   }
   tcShowSettings();
@@ -154,6 +154,6 @@ function wireComplete() {
   for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
   $('bTcGet').onclick = tcGet;
   $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
-  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; tcLists.set('file', parseTagList(await f.text(), 'file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
+  $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; const text = await f.text(); tcLists.set('file', parseTagList(text, 'file')); memNote('tc:file', text.length, () => !!tcLists.get('file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
   (async () => { if (MS) { try { tcInfo = await samApi('/api/taglists'); } catch (e) {} } await tcLoad(); })();
 }

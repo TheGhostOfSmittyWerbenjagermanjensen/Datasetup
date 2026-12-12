@@ -363,3 +363,9 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
 #convTable table{border-collapse:collapse;width:100%;font-size:13px} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}
 #dataSort{flex:0 1 auto;min-width:56px;max-width:150px} #dataFind{flex:0 1 110px;min-width:50px}
+
+/* the memory figure in the status bar is a button, and its panel opens above it */
+footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -6px;color:var(--muted)} footer #sMem:hover,footer #sMem:focus-visible{background:#2b3140;color:var(--text)} footer #sMem[hidden]{display:none}
+#popMem{top:auto;bottom:34px;right:8px;width:400px} #popMem .ovhead{margin-bottom:0;justify-content:space-between} #memBody{display:grid;gap:8px}
+#popMem .ovrows .memsub{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-2px;white-space:normal} #popMem .memsub a{color:#8ab4f8}
+.memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}

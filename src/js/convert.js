@@ -55,7 +55,7 @@ async function convLists() {
     const have = tcLists.get(id);
     if (have) { conv.lists.set(id, convIndex(have)); continue; }
     if (!MS) continue;
-    try { const r = await fetch('/api/taglist?' + new URLSearchParams({ id }), { headers: { 'X-MS-Token': MS.token } }); if (r.ok) conv.lists.set(id, convIndex(parseTagList(await r.text(), id))); } catch (e) {}
+    try { const r = await fetch('/api/taglist?' + new URLSearchParams({ id }), { headers: { 'X-MS-Token': MS.token } }); if (r.ok) { const text = await r.text(); conv.lists.set(id, convIndex(parseTagList(text, id))); memNote('conv:' + id, text.length, () => !!conv.lists.get(id)); } } catch (e) {}
   }
   return ['danbooru', 'e621'].filter(id => !conv.lists.get(id));
 }
