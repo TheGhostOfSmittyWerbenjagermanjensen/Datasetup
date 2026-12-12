@@ -46,6 +46,8 @@ Working agreements for Claude in this repository. For how the project is built, 
 
 - Keep the README short. Detail goes in `docs/guide.md` and `docs/sam.md`.
 - Keep the Spanish, Japanese and Chinese READMEs and guides in step with the English ones.
+- Take every screenshot for the README or the guides in a 1920×1080 window, through `docs/screenshots.js`,
+  which is set to that size. The 1366×768 rule above is about what the layout must fit, not about pictures.
 - Interface text goes through `lt`, `ltf`, `ltn` or `ltx` with a plain English literal. After adding text,
   refresh `src/lang/keys.json` with `node tests/lang.js --write` (server running) and add the translations to
   `src/lang/es.json`, `ja.json` and `zh.json`, following each language's glossary.
