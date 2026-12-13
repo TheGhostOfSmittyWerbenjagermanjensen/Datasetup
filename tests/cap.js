@@ -71,6 +71,14 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.waitForFunction(() => !document.getElementById('bAcRun').hidden, null, { timeout: 8000 }).catch(() => {});
   ok(Date.now() - t0 < 3000 && /^Stopped\./.test(await text('toast')) && !await page.evaluate(() => document.getElementById('toast').classList.contains('err')), 'Stop ends a caption that is still being written, at once and without an error', [Date.now() - t0, await text('toast')]);
   await page.evaluate(() => { Datasetup.setSetting('acSystem', Datasetup.FACTORY.acSystem); Datasetup.setSetting('acHave', 'skip'); }); await page.waitForTimeout(6500);      // the stand-in is still busy with what was stopped
+  // what the model is writing is shown as it comes (held for review, so that nothing else changes)
+  await page.evaluate(() => { document.getElementById('acLiveBox').open = true; Datasetup.setSetting('acSystem', 'Write slowly.'); Datasetup.setSetting('acHave', 'replace'); Datasetup.setSetting('acReview', true); }); await settle();
+  await page.click('#bAcRun'); await page.waitForFunction(() => /Write slowly/.test(document.getElementById('acLive').value) && !document.getElementById('bAcStop').hidden, null, { timeout: 5000 }).catch(() => {});
+  let lv = await page.evaluate(() => [document.getElementById('acLive').value, !document.getElementById('bAcStop').hidden]);
+  ok(lv[1] && /Write slowly/.test(lv[0]) && !/pictures: 1$/.test(lv[0]), 'while a caption is being written, the box under the button shows what has come so far', lv[0].slice(0, 80));
+  await done(); await page.waitForTimeout(700); lv = await page.evaluate(() => [document.getElementById('acLive').value, document.getElementById('acLiveNote').textContent]);
+  ok(/^— Thinking —\npondering\n\n— Caption —\nA stand-in caption\. System: Write slowly\./.test(lv[0]) && /pictures: 1$/.test(lv[0]) && /About \d+ tokens in [\d.]+ s/.test(lv[1]) && /finished$/.test(lv[1]), 'when it is done the thinking and the caption are shown apart, with how much was written and how fast', [lv[0].slice(0, 70), lv[1]]);
+  await page.evaluate(() => { Datasetup.capNew.clear(); Datasetup.setSetting('acSystem', Datasetup.FACTORY.acSystem); Datasetup.setSetting('acHave', 'skip'); Datasetup.setSetting('acReview', false); document.getElementById('acLiveBox').open = false; }); await settle();
   ok(/agrees with them:\nmychar, red dress \| User: Write the caption for this image\. \| pictures: 1$/.test(r), 'the image’s tags stand where {tags} is in the instructions, and the picture is sent', r.slice(-90));
   ok(read('01_jagged.caption') === null && await page.evaluate(() => document.getElementById('capText').value) === r && r === await text('acNow'), 'nothing is written to disk; the caption box and “Caption now” show it');
   await page.keyboard.press('Control+z'); await settle(); ok(await capOf('01_') === '', 'and Undo takes it back');

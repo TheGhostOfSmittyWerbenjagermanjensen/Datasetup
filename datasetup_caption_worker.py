@@ -212,8 +212,8 @@ class MockModel:
 
     def create_chat_completion(self, messages=None, max_tokens=None, temperature=None, top_p=None, top_k=None, min_p=None,
                                typical_p=None, repeat_penalty=None, presence_penalty=None, frequency_penalty=None,
-                               seed=None, stop=None, mirostat_mode=None, mirostat_tau=None, mirostat_eta=None):
-        given = {k: v for k, v in locals().items() if k not in ("self", "messages") and v is not None}
+                               seed=None, stop=None, mirostat_mode=None, mirostat_tau=None, mirostat_eta=None, stream=False):
+        given = {k: v for k, v in locals().items() if k not in ("self", "messages", "stream") and v is not None}
         self.last = given
         system = " ".join(m["content"] for m in messages if m["role"] == "system" and isinstance(m["content"], str))
         text, pictures = [], 0
@@ -230,6 +230,14 @@ class MockModel:
         if "echo settings" in system:
             body += " | settings: " + json.dumps(given, sort_keys=True) + " | think: " + (_state["args"].think or "auto") \
                     + " | opts: " + (_state["args"].opts or "{}")
+        if stream:                                   # in a few pieces, a moment apart
+            def pieces():
+                step = max(1, len(body) // 4)
+                for i in range(0, len(body), step):
+                    time.sleep(0.5 if "slowly" in system else 0)
+                    yield {"choices": [{"delta": {"content": body[i:i + step]}, "finish_reason": None}]}
+                yield {"choices": [{"delta": {}, "finish_reason": "stop"}]}
+            return pieces()
         return {"choices": [{"message": {"role": "assistant", "content": body}, "finish_reason": "stop"}],
                 "usage": {"completion_tokens": 12}}
 
@@ -373,6 +381,7 @@ def model(fallback=False):
         except Exception:
             pass
     stage(f"loading the model from {args.model}" + (f" with {name}" if name else ""))
+    began = time.time()
     if name:
         llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think), **common)
         _state["how"] = name
@@ -389,25 +398,43 @@ def model(fallback=False):
             say(f"This model's thinking marks ({', '.join(shown)}) are control tokens; they are written out so that the thinking can be told from the caption.")
     except Exception as e:
         say(f"The model's thinking marks could not be looked at: {e}")
+    try:                                             # what a slow model's owner would look at first
+        gpu = llama_cpp.llama_supports_gpu_offload()
+    except Exception:
+        gpu = None
+    say(f"Loaded in {time.time() - began:.0f} s. llama-cpp-python {getattr(llama_cpp, '__version__', '?')}; this build "
+        + ("can" if gpu else "cannot" if gpu is False else "may or may not") + " use the graphics card; "
+        + ", ".join(f"{k}={v}" for k, v in sorted(common.items()) if k not in ("model_path", "verbose")))
     stage(f"ready ({_state['how']}; llama-cpp-python {getattr(llama_cpp, '__version__', '?')})")
     return llm
 
 
-def answer(req):
-    """One chat completion. Settings this version of llama-cpp-python does not know are left out."""
+def answer(req, stream=False):
+    """One chat completion. Settings this version of llama-cpp-python does not know are left out. With `stream`,
+    -> (True, the pieces as they are written, the first already asked for so that what goes wrong at the start is
+    raised here); otherwise, or where the model cannot give pieces, -> (False, the whole answer)."""
     llm = model()
     takes = inspect.signature(llm.create_chat_completion).parameters
     anything = any(p.kind == p.VAR_KEYWORD for p in takes.values())
     keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and (k in takes or anything)}
     messages = req.get("messages") or []
+    stream = stream and "stream" in takes
+
+    def ask(m):
+        if not stream:
+            return False, m.create_chat_completion(messages=messages, **keep)
+        import itertools
+        pieces = iter(m.create_chat_completion(messages=messages, stream=True, **keep))
+        first = next(pieces, None)
+        return True, (pieces if first is None else itertools.chain([first], pieces))
     try:
-        return llm.create_chat_completion(messages=messages, **keep)
+        return ask(llm)
     except Exception as e:
         own = _state["how"] == "the model's own chat template"
         if not (own and "media marker" in str(e)):
             raise
         say("The model's own chat template did not place the picture; loading it again with the generic handler.")
-        return model(fallback=True).create_chat_completion(messages=messages, **keep)
+        return ask(model(fallback=True))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -462,7 +489,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(400, "The request is empty or too large.")
             req = json.loads(self.rfile.read(n))
             with _lock:
-                out = answer(req)
+                live, out = answer(req, bool(req.get("stream")))
+                if live:                             # the pieces go out as they are written, in the OpenAI form
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    try:
+                        for piece in out:
+                            self.wfile.write(b"data: " + json.dumps(piece).encode("utf-8") + b"\n\n")
+                            self.wfile.flush()
+                            _state["heard"] = time.monotonic()
+                        self.wfile.write(b"data: [DONE]\n\n")
+                    except OSError:                  # the server let go (Stop): nothing more is written
+                        say("The caption was stopped.")
+                        close = getattr(out, "close", None)
+                        if close:
+                            close()
+                    return
             self._send(200, json.dumps(out).encode("utf-8"))
         except ValueError as e:
             if _state["llm"] is None:

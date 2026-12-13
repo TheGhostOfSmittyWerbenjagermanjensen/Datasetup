@@ -572,7 +572,8 @@
   "Reset per-image exclusions": "Restablecer exclusiones por imagen",
   "Reset dismissed pairs": "Restablecer pares descartados",
   "Max tokens": "Máx. tokens",
-  "The model’s context, in tokens": "El contexto del modelo, en tokens"
+  "The model’s context, in tokens": "El contexto del modelo, en tokens",
+  "What the model is writing": "Lo que escribe el modelo"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -846,7 +847,7 @@
   "acReview": "Retiene cada descripción nueva para leerla, editarla y aplicarla, en lugar de ponerla directamente en la descripción de la imagen.",
   "acSave": "Escribe en disco los archivos de texto de cada imagen en cuanto llega su descripción, para que no pueda perderse un proceso largo. Las etiquetas sin guardar de esa imagen se guardan con ella.",
   "bAcRun": "Envía las imágenes elegidas al modelo, de una en una.",
-  "bAcStop": "Se detiene ahora, sin terminar la descripción que se está escribiendo. Las descripciones hechas hasta ahora se conservan. Un modelo que ejecuta Datasetup se descarga para detenerlo, y se vuelve a cargar con la próxima descripción.",
+  "bAcStop": "Se detiene ahora, sin terminar la descripción que se está escribiendo. Las descripciones hechas hasta ahora se conservan.",
   "acNew": "La descripción que el modelo escribió para esta imagen. Aún no está aplicada, y antes puede editarse aquí.",
   "bAcUse": "Convierte esto en la descripción de la imagen.",
   "bAcAdd": "Pone esto tras la descripción que la imagen ya tiene.",
@@ -969,7 +970,8 @@
   "tagInfo": "El archivo de etiquetas de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
   "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
   "bAtSkipClear": "Vacía la lista, tras preguntar, para que todas sus etiquetas vuelvan a sugerirse.",
-  "bBigClose": "Cierra el cuadro de texto emergente y devuelve el texto a su sitio. (Esc)"
+  "bBigClose": "Cierra el cuadro de texto emergente y devuelve el texto a su sitio. (Esc)",
+  "acLive": "Lo que el modelo escribe para la imagen en curso, a medida que lo escribe: la carga del modelo, su razonamiento y luego la descripción. Ábralo en el cuadro de texto emergente para seguir una ejecución larga. Solo se muestra, nunca se guarda."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2066,6 +2068,14 @@
   "The browser did not allow the clipboard to be used.": "El navegador no permitió usar el portapapeles.",
   "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "El navegador no permitió leer el portapapeles. Pegue con Ctrl+V.",
   "This text is open in the pop-up text box. Click to bring it back.": "Este texto está abierto en el cuadro de texto emergente. Haga clic para devolverlo aquí.",
-  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "Abre este texto en el cuadro de texto emergente, que se puede mover y agrandar a voluntad. Pulse de nuevo, o Esc, para devolverlo."
+  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "Abre este texto en el cuadro de texto emergente, que se puede mover y agrandar a voluntad. Pulse de nuevo, o Esc, para devolverlo.",
+  "Waiting for the model…": "Esperando al modelo…",
+  "Nothing has been written yet. Start a caption and its text appears here as the model writes it.": "Aún no se ha escrito nada. Inicie una descripción y su texto aparecerá aquí a medida que el modelo lo escriba.",
+  "About {n} tokens in {s} s": "Unos {n} tokens en {s} s",
+  "{rate} tokens a second": "{rate} tokens por segundo",
+  "{s} s so far": "{s} s hasta ahora",
+  "stopped": "detenido",
+  "cut off at Max tokens": "cortado en Máx. tokens",
+  "finished": "terminado"
  }
 }

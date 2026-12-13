@@ -572,7 +572,8 @@
   "Reset per-image exclusions": "画像ごとの除外をリセット",
   "Reset dismissed pairs": "無視した組をリセット",
   "Max tokens": "最大トークン数",
-  "The model’s context, in tokens": "モデルのコンテキスト（トークン単位）"
+  "The model’s context, in tokens": "モデルのコンテキスト（トークン単位）",
+  "What the model is writing": "モデルが書いている内容"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -846,7 +847,7 @@
   "acReview": "新しいキャプションを画像のキャプションに直接入れず、読んで編集し、適用するまで保留します。",
   "acSave": "キャプションが届きしだい、その画像のテキストファイルをディスクに書き込みます。長時間の実行でも結果を失いません。その画像の未保存のタグも一緒に保存されます。",
   "bAcRun": "選んだ画像を 1 枚ずつモデルに送ります。",
-  "bAcStop": "書いている途中のキャプションを終えずに、すぐに停止します。そこまでのキャプションは残ります。Datasetup が実行するモデルは、止めるために解放され、次のキャプションで読み込み直します。",
+  "bAcStop": "書いている途中のキャプションを終えずに、すぐに停止します。そこまでのキャプションは残ります。",
   "acNew": "モデルがこの画像に書いたキャプションです。まだ適用されておらず、先にここで編集できます。",
   "bAcUse": "これを画像のキャプションにします。",
   "bAcAdd": "画像にすでにあるキャプションの後ろにこれを追加します。",
@@ -969,7 +970,8 @@
   "tagInfo": "この画像のタグファイルです。右クリックすると、ファイルマネージャーで表示できます。",
   "capInfo": "この画像のキャプションファイルです。右クリックすると、ファイルマネージャーで表示できます。",
   "bAtSkipClear": "確認のうえリストを空にし、リストにあったすべてのタグが再び候補に出るようにします。",
-  "bBigClose": "ポップアップのテキストボックスを閉じて、テキストを元の場所に戻します。（Esc）"
+  "bBigClose": "ポップアップのテキストボックスを閉じて、テキストを元の場所に戻します。（Esc）",
+  "acLive": "処理中の画像についてモデルが書いている内容を、書くそばから表示します。モデルの読み込み、思考、そしてキャプションの順です。長い実行を見守るには、ポップアップのテキストボックスで開いてください。表示されるだけで、保存はされません。"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2066,6 +2068,14 @@
   "The browser did not allow the clipboard to be used.": "ブラウザーがクリップボードの使用を許可しませんでした。",
   "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "ブラウザーがクリップボードの読み取りを許可しませんでした。Ctrl+V で貼り付けてください。",
   "This text is open in the pop-up text box. Click to bring it back.": "このテキストはポップアップのテキストボックスで開いています。クリックすると元に戻ります。",
-  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "このテキストをポップアップのテキストボックスで開きます。ボックスは移動でき、好きな大きさにできます。もう一度押すか Esc で元に戻ります。"
+  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "このテキストをポップアップのテキストボックスで開きます。ボックスは移動でき、好きな大きさにできます。もう一度押すか Esc で元に戻ります。",
+  "Waiting for the model…": "モデルを待っています…",
+  "Nothing has been written yet. Start a caption and its text appears here as the model writes it.": "まだ何も書かれていません。キャプションを開始すると、モデルが書くそばからここに表示されます。",
+  "About {n} tokens in {s} s": "約 {n} トークン / {s} 秒",
+  "{rate} tokens a second": "毎秒 {rate} トークン",
+  "{s} s so far": "ここまで {s} 秒",
+  "stopped": "停止",
+  "cut off at Max tokens": "最大トークン数で打ち切り",
+  "finished": "完了"
  }
 }

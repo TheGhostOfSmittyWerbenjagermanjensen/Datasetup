@@ -623,9 +623,11 @@ so and the first run asks first: each image, its tags and your instructions are 
 - **Review before applying** holds the captions instead. The one for the image on screen appears in a box of its
   own, where it can be edited; **Use as caption** (or **Replace caption**), **Add to caption** and **Discard**
   act on it, and **Apply all** takes in every caption that is waiting in the chosen images.
-- A bar shows progress and **Stop** ends the run at once, without finishing the caption in hand
-  (a model that Datasetup runs itself is unloaded to stop it). The first image takes longer when the
+- A bar shows progress and **Stop** ends the run at once, without finishing the caption in hand. The first image takes longer when the
   model has to be loaded.
+- **What the model is writing**, under the button, shows the model's text as it comes: the loading of a model
+  Datasetup runs, its thinking, then the caption, with a rough count of tokens and tokens a second. The ⤢ in its
+  corner opens it in the pop-up text box, to watch a long run. It is only shown; nothing of it is kept.
 
 ## Mask tools
 

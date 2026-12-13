@@ -71,7 +71,7 @@ async function acGo() {
   if (!list.length) { toast(total === 1 ? lt('This image already has a caption. Change “If captioned” to replace it or add to it.') : ltf('All {n} images already have a caption. Change “If captioned” to replace them or add to them.', { n: total })); return; }
   let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
   const run = acRun = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
-  drawPanels();
+  drawPanels(); acLivePoll();
   for (const e of todo) {
     if (run.stop || run.era !== textsEra) break;
     try {
@@ -81,7 +81,7 @@ async function acGo() {
     } catch (err) { if (err.stopped) { run.stop = true; break; } if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
     run.i++; showPanels();
   }
-  acRun = null;
+  acRun = null; acLivePoll(true);
   if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), again: () => lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
   drawPanels();
   const ok = run.i - run.failed;
@@ -107,6 +107,7 @@ function drawCap() {
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
+  if ($('acLiveBox').open !== !!S.acLiveOpen) $('acLiveBox').open = !!S.acLiveOpen;
   const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = set ? ltf('Advanced: sampling, penalties, seed, thinking ({n} set)', { n: set }) : lt('Advanced: sampling, penalties, seed, thinking');
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
@@ -123,6 +124,29 @@ function drawCap() {
   $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? lt('Replace caption') : lt('Use as caption');
   $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
   $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
+}
+/* What the model is writing, as it writes: its loading, its thinking and the caption, asked of the server a few times
+   a second while a run is on and the box is open (in the tab, or in the pop-up text box). */
+let acLiveTimer = 0, acLiveSeen = '';
+function acLiveWanted() { return $('acLiveBox').open || !!(big && big.el.contains($('acLive'))); }
+function acLiveText(j) {
+  const mark = (s) => '— ' + s + ' —\n';
+  if (j.thinking) return mark(lt('Thinking')) + j.thinking.trim() + (j.text ? '\n\n' + mark(lt('Caption')) + j.text.replace(/^\s+/, '') : '');
+  let t = j.text.replace(/^\s*<think(ing)?>\s*/i, ''); const at = t.search(/<\/think(ing)?>/i);
+  if (at >= 0) return mark(lt('Thinking')) + t.slice(0, at).trim() + '\n\n' + mark(lt('Caption')) + t.slice(at).replace(/^<\/think(ing)?>\s*/i, '');
+  return t || (j.done ? '' : (j.stage ? j.stage + '…' : lt('Waiting for the model…')));
+}
+async function acLivePoll(once) {
+  clearTimeout(acLiveTimer); acLiveTimer = 0;
+  if (!MS || !acLiveWanted()) return;
+  try {
+    const j = await (await api('/api/caption/live')).json(), box = $('acLive'), text = acLiveText(j), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
+    $('acLiveNote').textContent = !j.n ? lt('Nothing has been written yet. Start a caption and its text appears here as the model writes it.')
+      : (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
+        + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '') + (j.log && j.log.length && !j.pieces ? ' · ' + j.log[j.log.length - 1] : '');
+  } catch (e) {}
+  if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
 }
 /* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
    model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
@@ -235,6 +259,7 @@ async function cnRemove() {
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };

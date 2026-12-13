@@ -5,7 +5,7 @@
    into the window and back, so its colours, its suggestions, its menu and its Undo are the ones it always has, and
    a note keeps its place meanwhile. One field at a time. The window does not take the page: the image and the
    panels stay in use beside it. */
-const BIG_FIELDS = ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg', '[data-k="convMine"]', '[data-k="redunScales"]'];
+const BIG_FIELDS = ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'acLive', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg', '[data-k="convMine"]', '[data-k="redunScales"]'];
 const BIG_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
 let big = null, bigAt = null;            // while open: { el (what was moved), hole, watch }; where the window was last put
 function bigField(el) { return el.classList.contains('tbox') ? el.querySelector('textarea') : el.querySelector('textarea') || el; }
@@ -27,6 +27,7 @@ function bigOpen(wrap) {
   if (bigAt) bigMove(bigAt.x, bigAt.y); else bigBeside(r);
   big = { el: wrap, hole, watch: setInterval(() => { if (!hole.offsetParent) bigClose(); }, 300) };      // its place went out of sight: a tab, a pop-up or the workspace changed
   bigField(wrap).focus(); bigPlace(wrap);
+  if (wrap.contains($('acLive'))) acLivePoll(!acRun);
 }
 function bigMove(x, y) { const win = $('bigText'); win.style.left = clamp(x, 0, Math.max(0, innerWidth - 80)) + 'px'; win.style.top = clamp(y, 0, Math.max(0, innerHeight - 40)) + 'px'; }
 /* Beside the field: on its left where there is room (the right panel's fields), else on its right, else over it. */

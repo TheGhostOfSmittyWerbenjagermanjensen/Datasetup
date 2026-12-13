@@ -2956,8 +2956,8 @@ class _TrackedHTTPSHandler(urllib.request.HTTPSHandler):
 
 
 def cap_caption_stop(run=""):
-    """Stop the captions being written now. -> {"stopped": how many}. A model that Datasetup runs itself cannot be
-    interrupted, so its helper is ended; the model loads again with the next caption. `run` is the name the page gave
+    """Stop the captions being written now. -> {"stopped": how many}. The connection is closed: a program's server,
+    and Datasetup's own helper, stop writing when their caller goes. `run` is the name the page gave
     its run of captions: one of them that is on its way here but has not arrived is stopped when it does."""
     with _cap_lock:
         if run:
@@ -2969,13 +2969,69 @@ def cap_caption_stop(run=""):
     for call in calls:
         for sock in list(call["socks"]):
             _cap_hang_up(sock)
-    if any(call["worker"] for call in calls):
-        cap_stop()
     return {"stopped": len(calls)}
 
 
-def cap_http(base, path, body=None, key="", token="", timeout=900):
-    """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason."""
+# What the model is writing just now, for the page to show while it waits: the thinking and the caption so far.
+_cap_live = {"n": 0, "began": 0.0, "first": 0.0, "pieces": 0, "thinking": "", "text": "", "done": True, "finish": "",
+             "worker": False}
+
+
+def cap_live():
+    """-> what the page shows of the caption being written, or of the last one."""
+    out = {k: _cap_live[k] for k in ("n", "pieces", "thinking", "text", "done", "finish")}
+    now = time.time()
+    out["seconds"] = round((now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["began"], 1) if _cap_live["began"] else 0
+    took = (now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["first"] if _cap_live["first"] else 0
+    out["rate"] = round(_cap_live["pieces"] / took, 1) if took > 0.5 else 0
+    out["stage"] = ""
+    if _cap_live["worker"] and not _cap_live["done"] and not _cap_live["pieces"]:
+        out["stage"] = str(cap_info().get("stage") or "")
+    out["log"] = list(_cap_log)[-4:] if _cap_live["worker"] else []
+    return out
+
+
+def _cap_read_stream(r, on_piece):
+    """Read an answer that comes in pieces (the OpenAI form's "data:" lines), telling `on_piece(thinking, text)` of
+    each. -> the whole answer in the form an answer in one piece has."""
+    text, think, finish, model = [], [], "", ""
+    for raw in r:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            break
+        try:
+            j = json.loads(data)
+        except ValueError:
+            continue
+        if not isinstance(j, dict):
+            continue
+        if j.get("error"):
+            e = j["error"]
+            raise CapError("The model's server answered: " + str(e.get("message") if isinstance(e, dict) else e)[:400])
+        model = str(j.get("model") or model)
+        for ch in j.get("choices") or []:
+            d = ch.get("delta") or {}
+            c, rs = d.get("content"), d.get("reasoning_content") or d.get("reasoning")
+            if isinstance(c, list):
+                c = "".join(str(p.get("text", "")) for p in c if isinstance(p, dict))
+            c, rs = str(c or ""), str(rs or "") if not isinstance(rs, (dict, list)) else ""
+            if c:
+                text.append(c)
+            if rs:
+                think.append(rs)
+            if c or rs:
+                on_piece(rs, c)
+            finish = str(ch.get("finish_reason") or finish)
+    return {"choices": [{"message": {"content": "".join(text), "reasoning_content": "".join(think)}, "finish_reason": finish}],
+            "model": model}
+
+
+def cap_http(base, path, body=None, key="", token="", timeout=900, on_piece=None):
+    """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason. With `on_piece`,
+    an answer that comes in pieces is read as it comes (see _cap_read_stream)."""
     if urlparse(base).scheme not in ("http", "https"):
         raise CapError("The server's address must start with http:// or https://.")
     headers = {"Accept": "application/json", "User-Agent": "Datasetup"}
@@ -2992,6 +3048,8 @@ def cap_http(base, path, body=None, key="", token="", timeout=900):
     opener = urllib.request.build_opener(*track) if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}), *track)
     try:
         with opener.open(urllib.request.Request(base + path, data=data, headers=headers), timeout=timeout) as r:
+            if on_piece is not None and "event-stream" in str(r.headers.get("Content-Type", "")):
+                return _cap_read_stream(r, on_piece)
             return json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as err:
         text = err.read().decode("utf-8", "replace")[:2000]
@@ -3704,7 +3762,7 @@ def cap_caption(body):
                                                      {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
     else:
         messages.append({"role": "user", "content": str(req.get("user") or "")})
-    ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(131072, int(req.get("max_tokens") or 8192))),
+    ask = {"messages": messages, "stream": True, "max_tokens": max(16, min(131072, int(req.get("max_tokens") or 8192))),
            "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
     for k, (lo, hi) in CAP_SAMPLING.items():
         v = req.get(k)
@@ -3719,6 +3777,18 @@ def cap_caption(body):
     with _cap_lock:
         call["stopped"] = bool(req.get("run")) and str(req.get("run")) in _cap_stopped
         _cap_calls.append(call)
+    _cap_live.update(n=_cap_live["n"] + 1, began=began, first=0.0, pieces=0, thinking="", text="", done=False, finish="",
+                     worker=call["worker"])
+    mine = _cap_live["n"]
+
+    def piece(think_part, text_part):
+        if _cap_live["n"] != mine:
+            return
+        if not _cap_live["first"]:
+            _cap_live["first"] = time.time()
+        _cap_live["pieces"] += 1
+        _cap_live["thinking"] += think_part
+        _cap_live["text"] += text_part
     _cap_here.call = call
     try:
         if call["stopped"]:
@@ -3729,7 +3799,7 @@ def cap_caption(body):
                 ask["model"] = model
             if think:                                  # llama.cpp's server reads this; others pass over it
                 ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
-            out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
+            out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"], on_piece=piece)
         else:
             model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
             for attempt in (0, 1):
@@ -3737,7 +3807,8 @@ def cap_caption(body):
                     raise CapError("Stopped.")
                 cap_start(e, think)
                 try:
-                    out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
+                    out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800,
+                                   on_piece=piece)
                     break
                 except CapError as err:
                     if "could not be reached" not in str(err) or attempt or call["stopped"]:
@@ -3751,6 +3822,8 @@ def cap_caption(body):
         _cap_here.call = None
         with _cap_lock:
             _cap_calls.remove(call)
+        if _cap_live["n"] == mine:
+            _cap_live.update(done=True, ended=time.time(), finish="stopped" if call["stopped"] else _cap_live["finish"])
     try:
         choice = out["choices"][0]
         msg = choice.get("message") or {}
@@ -3866,6 +3939,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tag_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/captioner":
                     return self._json(cap_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/caption/live":
+                    return self._json(cap_live())
                 if url.path == "/api/eraser":
                     return self._json(eraser_status())
                 if url.path == "/api/comfy":

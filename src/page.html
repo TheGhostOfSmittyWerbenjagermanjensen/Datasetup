@@ -334,6 +334,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
+      <details id="acLiveBox"><summary>What the model is writing</summary>
+        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="What the model is writing"></textarea>
+        <div id="acLiveNote" class="ph"></div>
+      </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
       <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>

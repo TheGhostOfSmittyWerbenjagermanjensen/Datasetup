@@ -56,6 +56,19 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(await page.evaluate(() => Datasetup.S.atSkip.includes('ugly') && !document.getElementById('popSettings').hidden), 'what is typed there is kept as the setting, and clicking in the window does not close Settings');
   await page.click('#bBigClose'); await page.waitForTimeout(200); r = await st(); ok(!r.open && !await page.evaluate(() => document.getElementById('popSettings').hidden), 'its ✕ closes the window alone', r);
 
+  // ---------------- every kind of field looks in the window as it does in its place, and fills the window
+  const look = () => page.evaluate(() => { const b = document.getElementById('bigBody'), ta = b.querySelector('textarea'), s = getComputedStyle(ta), q = ta.getBoundingClientRect(), w = b.getBoundingClientRect(); return { bg: s.backgroundColor, ink: s.color, fillsW: q.width >= w.width - 20, fillsH: q.height >= w.height - 30 }; });
+  const dark = (c) => { const m = c.match(/\d+/g).map(Number); return m[0] + m[1] + m[2] < 150; }, light = (c) => { const m = c.match(/\d+/g).map(Number); return m[0] + m[1] + m[2] > 500; };
+  const bad = [];
+  for (const [id, show] of [['convMine', null], ['redunScales', null], ['redunList', null], ['atSkipList', null], ['gnPrompt', 'popGen'], ['gnNeg', 'popGen'], ['acSystem', 'tab'], ['acUser', 'tab'], ['acLive', 'tab']]) {
+    if (show === 'popGen') await page.evaluate(() => { document.querySelectorAll('.pop').forEach(x => { x.hidden = x.id !== 'popGen'; }); });
+    if (show === 'tab') { await page.evaluate(() => { document.querySelectorAll('.pop').forEach(x => { x.hidden = true; }); document.getElementById('acLiveBox').open = true; }); await page.click('#bPmCap'); await page.waitForTimeout(200); }
+    await page.evaluate((id) => { const el = document.getElementById(id) || document.querySelector(`[data-k=${id}]`); el.parentElement.querySelector('.xbtn').click(); }, id); await page.waitForTimeout(120);
+    const v = await look(), o = await st(); if (!(o.open && dark(v.bg) && light(v.ink) && v.fillsW && v.fillsH)) bad.push([id, o.open, v]);
+    await page.evaluate(() => document.getElementById('bBigClose').click()); await page.waitForTimeout(80);
+  }
+  ok(bad.length === 0, 'the fields of Settings, of Generate and of Auto-caption keep their dark look in the window and fill it', bad);
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

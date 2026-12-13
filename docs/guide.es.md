@@ -677,9 +677,12 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   casilla propia, donde puede editarse; **Usar como descripción** (o **Sustituir descripción**), **Añadir a la
   descripción** y **Descartar** actúan sobre ella, y **Aplicar todas** incorpora todas las descripciones que
   esperan en las imágenes elegidas.
-- Una barra muestra el progreso y **Detener** termina la ejecución al momento, sin acabar la descripción en curso
-  (un modelo que ejecuta Datasetup se descarga para detenerlo). La primera
+- Una barra muestra el progreso y **Detener** termina la ejecución al momento, sin acabar la descripción en curso. La primera
   imagen tarda más cuando hay que cargar el modelo.
+- **Lo que escribe el modelo**, bajo el botón, muestra el texto del modelo según llega: la carga de un modelo que
+  ejecuta Datasetup, su razonamiento y luego la descripción, con un recuento aproximado de tokens y de tokens por
+  segundo. El ⤢ de su esquina lo abre en el cuadro de texto emergente, para seguir una ejecución larga. Solo se
+  muestra; no se guarda nada de ello.
 
 ## Herramientas de máscara
 
