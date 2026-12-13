@@ -1,6 +1,6 @@
 # Datasetup
 
-![Versión](https://img.shields.io/badge/version-2.22.1-8f73d6)
+![Versión](https://img.shields.io/badge/version-2.23.0-8f73d6)
 ![Licencia](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -304,7 +304,7 @@ El panel de la derecha actúa sobre la máscara entera o sobre la selección:
 - **Suavizar bordes** para igualar los contornos dentados.
 - **Rellenar huecos** y **Quitar motas** para limpiar pequeños defectos.
 - **Copiar** una máscara de una imagen y pegarla en otra.
-- **Desenfocar**, **B y N**, **Invertir**, **Vaciar**, **Rellenar todo** y **Eliminar archivo**.
+- **Desenfocar**, **Umbral**, **Invertir**, **Vaciar**, **Rellenar todo** y **Eliminar archivo**.
 
 Las opciones de cada herramienta se describen en la [guía completa](docs/guide.es.md#herramientas-de-máscara).
 

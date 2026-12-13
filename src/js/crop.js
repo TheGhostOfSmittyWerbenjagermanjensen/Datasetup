@@ -208,7 +208,7 @@ async function cropApply() {
   if (!crop || !doc) return;
   const ref = { iw: doc.iw, ih: doc.ih }, frac = { x: crop.x / ref.iw, y: crop.y / ref.ih, w: crop.w / ref.iw, h: crop.h / ref.ih }, cur = curEntry(), sub = cropSub();
   if (crop.w === ref.iw && crop.h === ref.ih) { toast(lt('The rectangle is the whole image: there is nothing to crop.')); return; }
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved before cropping.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved before cropping.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   await withBusy(lt('Checking the images…'), async () => {
     // ---- 1. check
     let jobs = []; const bad = [], dirNames = new Map(), claimed = new Map();
@@ -305,7 +305,7 @@ async function cropRestore() {
     keys.push([e.rel, dirOf(e) + orig]); if (e === cur) shown = dirOf(e) + orig;
   }
   if (missing.length && !plan.length) { toast(missing.length === 1 ? ltf('The original of {name} is not in “{sub}”.', { name: missing[0], sub }) : ltf('None of the originals is in “{sub}”.', { sub }), true); return; }
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   const n = keys.length, left = missing.length > 6 ? ltf('{names} and {n} more', { names: missing.slice(0, 6).join(', '), n: missing.length - 6 }) : missing.slice(0, 6).join(', ');
   const lack = missing.length ? '\n\n' + ltn(missing.length, 'Left as it is, because the original is not in “{sub}”: {names}.', 'Left as they are, because the original is not in “{sub}”: {names}.', { sub, names: left }) : '';
   const q = n === 1 ? ltf('Bring back the original of {name}? The cropped image and its mask move into “{sub}”; the tags and caption stay as they are now.', { name: keys[0][0].split('/').pop(), sub }) : ltf('Bring back the originals of these {n} crops? The cropped images and their masks move into “{sub}”; the tags and captions stay as they are now.', { n, sub });

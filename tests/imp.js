@@ -52,10 +52,10 @@ const own = path.join(__dirname, 'taglists', 'mine_imp.txt'); fs.writeFileSync(o
   await page.click('#bPmBulk'); await settle();
   await page.click('#bScopeAll');
   ok(await page.evaluate(() => !document.getElementById('bBulkImplied').disabled && !!document.getElementById('bBulkImplied').title && !!document.getElementById('bBulkImplyAdd').title), 'Bulk has buttons to remove implied tags and to add them');
-  await page.click('#bBulkImplied'); await page.waitForTimeout(400); if (!(await page.evaluate(() => document.getElementById('dlg').hidden))) await dlg('Do it'); await settle();
+  await page.click('#bBulkImplied'); await page.waitForTimeout(400); if (!(await page.evaluate(() => document.getElementById('dlg').hidden))) await dlg('Apply'); await settle();
   r = await page.evaluate(() => Datasetup.state.entries.map(e => Datasetup.texts.get(e.rel).tags.text).join(' / '));
   ok(r === 'mychar, cat ears, animal ears, long hair / cat ears, tail / kitsune / dress, red dress', 'Remove implied tags takes them out everywhere, except the pair said to be right in one image; redundant tags are not its business', r);
-  await page.click('#bUndo'); await settle(); await page.click('#bBulkImplyAdd'); await page.waitForTimeout(400); if (!(await page.evaluate(() => document.getElementById('dlg').hidden))) await dlg('Do it'); await settle();
+  await page.click('#bUndo'); await settle(); await page.click('#bBulkImplyAdd'); await page.waitForTimeout(400); if (!(await page.evaluate(() => document.getElementById('dlg').hidden))) await dlg('Apply'); await settle();
   r = await page.evaluate(() => Datasetup.state.entries.map(e => Datasetup.texts.get(e.rel).tags.text).join(' / '));
   ok(r === 'mychar, cat ears, animal ears, long hair, my series / cat ears, tail, animal ears / kitsune, animal_ears, fox ears / dress, red dress', 'Add implied tags writes out the missing ones at the end', r);
   await page.click('#bUndo'); await settle();

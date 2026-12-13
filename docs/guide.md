@@ -552,7 +552,7 @@ are three ways:
   700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Datasetup to
   be running on Python 3.10 to 3.14, and downloads no model. **Remove Datasetup's own set-up** deletes it.
 - **Which version, and what fits together.** The version installed is the one Datasetup was tested with, not
-  whatever is newest. **Look for newer** asks GitHub which versions have a build for your computer, and the list
+  whatever is newest. **Check for updates** asks GitHub which versions have a build for your computer, and the list
   beside it then lets you install one of those instead, or go back; a newer version may be needed for a newer
   model but has not been tried with Datasetup. Whatever the version, the build is chosen to fit: it is the one
   made for the Python that Datasetup is running on and for your system, in the CUDA 12.8 variant when your
@@ -590,7 +590,8 @@ so and the first run asks first: each image, its tags and your instructions are 
 - **If captioned:** leave images that already have a caption (they are not sent to the model), replace the
   caption, or add the new one after it.
 - **Length** is the most the model may write, in tokens. A model that thinks before it answers needs room for
-  that as well; its thinking (a `<think>` block) is removed from the caption.
+  that as well; its thinking (a `<think>` block) is removed from the caption. The default, 8192, leaves room for
+  that, and a caption that ends sooner is not made longer.
 - **Variety** is the temperature: 0 gives the same caption every time, higher values vary more.
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
 - **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
@@ -670,7 +671,7 @@ How Fill holes chooses the fill:
 ### Copy a mask between images
 
 Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
-mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
+mask there or is combined with it. **Paste previous** pastes the previous image's mask in one step.
 
 ### Whole mask
 
@@ -750,7 +751,7 @@ filling. It needs Datasetup to be started through its server.
 - **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
   longer while the model loads. **Grow** is how far the erased area reaches beyond what you marked, to take in the
   soft rim of a watermark.
-- **Nothing is written yet.** A bar over the image offers **Hold to see it before**, **Discard** and **Keep**.
+- **Nothing is written yet.** A bar over the image offers **Hold for original**, **Discard** and **Keep**.
   While it is there you can mark and erase more on top. Another image cannot be opened until you keep or
   discard.
 - **Keep** writes the picture as `name.png` in the image's place, whatever format it had, after asking. The image
@@ -788,7 +789,7 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
 **In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
 
 - Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
-  **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
+  **Check workflow**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
 - Type the **prompt**: what should be in the marked place. Press **Generate**.
 - A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
 - The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
@@ -1124,9 +1125,9 @@ taken away again as soon as it is saved.
 
 When you open a folder for which such copies exist, Datasetup lists the images and asks:
 
-- **Bring it back** loads them as unsaved changes, with their orange badges, for you to look over. Nothing is
+- **Restore** loads them as unsaved changes, with their orange badges, for you to look over. Nothing is
   written to the dataset until you save.
-- **Discard it** removes the copies.
+- **Discard** removes the copies.
 - **Not now** leaves them for the next time the folder is opened.
 
 Choosing to leave without saving (**Exit** → discard, or opening another folder and confirming) removes the

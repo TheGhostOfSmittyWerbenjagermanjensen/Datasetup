@@ -74,18 +74,20 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   // ---------------- the advanced settings
   await page.fill('#acSystem', 'echo settings'); await page.evaluate(() => document.getElementById('acSystem').dispatchEvent(new Event('change'))); await settle();
   const sent = async () => { await run(); const t = await capOf('01_'); await page.keyboard.press('Control+z'); await settle(); return [JSON.parse(t.split(' | settings: ')[1].split(' | think: ')[0]), t.split(' | think: ')[1]]; };
-  r = await sent(); ok(JSON.stringify(r[0]) === JSON.stringify({ max_tokens: 400, temperature: 0.6 }), 'with Advanced untouched only the length and variety are sent: the rest is left to the model', r[0]);
+  r = await sent(); ok(JSON.stringify(r[0]) === JSON.stringify({ max_tokens: 8192, temperature: 0.6 }), 'with Advanced untouched only the length and variety are sent: the rest is left to the model', r[0]);
   await page.locator('#acAdv summary').click(); await settle();
   const adv = async (k, v) => { const el = page.locator(`#acAdv [data-k=${k}]`); if (await el.evaluate(e => e.tagName) === 'SELECT') await el.selectOption(v); else { await el.fill(v); await el.dispatchEvent('change'); } await settle(); };
   for (const [k, v] of [['acTopP', '0.9'], ['acTopK', '40'], ['acMinP', '0,05'], ['acTypP', '0.95'], ['acRepeat', '1.1'], ['acPresence', '0.2'], ['acFrequency', '0.1'], ['acSeed', '42'], ['acStop', 'END|\\n\\n']]) await adv(k, v);
   r = await sent();
-  ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 400, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
+  ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 8192, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
   await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
   ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
   r = await page.evaluate(() => { const d = document.getElementById('acAdv'), was = d.open; d.open = true; const q = s => document.querySelector(s).getBoundingClientRect(); const g = q('#acAdv .agrid'), st = q('[data-k=acStop]'), bt = q('#bAcAdvReset'); d.open = was; return [st.top - g.bottom, bt.top - st.bottom, document.getElementById('bAcSysReset').textContent]; });
   ok(r[0] >= 4 && r[1] >= 4 && r[2] === 'Default', 'under Advanced, “Stop at” has room above and below it, and the instructions’ button is named Default', r);
+  r = await page.evaluate(() => { const el = document.querySelector('[data-k=acMax]'), fits = () => el.scrollWidth <= el.clientWidth, w = () => el.getBoundingClientRect().width, out = [el.value, fits(), w()]; const was = el.value; el.value = '131072'; el.dispatchEvent(new Event('input')); out.push(fits(), w()); el.value = was; el.dispatchEvent(new Event('input')); out.push(w()); return out; });
+  ok(r[0] === '8192' && r[1] && r[3] && r[4] > r[2] && r[5] === r[2], 'Length starts at 8192, and its box shows a five-digit number whole and widens for a longer one', r);
   await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => Datasetup.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
 
   // ---------------- an image that already has a caption
@@ -169,7 +171,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   fs.writeFileSync('releases.json', JSON.stringify({ tags: [tagOf(T), tagOf('9.1.0'), tagOf('9.2.0'), tagOf('9.9.0'), 'v9.5.0-cu999-other-20270101', 'v9.6.0-cu128-Basic-win-20270101'], wheels: [whl(T), whl('9.1.0'), whl('9.2.0')] }));
   await page.click('#bCnVersions'); await idle(); await settle();
   r = await page.evaluate(() => [...document.getElementById('cnVersion').options].map(o => o.textContent));
-  ok(r.length === 3 && /tested/.test(r[0]) && r[1] === '9.2.0 (the newest)' && r[2] === '9.1.0' && /newest is 9\.2\.0/.test(await text('toast')), 'Look for newer lists the versions that have a build for this computer and this Python, and no others', r);
+  ok(r.length === 3 && /tested/.test(r[0]) && r[1] === '9.2.0 (the newest)' && r[2] === '9.1.0' && /newest is 9\.2\.0/.test(await text('toast')), 'Check for updates lists the versions that have a build for this computer and this Python, and no others', r);
   await page.selectOption('#cnVersion', '9.2.0'); await settle(); ok(await text('bCnOwn') === `Change from ${T} to 9.2.0`, 'choosing one offers to change to it', await text('bCnOwn'));
   await page.click('#bCnOwn'); r = await yes(); await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500);
   ok(/has not been tried with Datasetup/.test(r) && fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === '9.2.0' && /in use \(9\.2\.0\)/.test(await text('bCnOwn')), 'which says it is untried, and installs it', await text('bCnOwn'));

@@ -51,7 +51,7 @@ async function applyBulk(label, entries, kind, fn, sure) {
     const after = fn(T.text, e); if (after !== T.text) items.push({ e, kind, before: T.text, after });
   }
   if (!items.length) { toast(ltn(entries.length, 'Nothing to change: {label} makes no difference to that image.', 'Nothing to change: {label} makes no difference to those images.', { label: label.toLowerCase() })); return 0; }
-  if (sure && items.length > 1 && await ask(ltn(items.length, '{label}: this will change {n} image. Nothing is written until you save, and Undo takes it back.', '{label}: this will change {n} images. Nothing is written until you save, and Undo takes it back.', { label }), [['yes', lt('Do it'), true], ['no', lt('Cancel')]]) !== 'yes') return 0;
+  if (sure && items.length > 1 && await ask(ltn(items.length, '{label}: this will change {n} image. Nothing is written until you save, and Undo takes it back.', '{label}: this will change {n} images. Nothing is written until you save, and Undo takes it back.', { label }), [['yes', lt('Apply'), true], ['no', lt('Cancel')]]) !== 'yes') return 0;
   for (const it of items) { const T = textState(it.e)[it.kind]; T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = it.after; }
   bulkUndo.push({ label, again: langAgain(label), items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0;
   afterBulk(items);

@@ -103,7 +103,7 @@ function renOpen() {
 }
 async function renSaved() {
   if (!anyDirty()) return true;
-  const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]);
+  const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]);
   if (a !== 'save') return false; await saveAll(); return !anyDirty();
 }
 async function renGo() {
@@ -125,7 +125,7 @@ async function renUndo() {
   for (const [was, now] of last.pairs) { const e = byRel.get(now); if (e) plan.push({ e, stem: splitExt(was.slice(was.lastIndexOf('/') + 1))[0] }); }
   const gone = last.pairs.length - plan.length;
   if (!plan.length) { await ask(lt('None of the renamed images is in the list any more (sub-folders or a filter of the list may be why), so there is nothing to put back.'), [['ok', lt('OK'), true]]); return; }
-  const a = await ask(ltn(plan.length, 'Give the image renamed on {when} its old name back?', 'Give the {n} images renamed on {when} their old names back?', { when: new Date(last.when).toLocaleString() }) + `\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}` + (plan.length > 1 ? '\n' + ltf('… and {n} more', { n: plan.length - 1 }) : '') + (gone ? '\n\n' + ltn(gone, '{n} of them is not in the list now and stays as it is.', '{n} of them are not in the list now and stay as they are.') : ''), [['yes', lt('Put the old names back'), true], ['no', lt('Cancel')]]);
+  const a = await ask(ltn(plan.length, 'Give the image renamed on {when} its old name back?', 'Give the {n} images renamed on {when} their old names back?', { when: new Date(last.when).toLocaleString() }) + `\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}` + (plan.length > 1 ? '\n' + ltf('… and {n} more', { n: plan.length - 1 }) : '') + (gone ? '\n\n' + ltn(gone, '{n} of them is not in the list now and stays as it is.', '{n} of them are not in the list now and stay as they are.') : ''), [['yes', lt('Restore names'), true], ['no', lt('Cancel')]]);
   if (a !== 'yes') return;
   ren.busy = true;
   try {

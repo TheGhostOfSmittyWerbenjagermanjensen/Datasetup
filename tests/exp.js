@@ -93,7 +93,7 @@ const wipe = () => { for (const d of [OUT, OUT + '_masks', OUT + '2', OUT + '2_m
   await page.evaluate(() => Datasetup.openServerFolder('', true)); await page.waitForFunction(() => Datasetup.state.entries.length === 10 && Datasetup.doc && Datasetup.doc.bmp);
   await page.evaluate(() => Datasetup.setSetting('maskWhere', 'folder')); await dlg('Move 10 masks'); await idle();
   wipe(); await page.click('#bWsTags'); await page.waitForFunction(() => !document.getElementById('tagText').readOnly); await page.click('#tagText'); await page.keyboard.type('new tag');
-  await open(); await page.fill('#exDest', OUT); await page.selectOption('#exMasks', 'beside'); await page.click('#bExGo'); r = await dlg('Save all and go on'); await idle();
+  await open(); await page.fill('#exDest', OUT); await page.selectOption('#exMasks', 'beside'); await page.click('#bExGo'); r = await dlg('Save all and continue'); await idle();
   const cur = await page.evaluate(() => Datasetup.doc.entry.stem);
   ok(/unsaved changes/.test(r) && fs.readFileSync(OUT + '/' + cur + '.txt', 'utf8').includes('new tag') && tree(OUT).filter(n => n.endsWith('-masklabel.png') || n.endsWith('-masklabel.webp')).length === 9, 'unsaved changes are saved first when you agree, and masks kept in a folder are exported beside the images when that is asked', tree(OUT).length);
   await page.evaluate(() => Datasetup.setSetting('maskWhere', 'beside')); await dlg('Move 10 masks'); await idle();

@@ -176,7 +176,7 @@ function dupNot(s) {
 async function dupAway(sets) {
   const sub = dupSub(), going = sets.flatMap(s => s.members.filter(e => e !== s.best));
   if (!going.length) return;
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   const names = going.slice(0, 8).map(e => e.rel).join('\n') + (going.length > 8 ? '\n' + ltf('… and {n} more', { n: going.length - 8 }) : '');
   const q = ltn(going.length, 'Put this image away?', 'Put these {n} images away?') + `\n\n${names}\n\n` + ltf('Each is moved, with its mask, tags and caption, into the folder “{sub}” beside it. Nothing is deleted: move the files back by hand to have them listed again.', { sub });
   if (await ask(q, [['yes', going.length === 1 ? lt('Put it away') : ltf('Put {n} away', { n: going.length }), true], ['no', lt('Cancel')]]) !== 'yes') return;

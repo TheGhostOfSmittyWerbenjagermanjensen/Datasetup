@@ -3562,7 +3562,7 @@ def cap_caption(body):
                                                      {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
     else:
         messages.append({"role": "user", "content": str(req.get("user") or "")})
-    ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
+    ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(131072, int(req.get("max_tokens") or 8192))),
            "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
     for k, (lo, hi) in CAP_SAMPLING.items():
         v = req.get(k)

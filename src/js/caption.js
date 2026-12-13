@@ -60,7 +60,7 @@ async function acGo() {
   if (!cnInfo) await cnRefresh(true);
   if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
   if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
-    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('acRemoteOk', cnInfo.url);
   }
   let list = acTargets(); if (!list.length) { toast(lt('There are no images to caption.'), true); return; }
@@ -199,14 +199,14 @@ async function cnOwn() {
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
-    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
-  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
   try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
-  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false;
   await withBusy(lt('Deleting…'), async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast(lt('Datasetup’s own set-up for GGUF models was deleted.')); } catch (e) { await cnRefresh(true); throw e; } });
 }

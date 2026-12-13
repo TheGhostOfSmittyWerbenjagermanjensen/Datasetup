@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.22.1-8f73d6)
+![Version](https://img.shields.io/badge/version-2.23.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **English** · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -279,7 +279,7 @@ The panel on the right acts on the mask as a whole, or on your selection:
 - **Smooth edges** to even out jagged outlines.
 - **Fill holes** and **Remove specks** to clean up small faults.
 - **Copy** a mask from one image and paste it onto another.
-- **Blur**, **B & W**, **Invert**, **Clear**, **Fill all**, and **Delete file**.
+- **Blur**, **Threshold**, **Invert**, **Clear**, **Fill all**, and **Delete file**.
 
 Each tool's options are described in the [full guide](docs/guide.md#mask-tools).
 

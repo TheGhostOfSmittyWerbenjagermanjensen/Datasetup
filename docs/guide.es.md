@@ -600,7 +600,7 @@ tres formas:
   modelo se ejecuta en el procesador. Requiere que Datasetup se ejecute con Python 3.10 a 3.14, y no descarga
   ningún modelo. **Quitar la instalación propia de Datasetup** lo elimina.
 - **Qué versión, y qué encaja con qué.** La versión instalada es aquella con la que se probó Datasetup, no la
-  más reciente que haya. **Buscar más recientes** pregunta a GitHub qué versiones tienen una compilación para el
+  más reciente que haya. **Buscar actualizaciones** pregunta a GitHub qué versiones tienen una compilación para el
   equipo, y la lista que hay al lado permite entonces instalar una de ellas en su lugar, o volver atrás; una
   versión más reciente puede ser necesaria para un modelo más reciente, pero no se ha probado con Datasetup. Sea
   cual sea la versión, la compilación se elige para que encaje: es la hecha para el Python con el que se ejecuta
@@ -641,6 +641,7 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   descripción, o añadir la nueva después de ella.
 - **Longitud** es lo máximo que puede escribir el modelo, en tokens. Un modelo que razona antes de responder
   necesita espacio también para eso; su razonamiento (un bloque `<think>`) se quita de la descripción.
+  El valor por defecto, 8192, deja espacio para ello, y una descripción que termina antes no se alarga.
 - **Variedad** es la temperatura: 0 da la misma descripción cada vez, y los valores más altos varían más.
 - **Imagen** es el tamaño con el que se envía la imagen. Más pequeña es más rápida y usa menos del contexto del
   modelo.
@@ -726,7 +727,7 @@ Cómo elige Rellenar huecos el relleno:
 ### Copiar una máscara entre imágenes
 
 Copiar la máscara de una imagen y pegarla en otra, redimensionada para que encaje. **Pegar como** elige si
-sustituye la máscara que haya allí o se combina con ella. **De la anterior** pega la máscara de la imagen
+sustituye la máscara que haya allí o se combina con ella. **Pegar anterior** pega la máscara de la imagen
 anterior en un solo paso.
 
 ### Toda la máscara
@@ -814,7 +815,7 @@ llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
 - **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares
   marcados. La primera vez tarda más, mientras se carga el modelo. **Expandir** es cuánto se extiende la zona
   borrada más allá de lo marcado, para abarcar el borde difuso de una marca de agua.
-- **Aún no se escribe nada.** Una barra sobre la imagen ofrece **Mantener para ver el antes**, **Descartar** y
+- **Aún no se escribe nada.** Una barra sobre la imagen ofrece **Mantener para ver el original**, **Descartar** y
   **Conservar**. Mientras está ahí, se puede marcar y borrar más encima. No se puede abrir otra imagen hasta
   conservar o descartar.
 - **Conservar** escribe la imagen como `name.png` en el lugar de la imagen, fuera cual fuera su formato, tras
@@ -859,7 +860,7 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
 **En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar…** en la barra de la herramienta Retocar.
 
 - Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
-  **Comprobar**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
+  **Comprobar flujo de trabajo**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
 - Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
 - Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
   en ejecución.
@@ -1223,9 +1224,9 @@ cada una unos segundos después de que cambie, y se retira de nuevo en cuanto se
 
 Cuando se abre una carpeta para la que existen copias así, Datasetup lista las imágenes y pregunta:
 
-- **Recuperarlo** las carga como cambios sin guardar, con sus distintivos naranjas, para revisarlas. No se
+- **Recuperar** las carga como cambios sin guardar, con sus distintivos naranjas, para revisarlas. No se
   escribe nada en el dataset hasta guardar.
-- **Descartarlo** elimina las copias.
+- **Descartar** elimina las copias.
 - **Ahora no** las deja para la próxima vez que se abra la carpeta.
 
 Elegir salir sin guardar (**Salir** → descartar, o abrir otra carpeta y confirmar) elimina también las copias,

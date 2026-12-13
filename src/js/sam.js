@@ -71,7 +71,7 @@ async function samOwn() {
   const terms = hasModel ? '' : '\n\n' + lt('The model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.');
   const text = whole ? lt('Switch SAM to Datasetup’s own set-up?') + from
     : what + from + terms + (terms ? '' : ' ' + lt('Go ahead?'));
-  if (await ask(text, [['yes', whole ? lt('Switch') : terms ? lt('Accept and set it up') : lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(text, [['yes', whole ? lt('Switch') : terms ? lt('Accept and set up') : lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
   try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
@@ -80,7 +80,7 @@ async function samRemove() {
   const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
   const text = (j.own_gb ? ltf('Delete the Python environment and model that Datasetup set up for itself, freeing about {gb} GB?', { gb: j.own_gb }) : lt('Delete the Python environment and model that Datasetup set up for itself?')) + ' '
     + (inUse ? lt('SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.') : lt('The installation you named above is not touched, and SAM keeps working from it.'));
-  if (await ask(text, [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(text, [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSam').hidden = false;
   await withBusy(lt('Deleting…'), async () => {
     try { samShow(await samApi('/api/sam/remove', 'POST')); toast(lt('Datasetup’s own set-up was deleted.')); }
