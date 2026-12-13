@@ -65,6 +65,12 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   // ---------------- one image, straight into the caption
   await run(); r = await capOf('01_');
   ok(calls === 1 && r.startsWith(STAND) && !/think|pondering/.test(r), 'Write a caption puts the model’s words into the caption, without its thinking', r.slice(0, 60));
+  // Stop does not wait for the caption being written
+  await page.evaluate(() => Datasetup.setSetting('acSystem', 'take a minute')); await page.evaluate(() => Datasetup.setSetting('acHave', 'replace')); await settle();
+  const t0 = Date.now(); await page.click('#bAcRun'); await page.waitForTimeout(700); await page.click('#bAcStop');
+  await page.waitForFunction(() => !document.getElementById('bAcRun').hidden, null, { timeout: 8000 }).catch(() => {});
+  ok(Date.now() - t0 < 3000 && /^Stopped\./.test(await text('toast')) && !await page.evaluate(() => document.getElementById('toast').classList.contains('err')), 'Stop ends a caption that is still being written, at once and without an error', [Date.now() - t0, await text('toast')]);
+  await page.evaluate(() => { Datasetup.setSetting('acSystem', Datasetup.FACTORY.acSystem); Datasetup.setSetting('acHave', 'skip'); }); await page.waitForTimeout(6500);      // the stand-in is still busy with what was stopped
   ok(/agrees with them:\nmychar, red dress \| User: Write the caption for this image\. \| pictures: 1$/.test(r), 'the image’s tags stand where {tags} is in the instructions, and the picture is sent', r.slice(-90));
   ok(read('01_jagged.caption') === null && await page.evaluate(() => document.getElementById('capText').value) === r && r === await text('acNow'), 'nothing is written to disk; the caption box and “Caption now” show it');
   await page.keyboard.press('Control+z'); await settle(); ok(await capOf('01_') === '', 'and Undo takes it back');
@@ -119,8 +125,8 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.route('**/api/caption', async (route) => { await new Promise(f => setTimeout(f, 150)); route.continue(); });
   before = calls; await page.click('#bAcRun'); await page.waitForFunction(() => /^[1-9]\d* of /.test(document.getElementById('acProg').textContent));
   ok(await page.evaluate(() => !!document.querySelector('#acProg progress') && document.getElementById('bAcRun').hidden), 'a run shows its progress and a Stop button');
-  await page.click('#bAcStop'); await done(); await settle(); r = await page.evaluate(() => Datasetup.capNew.size);
-  ok(r >= 1 && r < N && /Stopped/.test(await text('toast')), 'Stop ends it after the caption in hand and keeps what was written', r);
+  await page.waitForFunction(() => Datasetup.capNew.size >= 1); await page.click('#bAcStop'); await done(); await settle(); r = await page.evaluate(() => Datasetup.capNew.size);
+  ok(r >= 1 && r < N && /Stopped/.test(await text('toast')), 'Stop ends the run and keeps what was written', r);
   await page.unroute('**/api/caption'); before = calls; await run();
   ok(await page.evaluate(() => Datasetup.capNew.size) === N && calls - before === N - r, 'running again writes only for the images still without one', [calls - before, N - r]);
   ok(await text('bAcAllUse') === `Apply all ${N}` && await capOf('02_') === 'Old caption.', 'they wait until applied', await text('bAcAllUse'));

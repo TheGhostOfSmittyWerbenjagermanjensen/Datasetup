@@ -45,6 +45,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import struct
 import subprocess
 import sys
@@ -2910,6 +2911,69 @@ def cap_is_remote(url):
         return True
 
 
+# A caption can take minutes, and Stop should not have to wait for it. Each caption being written is noted here with
+# the connections made for it, so that Stop can close them: a program's server stops writing when its caller goes.
+_cap_calls = []
+_cap_stopped = []
+_cap_here = threading.local()
+
+
+def _cap_track(sock):
+    call = getattr(_cap_here, "call", None)
+    if call is not None:
+        call["socks"].append(sock)
+        if call["stopped"]:
+            _cap_hang_up(sock)
+
+
+def _cap_hang_up(sock):
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
+class _TrackedHTTP(http.client.HTTPConnection):
+    def connect(self):
+        super().connect()
+        _cap_track(self.sock)
+
+
+class _TrackedHTTPS(http.client.HTTPSConnection):
+    def connect(self):
+        super().connect()
+        _cap_track(self.sock)
+
+
+class _TrackedHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_TrackedHTTP, req)
+
+
+class _TrackedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_TrackedHTTPS, req, context=getattr(self, "_context", None))
+
+
+def cap_caption_stop(run=""):
+    """Stop the captions being written now. -> {"stopped": how many}. A model that Datasetup runs itself cannot be
+    interrupted, so its helper is ended; the model loads again with the next caption. `run` is the name the page gave
+    its run of captions: one of them that is on its way here but has not arrived is stopped when it does."""
+    with _cap_lock:
+        if run:
+            _cap_stopped.append(str(run)[:64])
+            del _cap_stopped[:-20]
+        calls = list(_cap_calls)
+        for call in calls:
+            call["stopped"] = True
+    for call in calls:
+        for sock in list(call["socks"]):
+            _cap_hang_up(sock)
+    if any(call["worker"] for call in calls):
+        cap_stop()
+    return {"stopped": len(calls)}
+
+
 def cap_http(base, path, body=None, key="", token="", timeout=900):
     """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason."""
     if urlparse(base).scheme not in ("http", "https"):
@@ -2924,7 +2988,8 @@ def cap_http(base, path, body=None, key="", token="", timeout=900):
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
     # An address on this computer or the local network is called directly, whatever proxy the system is set to use.
-    opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    track = (_TrackedHTTPHandler(), _TrackedHTTPSHandler())      # so that Stop can close the connection
+    opener = urllib.request.build_opener(*track) if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}), *track)
     try:
         with opener.open(urllib.request.Request(base + path, data=data, headers=headers), timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
@@ -2939,7 +3004,7 @@ def cap_http(base, path, body=None, key="", token="", timeout=900):
         raise CapError(f"The model's server answered {err.code}: {str(text or err.reason).strip()[:400]}")
     except ValueError:
         raise CapError("The model's server gave an answer that is not in the OpenAI form. Check the address.")
-    except OSError as err:
+    except (OSError, http.client.HTTPException) as err:
         why = getattr(err, "reason", err)
         raise CapError(f"The model's server at {base} could not be reached ({why}). Is it running, with its server switched on?")
 
@@ -3650,24 +3715,42 @@ def cap_caption(body):
         ask["stop"] = stop
     think = req.get("think") if req.get("think") in ("on", "off") else ""
     began = time.time()
-    if e["kind"] == "server":
-        model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
-        if model:
-            ask["model"] = model
-        if think:                                  # llama.cpp's server reads this; others pass over it
-            ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
-        out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
-    else:
-        model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
-        for attempt in (0, 1):
-            cap_start(e, think)
-            try:
-                out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
-                break
-            except CapError as err:
-                if "could not be reached" not in str(err) or attempt:
-                    raise CapError(str(err).replace("The model's server", "The captioner's helper"))
-                cap_stop()
+    call = {"socks": [], "stopped": False, "worker": e["kind"] != "server"}
+    with _cap_lock:
+        call["stopped"] = bool(req.get("run")) and str(req.get("run")) in _cap_stopped
+        _cap_calls.append(call)
+    _cap_here.call = call
+    try:
+        if call["stopped"]:
+            raise CapError("Stopped.")
+        if e["kind"] == "server":
+            model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
+            if model:
+                ask["model"] = model
+            if think:                                  # llama.cpp's server reads this; others pass over it
+                ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
+            out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
+        else:
+            model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
+            for attempt in (0, 1):
+                if call["stopped"]:
+                    raise CapError("Stopped.")
+                cap_start(e, think)
+                try:
+                    out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
+                    break
+                except CapError as err:
+                    if "could not be reached" not in str(err) or attempt or call["stopped"]:
+                        raise CapError(str(err).replace("The model's server", "The captioner's helper"))
+                    cap_stop()
+    except CapError:
+        if call["stopped"]:
+            return {"stopped": True, "text": "", "thinking": "", "model": "", "finish": "stopped", "ms": round((time.time() - began) * 1000)}
+        raise
+    finally:
+        _cap_here.call = None
+        with _cap_lock:
+            _cap_calls.remove(call)
     try:
         choice = out["choices"][0]
         msg = choice.get("message") or {}
@@ -3984,6 +4067,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     cap_stop()
                     return self._json(cap_status())
+                if url.path == "/api/caption/stop":          # Stop: let go of the caption being written
+                    self._body()
+                    return self._json(cap_caption_stop(q.get("run", "")))
                 if url.path == "/api/caption":               # a picture and its instructions in, a caption out
                     return self._json(cap_caption(self._body()))
                 if url.path == "/api/tag":                   # a picture in, the tagger's tags for it out

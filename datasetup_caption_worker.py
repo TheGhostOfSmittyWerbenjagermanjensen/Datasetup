@@ -184,6 +184,8 @@ class MockModel:
                         text.append(part["text"])
                     elif part.get("type") == "image_url":
                         pictures += 1
+        if "take a minute" in system:                # for the checks: a caption that is long in coming
+            time.sleep(6)
         body = f"<think>pondering</think>A stand-in caption. System: {system} | User: {' '.join(text)} | pictures: {pictures}"
         if "echo settings" in system:
             body += " | settings: " + json.dumps(given, sort_keys=True) + " | think: " + (_state["args"].think or "auto") \

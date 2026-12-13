@@ -669,7 +669,8 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   casilla propia, donde puede editarse; **Usar como descripción** (o **Sustituir descripción**), **Añadir a la
   descripción** y **Descartar** actúan sobre ella, y **Aplicar todas** incorpora todas las descripciones que
   esperan en las imágenes elegidas.
-- Una barra muestra el progreso y **Detener** termina la ejecución tras la descripción en curso. La primera
+- Una barra muestra el progreso y **Detener** termina la ejecución al momento, sin acabar la descripción en curso
+  (un modelo que ejecuta Datasetup se descarga para detenerlo). La primera
   imagen tarda más cuando hay que cargar el modelo.
 
 ## Herramientas de máscara

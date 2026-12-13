@@ -846,7 +846,7 @@
   "acReview": "Retiene cada descripción nueva para leerla, editarla y aplicarla, en lugar de ponerla directamente en la descripción de la imagen.",
   "acSave": "Escribe en disco los archivos de texto de cada imagen en cuanto llega su descripción, para que no pueda perderse un proceso largo. Las etiquetas sin guardar de esa imagen se guardan con ella.",
   "bAcRun": "Envía las imágenes elegidas al modelo, de una en una.",
-  "bAcStop": "Se detiene tras la imagen que se está escribiendo. Las descripciones hechas hasta ahora se conservan.",
+  "bAcStop": "Se detiene ahora, sin terminar la descripción que se está escribiendo. Las descripciones hechas hasta ahora se conservan. Un modelo que ejecuta Datasetup se descarga para detenerlo, y se vuelve a cargar con la próxima descripción.",
   "acNew": "La descripción que el modelo escribió para esta imagen. Aún no está aplicada, y antes puede editarse aquí.",
   "bAcUse": "Convierte esto en la descripción de la imagen.",
   "bAcAdd": "Pone esto tras la descripción que la imagen ya tiene.",
