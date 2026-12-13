@@ -639,10 +639,16 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
 - **Imágenes:** esta imagen, las imágenes seleccionadas, las imágenes que muestra la lista, o todas.
 - **Si ya tiene:** dejar las imágenes que ya tienen descripción (no se envían al modelo), sustituir la
   descripción, o añadir la nueva después de ella.
-- **Longitud** es lo máximo que puede escribir el modelo, en tokens. Un modelo que razona antes de responder
+- **Máx. tokens** es lo máximo que puede escribir el modelo, en tokens. Un modelo que razona antes de responder
   necesita espacio también para eso; su razonamiento (un bloque `<think>`) se quita de la descripción.
   El valor por defecto, 8192, deja espacio para ello, y una descripción que termina antes no se alarga.
-- **Variedad** es la temperatura: 0 da la misma descripción cada vez, y los valores más altos varían más.
+- **Temperatura**: 0 da la misma descripción cada vez, y los valores más altos varían más.
+- **Contexto** es todo lo que el modelo retiene para una descripción: las instrucciones, la imagen, su razonamiento y la
+  descripción. Tiene que ser mayor que Máx. tokens, y Datasetup avisa cuando no lo es. Con un archivo GGUF que ejecuta
+  Datasetup, el campo lo fija (16384 al empezar); cambiarlo vuelve a cargar el modelo. Con el servidor de un programa
+  muestra lo que el programa dice que se usó al cargar el modelo, o lo máximo que admite el modelo, y se cambia en ese
+  programa: LM Studio, el servidor de llama.cpp y Ollama lo indican; otros quizá no, y entonces no se muestra nada. Con
+  un modelo safetensors muestra lo máximo que admite el modelo, que es fijo.
 - **Imagen** es el tamaño con el que se envía la imagen. Más pequeña es más rápida y usa menos del contexto del
   modelo.
 - **Avanzado** contiene el resto de lo que llama.cpp permite fijar para cada descripción: Top P, Top K, Min P,

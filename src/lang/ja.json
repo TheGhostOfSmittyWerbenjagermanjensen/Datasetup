@@ -216,10 +216,7 @@
   "Request": "依頼文",
   "sent with each image": "各画像と一緒に送信",
   "<code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.": "<code>{tags}</code> は画像のタグ、<code>{caption}</code> は現在のキャプション、<code>{name}</code> はファイル名に置き換わります。",
-  "Length": "長さ",
   "The most tokens the model may write": "モデルが書けるトークン数の上限",
-  "tokens at most": "トークンまで",
-  "Variety": "多様性",
   "Temperature": "温度",
   "Picture": "画像",
   "The size the picture is sent at": "画像を送信するサイズ",
@@ -573,7 +570,9 @@
   "Select all": "すべて選択",
   "Reset “not duplicates” marks": "「重複ではない」の印をリセット",
   "Reset per-image exclusions": "画像ごとの除外をリセット",
-  "Reset dismissed pairs": "無視した組をリセット"
+  "Reset dismissed pairs": "無視した組をリセット",
+  "Max tokens": "最大トークン数",
+  "The model’s context, in tokens": "モデルのコンテキスト（トークン単位）"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -842,7 +841,7 @@
   "bCnRemove": "Datasetup が GGUF モデル用に作った環境を削除します。モデルファイルには一切触れません。",
   "bCnUnload": "モデルを保持しているヘルパーを停止し、GPU のメモリを解放します（学習の前など）。次のキャプション生成時に再び読み込まれます。",
   "acMax": "モデルが書ける量の上限です。単位はトークン（1 トークンは英単語のおよそ 4 分の 3）です。思考もこれに含まれるため、回答の前に思考するモデルにはキャプションだけの場合よりずっと多く必要です。早く終わったキャプションが長くなることはありません。指示と画像の後にモデルのコンテキストに残る量を超えることはできません。",
-  "acTemp": "モデルが語を選ぶ自由度です。0 では毎回同じキャプションになり、高い値ほど変化が増え、逸脱も増えます。",
+  "acTemp": "温度です。モデルが語を選ぶ自由度を決めます。0 では毎回同じキャプションになり、高い値ほど変化が増え、逸脱も増えます。",
   "acSide": "画像は送信前にこのサイズまで縮小されます。小さいほど速く、モデルのコンテキストの消費も減ります。大きいほど細部まで見えます。",
   "acReview": "新しいキャプションを画像のキャプションに直接入れず、読んで編集し、適用するまで保留します。",
   "acSave": "キャプションが届きしだい、その画像のテキストファイルをディスクに書き込みます。長時間の実行でも結果を失いません。その画像の未保存のタグも一緒に保存されます。",
@@ -866,7 +865,7 @@
   "cnMmproj": "そのモデルに対応するプロジェクターファイルです。モデルが画像を見られるようにするものです。",
   "bCnMmproj": "ウィンドウでプロジェクターファイルを選びます。",
   "cnHandler": "画像と指示をモデルに渡す方法です。ほとんどの場合は「自動」で合います。キャプションが意味不明になる場合は、名前で選んでください。",
-  "cnCtx": "モデルが一度に保持できる量（トークン単位）です。画像がそのかなりの部分を使います。",
+  "cnCtx": "モデルが一度に保持できる量（トークン単位）です。指示、画像、思考、キャプションがすべて含まれます。最大トークン数より大きくする必要があり、大きいほどメモリを使います。「最大トークン数」の横にも表示されます。",
   "cnGpu": "モデルのレイヤーのうち GPU に載せる数です。-1 はすべてを載せ、0 は CPU だけを使います。",
   "bCnUse": "これらの選択を記憶し、モデルに接続できるか確認します。",
   "bPmAuto": "タグ付けモデルに画像のタグを提案させ、タグファイルの内容と比べます。",
@@ -1167,7 +1166,6 @@
   "Remove this tag from every image that has it.": "このタグを、このタグがあるすべての画像から削除します。",
   "Remove these tags from every image that has any of them.": "これらのタグを、いずれかがあるすべての画像から削除します。",
   "Remove {what} everywhere": "{what}をすべての画像から削除",
-  "the model used up its length before writing anything (it may have spent it thinking): raise Length": "モデルが何も書かないうちに長さの上限に達しました（思考に使い切った可能性があります）。「長さ」を増やしてください",
   "the model wrote nothing": "モデルが何も書きませんでした",
   "Captions are written through Datasetup’s server.": "キャプションは Datasetup のサーバー経由で書かれます。",
   "The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?": "モデルのサーバーは {url} にあり、このコンピューターでもローカルネットワークでもありません。各画像が、タグと指示とともにそこへ送信されます。続行しますか？",
@@ -2051,6 +2049,17 @@
   "Restore": "復元",
   "Save all and continue": "すべて保存して続行",
   "Restore names": "名前を元に戻す",
-  "Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.": "復元しますか？ 未保存の変更として戻るので、確認してから保存できます。保存するまで何も書き込まれません。"
+  "Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.": "復元しますか？ 未保存の変更として戻るので、確認してから保存できます。保存するまで何も書き込まれません。",
+  "the model used up its length before writing anything (it may have spent it thinking): raise Max tokens": "モデルが何も書かないうちに上限に達しました（思考に使い切った可能性があります）。「最大トークン数」を増やしてください",
+  "The context is everything the model holds for one caption, in tokens: the instructions, the picture, its thinking and the caption.": "コンテキストは、1 つのキャプションのためにモデルが保持するすべて（指示、画像、思考、キャプション）で、単位はトークンです。",
+  "It has to be larger than Max tokens. Changing it loads the model again, and a larger one takes more memory.": "最大トークン数より大きくする必要があります。変更するとモデルを読み込み直し、大きいほどメモリを使います。",
+  "This is what the model’s server loaded the model with. Change it in that program, where the model is loaded.": "モデルのサーバーがモデルを読み込んだときの値です。変更は、モデルを読み込むそのプログラムで行います。",
+  "This is the most the model can take, as its files say. It cannot be changed.": "モデルのファイルに記された、モデルが扱える最大値です。変更できません。",
+  "This is the most the model can take. Its server may have loaded it with less; change that in that program.": "モデルが扱える最大値です。サーバーはこれより小さい値で読み込んでいる場合があります。変更はそのプログラムで行います。",
+  "Max tokens ({max}) leaves no room in the context ({context}) for the instructions and the picture. Lower Max tokens, or raise the context.": "最大トークン数（{max}）では、コンテキスト（{context}）に指示と画像の余地が残りません。最大トークン数を下げるか、コンテキストを上げてください。",
+  "The context is changed. The model loads again with the next caption.": "コンテキストを変更しました。次のキャプションでモデルを読み込み直します。",
+  "tokens, as the server loaded the model": "トークン（サーバーの読み込み時の値）",
+  "tokens, for all the model holds": "トークン（モデルが保持する全体）",
+  "tokens at most, for this model": "トークンまで（このモデルの上限）"
  }
 }

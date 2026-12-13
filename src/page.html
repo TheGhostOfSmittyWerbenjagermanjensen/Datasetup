@@ -309,7 +309,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Length</span><input type="number" data-k="acMax" data-fit min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" data-fit min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" data-fit min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
+      <div id="acCtxWarn" class="ph" hidden></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
       <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
         <div class="ph">An empty box leaves that setting to the model or its server.</div>

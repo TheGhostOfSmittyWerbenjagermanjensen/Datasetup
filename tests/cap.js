@@ -36,6 +36,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   const goto = async (n) => { await page.locator('#list .row').nth(n - 1).click(); await page.waitForFunction(n => Datasetup.doc && Datasetup.doc.entry.rel.startsWith(n) && Datasetup.doc.bmp, ['01_', '02_', '03_'][n - 1]); await settle(); };
   const cfg = () => JSON.parse(fs.readFileSync(path.join(DATA, 'local_caption.json'), 'utf8'));
   const STAND = 'A stand-in caption. System: ';
+  const ctx = () => page.evaluate(() => { const el = document.getElementById('acCtx'), w = document.getElementById('acCtxWarn'); return { shown: !document.getElementById('acCtxBox').hidden, value: el.value, fixed: el.readOnly, note: document.getElementById('acCtxNote').textContent, warn: w.hidden ? '' : w.textContent }; });
   let r, p;
 
   // ---------------- nothing reachable yet
@@ -58,6 +59,8 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(cfg().key === 'sekret' && r[0] === true && r[1] === false && r[2] === '' && r[3], 'the key is kept beside the server and never sent back to the page', r);
   ok(await page.evaluate(() => !!document.querySelector('#cnModels option[value="stand-in"]')) && await page.evaluate(() => document.getElementById('cnRemote').hidden), 'the server’s models are offered for the Model box');
   await page.keyboard.press('Escape'); await settle(); ok(!(await panel()).open && /stand-in at/.test(await text('acState')), 'the face names the model and where it is', await text('acState'));
+  r = await ctx(); ok(r.shown && r.value === '6144' && r.fixed && /as the server loaded/.test(r.note) && /Max tokens \(8192\) leaves no room in the context \(6144\)/.test(r.warn), 'a server that says what context its model was loaded with has it shown beside Max tokens, to read only, with a warning when Max tokens does not fit in it', r);
+  await page.fill('[data-k=acMax]', '2048'); await settle(); r = await ctx(); ok(r.warn === '', 'the warning goes once Max tokens fits', r); await page.fill('[data-k=acMax]', '8192'); await settle();
 
   // ---------------- one image, straight into the caption
   await run(); r = await capOf('01_');
@@ -146,6 +149,9 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await page.evaluate(() => [...document.getElementById('cnHandler').options].map(o => o.textContent));
   ok(p.ok && /qwen3-vl-test\.gguf/.test(p.state) && r.length === 3 && /^Automatic/.test(r[0]) && r.includes('Qwen3VLChatHandler') && cfg().mode === 'llama' && cfg().ctx === 4096 && cfg().key === 'sekret', 'a Python, a model and its projector make it ready; the chat handlers that Python has are offered', [p.state, r]);
   await page.selectOption('#cnHandler', 'Qwen3VLChatHandler'); await page.click('#bCnUse'); await idle(); await settle(); ok(cfg().handler === 'Qwen3VLChatHandler', 'and one can be chosen by name');
+  r = await ctx(); ok(r.shown && r.value === '4096' && !r.fixed, 'for a GGUF file the context beside Max tokens is the one from the set-up, and can be changed there', r);
+  await page.evaluate(() => { const el = document.getElementById('acCtx'); el.value = '20480'; el.dispatchEvent(new Event('change')); }); await idle(); await page.waitForTimeout(400);
+  r = await ctx(); ok(cfg().ctx === 20480 && r.value === '20480' && r.warn === '' && await page.evaluate(() => document.getElementById('cnCtx').value) === '20480' && cfg().handler === 'Qwen3VLChatHandler', 'changing it there is kept with the set-up, which shows the same number, and nothing else of the set-up changes', [cfg().ctx, r]);
   await page.locator('#cnAdv summary').click(); await page.fill('#cnBatch', '1024'); await page.fill('#cnThreads', '6'); await page.selectOption('#cnFlash', 'on'); await page.selectOption('#cnMmap', 'off'); await page.selectOption('#cnMlock', 'on');
   await page.click('#bCnUse'); await idle(); await settle(); r = cfg();
   ok(r.batch === 1024 && r.threads === 6 && r.flash === 'on' && r.mmap === 'off' && r.mlock === true && r.kqv === true, 'how the model is loaded can be set under Advanced', r);
@@ -181,13 +187,14 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   p = await use({ cnFolder: prog }); ok(p.ok, 'a program’s folder works as before');
 
   // ---------------- a safetensors model
-  const hfModel = mk('hf', 'my-vlm'); fs.writeFileSync(path.join(hfModel, 'config.json'), '{}');
+  const hfModel = mk('hf', 'my-vlm'); fs.writeFileSync(path.join(hfModel, 'config.json'), '{"text_config":{"max_position_embeddings":32768}}');
   await page.click('#bCnHf'); await settle();
   ok(await page.evaluate(() => document.getElementById('cnLlama').hidden && !document.getElementById('cnHf').hidden) && /trust remote code/.test(await text('cnHf')), 'a third choice is a model kept as safetensors files');
   p = await use({ cnHfFolder: '', cnHfModel: '' }); ok(!p.ok && /PyTorch and transformers/.test(p.problems) && /Give the model’s folder|Give the model's folder/.test(p.problems), 'it says what it needs', p.problems);
   p = await use({ cnHfFolder: prog, cnHfModel: path.join(DATA, 'hf') }); ok(!p.ok && /is not a model's folder/.test(p.problems), 'a folder without config.json is not taken for a model', p.problems);
   await page.selectOption('#cnDevice', 'cpu'); await page.selectOption('#cnDtype', 'float32'); p = await use({ cnHfFolder: prog, cnHfModel: hfModel });
   ok(p.ok && /Ready: my-vlm/.test(p.state) && cfg().mode === 'hf' && cfg().device === 'cpu' && cfg().dtype === 'float32' && cfg().gguf === gguf, 'a Python and a model folder make it ready; the GGUF choices are kept for later', p.state);
+  r = await ctx(); ok(r.shown && r.value === '32768' && r.fixed && /at most/.test(r.note), 'for a safetensors model the most it can take is read from its files and shown, to read only', r);
   await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND) && /my-vlm/.test(await text('acState')), 'and captions come from it', await text('acState')); await page.keyboard.press('Control+z'); await settle();
   mk('sam_env', 'bin'); fs.symlinkSync(py, path.join(DATA, 'sam_env', 'bin', 'python')); fs.writeFileSync(path.join(DATA, 'sam_env', 'ready.txt'), '');
   await page.click('#bAcSetup'); await page.waitForTimeout(400); p = await use({ cnHfFolder: '' });

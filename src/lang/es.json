@@ -216,10 +216,7 @@
   "Request": "Petición",
   "sent with each image": "se envía con cada imagen",
   "<code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.": "<code>{tags}</code> se convierte en las etiquetas de la imagen, <code>{caption}</code> en su descripción actual y <code>{name}</code> en su nombre de archivo.",
-  "Length": "Longitud",
   "The most tokens the model may write": "El máximo de tokens que puede escribir el modelo",
-  "tokens at most": "tokens como máximo",
-  "Variety": "Variedad",
   "Temperature": "Temperatura",
   "Picture": "Imagen",
   "The size the picture is sent at": "El tamaño al que se envía la imagen",
@@ -573,7 +570,9 @@
   "Select all": "Seleccionar todas",
   "Reset “not duplicates” marks": "Restablecer las marcas de «no duplicados»",
   "Reset per-image exclusions": "Restablecer exclusiones por imagen",
-  "Reset dismissed pairs": "Restablecer pares descartados"
+  "Reset dismissed pairs": "Restablecer pares descartados",
+  "Max tokens": "Máx. tokens",
+  "The model’s context, in tokens": "El contexto del modelo, en tokens"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -842,7 +841,7 @@
   "bCnRemove": "Elimina el entorno que Datasetup creó para los modelos GGUF. Los archivos de modelo nunca se tocan.",
   "bCnUnload": "Detiene el proceso auxiliar que mantiene el modelo, para liberar la memoria de la tarjeta gráfica, por ejemplo antes de entrenar. La siguiente descripción lo carga de nuevo.",
   "acMax": "Lo máximo que puede escribir el modelo, en tokens (unas tres cuartas partes de una palabra cada uno). El razonamiento cuenta, así que un modelo que razona antes de responder necesita mucho más que la descripción sola. Una descripción que termina antes no se alarga. No puede superar el espacio que queda en el contexto del modelo tras las instrucciones y la imagen.",
-  "acTemp": "Con qué libertad elige el modelo sus palabras. 0 da siempre la misma descripción; los valores más altos varían más y se desvían más.",
+  "acTemp": "La temperatura: con qué libertad elige el modelo sus palabras. 0 da siempre la misma descripción; los valores más altos varían más y se desvían más.",
   "acSide": "La imagen se reduce a este tamaño antes de enviarse. Más pequeña es más rápida y ocupa menos contexto del modelo; más grande le permite ver los detalles finos.",
   "acReview": "Retiene cada descripción nueva para leerla, editarla y aplicarla, en lugar de ponerla directamente en la descripción de la imagen.",
   "acSave": "Escribe en disco los archivos de texto de cada imagen en cuanto llega su descripción, para que no pueda perderse un proceso largo. Las etiquetas sin guardar de esa imagen se guardan con ella.",
@@ -866,7 +865,7 @@
   "cnMmproj": "El archivo del proyector que corresponde a ese modelo: es lo que permite al modelo ver imágenes.",
   "bCnMmproj": "Elegir el archivo del proyector en una ventana.",
   "cnHandler": "Cómo se le presentan al modelo las imágenes y las instrucciones. Automático sirve para la mayoría; elegir uno por su nombre si las descripciones salen sin sentido.",
-  "cnCtx": "Cuánto puede retener el modelo a la vez, en tokens. Una imagen ocupa buena parte.",
+  "cnCtx": "Cuánto puede retener el modelo a la vez, en tokens: las instrucciones, la imagen, su razonamiento y la descripción. Tiene que ser mayor que Máx. tokens, y uno mayor ocupa más memoria. También se muestra junto a Máx. tokens.",
   "cnGpu": "Cuántas capas del modelo van a la tarjeta gráfica. -1 las pone todas allí; 0 usa solo el procesador.",
   "bCnUse": "Recuerda estas opciones y comprueba que se puede acceder al modelo.",
   "bPmAuto": "Dejar que un modelo de etiquetado sugiera etiquetas para las imágenes, y compararlas con las de los archivos de etiquetas.",
@@ -1167,7 +1166,6 @@
   "Remove this tag from every image that has it.": "Quita esta etiqueta de todas las imágenes que la tienen.",
   "Remove these tags from every image that has any of them.": "Quita estas etiquetas de todas las imágenes que tienen alguna de ellas.",
   "Remove {what} everywhere": "Quitar {what} de todas",
-  "the model used up its length before writing anything (it may have spent it thinking): raise Length": "el modelo agotó su longitud antes de escribir nada (quizá la gastó razonando): aumentar Longitud",
   "the model wrote nothing": "el modelo no escribió nada",
   "Captions are written through Datasetup’s server.": "Las descripciones se escriben a través del servidor de Datasetup.",
   "The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?": "El servidor del modelo está en {url}, que no es este equipo ni la red local. Cada imagen, con sus etiquetas y las instrucciones, se enviará allí. ¿Continuar?",
@@ -2051,6 +2049,17 @@
   "Restore": "Recuperar",
   "Save all and continue": "Guardar todo y continuar",
   "Restore names": "Restaurar nombres",
-  "Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.": "¿Recuperarlo? Vuelve como cambios sin guardar, para revisarlos y guardarlos. No se escribe nada hasta guardar."
+  "Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.": "¿Recuperarlo? Vuelve como cambios sin guardar, para revisarlos y guardarlos. No se escribe nada hasta guardar.",
+  "the model used up its length before writing anything (it may have spent it thinking): raise Max tokens": "el modelo agotó su longitud antes de escribir nada (quizá la gastó razonando): aumentar Máx. tokens",
+  "The context is everything the model holds for one caption, in tokens: the instructions, the picture, its thinking and the caption.": "El contexto es todo lo que el modelo retiene para una descripción, en tokens: las instrucciones, la imagen, su razonamiento y la descripción.",
+  "It has to be larger than Max tokens. Changing it loads the model again, and a larger one takes more memory.": "Tiene que ser mayor que Máx. tokens. Cambiarlo vuelve a cargar el modelo, y uno mayor ocupa más memoria.",
+  "This is what the model’s server loaded the model with. Change it in that program, where the model is loaded.": "Es el valor con el que el servidor del modelo lo cargó. Cámbielo en ese programa, donde se carga el modelo.",
+  "This is the most the model can take, as its files say. It cannot be changed.": "Es lo máximo que admite el modelo, según sus archivos. No se puede cambiar.",
+  "This is the most the model can take. Its server may have loaded it with less; change that in that program.": "Es lo máximo que admite el modelo. Su servidor puede haberlo cargado con menos; cámbielo en ese programa.",
+  "Max tokens ({max}) leaves no room in the context ({context}) for the instructions and the picture. Lower Max tokens, or raise the context.": "Máx. tokens ({max}) no deja espacio en el contexto ({context}) para las instrucciones y la imagen. Reduzca Máx. tokens o aumente el contexto.",
+  "The context is changed. The model loads again with the next caption.": "El contexto se ha cambiado. El modelo se vuelve a cargar con la próxima descripción.",
+  "tokens, as the server loaded the model": "tokens, según cargó el modelo el servidor",
+  "tokens, for all the model holds": "tokens, para todo lo que retiene el modelo",
+  "tokens at most, for this model": "tokens como máximo, para este modelo"
  }
 }

@@ -2848,7 +2848,7 @@ class CapError(SamError):
 
 
 CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
-               "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
+               "mmproj": "", "handler": "", "ctx": 16384, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
                "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True,
                "hf_folder": "", "hf_model": "", "device": "auto", "dtype": "auto"}
 CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
@@ -3042,6 +3042,77 @@ def cap_models(base, key, fresh=False):
     return models, error
 
 
+_cap_ctx = {"for": None, "at": 0.0, "info": {}}
+
+
+def _whole(v):
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        return 0
+    return v if 0 < v < 10**8 else 0
+
+
+def cap_server_context(base, key, model, fresh=False):
+    """How much context a program's server gives the model, where the program says. OpenAI's form has no word for
+    it, so each program is asked in its own way: LM Studio (/api/v1/models), llama.cpp's server (/props) and Ollama
+    (/api/show). -> {"value": tokens, "kind": "loaded" (what the model was loaded with) or "max" (the most the model
+    can take)}, or {} when the server does not say. Remembered for a while."""
+    if not fresh and _cap_ctx["for"] == (base, model) and time.time() - _cap_ctx["at"] < 30:
+        return _cap_ctx["info"]
+    info = {}
+    try:                                                    # LM Studio
+        j = cap_http(base, "/api/v1/models", key=key, timeout=4)
+        found = [m for m in (j.get("models") or j.get("data") or []) if isinstance(m, dict)]
+        loaded = [m for m in found if m.get("loaded_instances")]
+        names = lambda m: [m.get("key"), m.get("id")] + [i.get("id") for i in (m.get("loaded_instances") or []) if isinstance(i, dict)]
+        pick = next((m for m in found if model and model in names(m)), None) or (None if model else next(iter(loaded), None))
+        if pick:
+            inst = next((i for i in (pick.get("loaded_instances") or []) if isinstance(i, dict)), {})
+            n = _whole((inst.get("config") or {}).get("context_length"))
+            if n:
+                info = {"value": n, "kind": "loaded"}
+            elif _whole(pick.get("max_context_length")):
+                info = {"value": _whole(pick.get("max_context_length")), "kind": "max"}
+    except Exception:
+        pass
+    if not info:
+        try:                                                # llama.cpp's server
+            j = cap_http(base, "/props", key=key, timeout=4)
+            n = _whole((j.get("default_generation_settings") or {}).get("n_ctx"))
+            if n:
+                info = {"value": n, "kind": "loaded"}
+        except Exception:
+            pass
+    if not info and model:
+        try:                                                # Ollama
+            j = cap_http(base, "/api/show", body={"model": model}, key=key, timeout=4)
+            n = max([_whole(v) for k, v in (j.get("model_info") or {}).items() if str(k).endswith(".context_length")] or [0])
+            if n:
+                info = {"value": n, "kind": "max"}
+        except Exception:
+            pass
+    _cap_ctx.update({"for": (base, model), "at": time.time(), "info": info})
+    return info
+
+
+def cap_model_context(folder):
+    """The most a safetensors model can hold, as its own files say. -> tokens, or 0 when they do not say."""
+    def read(name):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                j = json.load(f)
+            return j if isinstance(j, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    cfg = read("config.json")
+    for part in [cfg] + [v for k, v in cfg.items() if isinstance(v, dict) and k in ("text_config", "llm_config", "language_config")]:
+        n = _whole(part.get("max_position_embeddings"))
+        if n:
+            return n
+    return _whole(read("tokenizer_config.json").get("model_max_length"))
+
+
 def cap_status(probe=False):
     """Everything the page's "Set up the captioner" panel shows. The key itself is never sent to the page."""
     e = cap_effective()
@@ -3057,7 +3128,8 @@ def cap_status(probe=False):
            "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "own_version": cap_own_version(), "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
            "models": [], "handlers": [], "log": list(_cap_log)[-12:]}
     if e["kind"] == "mock":
-        out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model")
+        out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model",
+                   context={"value": cfg["ctx"], "kind": "set"})
         return out
     if e["kind"] == "server":
         if not e["base"]:
@@ -3071,6 +3143,8 @@ def cap_status(probe=False):
                 notes.append(f"The server does not list a model named {cfg['model']}; it may still load it when asked.")
             elif not models:
                 notes.append("The server is running but lists no model. Load one there.")
+            if not error and not cap_is_remote(cfg["url"]):   # only a program on this computer or network is asked more
+                out["context"] = cap_server_context(e["base"], cfg["key"], cfg["model"], fresh=probe)
         out["using"] = (cfg["model"] or (out["models"][0] if out["models"] else "the server's model")) + " at " + e["base"]
     elif e["kind"] == "hf":
         if cfg["hf_folder"] and not e["folder"]:
@@ -3096,6 +3170,8 @@ def cap_status(probe=False):
         live = cap_info()
         out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""), uses_own=e["own"])
         out["using"] = os.path.basename(os.path.normpath(e["hf"] or cfg["hf_model"] or "no model"))
+        if e["hf"] and cap_model_context(e["hf"]):
+            out["context"] = {"value": cap_model_context(e["hf"]), "kind": "model"}
     else:
         if cfg["folder"] and not e["folder"]:
             problems.append(f"The folder {cfg['folder']} does not exist.")
@@ -3125,6 +3201,7 @@ def cap_status(probe=False):
         live = cap_info()
         out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""))
         out["using"] = os.path.basename(e["gguf"] or cfg["gguf"] or "no model")
+        out["context"] = {"value": cfg["ctx"], "kind": "set"}
     out.update(ready=e["ready"] and not problems, problems=problems, notes=notes)
     return out
 
@@ -3171,7 +3248,7 @@ def cap_use(body):
         cfg["mode"] = "server"
     save_cap_config(cfg)
     cap_stop()
-    return cap_status(probe=True)
+    return cap_status(probe=not new.get("quick"))
 
 
 # ----- the captioner's helper process (the "llama" way)

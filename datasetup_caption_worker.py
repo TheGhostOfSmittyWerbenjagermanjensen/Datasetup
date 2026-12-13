@@ -23,7 +23,7 @@ along is never run (trust_remote_code stays off), so models that need their own 
 
 It is started by the server, not by hand:
 
-    python datasetup_caption_worker.py --model model.gguf --mmproj mmproj.gguf [--handler Name] [--ctx 8192]
+    python datasetup_caption_worker.py --model model.gguf --mmproj mmproj.gguf [--handler Name] [--ctx 16384]
                                          [--think on|off] [--opts '{"n_batch": 1024, "flash": "on", ...}']
     python datasetup_caption_worker.py --hf model_folder [--device cuda|cpu|mps] [--dtype float16|bfloat16|float32]
     python datasetup_caption_worker.py --mock
@@ -396,6 +396,9 @@ class Handler(BaseHTTPRequestHandler):
             args = _state["args"]
             name = "stand-in" if args.mock else os.path.basename(os.path.normpath(args.hf or args.model))
             return self._send(200, json.dumps({"object": "list", "data": [{"id": name, "object": "model"}]}).encode())
+        if path == "/api/v1/models" and _state["args"].mock:    # as LM Studio answers, for the checks
+            return self._send(200, json.dumps({"models": [{"key": "stand-in", "max_context_length": 32768, "loaded_instances": [
+                {"id": "stand-in", "config": {"context_length": 6144}}]}]}).encode())
         self._error(404, "Not found")
 
     def do_POST(self):
@@ -441,7 +444,7 @@ def main():
     p.add_argument("--model", default="", help="path to the model's .gguf file")
     p.add_argument("--mmproj", default="", help="path to its projector (mmproj) .gguf file")
     p.add_argument("--handler", default="", help="the name of a llama-cpp-python chat handler, when one must be named")
-    p.add_argument("--ctx", type=int, default=8192, help="context length in tokens")
+    p.add_argument("--ctx", type=int, default=16384, help="context length in tokens")
     p.add_argument("--gpu-layers", type=int, default=-1, help="layers to put on the graphics card; -1 for all")
     p.add_argument("--hf", default="", help="a folder holding a safetensors model, to run with transformers instead")
     p.add_argument("--device", default="", help="with --hf: cuda, cpu or mps; chosen automatically when not given")

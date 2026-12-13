@@ -43,7 +43,7 @@ async function captionOne(e) {
     body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
   const j = await r.json(), text = stripThink(j.text);
-  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Length') : lt('the model wrote nothing'));
+  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Max tokens') : lt('the model wrote nothing'));
   return text;
 }
 /* The caption text after a new one is taken in, by the rule for images that already have one. */
@@ -102,6 +102,7 @@ function drawCap() {
   st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
+  acContextShow();
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
@@ -121,6 +122,27 @@ function drawCap() {
   $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? lt('Replace caption') : lt('Use as caption');
   $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
   $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
+}
+/* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
+   model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
+function acContextShow() {
+  const c = cnInfo && cnInfo.context && cnInfo.context.value ? cnInfo.context : null, box = $('acCtxBox'), el = $('acCtx'), warn = $('acCtxWarn');
+  box.hidden = !c; warn.hidden = true; if (!c) return;
+  if (document.activeElement !== el || el.readOnly) el.value = c.value;
+  el.readOnly = c.kind !== 'set'; fitNumber(el);
+  $('acCtxNote').textContent = c.kind === 'loaded' ? lt('tokens, as the server loaded the model') : c.kind === 'set' ? lt('tokens, for all the model holds') : lt('tokens at most, for this model');
+  const holds = lt('The context is everything the model holds for one caption, in tokens: the instructions, the picture, its thinking and the caption.');
+  box.title = holds + ' ' + (c.kind === 'set' ? lt('It has to be larger than Max tokens. Changing it loads the model again, and a larger one takes more memory.')
+    : c.kind === 'loaded' ? lt('This is what the model’s server loaded the model with. Change it in that program, where the model is loaded.')
+    : c.kind === 'model' ? lt('This is the most the model can take, as its files say. It cannot be changed.')
+    : lt('This is the most the model can take. Its server may have loaded it with less; change that in that program.'));
+  if (c.kind === 'max' ? S.acMax > c.value : S.acMax >= c.value) { warn.hidden = false; warn.textContent = ltf('Max tokens ({max}) leaves no room in the context ({context}) for the instructions and the picture. Lower Max tokens, or raise the context.', { max: S.acMax, context: c.value }); }
+}
+async function acContextSet() {
+  const el = $('acCtx'), v = clamp(parseInt(el.value, 10) || 0, 1024, 262144);
+  if (!cnInfo || !cnInfo.context || cnInfo.context.kind !== 'set' || v === cnInfo.context.value) { acContextShow(); return; }
+  try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ctx: v, quick: true }) })).json()); toast(lt('The context is changed. The model loads again with the next caption.')); }
+  catch (e) { toast(e.message, true); acContextShow(); }
 }
 /* ----- setting the captioner up: the address of a server, or a model's files and a Python that can run them */
 function openCaptioner() { closePops(); $('popCap').hidden = false; cnTyped = false; cnRefresh(true); }
@@ -217,7 +239,8 @@ function wireCaption() {
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
   for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
-  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
+  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS) cnRefresh(!cnInfo); };
+  $('acCtx').onchange = acContextSet; $('acCtx').oninput = () => fitNumber($('acCtx')); document.querySelector('[data-k=acMax]').addEventListener('input', acContextShow);
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
   $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast(lt('The instructions are back to the default.')); };

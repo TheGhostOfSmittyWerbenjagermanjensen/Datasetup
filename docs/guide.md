@@ -589,10 +589,16 @@ so and the first run asks first: each image, its tags and your instructions are 
 - **Images:** this image, the selected images, the images the list is showing, or all.
 - **If captioned:** leave images that already have a caption (they are not sent to the model), replace the
   caption, or add the new one after it.
-- **Length** is the most the model may write, in tokens. A model that thinks before it answers needs room for
+- **Max tokens** is the most the model may write, in tokens. A model that thinks before it answers needs room for
   that as well; its thinking (a `<think>` block) is removed from the caption. The default, 8192, leaves room for
   that, and a caption that ends sooner is not made longer.
-- **Variety** is the temperature: 0 gives the same caption every time, higher values vary more.
+- **Temperature**: 0 gives the same caption every time, higher values vary more.
+- **Context** is everything the model holds for one caption: the instructions, the picture, its thinking and the
+  caption. It has to be larger than Max tokens, and Datasetup warns when it is not. For a GGUF file that Datasetup
+  runs, the box sets it (16384 to begin with); changing it loads the model again. For a program's server it shows
+  what the program says the model was loaded with, or the most the model can take, and is changed in that
+  program: LM Studio, llama.cpp's server and Ollama say, and others may not, in which case nothing is shown. For
+  a safetensors model it shows the most the model can take, which is fixed.
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
 - **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
   the repeat, presence and frequency penalties, a seed, Mirostat with its tau and eta, stop sequences, and

@@ -216,10 +216,7 @@
   "Request": "请求",
   "sent with each image": "随每张图像发送",
   "<code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.": "<code>{tags}</code> 会替换为图像的标签，<code>{caption}</code> 为其现有描述，<code>{name}</code> 为其文件名。",
-  "Length": "长度",
   "The most tokens the model may write": "模型最多可写的 token 数",
-  "tokens at most": "个 token 以内",
-  "Variety": "多样性",
   "Temperature": "温度",
   "Picture": "图片",
   "The size the picture is sent at": "发送图片时的尺寸",
@@ -573,7 +570,9 @@
   "Select all": "全选",
   "Reset “not duplicates” marks": "重置“非重复”标记",
   "Reset per-image exclusions": "重置单张图像的排除项",
-  "Reset dismissed pairs": "重置已忽略的配对"
+  "Reset dismissed pairs": "重置已忽略的配对",
+  "Max tokens": "最大 token 数",
+  "The model’s context, in tokens": "模型的上下文，以 token 计"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -842,7 +841,7 @@
   "bCnRemove": "删除 Datasetup 为 GGUF 模型创建的环境。模型文件绝不会被改动。",
   "bCnUnload": "停止持有模型的辅助进程以释放显存，例如在训练之前。下次生成描述时会重新加载。",
   "acMax": "模型最多可写的长度，以 token 计（每个约为四分之三个英文单词）。思考也计入其中，因此回答前会思考的模型所需远多于描述本身。提前结束的描述不会被加长。它不能超过指令和图片之后模型上下文中剩余的空间。",
-  "acTemp": "模型选词的自由程度。0 每次给出相同的描述；值越高变化越多，也越容易跑偏。",
+  "acTemp": "温度：模型选词的自由程度。0 每次给出相同的描述；值越高变化越多，也越容易跑偏。",
   "acSide": "图片在发送前会缩小到此尺寸。较小则更快，占用模型的上下文也更少；较大则能让它看清细节。",
   "acReview": "先保留每条新描述，供你阅读、编辑和应用，而不是直接写入图像的描述。",
   "acSave": "每张图像的描述一到，就立即把它的文本文件写入磁盘，这样长时间的运行不会前功尽弃。该图像未保存的标签也会一并保存。",
@@ -866,7 +865,7 @@
   "cnMmproj": "属于该模型的投影器文件：正是它让模型能够看图片。",
   "bCnMmproj": "在窗口中选择投影器文件。",
   "cnHandler": "图片和指令提交给模型的方式。“自动”适合大多数情况；如果生成的描述不知所云，请按名称选择一个。",
-  "cnCtx": "模型一次能容纳的内容量，以 token 计。一张图片会占去其中不小的一部分。",
+  "cnCtx": "模型一次能容纳的内容量，以 token 计：指令、图片、思考和描述。它必须大于最大 token 数，越大占用内存越多。它也显示在“最大 token 数”旁边。",
   "cnGpu": "模型有多少层放在显卡上。-1 全部放在显卡上；0 只使用处理器。",
   "bCnUse": "记住这些选择，并检查能否连接到模型。",
   "bPmAuto": "让打标模型为图像建议标签，并与标签文件中已有的进行比较。",
@@ -1167,7 +1166,6 @@
   "Remove this tag from every image that has it.": "从带有此标签的每张图像中移除它。",
   "Remove these tags from every image that has any of them.": "从带有其中任一标签的每张图像中移除这些标签。",
   "Remove {what} everywhere": "从所有图像移除 {what}",
-  "the model used up its length before writing anything (it may have spent it thinking): raise Length": "模型在写出任何内容前就用完了长度（可能都花在思考上了）：请调高“长度”",
   "the model wrote nothing": "模型没有写出任何内容",
   "Captions are written through Datasetup’s server.": "描述通过 Datasetup 的服务器生成。",
   "The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?": "模型的服务器位于 {url}，它不是本机，也不在你的本地网络中。每张图像及其标签和你的指令都将发送到那里。继续吗？",
@@ -2051,6 +2049,17 @@
   "Restore": "恢复",
   "Save all and continue": "全部保存并继续",
   "Restore names": "恢复名称",
-  "Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.": "要恢复吗？它会作为未保存的更改恢复，供你检查后保存。保存前不会写入任何内容。"
+  "Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.": "要恢复吗？它会作为未保存的更改恢复，供你检查后保存。保存前不会写入任何内容。",
+  "the model used up its length before writing anything (it may have spent it thinking): raise Max tokens": "模型在写出任何内容前就用完了上限（可能都花在思考上了）：请调高“最大 token 数”",
+  "The context is everything the model holds for one caption, in tokens: the instructions, the picture, its thinking and the caption.": "上下文是模型为一条描述所容纳的全部内容，以 token 计：指令、图片、思考和描述。",
+  "It has to be larger than Max tokens. Changing it loads the model again, and a larger one takes more memory.": "它必须大于最大 token 数。更改后会重新加载模型，越大占用内存越多。",
+  "This is what the model’s server loaded the model with. Change it in that program, where the model is loaded.": "这是模型的服务器加载模型时使用的值。请在加载模型的那个程序中更改。",
+  "This is the most the model can take, as its files say. It cannot be changed.": "这是模型文件所示的模型可接受的最大值，无法更改。",
+  "This is the most the model can take. Its server may have loaded it with less; change that in that program.": "这是模型可接受的最大值。其服务器加载时可能用了更小的值；请在该程序中更改。",
+  "Max tokens ({max}) leaves no room in the context ({context}) for the instructions and the picture. Lower Max tokens, or raise the context.": "最大 token 数（{max}）使上下文（{context}）中没有留给指令和图片的空间。请调低最大 token 数，或调高上下文。",
+  "The context is changed. The model loads again with the next caption.": "上下文已更改。下次写描述时会重新加载模型。",
+  "tokens, as the server loaded the model": "个 token，服务器加载模型时的值",
+  "tokens, for all the model holds": "个 token，模型容纳的全部内容",
+  "tokens at most, for this model": "个 token 以内，此模型的上限"
  }
 }
