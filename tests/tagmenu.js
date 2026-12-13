@@ -8,7 +8,7 @@ const D = 'data2/';
 (async () => {
   fs.writeFileSync(D + '01_jagged.txt', 'mychar, smile, dress, red dress'); fs.writeFileSync(D + '02_same_shape.txt', 'mychar, smile'); fs.writeFileSync(D + '03_bigger.txt', 'smile, tree'); fs.writeFileSync(D + '04_wide.txt', 'tree');
   const browser = await chromium.launch();
-  const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   await page.goto('http://127.0.0.1:8765/'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
   const menu = () => page.evaluate(() => { const m = document.getElementById('ctx'); return m.hidden ? null : { heads: [...m.querySelectorAll('.note')].map(x => x.textContent), items: [...m.querySelectorAll('button')].map(b => b.textContent), lines: m.querySelectorAll('hr').length }; });
@@ -21,10 +21,19 @@ const D = 'data2/';
 
   // ---------------- a plain tag
   m = await rightOn('smile');
-  ok(m && m.heads.join('|') === '“smile”' && m.items.join('|') === 'Remove from this image|Remove from all 4 images in the folder|Never suggest “smile”' && m.lines === 1, 'a right-click on any tag offers to take it out of this image or of all, and never to suggest it', m);
+  ok(m && m.heads.join('|') === '“smile”' && m.items.join('|') === 'Remove from this image|Remove from all 4 images in the folder|Never suggest “smile”|Cut|Copy|Paste' && m.lines === 2, 'a right-click on any tag offers to take it out of this image or of all, and never to suggest it', m);
   await pick('Remove from this image');
   ok(await box() === 'mychar, dress, red dress' && (await menu()) === null, 'out of this image', await box());
   await page.keyboard.press('Control+z'); ok(await box() === 'mychar, smile, dress, red dress', 'and Undo puts it back', await box());
+  // ---------------- cut, copy and paste, which the browser's own menu would have offered
+  const clipText = () => page.evaluate(() => navigator.clipboard.readText());
+  await rightOn('smile'); await pick('Copy'); ok(await clipText() === 'smile' && await box() === 'mychar, smile, dress, red dress', 'Copy, with nothing selected, copies the tag the menu was opened on', await clipText());
+  await page.evaluate(() => { const t = document.getElementById('tagText'); t.focus(); t.setSelectionRange(0, 6); }); await rightOn('mychar'); await pick('Copy'); ok(await clipText() === 'mychar', 'and with text selected it copies that', await clipText());
+  await page.evaluate(() => { const t = document.getElementById('tagText'); t.focus(); t.setSelectionRange(0, 0); }); await rightOn('smile'); await pick('Cut'); await page.waitForTimeout(200);
+  ok(await clipText() === 'smile' && await box() === 'mychar, dress, red dress', 'Cut takes the tag out and keeps it on the clipboard', [await clipText(), await box()]);
+  await page.evaluate(() => navigator.clipboard.writeText('XX')); await rightOn('dress'); await pick('Paste'); await page.waitForTimeout(300);
+  r = await box(); ok(r.includes('XX') && r.replace('XX', '') === 'mychar, dress, red dress', 'Paste puts the clipboard’s text in where the box was clicked', r);
+  await page.evaluate(() => Datasetup.setTagText('mychar, smile, dress, red dress')); await page.waitForTimeout(200);
 
   // ---------------- out of all the images, as one step
   await rightOn('smile'); await pick('Remove from all 4 images'); r = await yes();
@@ -40,7 +49,7 @@ const D = 'data2/';
 
   // ---------------- an underlined tag keeps its own choices, with the new ones under a line
   m = await rightOn('dress');
-  ok(m && m.heads.length === 2 && /already said/.test(m.heads[0]) && m.heads[1] === '“dress”' && m.items.slice(0, 4).join('|') === 'Remove “dress”|Remove “red dress”|Both are right in this image|Never underline this pair, in any image' && m.items.slice(4).join('|') === 'Remove from all 4 images in the folder|Never suggest “dress”' && m.lines === 2,
+  ok(m && m.heads.length === 2 && /already said/.test(m.heads[0]) && m.heads[1] === '“dress”' && m.items.slice(0, 4).join('|') === 'Remove “dress”|Remove “red dress”|Both are right in this image|Never underline this pair, in any image' && m.items.slice(4).join('|') === 'Remove from all 4 images in the folder|Never suggest “dress”|Cut|Copy|Paste' && m.lines === 3,
     'an underlined tag keeps its four choices; the new ones follow, without a second “this image”', m);
   await page.keyboard.press('Escape'); ok((await menu()) === null, 'Esc closes the menu');
 
@@ -48,7 +57,7 @@ const D = 'data2/';
   await page.click('#list .row >> nth=0'); await page.click('#list .row >> nth=1', { modifiers: ['Control'] }); await page.click('#bPmImage'); await page.waitForTimeout(200);
   await page.fill('#fText', '0'); await page.waitForTimeout(200); await page.fill('#tFilter', 'smile'); await page.waitForFunction(() => !/Reading/.test(document.getElementById('tfCount').textContent)); await page.waitForTimeout(200);
   m = await rightOn('smile');
-  ok(m && m.items.join('|') === 'Remove from this image|Remove from the 2 selected images|Remove from the 3 listed images|Remove from all 4 images in the folder|Never suggest “smile”', 'with several selected and a filter on, those two groups are offered too', m);
+  ok(m && m.items.join('|') === 'Remove from this image|Remove from the 2 selected images|Remove from the 3 listed images|Remove from all 4 images in the folder|Never suggest “smile”|Cut|Copy|Paste', 'with several selected and a filter on, those two groups are offered too', m);
   await pick('Remove from the 2 selected images'); await yes(); r = await tagsOf();
   ok(r['01'] === 'mychar, dress, red dress' && r['02'] === 'mychar' && r['03'] === 'smile, tree', 'the selected ones only', r);
   await page.fill('#tFilter', ''); await page.fill('#fText', ''); await page.waitForTimeout(300); await page.click('#list .row >> nth=0'); await page.waitForTimeout(200); await page.click('#tagText'); await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
@@ -58,7 +67,7 @@ const D = 'data2/';
   await rightOn('smile'); await pick('Never suggest “smile”');
   r = await page.evaluate(() => [Datasetup.S.atSkip, Datasetup.tcFind('smi', 8).map(o => o.name), document.getElementById('tagText').value]);
   ok(r[0] === 'smile' && !r[1].includes('smile') && /smile/.test(r[2]), 'Never suggest puts it on the list, out of the suggestions, and leaves the image’s tags alone', r);
-  m = await rightOn('smile'); ok(m && m.items[m.items.length - 1] === 'Suggest “smile” again', 'the menu then offers to suggest it again', m && m.items);
+  m = await rightOn('smile'); ok(m && m.items[m.items.length - 4] === 'Suggest “smile” again', 'the menu then offers to suggest it again', m && m.items);
   await page.keyboard.press('Escape');
 
   // ---------------- the list in Settings, under Tag help
@@ -74,7 +83,7 @@ const D = 'data2/';
   // ---------------- the chips of Selected and Dataset tags
   await page.click('#list .row >> nth=0'); await page.click('#list .row >> nth=2', { modifiers: ['Shift'] }); await page.click('#bPmSel'); await page.waitForTimeout(300);
   await page.locator('#someChips .chip', { hasText: 'tree' }).first().click({ button: 'right' }); await page.waitForTimeout(150); m = await menu();
-  ok(m && m.heads.join() === '“tree”' && m.items.join('|') === 'Remove from the 3 selected images|Remove from all 4 images in the folder|Never suggest “tree”', 'a chip on Selected opens the same menu, without “this image”', m);
+  ok(m && m.heads.join() === '“tree”' && m.items.join('|') === 'Remove from the 3 selected images|Remove from all 4 images in the folder|Never suggest “tree”|Copy', 'a chip on Selected opens the same menu, without “this image”', m);
   ok(await page.evaluate(() => !document.querySelector('#someChips .chip.on')), 'a right-click does not choose the chip');
   await pick('Remove from all 4 images'); await yes(); r = await tagsOf(); ok(r['03'] === 'smile' && r['04'] === '', 'and acts on the images named', r);
   await page.keyboard.press('Control+z'); await page.waitForTimeout(250); r = await tagsOf(); ok(r['04'] === 'tree', 'with Undo as for any action on many', r);

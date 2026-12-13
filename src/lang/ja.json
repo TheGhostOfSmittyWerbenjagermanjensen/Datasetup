@@ -2060,6 +2060,9 @@
   "The context is changed. The model loads again with the next caption.": "コンテキストを変更しました。次のキャプションでモデルを読み込み直します。",
   "tokens, as the server loaded the model": "トークン（サーバーの読み込み時の値）",
   "tokens, for all the model holds": "トークン（モデルが保持する全体）",
-  "tokens at most, for this model": "トークンまで（このモデルの上限）"
+  "tokens at most, for this model": "トークンまで（このモデルの上限）",
+  "Cut": "切り取り",
+  "The browser did not allow the clipboard to be used.": "ブラウザーがクリップボードの使用を許可しませんでした。",
+  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "ブラウザーがクリップボードの読み取りを許可しませんでした。Ctrl+V で貼り付けてください。"
  }
 }

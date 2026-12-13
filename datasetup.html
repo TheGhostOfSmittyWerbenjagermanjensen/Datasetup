@@ -112,11 +112,11 @@ kbd:empty{display:none}
 #panel button,#panel select,#panel input[type=number]{padding-top:3px;padding-bottom:3px}
 .card h3{margin:0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .rst{padding:0 5px;font-size:12px;line-height:18px;color:var(--muted);background:none;border-color:transparent}
-#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) 56px}
+#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) var(--numw,56px)}
 #panel .c>button{padding-left:4px;padding-right:4px}
 .pop .c input[type=color]{width:100%;min-width:0;height:26px;padding:0 2px}
 #panel .c.two{grid-template-columns:76px minmax(0,1fr)}
-#panel .c.col{grid-template-columns:76px minmax(0,1fr) 56px 34px}
+#panel .c.col{grid-template-columns:76px minmax(0,1fr) var(--numw,56px) 34px}
 #panel .c.col input[type=color]{padding:0 2px;height:26px}
 #clipState:empty{display:none}
 #panel .c input[type=range]{width:100%}
@@ -141,7 +141,7 @@ kbd:empty{display:none}
 #setBody.finding h3{margin-top:0}
 @media (max-width:640px){#popSettings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #setFind{grid-column:1} #setNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
 .pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) 62px}
+.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) var(--numw,62px)}
 .pop .c.two{grid-template-columns:132px minmax(0,1fr)}
 .pop .c input[type=range],.pop .c input[type=text],.pop .c select{width:100%;min-width:0}
 .pop .c.chk{display:flex;align-items:flex-start}
@@ -281,7 +281,8 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0}
+/* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
 #pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
@@ -293,6 +294,9 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
 .tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
 .tsec.rest{flex:1}
+/* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
+   status bar and the part below it keeps a place. */
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden} #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -392,7 +396,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl textarea{font:inherit;line-height:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
+#setBody .c{grid-template-columns:170px minmax(0,1fr) var(--numw,62px)} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.two.long{grid-template-columns:minmax(0,1fr)} #setBody .c.chk{display:flex}
 #popExport{width:540px;gap:6px}
 #popTr{width:540px}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
@@ -680,8 +684,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" data-fit min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
-      <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" data-fit min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
+      <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
       <div id="acCtxWarn" class="ph" hidden></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
       <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
@@ -748,7 +752,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
   <h3>Language</h3>
-  <label class="c two"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
+  <label class="c two long"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
@@ -816,7 +820,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <section data-sec="help" data-name="Tag help">
   <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
-  <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
+  <label class="c two long"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
   <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
   <div id="tcState" class="note"></div>
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
@@ -1156,8 +1160,23 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
-/* A number box marked data-fit is as wide as its number needs, from five digits to seven. */
-function fitNumber(o) { if (o.dataset.fit !== undefined) o.style.width = `calc(${clamp(String(o.value).length, 5, 7)}ch + 34px)`; }
+/* A number box is as wide as its longest number needs, with room for the browser's up and down arrows, so that no
+   digit is ever hidden behind them. The longest is worked out from the box's own limits and step. Boxes that stand in
+   the third column of a row of the panel share one width, the widest among them, so that the sliders stay in line. */
+const fitCtx = document.createElement('canvas').getContext('2d'), NUM_ARROWS = 24;
+function numChars(o) {
+  const whole = Math.max(...[o.max, o.min].map(v => String(v || '').split('.')[0].length)), dec = (String(o.step || '').split('.')[1] || '').length;
+  return Math.max(3, whole + (dec ? dec + 1 : 0), String(o.value || '').length);
+}
+function fitNumber(o) {
+  if (o.type !== 'number') return;
+  const s = getComputedStyle(o); fitCtx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  const w = Math.ceil(fitCtx.measureText('0'.repeat(numChars(o))).width + (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0) + 2 + NUM_ARROWS);
+  const row = o.parentElement && o.parentElement.classList.contains('c') && !o.parentElement.classList.contains('two') ? o.parentElement : null;
+  if (!row) { o.style.width = w + 'px'; return; }
+  const box = o.closest('#panel, .pop') || row.parentElement; if (w > (parseFloat(box.style.getPropertyValue('--numw')) || 0)) box.style.setProperty('--numw', w + 'px');
+  o.style.width = '100%';
+}
 function showValue(k) {
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; fitNumber(o); });
   document.querySelectorAll(`[data-color="${k}"]`).forEach(o => { o.style.background = S[k]; });
@@ -1184,6 +1203,7 @@ function bindControls() {
     const name = el.closest('.c') && el.closest('.c').querySelector('span');
     if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast(ltf('Reset to {value}.', { value: JSON.stringify(S[k]) })); }); }
   });
+  document.querySelectorAll('input[type=number]').forEach(el => { fitNumber(el); if (!el.dataset.k) el.addEventListener('input', () => fitNumber(el)); });
 }
 function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }
 function resetKeys(keys) { for (const k of keys) setSetting(k, defaultOf(k)); }
@@ -6375,7 +6395,23 @@ function redunMenuAt(e, tags, hit) {
     menu.append(document.createElement('hr'));
   }
   tagMenuItems(menu, me, mark ? null : () => drop(me));
+  clipItems(menu, e.target, me, () => drop(me));
   ctxAt(e, menu);
+}
+/* Cut, Copy and Paste for a menu of ours that takes the place of the browser's on a text box. They act on what is
+   selected in the box; with nothing selected, Cut and Copy take the tag the menu was opened on (`cut` removes it). */
+function clipItems(menu, field, tag, cut) {
+  const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+  const box = field && /^(TEXTAREA|INPUT)$/.test(field.tagName) && !field.readOnly ? field : null, picked = () => box && box.selectionEnd > box.selectionStart ? box.value.slice(box.selectionStart, box.selectionEnd) : '';
+  const put = (text) => navigator.clipboard.writeText(text).catch(() => toast(lt('The browser did not allow the clipboard to be used.'), true));
+  menu.append(document.createElement('hr'));
+  if (box && cut) item(lt('Cut'), () => { const sel = picked(); if (sel) { put(sel); box.focus(); if (!document.execCommand('delete')) { box.setRangeText(''); box.dispatchEvent(new Event('input', { bubbles: true })); } } else { put(tag); cut(); } });
+  item(lt('Copy'), () => put(picked() || tag));
+  if (box) item(lt('Paste'), async () => {
+    let text; try { text = await navigator.clipboard.readText(); } catch (err) { toast(lt('The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.'), true); return; }
+    if (!text) return;
+    box.focus(); if (!document.execCommand('insertText', false, text)) { box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end'); box.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
 }
 function ctxAt(e, menu) {
   menu.hidden = false;
@@ -6398,7 +6434,7 @@ function tagMenuItems(menu, tag, here) {
   else item(ltf('Never suggest “{tag}”', { tag }), () => { skipChange([key], true); toast(ltf('“{tag}” is no longer suggested. The list is under Settings → Tag help.', { tag })); });
 }
 /* A right-click on a tag's chip, in Selected or Dataset tags: the same, without a "this image". */
-function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); ctxAt(e, menu); }
+function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); clipItems(menu, null, tag, null); ctxAt(e, menu); }
 
 /* ============================================================ tag implications */
 /* On the sites the tags come from, some tags imply others: "cat ears" implies "animal ears", a character implies

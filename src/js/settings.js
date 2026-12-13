@@ -56,8 +56,23 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
-/* A number box marked data-fit is as wide as its number needs, from five digits to seven. */
-function fitNumber(o) { if (o.dataset.fit !== undefined) o.style.width = `calc(${clamp(String(o.value).length, 5, 7)}ch + 34px)`; }
+/* A number box is as wide as its longest number needs, with room for the browser's up and down arrows, so that no
+   digit is ever hidden behind them. The longest is worked out from the box's own limits and step. Boxes that stand in
+   the third column of a row of the panel share one width, the widest among them, so that the sliders stay in line. */
+const fitCtx = document.createElement('canvas').getContext('2d'), NUM_ARROWS = 24;
+function numChars(o) {
+  const whole = Math.max(...[o.max, o.min].map(v => String(v || '').split('.')[0].length)), dec = (String(o.step || '').split('.')[1] || '').length;
+  return Math.max(3, whole + (dec ? dec + 1 : 0), String(o.value || '').length);
+}
+function fitNumber(o) {
+  if (o.type !== 'number') return;
+  const s = getComputedStyle(o); fitCtx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  const w = Math.ceil(fitCtx.measureText('0'.repeat(numChars(o))).width + (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0) + 2 + NUM_ARROWS);
+  const row = o.parentElement && o.parentElement.classList.contains('c') && !o.parentElement.classList.contains('two') ? o.parentElement : null;
+  if (!row) { o.style.width = w + 'px'; return; }
+  const box = o.closest('#panel, .pop') || row.parentElement; if (w > (parseFloat(box.style.getPropertyValue('--numw')) || 0)) box.style.setProperty('--numw', w + 'px');
+  o.style.width = '100%';
+}
 function showValue(k) {
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; fitNumber(o); });
   document.querySelectorAll(`[data-color="${k}"]`).forEach(o => { o.style.background = S[k]; });
@@ -84,6 +99,7 @@ function bindControls() {
     const name = el.closest('.c') && el.closest('.c').querySelector('span');
     if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast(ltf('Reset to {value}.', { value: JSON.stringify(S[k]) })); }); }
   });
+  document.querySelectorAll('input[type=number]').forEach(el => { fitNumber(el); if (!el.dataset.k) el.addEventListener('input', () => fitNumber(el)); });
 }
 function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }
 function resetKeys(keys) { for (const k of keys) setSetting(k, defaultOf(k)); }

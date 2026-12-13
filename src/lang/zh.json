@@ -2060,6 +2060,9 @@
   "The context is changed. The model loads again with the next caption.": "上下文已更改。下次写描述时会重新加载模型。",
   "tokens, as the server loaded the model": "个 token，服务器加载模型时的值",
   "tokens, for all the model holds": "个 token，模型容纳的全部内容",
-  "tokens at most, for this model": "个 token 以内，此模型的上限"
+  "tokens at most, for this model": "个 token 以内，此模型的上限",
+  "Cut": "剪切",
+  "The browser did not allow the clipboard to be used.": "浏览器不允许使用剪贴板。",
+  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "浏览器不允许读取剪贴板。请改用 Ctrl+V 粘贴。"
  }
 }

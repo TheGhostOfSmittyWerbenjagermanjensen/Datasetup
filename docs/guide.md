@@ -275,6 +275,8 @@ Right-click a tag, in the Tags box or in the one-per-line view, for what can be 
 - The chips on the **Selected** and **Dataset tags** tabs open the same menu, without "this image".
 - The list itself is under Settings → Tag help → **Tags never suggested**: add to it, edit it, or **Clear the
   list…**. It is the tagger's **Leave out** list.
+- **Cut**, **Copy** and **Paste** act on the text selected in the box, as in the browser's own menu. With nothing
+  selected, Cut and Copy take the tag you clicked.
 - Hold Shift while right-clicking for the browser's own menu.
 
 ### Highlight groups

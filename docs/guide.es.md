@@ -295,6 +295,8 @@ hacer con ella:
 - Los chips de las pestañas **Seleccionadas** y **Etiquetas del dataset** abren el mismo menú, sin «esta imagen».
 - La lista está en Ajustes → Ayuda con etiquetas → **Etiquetas que nunca se sugieren**: se puede ampliar, editar
   o **Vaciar la lista…**. Es la lista **Excluir** del etiquetador.
+- **Cortar**, **Copiar** y **Pegar** actúan sobre el texto seleccionado en el cuadro, como en el menú propio del
+  navegador. Sin nada seleccionado, Cortar y Copiar toman la etiqueta en la que se hizo clic.
 - Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
 
 ### Grupos de resaltado

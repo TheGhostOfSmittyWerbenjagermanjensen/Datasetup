@@ -96,7 +96,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await page.evaluate(() => { const d = document.getElementById('acAdv'), was = d.open; d.open = true; const q = s => document.querySelector(s).getBoundingClientRect(); const g = q('#acAdv .agrid'), st = q('[data-k=acStop]'), bt = q('#bAcAdvReset'); d.open = was; return [st.top - g.bottom, bt.top - st.bottom, document.getElementById('bAcSysReset').textContent]; });
   ok(r[0] >= 4 && r[1] >= 4 && r[2] === 'Default', 'under Advanced, “Stop at” has room above and below it, and the instructions’ button is named Default', r);
   r = await page.evaluate(() => { const el = document.querySelector('[data-k=acMax]'), fits = () => el.scrollWidth <= el.clientWidth, w = () => el.getBoundingClientRect().width, out = [el.value, fits(), w()]; const was = el.value; el.value = '131072'; el.dispatchEvent(new Event('input')); out.push(fits(), w()); el.value = was; el.dispatchEvent(new Event('input')); out.push(w()); return out; });
-  ok(r[0] === '8192' && r[1] && r[3] && r[4] > r[2] && r[5] === r[2], 'Length starts at 8192, and its box shows a five-digit number whole and widens for a longer one', r);
+  ok(r[0] === '8192' && r[1] && r[3] && r[4] === r[2], 'Max tokens starts at 8192, and its box is wide enough from the start for the longest number it takes', r);
   await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => Datasetup.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
 
   // ---------------- an image that already has a caption

@@ -2060,6 +2060,9 @@
   "The context is changed. The model loads again with the next caption.": "El contexto se ha cambiado. El modelo se vuelve a cargar con la próxima descripción.",
   "tokens, as the server loaded the model": "tokens, según cargó el modelo el servidor",
   "tokens, for all the model holds": "tokens, para todo lo que retiene el modelo",
-  "tokens at most, for this model": "tokens como máximo, para este modelo"
+  "tokens at most, for this model": "tokens como máximo, para este modelo",
+  "Cut": "Cortar",
+  "The browser did not allow the clipboard to be used.": "El navegador no permitió usar el portapapeles.",
+  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "El navegador no permitió leer el portapapeles. Pegue con Ctrl+V."
  }
 }
