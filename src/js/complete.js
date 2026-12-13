@@ -51,7 +51,7 @@ function tcWrite(name) { return S.tcSpaces && name.length > 3 && /[a-z0-9]{2}/i.
 function tcCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); }
 /* Up to `most` suggestions for what has been typed. */
 function tcFind(typed, most) {
-  const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), take = (o) => { const k = normText(o.name); if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
+  const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), never = skipKeys(), take = (o) => { const k = normText(o.name); if (never.has(k)) return; if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
   if (!q) return out;
   for (const o of trFind(typed, most)) { o.write = tcWrite(o.name); take(o); }
   if (!tcMemo || tcMemo.era !== textsEra || tcMemo.n !== texts.size) tcMemo = { era: textsEra, n: texts.size, tags: [...tagCounts(state.entries).values()].sort((a, b) => b.n - a.n) };

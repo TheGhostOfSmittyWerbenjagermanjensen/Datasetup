@@ -388,7 +388,6 @@
   "Back to the built-in scales and colours": "恢复内置的量表和颜色",
   "Auto-tagging": "自动打标",
   "Set up the tagger…": "配置打标器…",
-  "Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.": "打标器永不建议的标签（“排除”列表），用逗号分隔或各占一行。删去某个标签即可让它重新被建议。",
   "Suggest again the tags I left out for single images": "重新建议我在单张图像中排除的标签",
   "Auto-captioning": "自动描述",
   "Set up the captioner…": "配置描述器…",
@@ -575,7 +574,10 @@
   "AI tools": "AI 工具",
   "Image list": "图像列表",
   "Make thumbnails ahead of time": "提前生成缩略图",
-  "in this page": "本页面内"
+  "in this page": "本页面内",
+  "Tags never suggested": "永不建议的标签",
+  "These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.": "这些标签不会出现在打标器的结果中，也不会出现在输入时的建议中。用逗号分隔，或每行写一个。删去某个标签即可让它重新被建议。",
+  "Clear the list…": "清空列表…"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -884,7 +886,7 @@
   "atRating": "建议打标器对图像的分级，写作 rating:general、rating:sensitive、rating:questionable 或 rating:explicit。",
   "atSpaces": "把 long_hair 写作“long hair”。^_^ 这类颜文字保留下划线。",
   "atEscape": "把括号写作 \\( 和 \\)，有些训练器需要这样写，以免被当作强调语法。",
-  "atSkip": "打标器的结果中永不包含的标签，对所有图像生效，用逗号分隔。空格和下划线视为相同。把标签从此框中删去即可让它重新被建议；“设置”中也有同一个列表。",
+  "atSkip": "永不建议的标签，打标器和输入时都不会建议，用逗号分隔。空格和下划线视为相同。把标签从此框中删去即可让它重新被建议；“设置 → 标签辅助”中也有同一个列表。",
   "bAtRun": "对选中图像中尚无结果的图像运行打标器（如果都已有结果，则全部重新运行）。不会向任何文件写入内容。",
   "bAtStop": "处理完当前图像后停止。已有的结果会保留。",
   "bAtAdd": "把每张图像尚没有的建议标签添加到末尾。适用于选中图像中已有结果的图像。保存前不会写入任何内容，且可用“撤销”还原。",
@@ -970,7 +972,8 @@
   "sMem": "Datasetup 当前占用的内存。点击查看明细。",
   "sName": "当前打开的图像。右键点击可在文件管理器中显示它的文件。",
   "tagInfo": "这张图像的标签文件。右键点击可在文件管理器中显示它。",
-  "capInfo": "这张图像的描述文件。右键点击可在文件管理器中显示它。"
+  "capInfo": "这张图像的描述文件。右键点击可在文件管理器中显示它。",
+  "bAtSkipClear": "询问确认后清空列表，使其中的所有标签重新被建议。"
  },
  "msgs": {
   "the graphics card": "显卡",
@@ -2038,6 +2041,19 @@
   "Mask: {name}": "蒙版：{name}",
   "The folder is open. This file manager cannot be told which file to select.": "文件夹已打开。无法让这个文件管理器选中指定的文件。",
   "Showing a file in the file manager needs Datasetup’s server.": "在文件管理器中显示文件需要 Datasetup 的服务器。",
-  "That file is not there yet. It is written when you save.": "该文件尚不存在。保存时才会写入。"
+  "That file is not there yet. It is written when you save.": "该文件尚不存在。保存时才会写入。",
+  "Empty the list of tags never suggested? The {n} tag on it would be suggested again.": "清空永不建议的标签列表吗？其中的 {n} 个标签将重新被建议。",
+  "Empty the list of tags never suggested? The {n} tags on it would be suggested again.": "清空永不建议的标签列表吗？其中的 {n} 个标签将重新被建议。",
+  "Empty it": "清空",
+  "Remove from the {n} selected image": "从所选的 {n} 张图像中移除",
+  "Remove from the {n} selected images": "从所选的 {n} 张图像中移除",
+  "Remove from the {n} listed image": "从列表中的 {n} 张图像中移除",
+  "Remove from the {n} listed images": "从列表中的 {n} 张图像中移除",
+  "Remove from all {n} image in the folder": "从文件夹中的全部 {n} 张图像中移除",
+  "Remove from all {n} images in the folder": "从文件夹中的全部 {n} 张图像中移除",
+  "Suggest “{tag}” again": "重新建议“{tag}”",
+  "“{tag}” is suggested again.": "“{tag}”将重新被建议。",
+  "Never suggest “{tag}”": "永不建议“{tag}”",
+  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "不再建议“{tag}”。列表位于“设置 → 标签辅助”。"
  }
 }

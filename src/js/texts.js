@@ -115,7 +115,14 @@ function onTextInput(kind) {
   T.redo.length = 0; T.at = now; T.text = ta.value;
   renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels(); tokEdited(e);
 }
+/* Undo in a text box takes back the last change to that image's text. When that change was an action on many
+   images (from Bulk, or from a tag's menu), the whole action goes, as it does on the other tabs. */
+function bulkIsNext(kind, redo) {
+  const ops = redo ? bulkRedo : bulkUndo, op = ops[ops.length - 1], e = curEntry(); if (!op || !e || op.items.length < 2) return false;
+  const it = op.items.find(i => i.e === e && i.kind === kind); return !!it && textState(e)[kind].text === (redo ? it.before : it.after);
+}
 function textUndo(kind, redo) {
+  if (bulkIsNext(kind, redo)) return bulkStep(redo);
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind]; if (!T) return;
   const from = redo ? T.redo : T.undo, to = redo ? T.undo : T.redo; if (!from.length) return;
   const ta = textBox(kind), s = from.pop();

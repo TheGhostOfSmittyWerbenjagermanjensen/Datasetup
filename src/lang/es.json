@@ -388,7 +388,6 @@
   "Back to the built-in scales and colours": "Volver a las escalas y colores integrados",
   "Auto-tagging": "Autoetiquetado",
   "Set up the tagger…": "Configurar el etiquetador…",
-  "Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.": "Etiquetas que el etiquetador no sugiere nunca (la lista «Excluir»), separadas por comas o una por línea. Quitar una para que vuelva a sugerirse.",
   "Suggest again the tags I left out for single images": "Volver a sugerir las etiquetas que excluí en imágenes concretas",
   "Auto-captioning": "Autodescripción",
   "Set up the captioner…": "Configurar el descriptor…",
@@ -575,7 +574,10 @@
   "AI tools": "Herramientas de IA",
   "Image list": "Lista de imágenes",
   "Make thumbnails ahead of time": "Crear las miniaturas por adelantado",
-  "in this page": "en esta página"
+  "in this page": "en esta página",
+  "Tags never suggested": "Etiquetas que nunca se sugieren",
+  "These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.": "Estas etiquetas quedan fuera de los resultados del etiquetador y de las sugerencias al escribir. Separarlas con comas o poner cada una en su propia línea. Quitar una para que vuelva a sugerirse.",
+  "Clear the list…": "Vaciar la lista…"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -884,7 +886,7 @@
   "atRating": "Sugiere la clasificación que el etiquetador da a la imagen, escrita como rating:general, rating:sensitive, rating:questionable o rating:explicit.",
   "atSpaces": "Escribe long_hair como «long hair». Las caras como ^_^ conservan sus guiones bajos.",
   "atEscape": "Escribe los paréntesis como \\( y \\), que algunos entrenadores necesitan para no leerlos como énfasis.",
-  "atSkip": "Etiquetas que los resultados del etiquetador nunca incluyen, en ninguna imagen, separadas por comas. Los espacios y los guiones bajos cuentan como lo mismo. Quitar una etiqueta de esta casilla para que vuelva a sugerirse; la misma lista está en Ajustes.",
+  "atSkip": "Etiquetas que nunca se sugieren, ni por el etiquetador ni al escribir, separadas por comas. Los espacios y los guiones bajos cuentan como lo mismo. Quitar una etiqueta de esta casilla para que vuelva a sugerirse; la misma lista está en Ajustes → Ayuda con etiquetas.",
   "bAtRun": "Ejecuta el etiquetador en las imágenes elegidas que aún no tienen resultados (o de nuevo en todas, una vez que todas los tienen). No se escribe nada en ningún archivo.",
   "bAtStop": "Se detiene tras la imagen que se está examinando. Los resultados obtenidos hasta ahora se conservan.",
   "bAtAdd": "Añade, al final, las etiquetas sugeridas que cada imagen aún no tiene. Se aplica a las imágenes elegidas que tienen resultados. No se escribe nada hasta guardar, y Deshacer lo revierte.",
@@ -970,7 +972,8 @@
   "sMem": "Lo que Datasetup tiene en memoria. Clic para ver el desglose.",
   "sName": "La imagen abierta. Clic derecho para mostrar sus archivos en el gestor de archivos.",
   "tagInfo": "El archivo de etiquetas de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
-  "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos."
+  "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
+  "bAtSkipClear": "Vacía la lista, tras preguntar, para que todas sus etiquetas vuelvan a sugerirse."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2038,6 +2041,19 @@
   "Mask: {name}": "Máscara: {name}",
   "The folder is open. This file manager cannot be told which file to select.": "La carpeta está abierta. A este gestor de archivos no se le puede indicar qué archivo seleccionar.",
   "Showing a file in the file manager needs Datasetup’s server.": "Mostrar un archivo en el gestor de archivos requiere el servidor de Datasetup.",
-  "That file is not there yet. It is written when you save.": "Ese archivo aún no existe. Se escribe al guardar."
+  "That file is not there yet. It is written when you save.": "Ese archivo aún no existe. Se escribe al guardar.",
+  "Empty the list of tags never suggested? The {n} tag on it would be suggested again.": "¿Vaciar la lista de etiquetas que nunca se sugieren? La {n} etiqueta que contiene volvería a sugerirse.",
+  "Empty the list of tags never suggested? The {n} tags on it would be suggested again.": "¿Vaciar la lista de etiquetas que nunca se sugieren? Las {n} etiquetas que contiene volverían a sugerirse.",
+  "Empty it": "Vaciarla",
+  "Remove from the {n} selected image": "Quitar de la {n} imagen seleccionada",
+  "Remove from the {n} selected images": "Quitar de las {n} imágenes seleccionadas",
+  "Remove from the {n} listed image": "Quitar de la {n} imagen listada",
+  "Remove from the {n} listed images": "Quitar de las {n} imágenes listadas",
+  "Remove from all {n} image in the folder": "Quitar de la {n} imagen de la carpeta",
+  "Remove from all {n} images in the folder": "Quitar de las {n} imágenes de la carpeta",
+  "Suggest “{tag}” again": "Volver a sugerir «{tag}»",
+  "“{tag}” is suggested again.": "«{tag}» vuelve a sugerirse.",
+  "Never suggest “{tag}”": "No sugerir nunca «{tag}»",
+  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "«{tag}» ya no se sugiere. La lista está en Ajustes → Ayuda con etiquetas."
  }
 }
