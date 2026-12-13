@@ -30,8 +30,11 @@ const D = 'data2/';
   await rightOn('smile'); await pick('Remove from all 4 images'); r = await yes();
   ok(/3 images/.test(r), 'taking it out of all asks first, with the number of images that have it', r);
   r = await tagsOf(); ok(r['01'] === 'mychar, dress, red dress' && r['02'] === 'mychar' && r['03'] === 'tree' && r['04'] === 'tree', 'and takes it out of each', r);
+  const tip = async (id) => { await page.hover('#' + id); return page.evaluate((id) => document.getElementById(id).title, id); };
+  r = await tip('bUndo'); ok(/^Undo “Remove “smile”” in every image it changed\. \(/.test(r), 'the Undo button then says what it would take back, and that it is in every image', r);
   await page.click('#tagText'); await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
   r = await tagsOf(); ok(r['01'] === 'mychar, smile, dress, red dress' && r['02'] === 'mychar, smile' && r['03'] === 'smile, tree', 'Undo on This image takes the whole action back, not this image’s part alone', r);
+  r = await tip('bRedo'); ok(/^Redo “Remove “smile”” in every image it changed\./.test(r), 'and once undone the Redo button says the same of doing it again', r);
   await page.keyboard.press('Control+y'); await page.waitForTimeout(250); r = await tagsOf(); ok(r['02'] === 'mychar', 'and Redo does it again', r);
   await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
 

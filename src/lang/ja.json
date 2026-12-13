@@ -2054,6 +2054,14 @@
   "Suggest “{tag}” again": "「{tag}」を再び候補に出す",
   "“{tag}” is suggested again.": "「{tag}」は再び候補に出ます。",
   "Never suggest “{tag}”": "「{tag}」を今後候補に出さない",
-  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "「{tag}」は今後候補に出ません。リストは「設定 → タグの補助」にあります。"
+  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "「{tag}」は今後候補に出ません。リストは「設定 → タグの補助」にあります。",
+  "Undo “{label}” in every image it changed.": "変更したすべての画像で「{label}」を元に戻します。",
+  "Redo “{label}” in every image it changed.": "変更したすべての画像で「{label}」をやり直します。",
+  "Undo the last action on the images’ tags or captions.": "画像のタグまたはキャプションへの直前の操作を元に戻します。",
+  "Redo the action just undone.": "元に戻した操作をやり直します。",
+  "Undo the last change to this image’s caption.": "この画像のキャプションへの直前の変更を元に戻します。",
+  "Redo the change to this image’s caption that was just undone.": "この画像のキャプションで元に戻した変更をやり直します。",
+  "Undo the last change to this image’s tags.": "この画像のタグへの直前の変更を元に戻します。",
+  "Redo the change to this image’s tags that was just undone.": "この画像のタグで元に戻した変更をやり直します。"
  }
 }

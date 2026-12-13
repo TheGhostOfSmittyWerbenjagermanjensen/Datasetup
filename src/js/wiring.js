@@ -21,6 +21,7 @@ document.querySelectorAll('input[type=number]').forEach(el => el.addEventListene
 $('bOpen').onclick = openFolder;
 $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
+for (const id of ['bUndo', 'bRedo']) $(id).addEventListener('pointerenter', undoTips);      // what they would do can change without the rest of the page being redrawn
 $('bPrev').onclick = () => stepImage(-1); $('bNext').onclick = () => stepImage(1); $('bFit').onclick = fitView;
 document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('fText').oninput = applyFilter; wireFilters();

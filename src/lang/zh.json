@@ -2054,6 +2054,14 @@
   "Suggest “{tag}” again": "重新建议“{tag}”",
   "“{tag}” is suggested again.": "“{tag}”将重新被建议。",
   "Never suggest “{tag}”": "永不建议“{tag}”",
-  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "不再建议“{tag}”。列表位于“设置 → 标签辅助”。"
+  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "不再建议“{tag}”。列表位于“设置 → 标签辅助”。",
+  "Undo “{label}” in every image it changed.": "在其更改过的所有图像中撤销“{label}”。",
+  "Redo “{label}” in every image it changed.": "在其更改过的所有图像中重做“{label}”。",
+  "Undo the last action on the images’ tags or captions.": "撤销对图像标签或描述的上一次操作。",
+  "Redo the action just undone.": "重做刚撤销的操作。",
+  "Undo the last change to this image’s caption.": "撤销对此图像描述的上一次更改。",
+  "Redo the change to this image’s caption that was just undone.": "重做刚撤销的对此图像描述的更改。",
+  "Undo the last change to this image’s tags.": "撤销对此图像标签的上一次更改。",
+  "Redo the change to this image’s tags that was just undone.": "重做刚撤销的对此图像标签的更改。"
  }
 }

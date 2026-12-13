@@ -52,6 +52,8 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.keyboard.press('Control+y'); await page.keyboard.press('Control+Shift+z');
   ok(await val('tagText') === 'mychar,  long hair, smile ,long hair,', 'Ctrl+Y and Ctrl+Shift+Z bring them back', await val('tagText'));
   await page.click('#bUndo'); ok(await val('tagText') === 'mychar,  long hair', 'the Undo button works on the text box last used');
+  r = await page.evaluate(() => { document.getElementById('bUndo').dispatchEvent(new PointerEvent('pointerenter')); return [document.getElementById('bUndo').title, document.getElementById('bRedo').title]; });
+  ok(/^Undo the last change to this image’s tags\./.test(r[0]) && /^Redo the change to this image’s tags/.test(r[1]) && !/mask/.test(r[0] + r[1]), 'and its description speaks of this image’s tags, not of a mask', r);
   await page.click('#bRedo');
   ok(read('02_same_shape.txt') === null, 'nothing is written while typing');
   await save();

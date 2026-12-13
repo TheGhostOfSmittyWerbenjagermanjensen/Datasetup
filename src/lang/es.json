@@ -2054,6 +2054,14 @@
   "Suggest “{tag}” again": "Volver a sugerir «{tag}»",
   "“{tag}” is suggested again.": "«{tag}» vuelve a sugerirse.",
   "Never suggest “{tag}”": "No sugerir nunca «{tag}»",
-  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "«{tag}» ya no se sugiere. La lista está en Ajustes → Ayuda con etiquetas."
+  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "«{tag}» ya no se sugiere. La lista está en Ajustes → Ayuda con etiquetas.",
+  "Undo “{label}” in every image it changed.": "Deshace «{label}» en todas las imágenes que cambió.",
+  "Redo “{label}” in every image it changed.": "Rehace «{label}» en todas las imágenes que cambió.",
+  "Undo the last action on the images’ tags or captions.": "Deshace la última acción sobre las etiquetas o descripciones de las imágenes.",
+  "Redo the action just undone.": "Rehace la acción recién deshecha.",
+  "Undo the last change to this image’s caption.": "Deshace el último cambio en la descripción de esta imagen.",
+  "Redo the change to this image’s caption that was just undone.": "Rehace el cambio recién deshecho en la descripción de esta imagen.",
+  "Undo the last change to this image’s tags.": "Deshace el último cambio en las etiquetas de esta imagen.",
+  "Redo the change to this image’s tags that was just undone.": "Rehace el cambio recién deshecho en las etiquetas de esta imagen."
  }
 }
