@@ -24,6 +24,7 @@ run data2 tags.js        "tags and captions"                 --keep-running
 run data2 pick.js        "list, grid, selection, filter"     --keep-running
 run data2 bulk.js        "selected, bulk, dataset tags"      --keep-running
 run data2 move.js        "moving tags"                       --keep-running
+run data2 tagmenu.js     "a tag's menu"                      --keep-running
 run data2 crop.js        "cropping"                          --keep-running
 run data2 bak.js         "backups"                           --keep-running
 run data2 ac.js          "tag autocomplete"                  --keep-running

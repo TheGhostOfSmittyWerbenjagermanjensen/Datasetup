@@ -87,7 +87,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await page.evaluate(() => document.querySelector('#tagBox .tback').textContent === document.getElementById('tagText').value), 'the underlines leave the text itself exactly as typed');
   let p = await at('medium hair'); await page.mouse.click(p[0], p[1], { button: 'right' });
   r = await page.evaluate(() => ({ open: !document.getElementById('ctx').hidden, items: [...document.querySelectorAll('#ctx button')].map(b => b.textContent) }));
-  ok(r.open && r.items.length === 4 && r.items[0] === 'Remove “medium hair”' && r.items[1] === 'Remove “long hair”', 'a right-click on a marked tag offers to remove either of the two, to accept both in this image, or never to mark the pair', r);
+  ok(r.open && r.items.length >= 5 && r.items[0] === 'Remove “medium hair”' && r.items[1] === 'Remove “long hair”' && r.items[2] === 'Both are right in this image' && /^Never underline/.test(r.items[3]) && /^Never suggest “medium hair”$/.test(r.items[r.items.length - 1]), 'a right-click on a marked tag offers to remove either of the two, to accept both in this image, or never to mark the pair; what can be done with the tag itself follows', r);
   await page.locator('#ctx button').nth(2).click(); ok(await marks() === 'dress:sure' && await val() === 'mychar, dress, red dress, medium hair, long hair, smile', '“both are right in this image” stops marking that pair and changes no text', await marks());
   await page.keyboard.press('PageDown'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel.startsWith('02') && !document.getElementById('tagText').readOnly); await setText('medium hair, long hair, hat, red hat');
   ok(await marks() === 'medium hair:maybe,long hair:maybe,hat:sure', 'but only there: the same pair is still marked in another image', await marks());
@@ -100,7 +100,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.evaluate(() => Datasetup.setSetting('redunOk', [])); await page.keyboard.press('Control+z'); await page.keyboard.press('PageUp'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.entry.rel.startsWith('01') && !document.getElementById('tagText').readOnly);
   p = await at('dress'); await page.mouse.click(p[0], p[1], { button: 'right' }); await page.locator('#ctx button').nth(0).click();
   ok(await val() === 'mychar, red dress, medium hair, long hair, smile' && await marks() === '', 'removing from the menu takes that tag out', await val());
-  p = await at('smile'); await page.mouse.click(p[0], p[1], { button: 'right' }); ok(await page.evaluate(() => document.getElementById('ctx').hidden), 'a tag that is not marked keeps the browser’s own right-click menu');
+  p = await at('smile'); await page.mouse.click(p[0], p[1], { button: 'right' }); ok(await page.evaluate(() => { const m = document.getElementById('ctx'); return !m.hidden && m.querySelector('button').textContent === 'Remove from this image' && !/underline/.test(m.textContent); }), 'a tag that is not marked gets the menu for the tag alone'); await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   r = await page.evaluate(() => [Datasetup.tagFns.redundant()('dress, red dress, long hair, very long hair, hair'), Datasetup.tagFns.redundant()('red dress,  smile')]);
   ok(r[0] === 'red dress, long hair, very long hair' && r[1] === 'red dress,  smile', 'the Bulk action removes only the certain ones, and leaves a file with none exactly as it is', r);
@@ -123,7 +123,7 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.locator('#tagLines .tl input').nth(1).fill('shoes'); ok(await lmarks() === 'short hair:maybe,long hair:maybe', 'and the underlines follow what is typed in a line', await lmarks());
   await page.locator('#tagLines .tl input').nth(3).click({ button: 'right' });
   r = await page.evaluate(() => ({ open: !document.getElementById('ctx').hidden, items: [...document.querySelectorAll('#ctx button')].map(b => b.textContent) }));
-  ok(r.open && r.items.length === 4 && r.items[0] === 'Remove “short hair”', 'a right-click on a marked line gives the same menu', r);
+  ok(r.open && r.items.length >= 5 && r.items[0] === 'Remove “short hair”' && /^Never underline/.test(r.items[3]), 'a right-click on a marked line gives the same menu', r);
   await page.locator('#ctx button').nth(0).click();
   ok((await rows()).join(', ') === 'mychar, shoes, red dress, long hair, smile' && await lmarks() === '', 'and removing from it takes that line out', await rows());
   await page.click('#bTagLines'); await page.click('#tagText'); await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');

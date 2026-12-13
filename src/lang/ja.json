@@ -394,7 +394,6 @@
   "AI tools": "AI ツール",
   "Auto-tagging": "自動タグ付け",
   "Set up the tagger…": "タガーをセットアップ…",
-  "Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.": "タガーが候補に出さないタグ（「除外」リスト）です。カンマで区切るか、1 行に 1 つ書きます。ここから消すと再び候補に出ます。",
   "Suggest again the tags I left out for single images": "個別の画像で除外したタグを再び候補に出す",
   "Auto-captioning": "自動キャプション",
   "Set up the captioner…": "キャプショナーをセットアップ…",
@@ -575,7 +574,10 @@
   "Done": "完了",
   "Image list": "画像リスト",
   "Make thumbnails ahead of time": "サムネイルを先に作っておく",
-  "in this page": "このページ内"
+  "in this page": "このページ内",
+  "Tags never suggested": "候補に出さないタグ",
+  "These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.": "これらのタグは、タガーの結果にも、入力中の候補にも出ません。カンマで区切るか、1 行に 1 つずつ書きます。リストから消すと、再び候補に出ます。",
+  "Clear the list…": "リストを空にする…"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -884,7 +886,7 @@
   "atRating": "タガーによる画像のレーティングを候補に出します。rating:general、rating:sensitive、rating:questionable、rating:explicit のいずれかで書かれます。",
   "atSpaces": "long_hair を「long hair」と書きます。^_^ のような顔文字はアンダースコアを保ちます。",
   "atEscape": "括弧を \\( と \\) で書きます。強調として読まれないよう、一部の学習ツールで必要です。",
-  "atSkip": "どの画像でもタガーの結果に含めないタグを、カンマ区切りで書きます。空白とアンダースコアは同じものとして扱われます。この欄からタグを消すと再び候補に出ます。同じリストが設定にもあります。",
+  "atSkip": "タガーの結果にも入力中の候補にも出さないタグを、カンマ区切りで書きます。空白とアンダースコアは同じものとして扱われます。この欄からタグを消すと再び候補に出ます。同じリストが「設定 → タグの補助」にもあります。",
   "bAtRun": "選んだ画像のうち、まだ結果のないものにタガーを実行します（すべてに結果があれば、全部をもう一度実行します）。ファイルには何も書き込まれません。",
   "bAtStop": "処理中の画像が終わったら停止します。そこまでの結果は残ります。",
   "bAtAdd": "各画像にまだない候補のタグを末尾に追加します。選んだ画像のうち、結果のあるものに適用されます。保存するまで何も書き込まれず、「元に戻す」で取り消せます。",
@@ -970,7 +972,8 @@
   "sMem": "Datasetup がメモリに保持しているものです。クリックすると内訳を表示します。",
   "sName": "開いている画像です。右クリックすると、そのファイルをファイルマネージャーで表示できます。",
   "tagInfo": "この画像のタグファイルです。右クリックすると、ファイルマネージャーで表示できます。",
-  "capInfo": "この画像のキャプションファイルです。右クリックすると、ファイルマネージャーで表示できます。"
+  "capInfo": "この画像のキャプションファイルです。右クリックすると、ファイルマネージャーで表示できます。",
+  "bAtSkipClear": "確認のうえリストを空にし、リストにあったすべてのタグが再び候補に出るようにします。"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2038,6 +2041,19 @@
   "Mask: {name}": "マスク: {name}",
   "The folder is open. This file manager cannot be told which file to select.": "フォルダーを開きました。このファイルマネージャーでは、選択するファイルを指定できません。",
   "Showing a file in the file manager needs Datasetup’s server.": "ファイルマネージャーでファイルを表示するには、Datasetup のサーバーが必要です。",
-  "That file is not there yet. It is written when you save.": "そのファイルはまだありません。保存すると書き込まれます。"
+  "That file is not there yet. It is written when you save.": "そのファイルはまだありません。保存すると書き込まれます。",
+  "Empty the list of tags never suggested? The {n} tag on it would be suggested again.": "候補に出さないタグのリストを空にしますか？リストにある {n} 個のタグが再び候補に出るようになります。",
+  "Empty the list of tags never suggested? The {n} tags on it would be suggested again.": "候補に出さないタグのリストを空にしますか？リストにある {n} 個のタグが再び候補に出るようになります。",
+  "Empty it": "空にする",
+  "Remove from the {n} selected image": "選択中の {n} 枚の画像から削除",
+  "Remove from the {n} selected images": "選択中の {n} 枚の画像から削除",
+  "Remove from the {n} listed image": "リストに表示中の {n} 枚の画像から削除",
+  "Remove from the {n} listed images": "リストに表示中の {n} 枚の画像から削除",
+  "Remove from all {n} image in the folder": "フォルダー内の全 {n} 枚の画像から削除",
+  "Remove from all {n} images in the folder": "フォルダー内の全 {n} 枚の画像から削除",
+  "Suggest “{tag}” again": "「{tag}」を再び候補に出す",
+  "“{tag}” is suggested again.": "「{tag}」は再び候補に出ます。",
+  "Never suggest “{tag}”": "「{tag}」を今後候補に出さない",
+  "“{tag}” is no longer suggested. The list is under Settings → Tag help.": "「{tag}」は今後候補に出ません。リストは「設定 → タグの補助」にあります。"
  }
 }

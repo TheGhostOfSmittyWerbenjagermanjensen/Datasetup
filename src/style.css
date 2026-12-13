@@ -369,3 +369,5 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 #popMem{top:auto;bottom:34px;right:8px;width:400px} #popMem .ovhead{margin-bottom:0;justify-content:space-between} #memBody{display:grid;gap:8px}
 #popMem .ovrows .memsub{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-2px;white-space:normal} #popMem .memsub a{color:#8ab4f8}
 .memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}
+#ctx hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.pop .skipbtns{display:flex;justify-content:space-between;align-items:center}

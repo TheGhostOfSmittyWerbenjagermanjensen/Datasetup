@@ -404,6 +404,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 #popMem{top:auto;bottom:34px;right:8px;width:400px} #popMem .ovhead{margin-bottom:0;justify-content:space-between} #memBody{display:grid;gap:8px}
 #popMem .ovrows .memsub{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-2px;white-space:normal} #popMem .memsub a{color:#8ab4f8}
 .memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}
+#ctx hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
@@ -818,6 +820,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
+  <h3>Tags never suggested</h3>
+  <div class="note">These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.</div>
+  <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags never suggested"></textarea>
+  <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list…</button></div>
+  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
   <h3>Tag implications</h3>
   <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
   <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
@@ -846,9 +853,6 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
-  <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
-  <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags the tagger never suggests"></textarea>
-  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
   <h3>Auto-captioning</h3>
   <div class="btns"><button id="bCapSetup">Set up the captioner…</button></div>
   <h3>SAM 3.1</h3>
@@ -3696,7 +3700,14 @@ function onTextInput(kind) {
   T.redo.length = 0; T.at = now; T.text = ta.value;
   renderBack(kind); textInfo(kind); updateRow(e); updateUi(); showPanels(); tokEdited(e);
 }
+/* Undo in a text box takes back the last change to that image's text. When that change was an action on many
+   images (from Bulk, or from a tag's menu), the whole action goes, as it does on the other tabs. */
+function bulkIsNext(kind, redo) {
+  const ops = redo ? bulkRedo : bulkUndo, op = ops[ops.length - 1], e = curEntry(); if (!op || !e || op.items.length < 2) return false;
+  const it = op.items.find(i => i.e === e && i.kind === kind); return !!it && textState(e)[kind].text === (redo ? it.before : it.after);
+}
 function textUndo(kind, redo) {
+  if (bulkIsNext(kind, redo)) return bulkStep(redo);
   const e = curEntry(), T = e && texts.get(e.rel) && texts.get(e.rel)[kind]; if (!T) return;
   const from = redo ? T.redo : T.undo, to = redo ? T.undo : T.redo; if (!from.length) return;
   const ta = textBox(kind), s = from.pop();
@@ -4296,6 +4307,7 @@ function renderChips(box, list, total, which, find, sort, none) {
     const c = chipColor(o.label); if (c) b.style.color = c;
     b.append(o.label); const i = document.createElement('i'); i.textContent = o.badge || (which === 'some' ? `${o.n}/${total}` : o.n); b.append(i);
     b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, Ctrl-click to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, Ctrl-click to choose several, then use a button below.', { label: o.label, count: o.n });
+    if (which === 'some' || which === 'data') b.addEventListener('contextmenu', (e) => chipMenu(e, o.label));
     b.onclick = (e) => {
       if (e.ctrlKey || e.metaKey) { if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key); }
       else { const only = pick.size === 1 && pick.has(o.key); pick.clear(); if (!only) pick.add(o.key); }
@@ -4491,7 +4503,10 @@ function skipChange(rawKeys, add, e) {
   if (e) { const all = Object.assign({}, S.atSkipHere), k = hereKey(e), cur = new Set(all[k] || []); for (const t of rawKeys) add ? cur.add(t) : cur.delete(t); if (cur.size) all[k] = [...cur]; else delete all[k]; setSetting('atSkipHere', all); }
   else { const gone = new Set(rawKeys), kept = tagsOf(String(S.atSkip).replace(/\\/g, '')).filter(t => !gone.has(normText(t))); setSetting('atSkip', joinTags(add ? kept.concat(rawKeys) : kept)); }
 }
-function showSkipList() { const el = $('atSkipList'); if (el && document.activeElement !== el) el.value = tagsOf(S.atSkip).join(', '); }
+function showSkipList() {
+  const el = $('atSkipList'), n = tagsOf(S.atSkip).length; if (el && document.activeElement !== el) el.value = tagsOf(S.atSkip).join(', ');
+  $('atSkipCount').textContent = ltn(n, '{n} tag', '{n} tags'); $('bAtSkipClear').disabled = !n;
+}
 const pct = (p) => Math.round(p * 100) + '%';
 function deviceWords(d) { return d === 'cuda' ? lt('the graphics card') : d === 'directml' ? lt('the graphics card (DirectML)') : d === 'coreml' ? 'Core ML' : d === 'cpu' ? lt('the processor') : d === 'mock' ? lt('a stand-in model') : d || ''; }
 function drawAuto() {
@@ -4699,6 +4714,7 @@ function wireAuto() {
   $('tgPick').onchange = tgPickShow; $('bTgRemoveOne').onclick = tgRemoveOne;
   $('atModel').onchange = async () => { const id = $('atModel').value; $('atModel').blur(); if (!id) return; try { tgShow(await samApi('/api/tagger/pick?id=' + encodeURIComponent(id), 'POST')); } catch (e) { toast(e.message, true); } };
   $('atSkipList').onchange = () => setSetting('atSkip', joinTags([...new Set(tagsOf($('atSkipList').value.replace(/\\/g, '')))]));
+  $('bAtSkipClear').onclick = async () => { const n = tagsOf(S.atSkip).length; if (n && await ask(ltn(n, 'Empty the list of tags never suggested? The {n} tag on it would be suggested again.', 'Empty the list of tags never suggested? The {n} tags on it would be suggested again.'), [['yes', lt('Empty it'), true], ['no', lt('Cancel')]]) === 'yes') setSetting('atSkip', ''); };
   $('bAtHereReset').onclick = () => { const n = Object.keys(S.atSkipHere || {}).length; setSetting('atSkipHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   showSkipList();
   $('bTgUse').onclick = tgUse; $('bTgOwn').onclick = tgOwn; $('bTgCancel').onclick = tgCancel; $('bTgRemove').onclick = tgRemove;
@@ -4995,7 +5011,7 @@ function tcWrite(name) { return S.tcSpaces && name.length > 3 && /[a-z0-9]{2}/i.
 function tcCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); }
 /* Up to `most` suggestions for what has been typed. */
 function tcFind(typed, most) {
-  const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), take = (o) => { const k = normText(o.name); if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
+  const q = normText(typed), qu = q.replace(/ /g, '_'), out = [], seen = new Set(), never = skipKeys(), take = (o) => { const k = normText(o.name); if (never.has(k)) return; if (k === q && !o.via) { seen.add(k); return; } if (!seen.has(k)) { seen.add(k); out.push(o); } };
   if (!q) return out;
   for (const o of trFind(typed, most)) { o.write = tcWrite(o.name); take(o); }
   if (!tcMemo || tcMemo.era !== textsEra || tcMemo.n !== texts.size) tcMemo = { era: textsEra, n: texts.size, tags: [...tagCounts(state.entries).values()].sort((a, b) => b.n - a.n) };
@@ -6306,25 +6322,53 @@ function shownMarks(tags, e) { return !marksOn() ? tags.map(() => null) : redund
 function showRedunList() { const el = $('redunList'); if (el && document.activeElement !== el) el.value = (S.redunOk || []).map(k => k.replace('|', ' | ')).join('\n'); }
 /* A right-click on a marked tag: what can be done about it. Shift with the right-click gives the browser's own menu. */
 function redunMenu(e) {
-  const ta = $('tagText'); if (!marksOn() || e.shiftKey || ta.readOnly) return;
+  const ta = $('tagText'); if (e.shiftKey || ta.readOnly) return;
   const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
   redunMenuAt(e, tags, hit);
 }
-/* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. */
+/* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. The menu opens on
+   any tag: for an underlined one, what can be done about the pair comes first; then what can be done with the tag
+   itself, in this image, in many, or in what is suggested. */
 function redunMenuAt(e, tags, hit) {
-  if (!marksOn() || e.shiftKey || $('tagText').readOnly) return;
-  const mark = hit >= 0 ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
+  if (e.shiftKey || $('tagText').readOnly || hit < 0 || !tags[hit].text) return;
+  const mark = marksOn() ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null;
   e.preventDefault();
-  const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
-  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? ltf('“{a}” is implied by “{b}”.', { a: me, b: other }) : mark.kind === 'sure' ? ltf('“{a}” is already said by “{b}”.', { a: me, b: other }) : ltf('“{a}” and “{b}” may say the same thing.', { a: me, b: other }); menu.append(head);
+  const me = tags[hit].text, menu = $('ctx'); menu.textContent = '';
   const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
   const drop = (name) => setTagText(joinTags(tags.map(t => t.text).filter(t => t !== name)));
-  item(ltf('Remove “{tag}”', { tag: me }), () => drop(me)); item(ltf('Remove “{tag}”', { tag: other }), () => drop(other));
-  item(lt('Both are right in this image'), () => { const k = hereKey(curEntry()), all = Object.assign({}, S.redunHere); all[k] = (all[k] || []).concat(pairKey(me, other)); setSetting('redunHere', all); });
-  item(lt('Never underline this pair, in any image'), () => setSetting('redunOk', (S.redunOk || []).concat(pairKey(me, other))));
-  menu.hidden = false;
-  menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 6) + 'px';
+  if (mark) {
+    const other = tags[mark.other].text;
+    const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? ltf('“{a}” is implied by “{b}”.', { a: me, b: other }) : mark.kind === 'sure' ? ltf('“{a}” is already said by “{b}”.', { a: me, b: other }) : ltf('“{a}” and “{b}” may say the same thing.', { a: me, b: other }); menu.append(head);
+    item(ltf('Remove “{tag}”', { tag: me }), () => drop(me)); item(ltf('Remove “{tag}”', { tag: other }), () => drop(other));
+    item(lt('Both are right in this image'), () => { const k = hereKey(curEntry()), all = Object.assign({}, S.redunHere); all[k] = (all[k] || []).concat(pairKey(me, other)); setSetting('redunHere', all); });
+    item(lt('Never underline this pair, in any image'), () => setSetting('redunOk', (S.redunOk || []).concat(pairKey(me, other))));
+    menu.append(document.createElement('hr'));
+  }
+  tagMenuItems(menu, me, mark ? null : () => drop(me));
+  ctxAt(e, menu);
 }
+function ctxAt(e, menu) {
+  menu.hidden = false;
+  menu.style.left = Math.max(6, Math.min(e.clientX, innerWidth - menu.offsetWidth - 6)) + 'px'; menu.style.top = Math.max(6, Math.min(e.clientY, innerHeight - menu.offsetHeight - 6)) + 'px';
+}
+/* What can be done with one tag wherever it is shown: taken out of this image (`here` does that, where there is a
+   "this image"), out of the selected images, the listed ones or all of them, and kept out of what is suggested. */
+function tagMenuItems(menu, tag, here) {
+  const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+  const head = document.createElement('div'); head.className = 'note'; head.textContent = lq(tag); menu.append(head);
+  const from = (list) => applyBulk(ltf('Remove “{tag}”', { tag }), list, 'tags', tagFns.remove([tag]), true);
+  const all = state.entries, chosen = pickedEntries(), listed = all.filter(x => !x.hide);
+  if (here) item(lt('Remove from this image'), here);
+  if (chosen.length > 1 && chosen.length < all.length) item(ltn(chosen.length, 'Remove from the {n} selected image', 'Remove from the {n} selected images'), () => from(chosen));
+  if (listed.length && listed.length < all.length) item(ltn(listed.length, 'Remove from the {n} listed image', 'Remove from the {n} listed images'), () => from(listed));
+  if (all.length > 1) item(ltn(all.length, 'Remove from all {n} image in the folder', 'Remove from all {n} images in the folder'), () => from(all));
+  menu.append(document.createElement('hr'));
+  const key = normText(tag);
+  if (skipKeys().has(key)) item(ltf('Suggest “{tag}” again', { tag }), () => { skipChange([key], false); toast(ltf('“{tag}” is suggested again.', { tag })); });
+  else item(ltf('Never suggest “{tag}”', { tag }), () => { skipChange([key], true); toast(ltf('“{tag}” is no longer suggested. The list is under Settings → Tag help.', { tag })); });
+}
+/* A right-click on a tag's chip, in Selected or Dataset tags: the same, without a "this image". */
+function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); ctxAt(e, menu); }
 
 /* ============================================================ tag implications */
 /* On the sites the tags come from, some tags imply others: "cat ears" implies "animal ears", a character implies
@@ -7894,7 +7938,8 @@ const TIPS = {
   atChar: 'How sure the tagger must be of a character’s name before it is suggested. Kept high because a wrong name does more harm than a missing one.',
   atChars: 'Suggest the names of characters the tagger recognises.', atRating: 'Suggest the tagger’s rating of the image, written as rating:general, rating:sensitive, rating:questionable or rating:explicit.',
   atSpaces: 'Write long_hair as “long hair”. Faces such as ^_^ keep their underscores.', atEscape: 'Write brackets as \\( and \\), which some trainers need so that they are not read as emphasis.',
-  atSkip: 'Tags the tagger’s results never include, for any image, separated by commas. Spaces and underscores count as the same. Take a tag out of this box to have it suggested again; the same list is under Settings.',
+  atSkip: 'Tags never suggested, by the tagger or while you type, separated by commas. Spaces and underscores count as the same. Take a tag out of this box to have it suggested again; the same list is under Settings → Tag help.',
+  bAtSkipClear: 'Empty the list, after asking, so that every tag on it is suggested again.',
   bAtRun: 'Run the tagger on the chosen images that have no results yet (or on all of them again, once they all have). Nothing is written to any file.',
   bAtStop: 'Stop after the image being looked at. Results so far are kept.',
   bAtAdd: 'Add, at the end, the suggested tags each image does not have yet. Applies to the chosen images that have results. Nothing is written until you save, and Undo takes it back.',
@@ -8054,7 +8099,7 @@ if (MS) {
 }
 
 /* For scripted checks: the same entry points the buttons use. */
-window.Datasetup = { thumbCfg, revealItems, memParts, memNote, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
+window.Datasetup = { thumbCfg, revealItems, tcFind, memParts, memNote, busyBytes, langKeys, langSet, t: lt, I18N, secShow, secReveal, setTagText, tagRects2: tagRects, S, FACTORY, state, docs, setDirectory, gotoIndex, setSetting, setTool, undo, redo, saveCurrent, saveAll,
   growShrink, smoothEdges, copyMask, pasteMask, pastePrevious, gaussBlur, floodSelect, encodeGrayPng, decodePngMask, readMaskFile, canvasExact, openServerFolder, distSq, growCore,
   setWorkspace, texts, tidyTags, picked, tagRects, redundancy, hereKey, tokCount, tokRuns, setFilters, filt, ov, ovBucket, ovHeaderSize, rec, recSweep, recStore, dup, dupDescribe, dupRelation, cropPng, pretendNoise(v) { canvasExactMemo = !v; }, cropOpen, cropClose, get crop() { return crop; }, set crop(v) { crop = v; cropFit(null); cropShow(); requestDraw(); }, bakSub, inpErase, inpKeep, inpDiscard, get inpPending() { return inpPending; }, parseTagList, tcFind, tcLists, applyPure, tagFns, capFns, sugg, suggFor, fmtTag, capNew, stripThink, acPrompts, cnForce(o) { Object.assign(cnInfo, o); }, applyBulk, bulkStep, setPanelMode, get panelMode() { return panelMode; }, parseQuery, textMatch, loadAllTexts, extOf, textUndo, get ws() { return ws; },
   samArea, keyOf, resetAll, refill, holesArr, specksArr, solidSelect, addShape, selectNone, invertSelection, pickObject, selectionCov, rasterPolygon, splinePoints, tidyFound, exitApp, areaOutline, handleAt, shapeBox, wheelOpen, wheelClose, get wheel() { return wheel; }, get lasso() { return lasso; }, get user() { return USER; }, get tool() { return tool; }, get doc() { return doc; }, get view() { return view; } };

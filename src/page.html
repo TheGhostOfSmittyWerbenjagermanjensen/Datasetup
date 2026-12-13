@@ -449,6 +449,11 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
   <label class="c chk"><input type="checkbox" data-k="tcSpaces"><span>Write suggested tags with spaces, not underscores</span></label>
+  <h3>Tags never suggested</h3>
+  <div class="note">These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.</div>
+  <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags never suggested"></textarea>
+  <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list…</button></div>
+  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
   <h3>Tag implications</h3>
   <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
   <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
@@ -477,9 +482,6 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
   <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
-  <div class="note">Tags the tagger never suggests (the “Leave out” list), separated by commas or on lines of their own. Take one out to have it suggested again.</div>
-  <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags the tagger never suggests"></textarea>
-  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
   <h3>Auto-captioning</h3>
   <div class="btns"><button id="bCapSetup">Set up the captioner…</button></div>
   <h3>SAM 3.1</h3>

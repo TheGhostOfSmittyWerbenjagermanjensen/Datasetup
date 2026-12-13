@@ -38,7 +38,10 @@ function skipChange(rawKeys, add, e) {
   if (e) { const all = Object.assign({}, S.atSkipHere), k = hereKey(e), cur = new Set(all[k] || []); for (const t of rawKeys) add ? cur.add(t) : cur.delete(t); if (cur.size) all[k] = [...cur]; else delete all[k]; setSetting('atSkipHere', all); }
   else { const gone = new Set(rawKeys), kept = tagsOf(String(S.atSkip).replace(/\\/g, '')).filter(t => !gone.has(normText(t))); setSetting('atSkip', joinTags(add ? kept.concat(rawKeys) : kept)); }
 }
-function showSkipList() { const el = $('atSkipList'); if (el && document.activeElement !== el) el.value = tagsOf(S.atSkip).join(', '); }
+function showSkipList() {
+  const el = $('atSkipList'), n = tagsOf(S.atSkip).length; if (el && document.activeElement !== el) el.value = tagsOf(S.atSkip).join(', ');
+  $('atSkipCount').textContent = ltn(n, '{n} tag', '{n} tags'); $('bAtSkipClear').disabled = !n;
+}
 const pct = (p) => Math.round(p * 100) + '%';
 function deviceWords(d) { return d === 'cuda' ? lt('the graphics card') : d === 'directml' ? lt('the graphics card (DirectML)') : d === 'coreml' ? 'Core ML' : d === 'cpu' ? lt('the processor') : d === 'mock' ? lt('a stand-in model') : d || ''; }
 function drawAuto() {
@@ -246,6 +249,7 @@ function wireAuto() {
   $('tgPick').onchange = tgPickShow; $('bTgRemoveOne').onclick = tgRemoveOne;
   $('atModel').onchange = async () => { const id = $('atModel').value; $('atModel').blur(); if (!id) return; try { tgShow(await samApi('/api/tagger/pick?id=' + encodeURIComponent(id), 'POST')); } catch (e) { toast(e.message, true); } };
   $('atSkipList').onchange = () => setSetting('atSkip', joinTags([...new Set(tagsOf($('atSkipList').value.replace(/\\/g, '')))]));
+  $('bAtSkipClear').onclick = async () => { const n = tagsOf(S.atSkip).length; if (n && await ask(ltn(n, 'Empty the list of tags never suggested? The {n} tag on it would be suggested again.', 'Empty the list of tags never suggested? The {n} tags on it would be suggested again.'), [['yes', lt('Empty it'), true], ['no', lt('Cancel')]]) === 'yes') setSetting('atSkip', ''); };
   $('bAtHereReset').onclick = () => { const n = Object.keys(S.atSkipHere || {}).length; setSetting('atSkipHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   showSkipList();
   $('bTgUse').onclick = tgUse; $('bTgOwn').onclick = tgOwn; $('bTgCancel').onclick = tgCancel; $('bTgRemove').onclick = tgRemove;

@@ -17,6 +17,7 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
   - [Tag autocomplete](#tag-autocomplete)
   - [Token counts](#token-counts)
   - [Moving tags](#moving-tags)
+  - [A tag's menu](#a-tags-menu)
   - [Highlight groups](#highlight-groups)
   - [Selected](#selected)
   - [Bulk](#bulk)
@@ -258,6 +259,23 @@ later. It can be combined with the other filters. The switch is there only while
   to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
 
 Both are one step for Undo.
+
+### A tag's menu
+
+Right-click a tag, in the Tags box or in the one-per-line view, for what can be done with that tag:
+
+- **Remove from this image.**
+- **Remove from the selected images**, when several are selected; **from the listed images**, when a filter
+  narrows the list; or **from all images in the folder**. It first says how many images have the tag and asks.
+  It is one step for Undo, in any tab, and nothing is written until you save.
+- **Never suggest** puts the tag on the list of tags never suggested: the tagger's results leave it out, and so
+  do the suggestions while you type. The tag stays in the images that have it. The same entry then reads
+  **Suggest again**. This is a setting, so Undo does not take it back.
+- On an underlined tag, the choices for the pair come first (see [Redundant tags](#redundant-tags)), then these.
+- The chips on the **Selected** and **Dataset tags** tabs open the same menu, without "this image".
+- The list itself is under Settings → Tag help → **Tags never suggested**: add to it, edit it, or **Clear the
+  list…**. It is the tagger's **Leave out** list.
+- Hold Shift while right-clicking for the browser's own menu.
 
 ### Highlight groups
 
@@ -1174,7 +1192,7 @@ L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 | Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
 | Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
 | Tags and captions | File endings, what happens on save, token counts |
-| Tag help | Suggestions while typing, and the underlining of tags that may be redundant |
+| Tag help | Suggestions while typing, the tags never suggested, and the underlining of tags that may be redundant |
 | AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
 
 The box above them finds a setting wherever it is: type part of its name or of its description (the text shown

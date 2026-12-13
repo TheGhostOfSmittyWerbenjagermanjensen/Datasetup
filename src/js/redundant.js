@@ -46,23 +46,51 @@ function shownMarks(tags, e) { return !marksOn() ? tags.map(() => null) : redund
 function showRedunList() { const el = $('redunList'); if (el && document.activeElement !== el) el.value = (S.redunOk || []).map(k => k.replace('|', ' | ')).join('\n'); }
 /* A right-click on a marked tag: what can be done about it. Shift with the right-click gives the browser's own menu. */
 function redunMenu(e) {
-  const ta = $('tagText'); if (!marksOn() || e.shiftKey || ta.readOnly) return;
+  const ta = $('tagText'); if (e.shiftKey || ta.readOnly) return;
   const tags = tagRects(), hit = tags.findIndex(t => t.rects.some(q => e.clientX >= q.left - 2 && e.clientX <= q.right + 2 && e.clientY >= q.top && e.clientY <= q.bottom));
   redunMenuAt(e, tags, hit);
 }
-/* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. */
+/* The same for tag number `hit` of `tags` ([{text}]), which is how the one-per-line view asks. The menu opens on
+   any tag: for an underlined one, what can be done about the pair comes first; then what can be done with the tag
+   itself, in this image, in many, or in what is suggested. */
 function redunMenuAt(e, tags, hit) {
-  if (!marksOn() || e.shiftKey || $('tagText').readOnly) return;
-  const mark = hit >= 0 ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null; if (!mark) return;
+  if (e.shiftKey || $('tagText').readOnly || hit < 0 || !tags[hit].text) return;
+  const mark = marksOn() ? shownMarks(tags.map(t => t.text), curEntry())[hit] : null;
   e.preventDefault();
-  const me = tags[hit].text, other = tags[mark.other].text, menu = $('ctx'); menu.textContent = '';
-  const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? ltf('“{a}” is implied by “{b}”.', { a: me, b: other }) : mark.kind === 'sure' ? ltf('“{a}” is already said by “{b}”.', { a: me, b: other }) : ltf('“{a}” and “{b}” may say the same thing.', { a: me, b: other }); menu.append(head);
+  const me = tags[hit].text, menu = $('ctx'); menu.textContent = '';
   const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
   const drop = (name) => setTagText(joinTags(tags.map(t => t.text).filter(t => t !== name)));
-  item(ltf('Remove “{tag}”', { tag: me }), () => drop(me)); item(ltf('Remove “{tag}”', { tag: other }), () => drop(other));
-  item(lt('Both are right in this image'), () => { const k = hereKey(curEntry()), all = Object.assign({}, S.redunHere); all[k] = (all[k] || []).concat(pairKey(me, other)); setSetting('redunHere', all); });
-  item(lt('Never underline this pair, in any image'), () => setSetting('redunOk', (S.redunOk || []).concat(pairKey(me, other))));
-  menu.hidden = false;
-  menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 6) + 'px';
+  if (mark) {
+    const other = tags[mark.other].text;
+    const head = document.createElement('div'); head.className = 'note'; head.textContent = mark.kind === 'implied' ? ltf('“{a}” is implied by “{b}”.', { a: me, b: other }) : mark.kind === 'sure' ? ltf('“{a}” is already said by “{b}”.', { a: me, b: other }) : ltf('“{a}” and “{b}” may say the same thing.', { a: me, b: other }); menu.append(head);
+    item(ltf('Remove “{tag}”', { tag: me }), () => drop(me)); item(ltf('Remove “{tag}”', { tag: other }), () => drop(other));
+    item(lt('Both are right in this image'), () => { const k = hereKey(curEntry()), all = Object.assign({}, S.redunHere); all[k] = (all[k] || []).concat(pairKey(me, other)); setSetting('redunHere', all); });
+    item(lt('Never underline this pair, in any image'), () => setSetting('redunOk', (S.redunOk || []).concat(pairKey(me, other))));
+    menu.append(document.createElement('hr'));
+  }
+  tagMenuItems(menu, me, mark ? null : () => drop(me));
+  ctxAt(e, menu);
 }
+function ctxAt(e, menu) {
+  menu.hidden = false;
+  menu.style.left = Math.max(6, Math.min(e.clientX, innerWidth - menu.offsetWidth - 6)) + 'px'; menu.style.top = Math.max(6, Math.min(e.clientY, innerHeight - menu.offsetHeight - 6)) + 'px';
+}
+/* What can be done with one tag wherever it is shown: taken out of this image (`here` does that, where there is a
+   "this image"), out of the selected images, the listed ones or all of them, and kept out of what is suggested. */
+function tagMenuItems(menu, tag, here) {
+  const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+  const head = document.createElement('div'); head.className = 'note'; head.textContent = lq(tag); menu.append(head);
+  const from = (list) => applyBulk(ltf('Remove “{tag}”', { tag }), list, 'tags', tagFns.remove([tag]), true);
+  const all = state.entries, chosen = pickedEntries(), listed = all.filter(x => !x.hide);
+  if (here) item(lt('Remove from this image'), here);
+  if (chosen.length > 1 && chosen.length < all.length) item(ltn(chosen.length, 'Remove from the {n} selected image', 'Remove from the {n} selected images'), () => from(chosen));
+  if (listed.length && listed.length < all.length) item(ltn(listed.length, 'Remove from the {n} listed image', 'Remove from the {n} listed images'), () => from(listed));
+  if (all.length > 1) item(ltn(all.length, 'Remove from all {n} image in the folder', 'Remove from all {n} images in the folder'), () => from(all));
+  menu.append(document.createElement('hr'));
+  const key = normText(tag);
+  if (skipKeys().has(key)) item(ltf('Suggest “{tag}” again', { tag }), () => { skipChange([key], false); toast(ltf('“{tag}” is suggested again.', { tag })); });
+  else item(ltf('Never suggest “{tag}”', { tag }), () => { skipChange([key], true); toast(ltf('“{tag}” is no longer suggested. The list is under Settings → Tag help.', { tag })); });
+}
+/* A right-click on a tag's chip, in Selected or Dataset tags: the same, without a "this image". */
+function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); ctxAt(e, menu); }
 

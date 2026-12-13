@@ -101,6 +101,7 @@ function renderChips(box, list, total, which, find, sort, none) {
     const c = chipColor(o.label); if (c) b.style.color = c;
     b.append(o.label); const i = document.createElement('i'); i.textContent = o.badge || (which === 'some' ? `${o.n}/${total}` : o.n); b.append(i);
     b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, Ctrl-click to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, Ctrl-click to choose several, then use a button below.', { label: o.label, count: o.n });
+    if (which === 'some' || which === 'data') b.addEventListener('contextmenu', (e) => chipMenu(e, o.label));
     b.onclick = (e) => {
       if (e.ctrlKey || e.metaKey) { if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key); }
       else { const only = pick.size === 1 && pick.has(o.key); pick.clear(); if (!only) pick.add(o.key); }

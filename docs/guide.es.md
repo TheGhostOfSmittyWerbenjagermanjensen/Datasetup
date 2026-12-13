@@ -19,6 +19,7 @@ Todo lo que el [README](../README.es.md) deja fuera. Para SAM, véase [sam.es.md
   - [Autocompletado de etiquetas](#autocompletado-de-etiquetas)
   - [Recuentos de tokens](#recuentos-de-tokens)
   - [Mover etiquetas](#mover-etiquetas)
+  - [El menú de una etiqueta](#el-menú-de-una-etiqueta)
   - [Grupos de resaltado](#grupos-de-resaltado)
   - [Seleccionadas](#seleccionadas)
   - [En lote](#en-lote)
@@ -276,6 +277,25 @@ interruptor solo está ahí mientras se cuentan los tokens.
   anterior.
 
 Ambas cosas son un paso para Deshacer.
+
+### El menú de una etiqueta
+
+Un clic derecho en una etiqueta, en el cuadro de etiquetas o en la vista de una por línea, muestra lo que se puede
+hacer con ella:
+
+- **Quitar de esta imagen.**
+- **Quitar de las imágenes seleccionadas**, cuando hay varias seleccionadas; **de las imágenes listadas**, cuando
+  un filtro reduce la lista; o **de todas las imágenes de la carpeta**. Antes dice cuántas imágenes tienen la
+  etiqueta y pregunta. Es un solo paso para Deshacer, en cualquier pestaña, y no se escribe nada hasta guardar.
+- **No sugerir nunca** pone la etiqueta en la lista de etiquetas que nunca se sugieren: los resultados del
+  etiquetador la omiten, y también las sugerencias al escribir. La etiqueta sigue en las imágenes que la tienen.
+  La misma entrada pasa a decir **Volver a sugerir**. Es un ajuste, así que Deshacer no lo revierte.
+- En una etiqueta subrayada, primero van las opciones del par (véase [Etiquetas redundantes](#etiquetas-redundantes)) y después
+  estas.
+- Los chips de las pestañas **Seleccionadas** y **Etiquetas del dataset** abren el mismo menú, sin «esta imagen».
+- La lista está en Ajustes → Ayuda con etiquetas → **Etiquetas que nunca se sugieren**: se puede ampliar, editar
+  o **Vaciar la lista…**. Es la lista **Excluir** del etiquetador.
+- Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
 
 ### Grupos de resaltado
 
@@ -1273,7 +1293,7 @@ Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo 
 | Archivos y carpetas | Subcarpetas, copias de seguridad, las carpetas de los originales recortados y de los duplicados, la numeración al renombrar |
 | Máscaras | Dónde se guardan las máscaras y cómo se nombran, su tamaño y compresión, deshacer y memoria |
 | Etiquetas y descripciones | Terminaciones de archivo, qué ocurre al guardar, recuentos de tokens |
-| Ayuda con etiquetas | Sugerencias al escribir, y el subrayado de las etiquetas que pueden ser redundantes |
+| Ayuda con etiquetas | Sugerencias al escribir, las etiquetas que nunca se sugieren, y el subrayado de las etiquetas que pueden ser redundantes |
 | Herramientas de IA | Autoetiquetado, autodescripción, SAM 3.1 |
 
 La casilla que hay sobre ellas encuentra un ajuste esté donde esté: escribir parte de su nombre o de su
