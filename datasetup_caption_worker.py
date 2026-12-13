@@ -55,7 +55,8 @@ _state = {"llm": None, "args": None, "stage": "waiting", "since": time.time(), "
           "how": ""}
 # Which chat handler suits which model, for versions of llama-cpp-python that need one named. Looked for in the
 # model's file name, the first that matches; the names are those in llama-cpp-python's README.
-GUESSES = (("qwen3.5", "Qwen35ChatHandler"), ("qwen3.6", "Qwen35ChatHandler"), ("qwen3", "Qwen3VLChatHandler"),
+GUESSES = (("qwen3.5", "Qwen35ChatHandler"), ("qwen3.6", "Qwen35ChatHandler"), ("qwen3.8", "GenericMTMDChatHandler"),
+           ("qwen3", "Qwen3VLChatHandler"),
            ("qwen2", "Qwen25VLChatHandler"), ("gemma-4", "Gemma4ChatHandler"), ("gemma4", "Gemma4ChatHandler"),
            ("gemma-3", "Gemma3ChatHandler"), ("gemma3", "Gemma3ChatHandler"), ("minicpm-v-4.5", "MiniCPMv45ChatHandler"),
            ("minicpm-v-4_5", "MiniCPMv45ChatHandler"), ("minicpm", "MiniCPMv26ChatHandler"), ("glm-4.6", "GLM46VChatHandler"),
@@ -141,6 +142,45 @@ def make_handler(cls, mmproj, think):
     params = inspect.signature(cls.__init__).parameters
     key = "mmproj_path" if "mmproj_path" in params else "clip_model_path"
     return cls(**{key: mmproj}, **({"verbose": False} if "verbose" in params else {}), **think_args(params, think))
+
+
+THINK_MARKS = ("<think>", "</think>")
+
+
+def show_think_marks(llm):
+    """Some models (Qwen4 is one) mark the end of their thinking with a control token, and llama-cpp-python leaves
+    control tokens out of the text it returns: the thinking then runs straight into the caption with nothing between
+    them. Where a thinking mark is such a token, the model's tokenizer is wrapped so that the mark is written out as
+    text, which the page then takes away with the thinking before it. -> the marks that were hidden.
+    (That the mark is a hidden token in Qwen4 is said in the Qwen4 chat example of JamePeng's llama-cpp-python.)"""
+    hidden = {}
+    for mark in THINK_MARKS:
+        try:
+            ids = llm.tokenize(mark.encode(), add_bos=False, special=True)
+            if len(ids) == 1 and not llm.detokenize(ids).strip():
+                hidden[ids[0]] = mark.encode()
+        except Exception:
+            pass
+    inner = getattr(llm, "tokenizer_", None)
+    if not hidden or inner is None:
+        return []
+
+    class Shown(type(inner)):
+        def __init__(self):                        # the tokenizer it stands in for is already made
+            self.__dict__.update(inner.__dict__)
+
+        def detokenize(self, tokens, prev_tokens=None, special=False):
+            if special or not any(t in hidden for t in tokens):
+                return inner.detokenize(tokens, prev_tokens, special)
+            out, start = bytearray(), 0
+            for i, t in enumerate(tokens):
+                if t in hidden:
+                    out += inner.detokenize(tokens[start:i]) + hidden[t]
+                    start = i + 1
+            return bytes(out + inner.detokenize(tokens[start:]))
+
+    llm.tokenizer_ = Shown()
+    return [m.decode() for m in hidden.values()]
 
 
 def load_options(takes, opts):
@@ -343,6 +383,12 @@ def model(fallback=False):
         llm = Llama(mmproj_path=args.mmproj, **common)
         _state["how"] = "the model's own chat template"
     _state["llm"] = llm
+    try:
+        shown = show_think_marks(llm)
+        if shown:
+            say(f"This model's thinking marks ({', '.join(shown)}) are control tokens; they are written out so that the thinking can be told from the caption.")
+    except Exception as e:
+        say(f"The model's thinking marks could not be looked at: {e}")
     stage(f"ready ({_state['how']}; llama-cpp-python {getattr(llama_cpp, '__version__', '?')})")
     return llm
 
