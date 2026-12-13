@@ -4121,6 +4121,7 @@ function textMatch(e, q) {
 /* Read every text file once, so the filter can look through them. */
 function loadAllTexts() {
   if (allTextsState) return allTextsPromise;
+  if (!backend) { allTextsState = 2; return allTextsPromise = Promise.resolve(); }      // no folder is open, so there is nothing to read
   allTextsState = 1;
   const era = textsEra;
   allTextsPromise = (async () => {

@@ -104,6 +104,9 @@ const D = 'data2/', MANY = Array.from({ length: 80 }, () => 'red hat').join(', '
   r = await p2.evaluate(() => [Datasetup.tokCount('long hair'), document.getElementById('tokState').textContent]);
   ok(r[0] === null && /through Datasetup’s server/.test(r[1]), 'opened as a file, the page counts nothing and Settings says why', r);
 
+  await p2.goto('file://' + path.resolve(__dirname, '..', 'datasetup.html') + '?ws=tags'); await p2.click('#bLowTags'); await p2.waitForTimeout(500);
+  r = await p2.evaluate(() => [document.getElementById('toast').style.display, document.getElementById('toast').textContent, document.getElementById('bLowTags').classList.contains('on')]);
+  ok(r[0] !== 'block' && r[2], 'with no folder open, Dataset tags shows no message about text files it could not read', r);
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);
