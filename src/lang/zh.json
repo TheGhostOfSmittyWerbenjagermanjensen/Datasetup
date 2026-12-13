@@ -968,7 +968,8 @@
   "sName": "当前打开的图像。右键点击可在文件管理器中显示它的文件。",
   "tagInfo": "这张图像的标签文件。右键点击可在文件管理器中显示它。",
   "capInfo": "这张图像的描述文件。右键点击可在文件管理器中显示它。",
-  "bAtSkipClear": "询问确认后清空列表，使其中的所有标签重新被建议。"
+  "bAtSkipClear": "询问确认后清空列表，使其中的所有标签重新被建议。",
+  "bBigClose": "关闭弹出文本框，并把文本放回原处。（Esc）"
  },
  "msgs": {
   "the graphics card": "显卡",
@@ -2063,6 +2064,8 @@
   "tokens at most, for this model": "个 token 以内，此模型的上限",
   "Cut": "剪切",
   "The browser did not allow the clipboard to be used.": "浏览器不允许使用剪贴板。",
-  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "浏览器不允许读取剪贴板。请改用 Ctrl+V 粘贴。"
+  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "浏览器不允许读取剪贴板。请改用 Ctrl+V 粘贴。",
+  "This text is open in the pop-up text box. Click to bring it back.": "此文本已在弹出文本框中打开。点击可放回原处。",
+  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "在弹出文本框中打开此文本，文本框可移动并可随意放大。再按一次或按 Esc 放回原处。"
  }
 }

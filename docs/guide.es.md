@@ -209,6 +209,12 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
 
 - Cada archivo tiene su propia casilla de texto sin formato. Escribir, pegar y seleccionar como en cualquier
   casilla de texto.
+- El pequeño botón **⤢** en la esquina superior derecha de un cuadro de texto lo abre en el **cuadro de texto
+  emergente**: una ventana que flota sobre la página, que se arrastra por su barra y se redimensiona por su esquina
+  (el tamaño se recuerda). Es el mismo cuadro, con sus colores, sugerencias, menú y Deshacer, y la imagen y los paneles
+  siguen en uso a su lado. Esc, la ✕ o el mismo botón lo devuelven a su sitio. Todos los cuadros que pueden contener
+  mucho texto tienen el botón: entre ellos las instrucciones del generador de descripciones, las listas de Ajustes y
+  los prompts para ComfyUI.
 - Ctrl+Z y Ctrl+Y deshacen y rehacen en la casilla en la que se está escribiendo. Como ocurre con las máscaras,
   cada imagen conserva su texto sin guardar y su historial de deshacer mientras se miran otras.
 - Page Up y Page Down pasan a la imagen anterior y a la siguiente sin salir de la casilla.

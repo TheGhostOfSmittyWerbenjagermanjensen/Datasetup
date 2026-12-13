@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MIT
+// The pop-up text box: a long text field opens in a window that floats over the page, and is the same field there.
+const { chromium } = require('playwright');
+const fs = require('fs');
+let fails = 0;
+const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
+(async () => {
+  fs.writeFileSync('data2/01_jagged.txt', 'mychar, smile, dress, red dress'); fs.writeFileSync('data2/02_same_shape.txt', 'tree, sky');
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
+  page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
+  await page.goto('http://127.0.0.1:8765/?ws=tags'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
+  const st = () => page.evaluate(() => { const w = document.getElementById('bigText'), b = document.getElementById('bigBody').firstElementChild, r = w.getBoundingClientRect(); return { open: !w.hidden, name: document.getElementById('bigName').textContent, holds: b ? b.id || b.firstElementChild.id || b.firstElementChild.dataset.k : '', hole: document.querySelectorAll('.bighole').length, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top) }; });
+  let r;
+
+  // ---------------- every long text field has the button, in its top right corner, clear of the text
+  r = await page.evaluate(() => ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg'].filter(id => { const el = document.getElementById(id), w = el.classList.contains('tbox') ? el : el.parentElement; return !(w.querySelector(':scope > .xbtn') && w.querySelector('.xbtn').title); }).concat(['convMine', 'redunScales'].filter(k => !document.querySelector(`[data-k=${k}]`).parentElement.querySelector('.xbtn'))));
+  ok(r.length === 0, 'every field that can hold a lot of text has the button, with a description', r);
+  r = await page.evaluate(() => { const box = document.getElementById('tagBox'), b = box.querySelector('.xbtn').getBoundingClientRect(), q = box.getBoundingClientRect(), ta = document.getElementById('tagText'), s = getComputedStyle(ta); return [Math.round(b.top - q.top), Math.round(q.right - b.right), parseFloat(s.paddingRight) >= b.width + 4, getComputedStyle(box.querySelector('.tback')).paddingRight === s.paddingRight]; });
+  ok(r[0] <= 6 && r[1] <= 24 && r[2] && r[3], 'it sits in the top right corner, and the text and its colours stop short of it', r);
+
+  // ---------------- the Tags field in the window is the field itself
+  await page.click('#tagBox > .xbtn'); await page.waitForTimeout(300); r = await st();
+  ok(r.open && r.name === 'Tags' && r.holds === 'tagBox' && r.hole === 1 && r.w >= 500 && r.h >= 300, 'the button opens the field in a window, and a note keeps its place', r);
+  ok(await page.evaluate(() => document.activeElement.id === 'tagText'), 'the text is ready to type in');
+  await page.keyboard.press('Control+End'); await page.keyboard.type(', hat'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => Datasetup.texts.get(Datasetup.state.entries[0].rel).tags.text) === 'mychar, smile, dress, red dress, hat', 'typing there changes the image’s tags');
+  r = await page.evaluate(() => { const t = Datasetup.tagRects2().find(x => x.text === 'smile'), w = document.getElementById('bigText').getBoundingClientRect(); return t && t.rects[0].left > w.left && t.rects[0].right < w.right; });
+  ok(r, 'the tags are found where they now are, so their colours, underlines and menu follow');
+  r = await page.evaluate(() => { const t = Datasetup.tagRects2().find(x => x.text === 'smile').rects[0]; return [(t.left + t.right) / 2, (t.top + t.bottom) / 2]; }); await page.mouse.click(r[0], r[1], { button: 'right' }); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => { const m = document.getElementById('ctx'), w = document.getElementById('bigText'); return !m.hidden && +getComputedStyle(m).zIndex > +getComputedStyle(w).zIndex; }), 'the tag’s menu opens over the window'); await page.keyboard.press('Escape'); await page.mouse.click(600, 500); await page.waitForTimeout(150);
+  await page.click('#tagText'); await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.getElementById('tagText').value) === 'mychar, smile, dress, red dress', 'and Undo is the field’s own');
+  await page.evaluate(() => Datasetup.gotoIndex(1)); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => document.getElementById('tagText').value) === 'tree, sky' && (await st()).open, 'going to another image shows that image’s tags in the window, which stays open');
+  await page.evaluate(() => Datasetup.gotoIndex(0)); await page.waitForTimeout(400);
+
+  // ---------------- moved, sized, and put back
+  const bar = await page.evaluate(() => { const q = document.getElementById('bigBar').getBoundingClientRect(); return [q.left + 60, q.top + 10]; }); const was = await st();
+  await page.mouse.move(bar[0], bar[1]); await page.mouse.down(); await page.mouse.move(bar[0] - 120, bar[1] + 80, { steps: 4 }); await page.mouse.up(); r = await st();
+  ok(r.x === was.x - 120 && r.y === was.y + 80, 'dragging the bar moves the window', [was.x, was.y, r.x, r.y]);
+  await page.evaluate(() => { const w = document.getElementById('bigText'); w.style.width = '700px'; w.style.height = '500px'; });
+  await page.click('#tagText'); await page.keyboard.press('Escape'); await page.waitForTimeout(250); r = await st();
+  ok(!r.open && r.hole === 0 && await page.evaluate(() => document.getElementById('tagBox').parentElement.classList.contains('tsec') && document.activeElement.id === 'tagText'), 'Esc puts the field back in its place, still in use', r);
+  ok(await page.evaluate(() => Datasetup.S.bigW === 700 && Datasetup.S.bigH === 500), 'and the window’s size is remembered');
+  await page.click('#capBox > .xbtn'); await page.waitForTimeout(250); r = await st();
+  ok(r.open && r.name === 'Caption' && r.w === 700 && r.h === 500 && r.x === was.x - 120, 'another field opens at that size, where the window was left', r);
+  await page.click('#tagBox > .xbtn'); await page.waitForTimeout(250); r = await st(); ok(r.open && r.holds === 'tagBox' && r.hole === 1, 'opening one field puts the other back: one at a time', r);
+  await page.click('#bPmBulk'); await page.waitForTimeout(600); r = await st(); ok(!r.open && r.hole === 0, 'when the field’s own place goes out of sight, the window closes and the field goes home', r);
+
+  // ---------------- a field of a pop-up
+  await page.click('#bSettings'); await page.waitForTimeout(200); await page.evaluate(() => { const b = [...document.querySelectorAll('#setNav button')].find(x => /Tag help/.test(x.textContent)); b.click(); }); await page.waitForTimeout(200);
+  await page.evaluate(() => document.getElementById('atSkipList').parentElement.querySelector('.xbtn').click()); await page.waitForTimeout(250); r = await st();
+  ok(r.open && r.name === 'Tags never suggested' && !await page.evaluate(() => document.getElementById('popSettings').hidden), 'a field of Settings opens the same way, and Settings stays open', r);
+  await page.click('#atSkipList'); await page.keyboard.type('ugly'); await page.click('#bigName'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => Datasetup.S.atSkip.includes('ugly') && !document.getElementById('popSettings').hidden), 'what is typed there is kept as the setting, and clicking in the window does not close Settings');
+  await page.click('#bBigClose'); await page.waitForTimeout(200); r = await st(); ok(!r.open && !await page.evaluate(() => document.getElementById('popSettings').hidden), 'its ✕ closes the window alone', r);
+
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

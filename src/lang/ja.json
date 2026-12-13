@@ -968,7 +968,8 @@
   "sName": "開いている画像です。右クリックすると、そのファイルをファイルマネージャーで表示できます。",
   "tagInfo": "この画像のタグファイルです。右クリックすると、ファイルマネージャーで表示できます。",
   "capInfo": "この画像のキャプションファイルです。右クリックすると、ファイルマネージャーで表示できます。",
-  "bAtSkipClear": "確認のうえリストを空にし、リストにあったすべてのタグが再び候補に出るようにします。"
+  "bAtSkipClear": "確認のうえリストを空にし、リストにあったすべてのタグが再び候補に出るようにします。",
+  "bBigClose": "ポップアップのテキストボックスを閉じて、テキストを元の場所に戻します。（Esc）"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2063,6 +2064,8 @@
   "tokens at most, for this model": "トークンまで（このモデルの上限）",
   "Cut": "切り取り",
   "The browser did not allow the clipboard to be used.": "ブラウザーがクリップボードの使用を許可しませんでした。",
-  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "ブラウザーがクリップボードの読み取りを許可しませんでした。Ctrl+V で貼り付けてください。"
+  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "ブラウザーがクリップボードの読み取りを許可しませんでした。Ctrl+V で貼り付けてください。",
+  "This text is open in the pop-up text box. Click to bring it back.": "このテキストはポップアップのテキストボックスで開いています。クリックすると元に戻ります。",
+  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "このテキストをポップアップのテキストボックスで開きます。ボックスは移動でき、好きな大きさにできます。もう一度押すか Esc で元に戻ります。"
  }
 }

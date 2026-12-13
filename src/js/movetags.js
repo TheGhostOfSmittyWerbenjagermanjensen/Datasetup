@@ -150,7 +150,7 @@ function wireMoves() {
   $('bTagLines').onclick = () => setSetting('tagLines', !S.tagLines);
   ta.addEventListener('contextmenu', redunMenu);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').hidden && !e.target.closest('#ctx')) $('ctx').hidden = true; }, true);
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.stopPropagation(); } }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   $('bRedunScalesReset').onclick = () => { resetKeys(['redunScales', 'redunColours', 'redunColourOf']); toast(lt('The built-in scales and colours are back.')); };
   $('bRedunReset').onclick = () => { const n = Object.keys(S.redunHere || {}).length; setSetting('redunHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   $('redunList').onchange = () => { const list = []; for (const line of $('redunList').value.split('\n')) { const [a, b] = line.split('|'); if (a && b && normText(a) && normText(b)) list.push(pairKey(a, b)); } setSetting('redunOk', [...new Set(list)]); };

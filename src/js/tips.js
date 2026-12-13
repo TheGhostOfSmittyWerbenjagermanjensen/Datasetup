@@ -130,6 +130,7 @@ const TIPS = {
   bExCancel: 'Close this without copying anything.',
   bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
   bUndo: 'Undo the last change to this image’s mask.',
+  bBigClose: 'Close the pop-up text box and put the text back in its place. (Esc)',
   bRedo: 'Redo the change just undone.',
   bPrev: 'Go to the previous image in the list. Unsaved edits are kept.',
   bNext: 'Go to the next image in the list. Unsaved edits are kept.',

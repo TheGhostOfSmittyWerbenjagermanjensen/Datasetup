@@ -197,6 +197,11 @@ nothing is written until you save, and each action is one step for Undo.
 ### Editing
 
 - Each file has its own plain text box. Type, paste and select as in any text box.
+- The small **⤢** button in the top right corner of a text box opens it in the **pop-up text box**: a window that
+  floats over the page, to be dragged by its bar and sized by its corner (the size is remembered). It is the same
+  box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕
+  or the button again puts it back. Every box that can hold a lot of text has the button: the instructions for
+  the captioner, the lists in Settings and the prompts for ComfyUI among them.
 - Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
   and its undo history while you look at others.
 - Page Up and Page Down move to the previous and next image without leaving the box.

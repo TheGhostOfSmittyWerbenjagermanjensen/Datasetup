@@ -968,7 +968,8 @@
   "sName": "La imagen abierta. Clic derecho para mostrar sus archivos en el gestor de archivos.",
   "tagInfo": "El archivo de etiquetas de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
   "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
-  "bAtSkipClear": "Vacía la lista, tras preguntar, para que todas sus etiquetas vuelvan a sugerirse."
+  "bAtSkipClear": "Vacía la lista, tras preguntar, para que todas sus etiquetas vuelvan a sugerirse.",
+  "bBigClose": "Cierra el cuadro de texto emergente y devuelve el texto a su sitio. (Esc)"
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2063,6 +2064,8 @@
   "tokens at most, for this model": "tokens como máximo, para este modelo",
   "Cut": "Cortar",
   "The browser did not allow the clipboard to be used.": "El navegador no permitió usar el portapapeles.",
-  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "El navegador no permitió leer el portapapeles. Pegue con Ctrl+V."
+  "The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.": "El navegador no permitió leer el portapapeles. Pegue con Ctrl+V.",
+  "This text is open in the pop-up text box. Click to bring it back.": "Este texto está abierto en el cuadro de texto emergente. Haga clic para devolverlo aquí.",
+  "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "Abre este texto en el cuadro de texto emergente, que se puede mover y agrandar a voluntad. Pulse de nuevo, o Esc, para devolverlo."
  }
 }
