@@ -582,7 +582,7 @@ so and the first run asks first: each image, its tags and your instructions are 
   present caption, and `{name}` its file name.
 - The model is given the tags only where `{tags}` is written. Leave it out and the caption is written from the
   picture alone.
-- **Usual ones** brings back the instructions Datasetup starts with.
+- **Default** brings back the instructions Datasetup starts with.
 
 **The other settings.**
 

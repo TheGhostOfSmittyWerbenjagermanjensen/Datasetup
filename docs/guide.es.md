@@ -632,7 +632,7 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   (guardadas o no), `{caption}` en su descripción actual, y `{name}` en su nombre de archivo.
 - Al modelo se le dan las etiquetas solo donde está escrito `{tags}`. Si se omite, la descripción se escribe solo
   a partir de la imagen.
-- **Habituales** recupera las instrucciones con las que empieza Datasetup.
+- **Por defecto** recupera las instrucciones con las que empieza Datasetup.
 
 **Los demás ajustes.**
 

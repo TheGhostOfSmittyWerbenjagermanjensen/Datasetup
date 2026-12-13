@@ -216,7 +216,6 @@
   "Add after the caption": "追加到描述之后",
   "Instructions": "指令",
   "the system prompt": "系统提示词",
-  "Usual ones": "恢复默认",
   "Request": "请求",
   "sent with each image": "随每张图像发送",
   "<code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.": "<code>{tags}</code> 会替换为图像的标签，<code>{caption}</code> 为其现有描述，<code>{name}</code> 为其文件名。",
@@ -1242,7 +1241,6 @@
   "Datasetup’s own set-up for GGUF models was deleted.": "Datasetup 为 GGUF 模型所做的配置已删除。",
   "All of them are left to the model again.": "这些选项已全部重新交由模型决定。",
   "The model was unloaded. It loads again with the next caption.": "模型已卸载。下次生成描述时会重新加载。",
-  "The instructions are back to the usual ones.": "指令已恢复为默认内容。",
   "OK": "确定",
   "{n} image has unsaved changes.": "{n} 张图像有未保存的更改。",
   "{n} images have unsaved changes.": "{n} 张图像有未保存的更改。",
@@ -2062,6 +2060,7 @@
   "Undo the last change to this image’s caption.": "撤销对此图像描述的上一次更改。",
   "Redo the change to this image’s caption that was just undone.": "重做刚撤销的对此图像描述的更改。",
   "Undo the last change to this image’s tags.": "撤销对此图像标签的上一次更改。",
-  "Redo the change to this image’s tags that was just undone.": "重做刚撤销的对此图像标签的更改。"
+  "Redo the change to this image’s tags that was just undone.": "重做刚撤销的对此图像标签的更改。",
+  "The instructions are back to the default.": "指令已恢复为默认内容。"
  }
 }

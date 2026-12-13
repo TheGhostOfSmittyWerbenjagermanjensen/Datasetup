@@ -217,7 +217,6 @@
   "Add after the caption": "キャプションの後ろに追加",
   "Instructions": "指示",
   "the system prompt": "システムプロンプト",
-  "Usual ones": "既定に戻す",
   "Request": "依頼文",
   "sent with each image": "各画像と一緒に送信",
   "<code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.": "<code>{tags}</code> は画像のタグ、<code>{caption}</code> は現在のキャプション、<code>{name}</code> はファイル名に置き換わります。",
@@ -1242,7 +1241,6 @@
   "Datasetup’s own set-up for GGUF models was deleted.": "GGUF モデル用の Datasetup 独自のセットアップを削除しました。",
   "All of them are left to the model again.": "すべて再びモデルに任せるようにしました。",
   "The model was unloaded. It loads again with the next caption.": "モデルをアンロードしました。次のキャプション生成時に再び読み込まれます。",
-  "The instructions are back to the usual ones.": "指示を既定に戻しました。",
   "OK": "OK",
   "{n} image has unsaved changes.": "{n} 枚の画像に未保存の変更があります。",
   "{n} images have unsaved changes.": "{n} 枚の画像に未保存の変更があります。",
@@ -2062,6 +2060,7 @@
   "Undo the last change to this image’s caption.": "この画像のキャプションへの直前の変更を元に戻します。",
   "Redo the change to this image’s caption that was just undone.": "この画像のキャプションで元に戻した変更をやり直します。",
   "Undo the last change to this image’s tags.": "この画像のタグへの直前の変更を元に戻します。",
-  "Redo the change to this image’s tags that was just undone.": "この画像のタグで元に戻した変更をやり直します。"
+  "Redo the change to this image’s tags that was just undone.": "この画像のタグで元に戻した変更をやり直します。",
+  "The instructions are back to the default.": "指示を既定に戻しました。"
  }
 }

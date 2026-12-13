@@ -84,6 +84,8 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
+  r = await page.evaluate(() => { const d = document.getElementById('acAdv'), was = d.open; d.open = true; const q = s => document.querySelector(s).getBoundingClientRect(); const g = q('#acAdv .agrid'), st = q('[data-k=acStop]'), bt = q('#bAcAdvReset'); d.open = was; return [st.top - g.bottom, bt.top - st.bottom, document.getElementById('bAcSysReset').textContent]; });
+  ok(r[0] >= 4 && r[1] >= 4 && r[2] === 'Default', 'under Advanced, “Stop at” has room above and below it, and the instructions’ button is named Default', r);
   await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => Datasetup.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
 
   // ---------------- an image that already has a caption

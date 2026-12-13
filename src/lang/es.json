@@ -216,7 +216,6 @@
   "Add after the caption": "Añadir tras la descripción",
   "Instructions": "Instrucciones",
   "the system prompt": "el prompt de sistema",
-  "Usual ones": "Habituales",
   "Request": "Petición",
   "sent with each image": "se envía con cada imagen",
   "<code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.": "<code>{tags}</code> se convierte en las etiquetas de la imagen, <code>{caption}</code> en su descripción actual y <code>{name}</code> en su nombre de archivo.",
@@ -1242,7 +1241,6 @@
   "Datasetup’s own set-up for GGUF models was deleted.": "Se eliminó la instalación propia de Datasetup para los modelos GGUF.",
   "All of them are left to the model again.": "Todos vuelven a dejarse al modelo.",
   "The model was unloaded. It loads again with the next caption.": "El modelo se descargó de la memoria. Vuelve a cargarse con la siguiente descripción.",
-  "The instructions are back to the usual ones.": "Las instrucciones vuelven a ser las habituales.",
   "OK": "Aceptar",
   "{n} image has unsaved changes.": "{n} imagen tiene cambios sin guardar.",
   "{n} images have unsaved changes.": "{n} imágenes tienen cambios sin guardar.",
@@ -2062,6 +2060,7 @@
   "Undo the last change to this image’s caption.": "Deshace el último cambio en la descripción de esta imagen.",
   "Redo the change to this image’s caption that was just undone.": "Rehace el cambio recién deshecho en la descripción de esta imagen.",
   "Undo the last change to this image’s tags.": "Deshace el último cambio en las etiquetas de esta imagen.",
-  "Redo the change to this image’s tags that was just undone.": "Rehace el cambio recién deshecho en las etiquetas de esta imagen."
+  "Redo the change to this image’s tags that was just undone.": "Rehace el cambio recién deshecho en las etiquetas de esta imagen.",
+  "The instructions are back to the default.": "Las instrucciones vuelven a ser las predeterminadas."
  }
 }
