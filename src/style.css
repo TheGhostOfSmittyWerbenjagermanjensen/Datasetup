@@ -276,7 +276,7 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .tsec.rest{flex:1}
 /* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
    status bar and the part below it keeps a place. */
-#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:calc(10px + var(--sb))} #tpanel>.tsec.rest{min-height:120px}
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:var(--sb)} #tpanel>div[id^=pm]>.hgrip{position:sticky;bottom:0;z-index:1}      /* the divider stays in reach when the tab scrolls */ #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}

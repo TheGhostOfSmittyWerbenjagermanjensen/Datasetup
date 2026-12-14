@@ -220,7 +220,9 @@ alone: nothing is suggested there.
 - **Nothing is filled in by itself.** Keep typing and the list follows; a tag that is in no list is fine.
 - **Tab** or **Enter** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
   click works too, and Esc puts the list away. After the last tag in a box that takes several, a comma is added so
-  you can type the next.
+  you can type the next. A tag typed from its first letter straight in front of another one (`tag1, |tag2`) gets
+  suggestions too, and is set apart with a comma when you take one; typing inside a tag that is already there
+  suggests nothing.
 - **Where suggestions come from.** Tags your dataset already uses come first, with the number of images they are
   on. After them come the tags of a general list, the most common first, coloured by kind (character, copyright,
   artist, meta, species). A tag is also found by its other names: typing `longhair` suggests `long hair`.
@@ -1246,6 +1248,11 @@ a language model or another program answers. This guide, the SAM guide and the R
 languages. The translations were made with the help of AI and have not been reviewed by native speakers:
 corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
 language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
+
+**Settings → General → Text size** sets how large the text and controls are in each part of the page, in per cent:
+each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
+divider above the Highlight section can be dragged in every tab to share the room between the tab and Highlight;
+a double-click puts it back.
 
 Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
 current values as your own defaults and reset everything to them, or to the original values. To reset less:

@@ -65,6 +65,19 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   ok(await val('tagText') === '^_^, long_hair, ', 'and with spaces unticked every tag does', await val('tagText'));
   await set('tcSpaces', true);
 
+  // ---------------- a tag typed in front of another
+  await page.click('#tagText'); await page.keyboard.press('Control+a'); await page.keyboard.type('mychar, smile', { delay: 10 }); await page.keyboard.press('Escape');
+  await page.keyboard.press('Home'); for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('long h', { delay: 15 }); await settle(); r = await rows();
+  ok(r && r[0].startsWith('long hair') && await val('tagText') === 'mychar, long hsmile', 'a tag typed from its first letter in front of another one gets suggestions too', [r, await val('tagText')]);
+  await page.keyboard.press('Tab'); await settle();
+  ok(await val('tagText') === 'mychar, long hair, smile' && await page.evaluate(() => document.getElementById('tagText').selectionStart) === 19, 'taking one puts it there with a comma after it, and the caret after that', await val('tagText'));
+  await page.keyboard.press('Home'); for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight'); await page.keyboard.type('ha', { delay: 15 }); await settle(); r = await rows();
+  ok(r === null && await val('tagText') === 'mychahar, long hair, smile', 'typing inside a tag that is already there suggests nothing, as before', [r, await val('tagText')]);
+  await page.keyboard.press('Home'); await page.keyboard.type('re', { delay: 15 }); await settle(); r = await rows(); await page.keyboard.press('Tab'); await settle();
+  ok(r && /^[^,]+, mychahar, long hair, smile$/.test(await val('tagText')), 'at the very start of the box too', [r && r[0], await val('tagText')]);
+  await page.keyboard.press('Control+a'); await page.keyboard.type('^_^, long_hair, ', { delay: 5 }); await page.keyboard.press('Escape'); await set('tcSpaces', false); await set('tcSpaces', true);
+
   // ---------------- the key
   await set('tcKey', 'Enter'); await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type('hat', { delay: 15 }); await settle(); await page.keyboard.press('Tab'); await settle();
   ok(await val('tagText') === '^_^, long_hair, hat', 'with Enter chosen, Tab no longer takes a suggestion', await val('tagText'));

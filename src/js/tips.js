@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ descriptions */
 /* One short description per control, shown when the pointer rests on it or on its name. */
+const SZ_TIP = "How large the text and controls of this part of the page are, in per cent of the usual size. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.";
 const TIPS = {
   size: 'Brush width in mask pixels.',
   soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre.',
@@ -227,6 +228,7 @@ const TIPS = {
   bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
+  szImage: SZ_TIP, szSel: SZ_TIP, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',

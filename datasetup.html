@@ -311,7 +311,7 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .tsec.rest{flex:1}
 /* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
    status bar and the part below it keeps a place. */
-#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:calc(10px + var(--sb))} #tpanel>.tsec.rest{min-height:120px}
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:var(--sb)} #tpanel>div[id^=pm]>.hgrip{position:sticky;bottom:0;z-index:1}      /* the divider stays in reach when the tab scrolls */ #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -689,7 +689,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="brow"><span>Language</span><button id="bBulkTr">Translate</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
-    <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
+    <div class="hgrip" id="tgripBulk"></div>
   </div>
   <div id="pmAuto" hidden>
     <section class="tsec">
@@ -794,9 +794,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="thead"><b>Caption now</b><span class="note"></span><button id="bAcNowCopy" class="ic cpy" data-of="acNow"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <div id="acNow" tabindex="0"></div>
     </section>
-    <div class="hgrip" style="cursor:default"></div>
+    <div class="hgrip" id="tgripCapTab"></div>
   </div>
-  <section class="tsec rest">
+  <section class="tsec rest" id="lowSec">
     <div class="thead"><span class="seg"><button id="bLowHl" class="on">Highlight</button><button id="bLowTags">Dataset tags</button></span><span id="dataInfo" class="note"></span>
       <span class="lowHlOnly" style="display:inline-flex;gap:6px"><button id="bHlOpen" class="ic"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/> <path d="m7 9 5-5 5 5"/></svg></button><button id="bHlShut" class="ic"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/> <path d="m7 4 5 5 5-5"/></svg></button><button id="bHlAdd" class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></svg></button></span>
       <input type="text" id="dataFind" class="lowTagsOnly" placeholder="Search" spellcheck="false" aria-label="Search the dataset’s tags"><select id="dataSort" class="lowTagsOnly" aria-label="Order"><option value="count">Most used first</option><option value="name">A to Z</option></select></div>
@@ -832,6 +832,16 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  <h3>Text size</h3>
+  <div class="note">The size of the text and controls in each part of the page, in per cent. 100 is the usual size.</div>
+  <label class="c two"><span>This image</span><input type="number" data-k="szImage" min="80" max="200" step="5"></label>
+  <label class="c two"><span>Selected</span><input type="number" data-k="szSel" min="80" max="200" step="5"></label>
+  <label class="c two"><span>Bulk</span><input type="number" data-k="szBulk" min="80" max="200" step="5"></label>
+  <label class="c two"><span>Auto-tag</span><input type="number" data-k="szAuto" min="80" max="200" step="5"></label>
+  <label class="c two"><span>Auto-caption</span><input type="number" data-k="szCap" min="80" max="200" step="5"></label>
+  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="szLow" min="80" max="200" step="5"></label>
+  <label class="c two"><span>File list</span><input type="number" data-k="szFiles" min="80" max="200" step="5"></label>
+  <label class="c two"><span>Masks panel</span><input type="number" data-k="szMasks" min="80" max="200" step="5"></label>
   <h3>Colours</h3>
   <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   </section>
@@ -1206,7 +1216,7 @@ const FACTORY = {
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
-  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
+  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, szImage: 100, szSel: 100, szBulk: 100, szAuto: 100, szCap: 100, szLow: 100, szFiles: 100, szMasks: 100,
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acEffort: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
@@ -1325,7 +1335,8 @@ function onSetting(k) {
   if (k.startsWith('tok')) { tokShow(); kindOptions(); applyFilter(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
-  if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
+  if (k === 'allBoxH' || k === 'someH' || k === 'autoH' || k === 'bulkH' || k === 'capH') applyTextLayout();
+  if (k.startsWith('sz')) applySizes();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
   if (k.startsWith('ac')) showPanels();
   if (k === 'listMode') applyListMode(true);
@@ -4042,6 +4053,23 @@ function applyTextLayout() {
   $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px'); $('app').style.setProperty('--fw', clamp(S.filesW, 170, 900) + 'px');
   $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
   $('allBox').style.height = clamp(S.allBoxH, 50, 600) + 'px'; $('someChips').style.height = clamp(S.someH, 60, 900) + 'px'; $('suggChips').style.height = clamp(S.autoH, 60, 900) + 'px';
+  for (const [id, key] of [['pmBulk', 'bulkH'], ['pmCap', 'capH']]) $(id).style.height = S[key] ? clamp(S[key], 120, 4000) + 'px' : '';      // 0: as tall as what is in it
+}
+/* The size of the text and controls of each part of the page, in per cent, set under Settings. */
+const SIZES = [['szImage', 'pmImage'], ['szSel', 'pmSel'], ['szBulk', 'pmBulk'], ['szAuto', 'pmAuto'], ['szCap', 'pmCap'], ['szLow', 'lowSec'], ['szFiles', 'files'], ['szMasks', 'panel']];
+function applySizes() { for (const [key, id] of SIZES) { const z = clamp(Number(S[key]) || 100, 80, 200); $(id).style.zoom = z === 100 ? '' : String(z / 100); } }
+/* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
+   scrolls inside it; the part below takes the rest. Never taller than what the tab holds. Double-click: as tall as that. */
+function dragFace(el, face, key) {
+  el.title = lt('Drag to resize. Double-click to put it back to its usual size.'); el.style.cursor = '';
+  el.addEventListener('dblclick', () => { setSetting(key, 0); });
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const z = parseFloat(face.style.zoom) || 1, from = e.clientY, was = face.offsetHeight, kept = face.style.height; face.style.height = ''; const most = face.scrollHeight; face.style.height = kept;
+    const move = (m) => { const h = clamp(Math.round(was + (m.clientY - from) / z), 120, most); S[key] = h >= most ? 0 : h; applyTextLayout(); };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); saveSettings(); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
 function dragSize(el, key, axis, sign, lo, hi) {
@@ -4072,6 +4100,7 @@ function wireTexts() {
   $('bHlAdd').onclick = addHlGroup; $('bHlOpen').onclick = () => hlAll(true); $('bHlShut').onclick = () => hlAll(false);
   $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
   dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
+  dragFace($('tgripBulk'), $('pmBulk'), 'bulkH'); dragFace($('tgripCapTab'), $('pmCap'), 'capH'); applySizes();
   dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
   applyTextLayout(); renderHl(); kindOptions(); wireColorPicker();
 }
@@ -5298,12 +5327,26 @@ function tcFind(typed, most) {
   }
   return out.slice(0, most);
 }
-/* The tag being typed in `el`: from the last comma or line break to the caret, when nothing but space follows in it. */
+/* What has just been typed in one go, without the caret being put elsewhere in between: { el, start, end }. It tells a
+   tag being typed in front of another from a change made inside a tag that was already there. */
+let tcRun = null;
+function tcTyped(el, e) {
+  const c = el.selectionStart, n = e && e.inputType === 'insertText' && e.data ? e.data.length : 0;
+  if (n) { if (tcRun && tcRun.el === el && tcRun.end === c - n) tcRun.end = c; else tcRun = { el, start: c - n, end: c }; }
+  else if (e && /^deleteContent/.test(e.inputType || '') && tcRun && tcRun.el === el && c >= tcRun.start && c <= tcRun.end) tcRun.end = c;
+  else tcRun = null;
+}
+/* The tag being typed in `el`: from the last comma or line break to the caret. Usually nothing but space may follow
+   it before the next comma. In a box that takes several tags, a tag typed from its first letter straight in front of
+   another one counts too (`mid`): "tag1, ha|tag2" is the tag "ha" being added before tag2. */
 function tcToken(el) {
   const v = el.value, c = el.selectionStart; if (c !== el.selectionEnd || el.readOnly) return null;
   let a = Math.max(v.lastIndexOf(',', c - 1), v.lastIndexOf('\n', c - 1)) + 1; while (a < c && v[a] === ' ') a++;
   let b = c; while (b < v.length && v[b] !== ',' && v[b] !== '\n') b++;
-  if (v.slice(c, b).trim()) return null;
+  if (v.slice(c, b).trim()) {
+    if (!(TC_BOXES[el.id] && tcRun && tcRun.el === el && tcRun.end === c && a >= tcRun.start && c > a)) return null;
+    return { start: a, end: c, tail: c, text: v.slice(a, c), mid: true };
+  }
   return { start: a, end: c, tail: b, text: v.slice(a, c) };
 }
 function tcClose() { clearTimeout(tcTimer); if (tcOpen) { tcOpen = null; $('tc').hidden = true; } }
@@ -5344,7 +5387,8 @@ function tcDraw(t) {
 function tcAccept() {
   const o = tcOpen; if (!o) return; const el = o.el, t = tcToken(el), it = o.items[o.sel]; tcClose(); if (!t || !it) return;
   const v = el.value, more = TC_BOXES[el.id] && !v.slice(t.end).trim();        // several tags may go here, and this is the last: be ready for the next
-  const put = it.write + (more ? ', ' : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length;
+  const put = it.write + (more ? ', ' : t.mid ? (v[t.end] === ' ' ? ',' : ', ') : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length + (t.mid && v[t.end] === ' ' ? 1 : 0);      // in front of another tag: a comma sets them apart
+  tcRun = null;
   if (el.id === 'tagText') setTagText(text, caret);
   else { el.value = text; el.setSelectionRange(caret, caret); el.dispatchEvent(new Event('input', { bubbles: true })); }
 }
@@ -5381,7 +5425,7 @@ async function tcGet() {
   toast(lt('The tag list is ready.'));
 }
 function wireComplete() {
-  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
+  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', (e) => { tcTyped(el, e); tcLook(el); }); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
   $('bTcGet').onclick = tcGet;
   $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
   $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; const text = await f.text(); tcLists.set('file', parseTagList(text, 'file')); memNote('tc:file', text.length, () => !!tcLists.get('file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
@@ -8168,6 +8212,7 @@ async function exitApp() {
 
 /* ============================================================ descriptions */
 /* One short description per control, shown when the pointer rests on it or on its name. */
+const SZ_TIP = "How large the text and controls of this part of the page are, in per cent of the usual size. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.";
 const TIPS = {
   size: 'Brush width in mask pixels.',
   soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre.',
@@ -8394,6 +8439,7 @@ const TIPS = {
   bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
+  szImage: SZ_TIP, szSel: SZ_TIP, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',

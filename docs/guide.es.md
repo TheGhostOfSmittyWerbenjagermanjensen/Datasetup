@@ -235,7 +235,9 @@ de En lote (para etiquetas, no para descripciones). El filtro se deja como está
   lista es válida.
 - **Tab** o **Enter** pone la sugerencia resaltada en lugar de lo escrito, las flechas arriba y abajo eligen otra, un clic
   también sirve, y Esc retira la lista. Tras la última etiqueta de una casilla que admite varias, se añade una
-  coma para poder escribir la siguiente.
+  coma para poder escribir la siguiente. Una etiqueta escrita desde su primera letra justo delante de otra
+  (`tag1, |tag2`) también recibe sugerencias, y al aceptar una queda separada con una coma; escribir dentro de una
+  etiqueta que ya existe no sugiere nada.
 - **De dónde proceden las sugerencias.** Primero van las etiquetas que el dataset ya usa, con el número de
   imágenes en que están. Después van las etiquetas de una lista general, primero las más comunes, coloreadas por
   tipo (personaje, copyright, artista, meta, especie). Una etiqueta también se encuentra por sus otros nombres:
@@ -1354,6 +1356,11 @@ programa. Esta guía, la guía de SAM y el README también están en los tres id
 con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones son bienvenidas. Las etiquetas,
 las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
 la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
+
+**Ajustes → General → Tamaño del texto** fija el tamaño del texto y los controles de cada parte de la página, en
+porcentaje: cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
+el panel de máscaras. Y el divisor situado sobre la sección de resaltado puede arrastrarse en todas las pestañas para
+repartir el espacio entre la pestaña y el resaltado; un doble clic lo devuelve a su sitio.
 
 Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
 valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para
