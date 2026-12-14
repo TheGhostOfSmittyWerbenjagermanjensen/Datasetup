@@ -142,7 +142,7 @@ kbd:empty{display:none}
 #popSam .row input,#popTag .row input,#popCap .row input,#popCap .row select{flex:1;min-width:0}
 #popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:4px;margin-bottom:-3px}
 /* What a pop-up holds inside a wrapper is spaced as what it holds directly is: nothing touches its neighbour. */
-#samSetupBody:not([hidden]),#tgBody:not([hidden]),#cnBody:not([hidden]),#cnServer:not([hidden]),#cnLlama:not([hidden]),#cnHf:not([hidden]),#gnBody:not([hidden]){display:grid;gap:6px;min-width:0}
+#samSetupBody:not([hidden]),#tgBody:not([hidden]),#cnBody:not([hidden]),#cnServer:not([hidden]),#cnLlama:not([hidden]),#cnHf:not([hidden]),#gnBody:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 #gnBody .lbl{margin-top:4px;margin-bottom:-3px}
 #samProblems{color:var(--warn)}
 #samProblems div{margin-top:4px}
@@ -161,7 +161,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:4px} header button{padding:4px 4px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
+header{gap:4px} header button{padding:4px 3px;gap:3px} header .sep{margin:0} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
