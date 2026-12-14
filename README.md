@@ -239,7 +239,7 @@ written until you save.
 
 - **Models:** WD v3 and WD 1.4, PixAI, JoyTag, Idolsankaku and Camie can be downloaded from the panel; others of
   the same kinds work from a folder you name.
-- **Set-up:** **Settings → AI tools → Set up the tagger…**. Use a program on this computer whose Python has
+- **Set-up:** **Settings → AI tools → Set up the tagger**. Use a program on this computer whose Python has
   `onnxruntime`, or let Datasetup make its own environment. It needs Datasetup's server.
 
 More in the [full guide](docs/guide.md#auto-tagging).
@@ -251,7 +251,7 @@ Datasetup does not include a model; it uses one you run yourself.
 
 - **Three ways to reach a model:** a program with a server (LM Studio, llama.cpp's server, KoboldCpp, Ollama), a
   GGUF file, or a safetensors model.
-- **Set-up:** **Settings → AI tools → Set up the captioner…**. It needs Datasetup's server.
+- **Set-up:** **Settings → AI tools → Set up the captioner**. It needs Datasetup's server.
 
 More in the [full guide](docs/guide.md#auto-captioning).
 
@@ -306,7 +306,7 @@ object, and it is filled in to match its surroundings.
 
 - **Erase** fills the marked place with the LaMa model, which Datasetup downloads on first use (208 MB). It is
   good at plain surroundings such as sky, walls and fabric.
-- **Generate…** sends the marked place to your own ComfyUI, with a prompt and a workflow you built there, for
+- **Generate** sends the marked place to your own ComfyUI, with a prompt and a workflow you built there, for
   cases LaMa cannot handle.
 - **Nothing is written** until you press **Keep**; the original goes to the backups.
 
@@ -320,13 +320,13 @@ More in the guide: [erasing](docs/guide.md#erasing-from-the-image-inpainting) an
 Hold **Q** over the image and a ring of eight actions opens at the pointer. Move towards one and let go to run
 it. Let go in the centre, or press Esc, to cancel.
 
-The mouse wheel changes the highlighted action's amount, and **Keys → Customise the action wheel…** sets which
+The mouse wheel changes the highlighted action's amount, and **Keys → Customise the action wheel** sets which
 action sits where. Layers, the quick tap and the editor are in the [full guide](docs/guide.md#action-wheel).
 
 ## SAM 3.1 integration (optional)
 
 SAM masks an object from a click, or from a few words describing it. It needs a Python with PyTorch and the
-SAM 3.1 model file on your computer. Start Datasetup through its server and open **Settings → AI tools → Set up SAM…**.
+SAM 3.1 model file on your computer. Start Datasetup through its server and open **Settings → AI tools → Set up SAM**.
 
 <img src="docs/images/sam-setup.png" alt="The Set up SAM panel: a program folder, a model file, and Datasetup's own set-up" width="440">
 
@@ -381,7 +381,7 @@ More in the [full guide](docs/guide.md#cropping).
 
 ### Rename and number
 
-The arrow on **Save all** has **Rename and number…**, which gives the images one name and a running number in
+The arrow on **Save all** has **Rename and number**, which gives the images one name and a running number in
 the order of the list, such as `meadow_001.jpg`. Tags, captions, masks and backups are renamed with their image,
 and it can be undone. More in the [full guide](docs/guide.md#rename-and-number).
 
@@ -389,7 +389,7 @@ and it can be undone. More in the [full guide](docs/guide.md#rename-and-number).
 
 <img src="docs/images/save-menu.png" alt="The arrow on the Save all button, open, with Export for training in its menu" width="420">
 
-The arrow on **Save all** opens **Export for training…**. It copies the images with their tags, captions and
+The arrow on **Save all** opens **Export for training**. It copies the images with their tags, captions and
 masks into another folder, leaves out the `originals`, `backups` and `duplicates` folders, and puts the masks where
 the trainer you name looks for them: OneTrainer, Fizgig, ai-toolkit or kohya's scripts. On the way the images can
 be made no larger than your training size, and written in one format; their masks follow. Nothing in the open

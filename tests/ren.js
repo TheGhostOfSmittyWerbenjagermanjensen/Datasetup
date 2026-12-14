@@ -24,7 +24,7 @@ const D = 'data/', tree = () => { const o = []; const walk = (p, pre) => { for (
   ok(tree().includes('backups/a_gray8.txt'), 'a backup exists to follow its image');
   await page.click('#bSaveMore');
   r = await page.evaluate(() => [document.getElementById('bRename').textContent.trim(), document.getElementById('bRenUndo').hidden, !!document.getElementById('bRename').title]);
-  ok(r[0] === 'Rename and number…' && r[1] && r[2], 'the menu on Save all has “Rename and number…”, and no undo while nothing was renamed', r);
+  ok(r[0] === 'Rename and number' && r[1] && r[2], 'the menu on Save all has “Rename and number”, and no undo while nothing was renamed', r);
   await page.click('#bRename'); await page.fill('#renName', 'set');
   r = await page.evaluate(() => [document.getElementById('renList').textContent, document.getElementById('bRenGo').textContent, document.getElementById('renWho').value, document.getElementById('renDigits').value]);
   ok(/a_gray8\.jpg → set_001\.jpg/.test(r[0]) && /j_halfsize\.png → set_010\.png/.test(r[0]) && /… 5 more/.test(r[0]) && r[1] === 'Rename 10 images' && r[2] === 'listed' && r[3] === '3', 'the dialog shows the first and the last new names and how many images it will rename', r[0].slice(0, 60));

@@ -5,7 +5,7 @@
    "Restore original" can move them back at any time. With several images selected, one rectangle crops them all:
    it is kept as fractions of the image, so an image of another size is cropped at the same relative place. */
 let crop = null;                   // { x, y, w, h } in pixels of the image on screen, while the crop bar is open
-const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other…')]];
+const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other')]];
 function cropSub() { const n = String(S.cropSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'originals'; }
 function cropRatio() {
   const v = $('cropAspect').value;

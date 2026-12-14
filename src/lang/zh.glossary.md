@@ -14,7 +14,7 @@
 | Tags & captions (workspace) | 标签 & 描述 | 界面中保留 `&amp;` |
 | tab (panel) / tab (browser) | 选项卡 / 标签页 | 避免与“标签”混淆 |
 | Open / Save / Save all | 打开 / 保存 / 全部保存 | |
-| Export for training | 导出训练集 | 按钮：导出训练集… |
+| Export for training | 导出训练集 | 按钮：导出训练集 |
 | Export | 导出 | |
 | trainer | 训练器 | |
 | training size | 训练尺寸 | |
@@ -22,7 +22,7 @@
 | Rename and number | 重命名并编号 | |
 | Undo / Redo | 撤销 / 重做 | |
 | Settings | 设置 | |
-| set up / set-up | 配置 | 与“设置”（Settings）区分：配置 SAM…、配置打标器… |
+| set up / set-up | 配置 | 与“设置”（Settings）区分：配置 SAM、配置打标器 |
 | Keys / keyboard shortcut | 快捷键 | |
 | Exit | 退出 | |
 | Brush / Eraser | 画笔 / 橡皮擦 | |
@@ -99,7 +99,7 @@
 | Reset | 重置 | 句中“put back”：恢复 |
 | Apply / Cancel / Done | 应用 / 取消 / 完成 | |
 | Keep / Discard | 保留 / 放弃 | |
-| Browse… / Choose… | 浏览… / 选择… | |
+| Browse… / Choose… | 浏览 / 选择 | |
 | Check | 检查 | |
 | Translate / dictionary | 翻译 / 词典 | |
 | Convert tag names | 转换标签名 | |
@@ -111,7 +111,7 @@
 
 ## 风格说明
 
-- 按钮和标签用最短的自然说法，多为动词或名词短语，不加句号：“保存”“打开”“全部保存”“配置…”。带省略号的按钮沿用单个“…”。
+- 按钮和标签用最短的自然说法，多为动词或名词短语，不加句号：“保存”“打开”“全部保存”“配置”。带省略号的按钮沿用单个“…”。
 - 说明、提示（tips）用简洁的完整句，以句号结尾；称呼用户为“你”，不用“您”。
 - 句子中使用全角标点（，。：；！？（））；中文与相邻的拉丁字母、数字之间加一个半角空格（“SAM 点击”“长边 512 px”），全角标点两侧不加空格。
 - 引号用中文弯引号“ ”。提示中提到界面上的按钮或选项名称时加引号，并与该按钮自身的译名完全一致（如“填充孔洞”“排除”“撤销”）。

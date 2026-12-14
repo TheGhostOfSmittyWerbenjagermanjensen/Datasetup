@@ -320,8 +320,8 @@ there in a third.
 - **To front** moves tags, such as a trigger word, to the front of every image that has them.
 - **Remove duplicate tags**, and **Remove redundant tags** (see below).
 - **Implied:** **Remove implied tags** and **Add implied tags**, across the same images (see [Implied tags](#implied-tags)).
-- **Names:** **Convert tag names…** between Danbooru's and e621's (see [Converting tag names](#converting-tag-names-between-danbooru-and-e621)).
-- **Language:** **Translate…** the tags or captions (see [Translations](#translations)).
+- **Names:** **Convert tag names** between Danbooru's and e621's (see [Converting tag names](#converting-tag-names-between-danbooru-and-e621)).
+- **Language:** **Translate** the tags or captions (see [Translations](#translations)).
 
 An action that would change more than one image first says how many and asks. A tag matches whatever its letter
 case, and with a space and an underscore counting as the same. A tag file is only rewritten when the action
@@ -380,7 +380,7 @@ is underlined with green dots.
 ### Converting tag names between Danbooru and e621
 
 The two sites name many things alike and some differently: `thighhighs` on Danbooru is `thigh highs` on e621,
-`large breasts` is `big breasts`. **Bulk → Names → Convert tag names…** renames a dataset's tags from one
+`large breasts` is `big breasts`. **Bulk → Names → Convert tag names** renames a dataset's tags from one
 site's names to the other's, in the images Bulk applies to.
 
 - **What it goes by:** the two tag lists that autocomplete uses, each with its tags' other names. If they are
@@ -421,7 +421,7 @@ tag files are not changed by any of this.
 **As text for training.** Some models take prompts in two languages (Qwen-Image, Z-Image, Kolors, HunyuanDiT,
 HunyuanImage 2.1, Wan and CogView4 say so for English and Chinese). Whether captions in the second language help
 a LoRA is not settled: no model's authors and no trainer's documentation say which language to caption in, and no
-comparison was found. **Bulk → Language → Translate…** makes it possible to try:
+comparison was found. **Bulk → Language → Translate** makes it possible to try:
 
 - It translates the tags or the captions (Bulk's "In") of the images Bulk applies to, into the language you
   name, with the language model set up for captions. Tags the dictionary has can be taken from it instead.
@@ -469,7 +469,7 @@ Any other model of these kinds works when you name its folder, for example an ol
 published without a licence. A model's kind is told from the list of tags beside it: `selected_tags.csv`,
 `tags-selected.csv`, `top_tags.txt`, or a file named like the model and ending `-metadata.json`.
 
-**Setting it up** (Settings → AI tools → **Set up the tagger…**, or **Set up…** on the Auto-tag tab). Two things are needed,
+**Setting it up** (Settings → AI tools → **Set up the tagger**, or **Set up** on the Auto-tag tab). Two things are needed,
 and each can be yours or one Datasetup fetches:
 
 - **A Python that has `onnxruntime`.** Give the top folder of a program whose Python has it (the folder holding
@@ -536,7 +536,7 @@ A vision-language model (one that can look at a picture) writes each image's cap
 the image's tags. Datasetup does not include a model: it uses one you run yourself. It needs Datasetup to be
 started through its server.
 
-**Reaching your model** (Settings → AI tools → **Set up the captioner…**, or **Set up…** on the Auto-caption tab). There
+**Reaching your model** (Settings → AI tools → **Set up the captioner**, or **Set up** on the Auto-caption tab). There
 are three ways:
 
 - **A program's server:** LM Studio, llama.cpp's server, KoboldCpp, Ollama, or anything else that answers
@@ -606,10 +606,10 @@ so and the first run asks first: each image, its tags and your instructions are 
   what the program says the model was loaded with, or the most the model can take, and is changed in that
   program: LM Studio, llama.cpp's server and Ollama say, and others may not, in which case nothing is shown. For
   a safetensors model it shows the most the model can take, which is fixed.
-- **Model loading** holds, for a model that Datasetup runs itself, the same loading choices as **Set up…**: the
+- **Model loading** holds, for a model that Datasetup runs itself, the same loading choices as **Set up**: the
   chat handler, the layers on the graphics card and the rest for a GGUF file, or the device and number type for a
   safetensors model. The two are kept in step, and a change loads the model again with the next caption. Where the
-  model's files are is set in **Set up…** only.
+  model's files are is set in **Set up** only.
 - **On one line** (on to begin with) joins what the model writes into a single line: line breaks and blank lines
   between paragraphs become single spaces. Most trainers read a caption file as one line.
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
@@ -783,7 +783,7 @@ filling. It needs Datasetup to be started through its server.
 - **What to expect.** LaMa is good at plain or regular surroundings: sky, walls, fabric, flat colour. It cannot
   invent detail, so something large over a face or a complicated pattern comes out as a smear. Each group of marks
   is worked on at 512 by 512 pixels, so a very large marked area is filled in less sharply than a small one.
-- **Setting it up.** The first time, **Set up…** on the Inpaint bar downloads the model (208 MB; LaMa is under the
+- **Setting it up.** The first time, **Set up** on the Inpaint bar downloads the model (208 MB; LaMa is under the
   Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
   server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
   environment for it is made as well. The small cross beside the state deletes the model again.
@@ -809,7 +809,7 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
 3. Export it with **Export (API)** in ComfyUI's File (or Workflow) menu. An ordinarily saved workflow will not do,
    and Datasetup says so if you give it one. Export again whenever you change the workflow.
 
-**In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
+**In Datasetup.** Mark the place as for Erase, then press **Generate** on the Inpaint tool's bar.
 
 - Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
   **Check workflow**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
@@ -854,7 +854,7 @@ The wheel has two layers to begin with, and can have up to four. While it is ope
 
 <img src="images/wheel-editor.png" alt="The wheel's editor: each layer as a grid of choices laid out like the wheel" width="420">
 
-**Keys → Customise the action wheel…** shows each layer as a grid laid out like the wheel.
+**Keys → Customise the action wheel** shows each layer as a grid laid out like the wheel.
 
 - Choose any action for any place, or leave a place empty.
 - Add or remove layers.
@@ -980,7 +980,7 @@ but a PNG is reported before the crop, as above.
 
 ### Rename and number
 
-The arrow on **Save all** also has **Rename and number…**. It gives the images one name and a running number, in
+The arrow on **Save all** also has **Rename and number**. It gives the images one name and a running number, in
 the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image keeps its kind of file.
 
 - **Name** comes before the number. Left empty, the images are called by their numbers alone.
@@ -1002,13 +1002,13 @@ the order of the list: `meadow_001.jpg`, `meadow_002.png` and so on. Each image 
 
 <img src="images/export.png" alt="The export dialog: the destination folder, the trainer the copy is for with what to tell it, and a count of what will be copied" width="420">
 
-The small arrow on the right edge of **Save all** opens a menu with **Export for training…**. It copies the
+The small arrow on the right edge of **Save all** opens a menu with **Export for training**. It copies the
 dataset into another folder as a trainer wants it, and changes nothing in the folder you have open.
 
 - **What is copied:** every listed image, its tags and caption, and its mask. Sub-folders are copied when they are
   included in the listing. The folders `originals`, `backups` and `duplicates` are left out, which matters for
   trainers such as ai-toolkit that read every folder inside the image folder.
-- **Into the folder:** type a path or press **Choose…**. It cannot be the open folder or a folder inside it.
+- **Into the folder:** type a path or press **Choose**. It cannot be the open folder or a folder inside it.
 - **For the trainer:** choose the trainer and Datasetup puts the masks where it looks for them, and says what to
   tell the trainer:
 

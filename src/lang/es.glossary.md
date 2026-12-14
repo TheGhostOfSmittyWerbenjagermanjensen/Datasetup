@@ -69,7 +69,7 @@ Términos elegidos para `es.json` y `README.es.md`. Usar los mismos en cualquier
 | Auto-tag / auto-tagging | Autoetiquetar / autoetiquetado |
 | Auto-caption / auto-captioning | Autodescribir / autodescripción |
 | tagger / captioner | etiquetador / descriptor |
-| Set up… / set-up | Configurar… / instalación (o configuración) |
+| Set up… / set-up | Configurar / instalación (o configuración) |
 | helper (process) | (proceso) auxiliar |
 | filter / to filter | filtro / filtrar |
 | term (of a filter) | término |
@@ -111,7 +111,7 @@ Términos elegidos para `es.json` y `README.es.md`. Usar los mismos en cualquier
 | Repeats / Concept name | Repeticiones / Nombre del concepto |
 | Rating / Characters | Clasificación / Personajes |
 | Check / Checking… / Not checked | Comprobar / Comprobando… / Sin comprobar |
-| Browse… / Choose… | Examinar… / Elegir… |
+| Browse… / Choose… | Examinar / Elegir |
 
 ## Notas de estilo
 

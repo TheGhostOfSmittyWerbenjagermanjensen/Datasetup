@@ -196,7 +196,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:2px} header button{padding:4px 4px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
+header{gap:4px} header button{padding:4px 4px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
@@ -445,7 +445,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <span class="sep"></span>
   <button id="bOpen" class="primary"><svg viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Open</span></button>
   <button id="bSave" disabled><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="lbl">Save</span></button>
-  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training…</span></button><button id="bRename"><svg viewBox="0 0 24 24"><path d="M11 5h10"/> <path d="M11 12h10"/> <path d="M11 19h10"/> <path d="M4 4h1v5"/> <path d="M4 9h2"/> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg><span>Rename and number…</span></button><button id="bRenUndo" hidden><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/> <path d="M3 3v5h5"/> <path d="M12 7v5l4 2"/></svg><span>Undo the last renaming</span></button></span></span>
+  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training</span></button><button id="bRename"><svg viewBox="0 0 24 24"><path d="M11 5h10"/> <path d="M11 12h10"/> <path d="M11 19h10"/> <path d="M4 4h1v5"/> <path d="M4 9h2"/> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg><span>Rename and number</span></button><button id="bRenUndo" hidden><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/> <path d="M3 3v5h5"/> <path d="M12 7v5l4 2"/></svg><span>Undo the last renaming</span></button></span></span>
   <span class="sep"></span>
   <button id="bUndo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
   <button id="bRedo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
@@ -533,10 +533,10 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="og" data-for="inpaint">
     <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
     <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
-    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate…</button><button id="bInpClear">Clear strokes</button>
+    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
-    <button id="bErSetup" style="display:none">Set up…</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    <button id="bErSetup" style="display:none">Set up</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
   <button id="bResetTool" class="rst">↺ Reset</button>
@@ -661,22 +661,22 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <section class="tsec">
       <div class="brow"><span>Apply to</span><span class="seg"><button id="bScopeSelected" class="on">Selected</button><button id="bScopeFiltered">Filtered</button><button id="bScopeAll">All</button></span></div>
       <div class="brow"><span>In</span><span class="seg"><button id="bInTags" class="on">Tags</button><button id="bInCap">Captions</button></span></div>
-      <div class="brow"><span>Add</span><input type="text" id="bulkAdd" spellcheck="false" aria-label="What to add"><select id="bulkPos" aria-label="Where to add"><option value="end">at the end</option><option value="start">at the start</option><option value="after">after the tag…</option></select><button id="bBulkAdd" class="primary">Add</button></div>
+      <div class="brow"><span>Add</span><input type="text" id="bulkAdd" spellcheck="false" aria-label="What to add"><select id="bulkPos" aria-label="Where to add"><option value="end">at the end</option><option value="start">at the start</option><option value="after">after the tag</option></select><button id="bBulkAdd" class="primary">Add</button></div>
       <div class="brow" id="bulkAnchorRow"><span></span><input type="text" id="bulkAnchor" spellcheck="false" placeholder="the tag to add them after" aria-label="The tag to add them after"></div>
       <div class="brow"><span>Remove</span><input type="text" id="bulkRemove" spellcheck="false" aria-label="What to remove"><button id="bBulkRemove">Remove</button></div>
       <div class="brow"><span>Replace</span><input type="text" id="bulkFrom" spellcheck="false" aria-label="Replace this"><span class="note">with</span><input type="text" id="bulkTo" spellcheck="false" aria-label="With this"><button id="bBulkReplace">Replace</button></div>
       <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
       <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
-      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
-      <div class="brow"><span>Language</span><button id="bBulkTr">Translate…</button></div>
+      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names</button></div>
+      <div class="brow"><span>Language</span><button id="bBulkTr">Translate</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
   </div>
   <div id="pmAuto" hidden>
     <section class="tsec">
-      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up…</button></div>
+      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up</button></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -702,7 +702,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmCap" hidden>
     <section class="tsec">
-      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
       <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button><button id="bAcSysCopy" class="ic cpy" data-of="acSystem"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
@@ -734,7 +734,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
       <details id="acLoad" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Model loading</b><span class="hint">how Datasetup runs the model</span></summary>
-        <div class="ph">The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.</div>
+        <div class="ph">The same choices as in Set up, kept in step with it. Changing one loads the model again with the next caption.</div>
         <div id="acLoadLlama">
           <div class="brow"><span>Chat handler</span><select id="alHandler" aria-label="Chat handler"></select></div>
           <div class="agrid">
@@ -877,7 +877,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
   <label class="c two long"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
-  <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
+  <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
   <div id="tcState" class="note"></div>
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
@@ -885,11 +885,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Tags never suggested</h3>
   <div class="note">These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.</div>
   <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags never suggested"></textarea>
-  <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list…</button></div>
+  <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list</button></div>
   <div class="btns"><button id="bAtHereReset">Reset per-image exclusions</button></div>
   <h3>Tag implications</h3>
   <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
-  <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
+  <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
   <div id="impState" class="note"></div>
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
@@ -899,7 +899,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="trState" class="note"></div>
   <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
   <h3>Converting tag names</h3>
-  <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
+  <div class="note">Pairs of your own for Bulk’s “Convert tag names”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
   <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
   <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
@@ -914,11 +914,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </section>
   <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
-  <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
+  <div class="btns"><button id="bTagSetup">Set up the tagger</button></div>
   <h3>Auto-captioning</h3>
-  <div class="btns"><button id="bCapSetup">Set up the captioner…</button></div>
+  <div class="btns"><button id="bCapSetup">Set up the captioner</button></div>
   <h3>SAM 3.1</h3>
-  <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
+  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
   </section>
@@ -934,9 +934,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Use an existing installation</h3>
   <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Datasetup runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
   <div class="lbl">Program folder</div>
-  <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
-  <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse</button></div>
   <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
@@ -955,9 +955,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Use what is already on this computer</h3>
   <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Datasetup uses it where it is and changes nothing there. Leave a box empty to use Datasetup's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
   <div class="lbl">Program folder (its Python must have onnxruntime)</div>
-  <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
-  <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse</button></div>
   <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
@@ -990,11 +990,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="cnLlama" hidden>
   <div class="note">For a model you have as files. Datasetup runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
   <div class="lbl">Program folder (its Python must have llama-cpp-python)</div>
-  <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse…</button></div>
+  <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse</button></div>
   <div class="lbl">Model file (.gguf)</div>
-  <div class="row"><input type="text" id="cnGguf" spellcheck="false"><button id="bCnGguf">Browse…</button></div>
+  <div class="row"><input type="text" id="cnGguf" spellcheck="false"><button id="bCnGguf">Browse</button></div>
   <div class="lbl">Projector file (mmproj .gguf)</div>
-  <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
+  <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse</button></div>
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
   <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:none"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:none"></div>
@@ -1022,9 +1022,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="cnHf" hidden>
   <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Datasetup runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Datasetup's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
   <div class="lbl">Program folder (its Python must have PyTorch and transformers)</div>
-  <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse…</button></div>
+  <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse</button></div>
   <div class="lbl">Model folder (the one that holds config.json)</div>
-  <div class="row"><input type="text" id="cnHfModel" spellcheck="false"><button id="bCnHfModel">Browse…</button></div>
+  <div class="row"><input type="text" id="cnHfModel" spellcheck="false"><button id="bCnHfModel">Browse</button></div>
   <div class="agrid two" style="margin-top:4px">
     <label><span>Run on</span><select id="cnDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
     <label><span>Number type</span><select id="cnDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
@@ -1053,13 +1053,13 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 <div id="popExport" class="pop" hidden>
   <h3>Export for training</h3>
   <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
-  <div class="c two"><span>Into the folder</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="exDest" spellcheck="false" aria-label="Into the folder" style="flex:1;min-width:0"><button id="bExChoose">Choose…</button></span></div>
+  <div class="c two"><span>Into the folder</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="exDest" spellcheck="false" aria-label="Into the folder" style="flex:1;min-width:0"><button id="bExChoose">Choose</button></span></div>
   <label class="c two"><span>For the trainer</span><select id="exFor"><option value="onetrainer">OneTrainer or Fizgig</option><option value="ait">ai-toolkit</option><option value="kohya">kohya’s scripts (sd-scripts)</option><option value="custom">Another: set it myself</option></select></label>
   <div class="note" id="exHow"></div>
   <label class="c two" id="exRepRow"><span>Repeats</span><input type="number" id="exRep" data-k="exRep" min="0" max="9999" step="1"></label>
   <label class="c two" id="exRepNameRow"><span>Concept name</span><input type="text" id="exRepName" data-k="exRepName" spellcheck="false" placeholder="for example meadow"></label>
   <div class="note" id="exRepNote"></div>
-  <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most…</option></select></label>
+  <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most</option></select></label>
   <label class="c two" id="exSideRow"><span>Longest side, pixels</span><input type="number" id="exSide" data-k="exSide" min="64" max="16384" step="1"></label>
   <label class="c two"><span>Image format</span><select id="exFmt" data-k="exFmt"><option value="keep">As they are</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></label>
   <label class="c two" id="exQRow"><span>Quality, 1 to 100</span><input type="number" id="exQ" data-k="exQ" min="1" max="100" step="1"></label>
@@ -1116,7 +1116,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="lbl">Address</div>
   <div class="row"><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></div>
   <div class="lbl">Workflow file (exported from ComfyUI with Export (API))</div>
-  <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse…</button></div>
+  <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse</button></div>
   <div class="btns"><button id="bGnUse">Check workflow</button></div>
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
@@ -1147,7 +1147,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Keys</h3>
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
   <div id="keyList"></div>
-  <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel…</button></div>
+  <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel</button></div>
   <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
@@ -4471,7 +4471,7 @@ function drawSelected(ready) {
   actBar($('someAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: N }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [ltf('Add to {n}', { n: lacking.length }), one ? ltn(lacking.length, 'Add this tag, at the end, to the {n} selected image that does not have it.', 'Add this tag, at the end, to the {n} selected images that do not have it.') : ltn(lacking.length, 'Add these tags, at the end, to the {n} selected image that does not have them all.', 'Add these tags, at the end, to the {n} selected images that do not have them all.'), () => applyBulk(ltf('Add {what}', { what }), list, 'tags', tagFns.add(names, 'end')), true],
     [ltf('Remove from {n}', { n: withAny.length }), one ? ltn(withAny.length, 'Remove this tag from the {n} selected image that has it.', 'Remove this tag from the {n} selected images that have it.') : ltn(withAny.length, 'Remove these tags from the {n} selected image that has any of them.', 'Remove these tags from the {n} selected images that have any of them.'), () => applyBulk(ltf('Remove {what}', { what }), list, 'tags', tagFns.remove(names))],
-    [one ? lt('Rename…') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
+    [one ? lt('Rename') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
     [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
@@ -4531,8 +4531,8 @@ function drawDataTags(ready) {
   const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? lq(one.label) : ltn(chosen.length, '{n} tag', '{n} tags');
   actBar($('dataAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: total }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [sel.length > 1 ? ltf('Add to selected ({n})', { n: sel.length }) : sel.length ? lt('Add to this image') : '', one ? lt('Add this tag, at the end, to the selected images that do not have it.') : lt('Add these tags, at the end, to the selected images that do not have them.'), () => applyBulk(ltf('Add {what}', { what }), sel, 'tags', tagFns.add(names, 'end')), true],
-    [one ? lt('Rename…') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
-    [ltf('Remove from {n}…', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
+    [one ? lt('Rename') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
+    [ltf('Remove from {n}', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
     [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
@@ -6019,7 +6019,7 @@ function exOpen() {
   const sel = $('exMasks'); sel.querySelector('option[value="outside"]').disabled = !exServer();
   sel.value = S.maskWhere === 'outside' && !exServer() ? 'beside' : S.maskWhere;
   $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
-  $('exDest').placeholder = exServer() ? lt('the folder to copy into') : lt('press Choose…');
+  $('exDest').placeholder = exServer() ? lt('the folder to copy into') : lt('press Choose');
   $('exFor').value = EX_FOR[S.exFor] || S.exFor === 'custom' ? S.exFor : 'onetrainer';
   exApply(); exShapeShow();
 }
@@ -6222,7 +6222,7 @@ function wireExport() {
   $('bExChoose').onclick = exChoose; $('bExGo').onclick = exGo; $('bExCancel').onclick = () => { $('popExport').hidden = true; };
 }
 /* ============================================================ rename and number */
-/* "Rename and number…" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
+/* "Rename and number" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
    number, in the order of the list: meadow_001.jpg, meadow_002.png… Everything that belongs to an image goes with
    it: its tags, caption and mask, and its files in the folders of backups and of crop originals. It is all or
    nothing, like cropping: each move is noted and taken back in reverse if a later one fails. The old names are kept
@@ -6701,7 +6701,7 @@ function wireImplies() {
 }
 /* ============================================================ Danbooru's tag names and e621's */
 /* The two sites name many things alike and some differently ("thighhighs" there, "thigh highs" here). Bulk's
-   "Convert tag names…" renames a dataset's tags from one site's names to the other's. What it goes by:
+   "Convert tag names" renames a dataset's tags from one site's names to the other's. What it goes by:
      1. the user's own pairs (S.convMine), which win;
      2. the two autocomplete lists, each with its tags' other names: a tag converts when its name, or one of its
         other names on its own site, is a tag or another name of a tag on the other site.
@@ -6819,7 +6819,7 @@ function wireConvert() {
 /* ============================================================ translations */
 /* Two things. As a help in reading and finding: what a tag is called in another language, shown when the pointer
    rests on it and beside the suggestions while typing; typing in that language finds the tag. And as text for
-   training models that take prompts in two languages: Bulk's "Translate…" writes the tags or captions of many
+   training models that take prompts in two languages: Bulk's "Translate" writes the tags or captions of many
    images in another language, as a second file, a second line, or in place.
 
    The translations come from a dictionary (Japanese names for Danbooru's tags, fetched by the server when asked) or
@@ -6851,7 +6851,7 @@ function trShowSettings() {
   $('trLangRow').style.display = S.trFrom === 'llm' ? '' : 'none';
   $('trState').textContent = S.trFrom === 'off' ? lt('Tags are not translated.')
     : S.trFrom === 'ja' ? (tr.dict ? ltf('In use: Japanese names for {n} tags.', { n: tr.dict.size.toLocaleString('en') }) : MS ? lt('The dictionary is not on this computer yet.') : lt('The dictionary is fetched by Datasetup’s server.'))
-    : ltf('Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate…” or run it. {n} tags are known in {lang} so far.', { n: [...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en'), lang: trLang() });
+    : ltf('Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate” or run it. {n} tags are known in {lang} so far.', { n: [...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en'), lang: trLang() });
   $('bTrGet').style.display = MS && need ? '' : 'none'; $('bTrGet').textContent = ltf('Download the dictionary ({mb} MB)', { mb: ((files.ja || {}).mb || 6.9).toFixed(1) });
   $('bTrKnown').style.display = S.trFrom === 'llm' ? '' : 'none';
 }
@@ -7124,7 +7124,7 @@ function wireMoves() {
    "Restore original" can move them back at any time. With several images selected, one rectangle crops them all:
    it is kept as fractions of the image, so an image of another size is cropped at the same relative place. */
 let crop = null;                   // { x, y, w, h } in pixels of the image on screen, while the crop bar is open
-const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other…')]];
+const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other')]];
 function cropSub() { const n = String(S.cropSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'originals'; }
 function cropRatio() {
   const v = $('cropAspect').value;

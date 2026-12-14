@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ rename and number */
-/* "Rename and number…" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
+/* "Rename and number" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
    number, in the order of the list: meadow_001.jpg, meadow_002.png… Everything that belongs to an image goes with
    it: its tags, caption and mask, and its files in the folders of backups and of crop originals. It is all or
    nothing, like cropping: each move is noted and taken back in reverse if a later one fails. The old names are kept

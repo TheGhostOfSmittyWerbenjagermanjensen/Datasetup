@@ -23,7 +23,7 @@ fs.writeFileSync('taglists/e621.csv', 'female,0,900,"girl"\nthigh_highs,0,800,"t
   let r;
 
   await page.click('#bPmBulk'); await page.click('#bScopeAll'); await settle();
-  ok(await page.evaluate(() => !!document.getElementById('bBulkConvert').title), 'Bulk has “Convert tag names…”');
+  ok(await page.evaluate(() => !!document.getElementById('bBulkConvert').title), 'Bulk has “Convert tag names”');
   await page.click('#bBulkConvert'); r = await dlg('Download'); await page.waitForFunction(() => !document.getElementById('popConvert').hidden);
   ok(/Danbooru’s and e621’s tag lists/.test(r) && /Neither is on this computer/.test(r) && /Nothing about your images is sent/.test(r), 'it needs the two tag lists and asks before fetching them', r.slice(0, 60));
   r = await rows();
