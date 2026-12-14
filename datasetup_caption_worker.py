@@ -126,6 +126,32 @@ def find_nvidia():
                         pass
 
 
+def missing_gpu_libraries():
+    """On Windows, with an NVIDIA build of llama-cpp-python: which of NVIDIA's libraries it needs cannot be loaded,
+    in words for the user. "" when that cannot be told."""
+    if sys.platform != "win32":
+        return ""
+    try:
+        import ctypes
+        import llama_cpp
+        version = str(getattr(llama_cpp, "__version__", ""))
+        if "+cu" not in version:
+            return ""
+        major = "13" if "+cu13" in version else "12"
+        gone = []
+        for name in (f"cudart64_{major}.dll", f"cublas64_{major}.dll", f"cublasLt64_{major}.dll"):
+            try:
+                ctypes.WinDLL(name)
+            except OSError:
+                gone.append(name)
+        if gone:
+            return ("NVIDIA's CUDA libraries could not be loaded (" + ", ".join(gone) + "). In Datasetup's own set-up, remove it "
+                    "and set it up again; in another program's Python, that program has to have them installed.")
+        return "NVIDIA's CUDA libraries load, so the graphics-card part of llama-cpp-python itself did not: turn on llama.cpp's own log to see why."
+    except Exception:
+        return ""
+
+
 def think_args(params, think):
     """How a handler or Llama() is told to let the model think or not, if this version can be told at all."""
     if think not in ("on", "off"):
@@ -369,7 +395,10 @@ def model(fallback=False):
         opts = json.loads(args.opts or "{}")
     except ValueError:
         opts = {}
-    common = {"model_path": args.model, "n_ctx": args.ctx, "n_gpu_layers": args.gpu_layers, "verbose": False}
+    # "-1 for all" is what the page promises. Newer llama-cpp-python reads -1 as "choose for me", which can leave the
+    # whole model on the processor, and wants "all" said outright; older versions know only the number.
+    layers = "all" if args.gpu_layers < 0 and hasattr(Llama, "_parse_n_gpu_layers") else args.gpu_layers
+    common = {"model_path": args.model, "n_ctx": args.ctx, "n_gpu_layers": layers, "verbose": False}
     common.update(load_options(takes, opts))
     image_tokens = opts["image_tokens"] if isinstance(opts.get("image_tokens"), int) else 0
     name = args.handler
@@ -416,6 +445,11 @@ def model(fallback=False):
     say(f"Loaded in {time.time() - began:.0f} s. llama-cpp-python {getattr(llama_cpp, '__version__', '?')}; this build "
         + ("can" if gpu else "cannot" if gpu is False else "may or may not") + " use the graphics card; "
         + ", ".join(f"{k}={v}" for k, v in sorted(common.items()) if k not in ("model_path", "verbose")))
+    if gpu is False and args.gpu_layers != 0:
+        why = missing_gpu_libraries()
+        say("WARNING: the graphics card is NOT used: the model runs on the processor, which is many times slower. "
+            + (why or "This llama-cpp-python was built without graphics-card support, or its graphics-card part did not load."))
+        _state["how"] += "; on the processor only, the graphics card is not used"
     stage(f"ready ({_state['how']}; llama-cpp-python {getattr(llama_cpp, '__version__', '?')})")
     return llm
 
