@@ -271,8 +271,9 @@ def tidy_template(llm):
     a list instead of placing the picture, put PICTURE_PREFACE before it. -> whether that was done."""
     handler = getattr(llm, "chat_handler", None)
     template = (getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template")
-    if handler is None or not template or getattr(handler, "chat_format", "x") is not None:
-        return False                                 # no template to look at, or one was chosen already
+    held = getattr(handler, "chat_format", "x")          # llama-cpp-python hands the handler the model's template, or none
+    if handler is None or not template or held not in (None, template):
+        return False                                 # no template to look at, or another was chosen
     from jinja2.sandbox import ImmutableSandboxedEnvironment
     try:
         from llama_cpp.llama_chat_format import Jinja2ChatFormatter as F
@@ -289,17 +290,24 @@ def tidy_template(llm):
         return env.from_string(text).render(messages=sample, add_generation_prompt=True, bos_token="", eos_token="")
     try:
         plain = written(template)
-    except Exception:
-        return False                                 # it cannot be tried here: leave it as it is
+    except Exception as e:
+        say(f"The model's own chat template could not be tried on a sample message ({type(e).__name__}: {e}); it is left as it is.")
+        return False
     if "'image_url'" not in plain and '"image_url"' not in plain and "'type'" not in plain:
         return False                                 # it places the picture itself
     try:
         better = written(PICTURE_PREFACE + template)
-    except Exception:
+    except Exception as e:
+        say(f"The model's own chat template writes a picture message out as a list, and the preface for that could not be used ({type(e).__name__}: {e}).")
         return False
     if better.count(address) != 1 or words not in better or "'type'" in better or "image_url" in better:
+        say("The model's own chat template writes a picture message out as a list, and the preface for that did not put it right; "
+            "choosing a chat handler by name may give a cleaner prompt.")
         return False
     handler.chat_format = PICTURE_PREFACE + template
+    change = getattr(handler, "_change_chat_template", None)
+    if callable(change):                             # the handler made its template ready when it was made: do so again
+        change(handler.chat_format)
     return True
 
 
