@@ -616,7 +616,8 @@ so and the first run asks first: each image, its tags and your instructions are 
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
 - **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
   the repeat, presence and frequency penalties, a seed, Mirostat with its tau and eta, stop sequences, and
-  **Thinking** (as the model decides, off, or on). A box left empty is not sent at all, so the model or its server
+  **Thinking** (as the model decides, off, or on) and **Reasoning effort** (low, high or extra high, for models
+  that have levels of it, such as Qwen4; others pass over it, and Thinking set to off outranks it). A box left empty is not sent at all, so the model or its server
   uses its own default; the heading says how many are set and, under the pointer, which; each of those is outlined, and **Reset all**
   empties them. A server that does not know a setting ignores it or
   says so. With a GGUF file, changing Thinking loads the model again, and whether a model obeys it depends on

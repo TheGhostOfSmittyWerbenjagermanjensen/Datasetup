@@ -33,8 +33,8 @@ const AC_ADV = [['acTopP', 'top_p'], ['acTopK', 'top_k'], ['acMinP', 'min_p'], [
 /* Which of them are set, as [the control, its name]: a box with anything in it, a list moved off its first choice. */
 function acAdvSet() {
   const out = [];
-  for (const k of AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])) { const el = document.querySelector(`#acAdv [data-k=${k}]`);
-    if (String(S[k]).trim() !== (k === 'acMiro' ? '0' : k === 'acThink' ? 'auto' : '')) out.push([el, acNameOf(el)]); }
+  for (const k of AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acEffort', 'acStop'])) { const el = document.querySelector(`#acAdv [data-k=${k}]`);
+    if (String(S[k]).trim() !== (k === 'acMiro' ? '0' : k === 'acThink' || k === 'acEffort' ? 'auto' : '')) out.push([el, acNameOf(el)]); }
   return out;
 }
 function acNameOf(el) { const s = el.closest('label, .brow').querySelector('span'); return s.textContent.replace(/\s*[(（][^()（）]*[)）]\s*$/, ''); }
@@ -51,6 +51,7 @@ function acSampling() {
   if (S.acMiro !== '0') out.mirostat_mode = parseInt(S.acMiro, 10); else { delete out.mirostat_tau; delete out.mirostat_eta; }
   const stop = String(S.acStop).split('|').filter(t => t.trim()).map(t => t.replace(/\\n/g, '\n')); if (stop.length) out.stop = stop;
   if (S.acThink !== 'auto') out.think = S.acThink;
+  if (S.acEffort !== 'auto' && S.acThink !== 'off') out.effort = S.acEffort;
   return out;
 }
 async function captionOne(e, run) {
@@ -349,7 +350,7 @@ function wireCaption() {
   $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAlReset').onclick = acLoadReset;
-  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
+  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acEffort', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };

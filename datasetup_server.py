@@ -3428,19 +3428,19 @@ def _cap_output(proc):
             print("  [captioner] " + line, flush=True)
 
 
-def cap_key(e, think=""):
+def cap_key(e, think="", effort=""):
     """-> (the loading choices as the helper is given them, what tells one way of starting the helper from another)."""
     cfg = e["config"]
     opts = json.dumps({k: cfg[k] for k in ("batch", "ubatch", "checkpoints", "image_tokens", "threads", "main_gpu", "flash", "mmap",
                                           "mlock", "kqv", "swa", "log")}, sort_keys=True)
     return opts, (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
-                  cfg["device"], cfg["dtype"], opts, think)
+                  cfg["device"], cfg["dtype"], opts, f"{think}/{effort}")
 
 
-def cap_start(e, think=""):
+def cap_start(e, think="", effort=""):
     cfg = e["config"]
     mock = e["kind"] == "mock" or _state["args"].test_sam
-    opts, key = cap_key(e, think)
+    opts, key = cap_key(e, think, effort)
     with _cap_lock:
         proc = _cap["proc"]
         if proc and proc.poll() is None and _cap["key"] == key:
@@ -3449,6 +3449,8 @@ def cap_start(e, think=""):
     cmd = [e["python"], CAP_WORKER, "--opts", opts]
     if think in ("on", "off"):
         cmd += ["--think", think]
+    if effort:
+        cmd += ["--effort", effort]
     if mock:
         cmd.append("--mock")
     elif e["kind"] == "hf":
@@ -3819,7 +3821,7 @@ def cap_remove():
 
 def cap_caption(body):
     """One caption. `body` is JSON from the page: {"system", "user", "image" (a data: address), "max_tokens",
-    "temperature", any of CAP_SAMPLING, "stop": [..], "think": "on" | "off"}. Settings that are not sent are left to
+    "temperature", any of CAP_SAMPLING, "stop": [..], "think": "on" | "off", "effort": "low" | "high" | "xhigh"}. Settings that are not sent are left to
     the model. -> {"text", "thinking", "model", "finish", "ms"}; the text is as the model gave it."""
     try:
         req = json.loads(body.decode("utf-8"))
@@ -3849,6 +3851,8 @@ def cap_caption(body):
     if stop:
         ask["stop"] = stop
     think = req.get("think") if req.get("think") in ("on", "off") else ""
+    # how hard to think, for models that have levels of it; Off outranks it
+    effort = req.get("effort") if req.get("effort") in ("low", "high", "xhigh") and think != "off" else ""
     began = time.time()
     call = {"socks": [], "stopped": False, "worker": e["kind"] != "server"}
     with _cap_lock:
@@ -3874,15 +3878,18 @@ def cap_caption(body):
             model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
             if model:
                 ask["model"] = model
-            if think:                                  # llama.cpp's server reads this; others pass over it
-                ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
+            if think or effort:                        # llama.cpp's server reads this; others pass over it
+                ask["chat_template_kwargs"] = dict({"enable_thinking": think == "on"} if think else {},
+                                                   **({"reasoning_effort": effort} if effort else {}))
+            if effort:                                 # the OpenAI form's own name for it
+                ask["reasoning_effort"] = effort
             out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"], on_piece=piece)
         else:
             model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
             for attempt in (0, 1):
                 if call["stopped"]:
                     raise CapError("Stopped.")
-                cap_start(e, think)
+                cap_start(e, think, effort)
                 try:
                     out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800,
                                    on_piece=piece)

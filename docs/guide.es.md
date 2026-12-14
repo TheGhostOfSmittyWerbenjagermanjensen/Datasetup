@@ -670,7 +670,8 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   modelo.
 - **Avanzado** contiene el resto de lo que llama.cpp permite fijar para cada descripción: Top P, Top K, Min P,
   Typical P, las penalizaciones por repetición, presencia y frecuencia, una semilla, Mirostat con su tau y su
-  eta, secuencias de parada, y **Razonamiento** (como decida el modelo, desactivado o activado). Una casilla que
+  eta, secuencias de parada, y **Razonamiento** (como decida el modelo, desactivado o activado) y **Esfuerzo de razonamiento** (bajo, alto o muy alto,
+  para los modelos que tienen niveles, como Qwen4; los demás lo pasan por alto, y Razonamiento desactivado tiene prioridad). Una casilla que
   se deja vacía no se envía en absoluto, así que el modelo o su servidor usa su propio valor por defecto; el
   encabezado indica cuántos están definidos y, bajo el puntero, cuáles; cada uno aparece resaltado con un contorno, y
   **Restablecer todo** los vacía. Un servidor que no conoce un ajuste lo ignora o lo indica. Con un

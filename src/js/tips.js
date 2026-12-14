@@ -221,6 +221,7 @@ const TIPS = {
   acSeed: 'A number that fixes the random choices, so the same image and settings give the same caption. Empty is random each time.',
   acMiro: 'Mirostat keeps the text at a steady level of surprise instead of using Top K and Top P.', acMiroTau: 'Mirostat’s target level of surprise. Lower is more focused.', acMiroEta: 'How quickly Mirostat corrects itself.',
   acThink: 'For models that can think before answering. Off asks for a direct answer, which is quicker; whether a model obeys depends on the model and what runs it. With a GGUF file, changing this loads the model again.',
+  acEffort: 'How hard the model thinks, for models that have levels of it (Qwen4 is one): Low is quicker, Extra high is for the hardest images. Default leaves it to the model, and models without levels pass over it. Thinking set to Off outranks this. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',

@@ -108,6 +108,10 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
   ok(await page.evaluate(() => document.getElementById('acAdvN').hidden && !document.querySelector('#acAdv .isset')), 'with none set there is no count and no outline');
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
+  await adv('acEffort', 'low'); await settle();
+  ok(/1 set/.test(await text('acAdvN')) && /Reasoning effort/.test(await page.evaluate(() => document.getElementById('acAdvN').title)) && await page.evaluate(() => document.querySelector('#acAdv [data-k=acEffort]').classList.contains('isset')), 'a reasoning effort counts as set and is outlined');
+  await page.click('#bAcAdvReset'); await settle();
+  ok(await page.evaluate(() => Datasetup.S.acEffort === 'auto'), 'Reset all puts the effort back too');
   const haveWas = await page.evaluate(() => Datasetup.S.acHave), sysWas = await page.evaluate(() => Datasetup.S.acSystem), capWas = await capOf('01_');
   await page.evaluate(() => { Datasetup.setSetting('acHave', 'replace'); Datasetup.setSetting('acSystem', 'Write lines\n\nand more'); }); await settle(); await run(); r = await capOf('01_');
   ok(!/\n/.test(r) && /Write lines and more/.test(r), 'a caption is joined into one line unless that is switched off', r.slice(0, 80));
@@ -184,6 +188,11 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(r.batch === 1024 && r.threads === 6 && r.flash === 'on' && r.mmap === 'off' && r.mlock === true && r.kqv === true, 'how the model is loaded can be set under Advanced', r);
   await page.keyboard.press('Escape'); await settle(); await goto(3); await set('acThink', 'off'); await set('acSystem', 'echo settings'); before = calls; await run(); r = await capOf('03_');
   ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"checkpoints": 0.*"flash": "on".*"image_tokens": 2048.*"log": true.*"swa": "on".*"threads": 6.*"ubatch": 256/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
+  await set('acThink', 'auto'); await set('acEffort', 'low'); await run(); r = await capOf('03_');
+  ok(/ \| think: auto \| /.test(r) && / \| effort: low$/.test(r), 'a reasoning effort reaches the helper that holds the model', r.slice(-30));
+  await set('acThink', 'off'); await run(); r = await capOf('03_');
+  ok(/ \| think: off \| /.test(r) && / \| effort: auto$/.test(r), 'with Thinking off the effort is not passed on: off outranks it', r.slice(-30));
+  await set('acEffort', 'auto');
   await set('acThink', 'auto'); await page.keyboard.press('Control+z'); await settle(); await page.click('#bAcSysReset'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');

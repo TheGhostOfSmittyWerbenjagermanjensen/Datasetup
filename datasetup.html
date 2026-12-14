@@ -730,6 +730,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
           <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
           <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
           <label><span>Thinking</span><select data-k="acThink"><option value="auto">Default</option><option value="off">Off</option><option value="on">On</option></select></label>
+          <label><span>Reasoning effort</span><select data-k="acEffort"><option value="auto">Default</option><option value="low">Low</option><option value="high">High</option><option value="xhigh">Extra high</option></select></label>
         </div>
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
@@ -1189,7 +1190,7 @@ const FACTORY = {
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
-  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acEffort: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, thumbAhead: true, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
@@ -4847,8 +4848,8 @@ const AC_ADV = [['acTopP', 'top_p'], ['acTopK', 'top_k'], ['acMinP', 'min_p'], [
 /* Which of them are set, as [the control, its name]: a box with anything in it, a list moved off its first choice. */
 function acAdvSet() {
   const out = [];
-  for (const k of AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])) { const el = document.querySelector(`#acAdv [data-k=${k}]`);
-    if (String(S[k]).trim() !== (k === 'acMiro' ? '0' : k === 'acThink' ? 'auto' : '')) out.push([el, acNameOf(el)]); }
+  for (const k of AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acEffort', 'acStop'])) { const el = document.querySelector(`#acAdv [data-k=${k}]`);
+    if (String(S[k]).trim() !== (k === 'acMiro' ? '0' : k === 'acThink' || k === 'acEffort' ? 'auto' : '')) out.push([el, acNameOf(el)]); }
   return out;
 }
 function acNameOf(el) { const s = el.closest('label, .brow').querySelector('span'); return s.textContent.replace(/\s*[(（][^()（）]*[)）]\s*$/, ''); }
@@ -4865,6 +4866,7 @@ function acSampling() {
   if (S.acMiro !== '0') out.mirostat_mode = parseInt(S.acMiro, 10); else { delete out.mirostat_tau; delete out.mirostat_eta; }
   const stop = String(S.acStop).split('|').filter(t => t.trim()).map(t => t.replace(/\\n/g, '\n')); if (stop.length) out.stop = stop;
   if (S.acThink !== 'auto') out.think = S.acThink;
+  if (S.acEffort !== 'auto' && S.acThink !== 'off') out.effort = S.acEffort;
   return out;
 }
 async function captionOne(e, run) {
@@ -5163,7 +5165,7 @@ function wireCaption() {
   $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAlReset').onclick = acLoadReset;
-  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
+  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acEffort', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
@@ -8233,6 +8235,7 @@ const TIPS = {
   acSeed: 'A number that fixes the random choices, so the same image and settings give the same caption. Empty is random each time.',
   acMiro: 'Mirostat keeps the text at a steady level of surprise instead of using Top K and Top P.', acMiroTau: 'Mirostat’s target level of surprise. Lower is more focused.', acMiroEta: 'How quickly Mirostat corrects itself.',
   acThink: 'For models that can think before answering. Off asks for a direct answer, which is quicker; whether a model obeys depends on the model and what runs it. With a GGUF file, changing this loads the model again.',
+  acEffort: 'How hard the model thinks, for models that have levels of it (Qwen4 is one): Low is quicker, Extra high is for the hardest images. Default leaves it to the model, and models without levels pass over it. Thinking set to Off outranks this. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',

@@ -229,23 +229,26 @@ def missing_gpu_libraries():
         return ""
 
 
-def think_args(params, think):
-    """How a handler or Llama() is told to let the model think or not, if this version can be told at all."""
-    if think not in ("on", "off"):
-        return {}
-    want = think == "on"
-    if "enable_thinking" in params:
-        return {"enable_thinking": want}
-    if "extra_template_arguments" in params:
-        return {"extra_template_arguments": {"enable_thinking": want}}
-    return {}
+def think_args(params, think, effort=""):
+    """How a handler or Llama() is told to let the model think or not, and how hard, if this version can be told at
+    all. Off outranks an effort: a template that knows both refuses them together."""
+    out = {}
+    for_template = {"reasoning_effort": effort} if effort in ("low", "high", "xhigh") and think != "off" else {}
+    if think in ("on", "off"):
+        if "enable_thinking" in params:
+            out["enable_thinking"] = think == "on"
+        else:
+            for_template["enable_thinking"] = think == "on"
+    if for_template and "extra_template_arguments" in params:
+        out["extra_template_arguments"] = for_template
+    return out
 
 
-def make_handler(cls, mmproj, think, image_tokens=0, loud=False):
+def make_handler(cls, mmproj, think, image_tokens=0, loud=False, effort=""):
     params = handler_params(cls)
     key = "mmproj_path" if "mmproj_path" in params else "clip_model_path"
     picture = {"image_max_tokens": image_tokens} if image_tokens > 0 and "image_max_tokens" in params else {}
-    return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think), **picture)
+    return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think, effort), **picture)
 
 
 # Put before a model's own chat template when that template cannot place a picture. Such a template writes out the
@@ -324,12 +327,13 @@ def stated_effort(template):
     return m.group(1) if m else ""
 
 
-def with_effort(messages, level, think):
+def with_effort(messages, level, think, effort=""):
     """`messages` with the model's own effort line put back ahead of the instructions, as its full template has it:
-    in a system message of its own, first. Off says "off", the word the full template uses."""
+    in a system message of its own, first. Off says "off", the word the full template uses; a chosen effort is said
+    in place of the template's own."""
     if not level or not messages or messages[0].get("role") != "system" or "Reasoning effort is set to" in str(messages[0].get("content")):
         return messages
-    return [{"role": "system", "content": f"Reasoning effort is set to {'off' if think == 'off' else level}."}] + list(messages)
+    return [{"role": "system", "content": f"Reasoning effort is set to {'off' if think == 'off' else effort or level}."}] + list(messages)
 
 
 THINK_MARKS = ("<think>", "</think>")
@@ -423,7 +427,7 @@ class MockModel:
         body = f"<think>pondering</think>A stand-in caption. System: {system} | User: {' '.join(text)} | pictures: {pictures}"
         if "echo settings" in system:
             body += " | settings: " + json.dumps(given, sort_keys=True) + " | think: " + (_state["args"].think or "auto") \
-                    + " | opts: " + (_state["args"].opts or "{}")
+                    + " | opts: " + (_state["args"].opts or "{}") + " | effort: " + (_state["args"].effort or "auto")
         if stream:                                   # in a few pieces, a moment apart
             def pieces():
                 step = max(1, len(body) // 4)
@@ -459,7 +463,7 @@ class HfModel:
                                                                  **{("dtype" if _newer(transformers.__version__, 4, 56) else "torch_dtype"): dtype})
         self.model.to(device)
         self.model.eval()
-        self.device, self.think = device, args.think
+        self.device, self.think, self.effort = device, args.think, args.effort
         _state["how"] = f"transformers {transformers.__version__} on {device}"
 
     def create_chat_completion(self, messages=None, max_tokens=None, temperature=None, top_p=None, top_k=None,
@@ -476,6 +480,8 @@ class HfModel:
                     out.append({"type": "text", "text": part["text"]})
             chat.append({"role": m["role"], "content": out})
         extra = {"enable_thinking": self.think == "on"} if self.think in ("on", "off") else {}
+        if self.effort and self.think != "off":
+            extra["reasoning_effort"] = self.effort
         inputs = self.processor.apply_chat_template(chat, add_generation_prompt=True, tokenize=True, return_dict=True,
                                                     return_tensors="pt", **extra)
         inputs = inputs.to(self.model.device)
@@ -585,10 +591,10 @@ def model(fallback=False):
     stage(f"loading the model from {args.model}" + (f" with {name}" if name else ""))
     began = time.time()
     if name:
-        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens, common.get("verbose")), **common)
+        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens, common.get("verbose"), args.effort), **common)
         _state["how"] = name
     else:
-        extra = think_args({"extra_template_arguments": 1}, args.think)
+        extra = think_args({"extra_template_arguments": 1}, args.think, args.effort)
         if image_tokens > 0:
             extra["image_max_tokens"] = image_tokens
         if extra and "chat_handler_kwargs" in takes:
@@ -604,7 +610,7 @@ def model(fallback=False):
         _state["effort"] = stated_effort((getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template"))
         if _state["effort"]:
             say(f"This file's chat template tells the model its reasoning effort only when no instructions are given. "
-                f"Datasetup puts that line back ahead of your instructions: \"Reasoning effort is set to {'off' if args.think == 'off' else _state['effort']}.\"")
+                f"Datasetup puts that line back ahead of your instructions: \"Reasoning effort is set to {'off' if args.think == 'off' else args.effort or _state['effort']}.\"")
     _state["llm"] = llm
     try:
         shown = show_think_marks(llm)
@@ -640,7 +646,7 @@ def answer(req, stream=False):
     takes = inspect.signature(llm.create_chat_completion).parameters
     anything = any(p.kind == p.VAR_KEYWORD for p in takes.values())
     keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and (k in takes or anything)}
-    messages = with_effort(req.get("messages") or [], _state.get("effort"), _state["args"].think)
+    messages = with_effort(req.get("messages") or [], _state.get("effort"), _state["args"].think, _state["args"].effort)
     stream = stream and "stream" in takes
 
     def ask(m):
@@ -816,6 +822,7 @@ def main():
     p.add_argument("--dtype", default="", help="with --hf: float16, bfloat16 or float32")
     p.add_argument("--probe-hf", action="store_true", help="print what PyTorch and transformers this Python has, and stop")
     p.add_argument("--think", default="", help="on or off: let the model think before answering, where it can be told")
+    p.add_argument("--effort", default="", choices=("", "low", "high", "xhigh"), help="how hard to think, for models that have levels of it")
     p.add_argument("--opts", default="", help="more loading choices, as JSON: batch, threads, main_gpu, mlock, kqv, mmap, flash")
     p.add_argument("--mock", action="store_true", help="no model: answer with what was sent, for testing")
     p.add_argument("--list-handlers", action="store_true", help="print the chat handlers this Python has, and stop")
