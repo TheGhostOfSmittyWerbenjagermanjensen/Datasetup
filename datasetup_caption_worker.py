@@ -637,7 +637,8 @@ def answer(req, stream=False):
 
 
 def ready(llm):
-    """Take back a Stop that was asked for earlier. llama-cpp-python lowers its stop flag only when it starts to
+    """Make a loaded model ready for a new caption: take back a Stop that was asked for earlier, and empty what it
+    holds from the caption before. llama-cpp-python lowers its stop flag only when it starts to
     write, which comes after the picture is read: left up, the flag breaks off the reading of the next picture
     and every caption after a Stop fails until the model is loaded again."""
     flag, event = getattr(llm, "_native_abort_flag", None), getattr(llm, "_abort_event", None)
@@ -648,6 +649,16 @@ def ready(llm):
             event.clear()
     except Exception as e:
         say(f"Could not clear an earlier Stop: {e}")
+    # Each caption starts from nothing. llama-cpp-python otherwise keeps what the model held for the caption before
+    # and carries on from wherever the new prompt stops matching it: for the same image and words that is all of it,
+    # the picture and what followed. Nothing is gained by that here but the short instructions, and a caption that
+    # was stopped part-way, or the same image asked for again, is then written from what was left behind.
+    reset = getattr(llm, "reset", None)
+    if callable(reset) and hasattr(llm, "n_tokens"):
+        try:
+            reset()
+        except Exception as e:
+            say(f"Could not clear what the model held from the caption before: {e}")
 
 
 class Handler(BaseHTTPRequestHandler):
