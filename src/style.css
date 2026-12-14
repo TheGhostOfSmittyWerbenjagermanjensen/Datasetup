@@ -85,7 +85,7 @@ kbd:empty{display:none}
 #panel .c.col input[type=color]{padding:0 2px;height:26px}
 #clipState:empty{display:none}
 #panel .c input[type=range]{width:100%}
-#panel .c select,#panel .c input[type=color]{width:100%;min-width:0}
+#panel .c select,#panel .c input[type=color]{width:100%;min-width:0} #panel .c select{padding-left:4px;padding-right:0}
 .btns{display:flex;gap:6px}
 .btns button{flex:1;min-width:0;padding:4px 6px}
 

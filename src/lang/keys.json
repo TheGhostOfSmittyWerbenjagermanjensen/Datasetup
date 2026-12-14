@@ -249,7 +249,6 @@
   "Mirostat tau",
   "Mirostat eta",
   "Thinking",
-  "As the model decides",
   "On",
   "words that end the caption, separated by | ",
   "Stop sequences",

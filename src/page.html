@@ -327,7 +327,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
           <label><span>Mirostat</span><select data-k="acMiro"><option value="0">Off</option><option value="1">Mirostat</option><option value="2">Mirostat 2</option></select></label>
           <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
           <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
-          <label><span>Thinking</span><select data-k="acThink"><option value="auto">As the model decides</option><option value="off">Off</option><option value="on">On</option></select></label>
+          <label><span>Thinking</span><select data-k="acThink"><option value="auto">Default</option><option value="off">Off</option><option value="on">On</option></select></label>
         </div>
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
@@ -405,7 +405,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
   <h3>Backups</h3>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
-  <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
+  <label class="c two long"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
   <h3>Other folders</h3>
@@ -417,7 +417,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </section>
   <section data-sec="masks" data-name="Masks">
   <h3>Where masks are kept</h3>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two long"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
   <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
   <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
@@ -440,7 +440,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <h3>Token counts</h3>
-  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two long"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
   <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
   <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
   <div class="note" id="tokState"></div>
@@ -570,7 +570,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
-  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:none"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:none"></div>
   <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
     <div class="agrid" style="margin-top:4px">
       <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>

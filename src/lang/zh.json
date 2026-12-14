@@ -244,7 +244,6 @@
   "Mirostat tau": "Mirostat tau",
   "Mirostat eta": "Mirostat eta",
   "Thinking": "思考",
-  "As the model decides": "由模型决定",
   "On": "开",
   "words that end the caption, separated by | ": "结束描述的词，用 | 分隔",
   "Stop sequences": "停止序列",
