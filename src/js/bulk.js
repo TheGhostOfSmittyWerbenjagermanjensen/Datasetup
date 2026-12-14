@@ -177,7 +177,7 @@ function drawSelected(ready) {
   actBar($('someAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: N }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [ltf('Add to {n}', { n: lacking.length }), one ? ltn(lacking.length, 'Add this tag, at the end, to the {n} selected image that does not have it.', 'Add this tag, at the end, to the {n} selected images that do not have it.') : ltn(lacking.length, 'Add these tags, at the end, to the {n} selected image that does not have them all.', 'Add these tags, at the end, to the {n} selected images that do not have them all.'), () => applyBulk(ltf('Add {what}', { what }), list, 'tags', tagFns.add(names, 'end')), true],
     [ltf('Remove from {n}', { n: withAny.length }), one ? ltn(withAny.length, 'Remove this tag from the {n} selected image that has it.', 'Remove this tag from the {n} selected images that have it.') : ltn(withAny.length, 'Remove these tags from the {n} selected image that has any of them.', 'Remove these tags from the {n} selected images that have any of them.'), () => applyBulk(ltf('Remove {what}', { what }), list, 'tags', tagFns.remove(names))],
-    [one ? lt('Rename…') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
+    [one ? lt('Rename') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
     [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
@@ -237,8 +237,8 @@ function drawDataTags(ready) {
   const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? lq(one.label) : ltn(chosen.length, '{n} tag', '{n} tags');
   actBar($('dataAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: total }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [sel.length > 1 ? ltf('Add to selected ({n})', { n: sel.length }) : sel.length ? lt('Add to this image') : '', one ? lt('Add this tag, at the end, to the selected images that do not have it.') : lt('Add these tags, at the end, to the selected images that do not have them.'), () => applyBulk(ltf('Add {what}', { what }), sel, 'tags', tagFns.add(names, 'end')), true],
-    [one ? lt('Rename…') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
-    [ltf('Remove from {n}…', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
+    [one ? lt('Rename') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
+    [ltf('Remove from {n}', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
     [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }

@@ -72,7 +72,7 @@
 | Discard / Keep | 破棄 / 残す | |
 | Cancel / Stop / Done | キャンセル / 停止 / 完了 | set-up の Stop は「中止」 |
 | Check / Checking… | 確認 / 確認中… | |
-| Browse… / Choose… | 参照… / 選択… | |
+| Browse… / Choose… | 参照 / 選択 | |
 | Reset | リセット | "put back to defaults" = 既定値に戻す |
 | default / your defaults / original | 既定 / 自分の既定値 / 初期値 | |
 | This image / Selected / Filtered / All | この画像 / 選択中 / フィルター結果 / すべて | Any = いずれか |

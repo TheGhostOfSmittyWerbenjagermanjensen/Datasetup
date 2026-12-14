@@ -87,7 +87,7 @@ kbd:empty{display:none}
 #panel .c input[type=range]{width:100%}
 #panel .c select,#panel .c input[type=color]{width:100%;min-width:0} #panel .c select{padding-left:4px;padding-right:0}
 .btns{display:flex;gap:6px}
-.btns button{flex:1;min-width:0;padding:4px 6px}
+.btns button{flex:1;min-width:0;padding:4px 6px} .btns.apply{margin-top:4px}
 
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
   border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
@@ -140,7 +140,10 @@ kbd:empty{display:none}
 #popSam,#popTag,#popCap{width:440px}
 #popSam .row,#popTag .row,#popCap .row{display:flex;gap:6px;align-items:center}
 #popSam .row input,#popTag .row input,#popCap .row input,#popCap .row select{flex:1;min-width:0}
-#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:4px;margin-bottom:-3px}
+/* What a pop-up holds inside a wrapper is spaced as what it holds directly is: nothing touches its neighbour. */
+#samSetupBody:not([hidden]),#tgBody:not([hidden]),#cnBody:not([hidden]),#cnServer:not([hidden]),#cnLlama:not([hidden]),#cnHf:not([hidden]),#gnBody:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+#gnBody .lbl{margin-top:4px;margin-bottom:-3px}
 #samProblems{color:var(--warn)}
 #samProblems div{margin-top:4px}
 #samJob progress,#tgJob progress{width:100%;height:10px}
@@ -158,7 +161,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:2px} header button{padding:4px 4px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
+header{gap:4px} header button{padding:4px 3px;gap:3px} header .sep{margin:0} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
@@ -237,18 +240,28 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow>span:first-child{width:66px} #pmCap .brow>span:first-child{width:78px}
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
-#acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
-#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details>*+*{margin-top:6px}
+#acNow:focus-visible{outline:1px solid var(--accent)} #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+/* A section that opens and closes: a bar across its panel with an arrow, its name, a few words on what is in it and,
+   where it counts something, a count. Open, it frames what it holds, so that it is plain where the section ends. */
+details.bar>summary{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;list-style:none;min-width:0;color:var(--text);font-size:13px}
+details.bar>summary::-webkit-details-marker{display:none} details.bar>summary:hover{border-color:var(--accent2)} details.bar>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.bar>summary b{font-weight:600;flex:none} details.bar>summary .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+details.bar>summary .badge{flex:none;font-size:11px;border-radius:9px;padding:0 7px;background:#27456f;color:#cfe3ff}
+details.bar>summary .chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}
+details.bar[open]>summary .chev{transform:rotate(90deg)} @media (prefers-reduced-motion:reduce){details.bar>summary .chev{transition:none}}
+details.bar[open]{border:1px solid var(--line);border-radius:6px;padding-bottom:8px} details.bar[open]>summary{border-width:0 0 1px;border-radius:6px 6px 0 0;background:#2b303b}
+details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*+*{margin-top:6px} details.bar[hidden]{display:none}
 #tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
 .tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:11.5px}
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
-.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:5px 8px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
 /* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
+#pmCap #acLiveNote{width:auto;flex:1 1 0;min-width:0} #pmCap .isset{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} details.bar>summary .badge{cursor:help}
 #pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
@@ -377,8 +390,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 
 /* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
-.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:26px} .tbox.haxbtn .tback{padding-right:26px}
-.xbtn{position:absolute;top:3px;right:3px;z-index:1;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:30px} .tbox.haxbtn .tback{padding-right:30px}
+.xbtn{position:absolute;top:1px;right:3px;z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
 .xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
 #bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;

@@ -2,7 +2,7 @@
 /* ============================================================ translations */
 /* Two things. As a help in reading and finding: what a tag is called in another language, shown when the pointer
    rests on it and beside the suggestions while typing; typing in that language finds the tag. And as text for
-   training models that take prompts in two languages: Bulk's "Translate…" writes the tags or captions of many
+   training models that take prompts in two languages: Bulk's "Translate" writes the tags or captions of many
    images in another language, as a second file, a second line, or in place.
 
    The translations come from a dictionary (Japanese names for Danbooru's tags, fetched by the server when asked) or
@@ -34,7 +34,7 @@ function trShowSettings() {
   $('trLangRow').style.display = S.trFrom === 'llm' ? '' : 'none';
   $('trState').textContent = S.trFrom === 'off' ? lt('Tags are not translated.')
     : S.trFrom === 'ja' ? (tr.dict ? ltf('In use: Japanese names for {n} tags.', { n: tr.dict.size.toLocaleString('en') }) : MS ? lt('The dictionary is not on this computer yet.') : lt('The dictionary is fetched by Datasetup’s server.'))
-    : ltf('Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate…” or run it. {n} tags are known in {lang} so far.', { n: [...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en'), lang: trLang() });
+    : ltf('Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate” or run it. {n} tags are known in {lang} so far.', { n: [...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en'), lang: trLang() });
   $('bTrGet').style.display = MS && need ? '' : 'none'; $('bTrGet').textContent = ltf('Download the dictionary ({mb} MB)', { mb: ((files.ja || {}).mb || 6.9).toFixed(1) });
   $('bTrKnown').style.display = S.trFrom === 'llm' ? '' : 'none';
 }

@@ -55,7 +55,7 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
 
   // ---------------- setting it up
   await page.keyboard.press('i'); await settle(); await page.click('#bInpGen'); await page.waitForTimeout(500);
-  ok(await page.evaluate(() => !document.getElementById('popGen').hidden) && /Give the workflow file/.test(await text('gnProblems')), 'Generate… opens a panel that says what is still needed', await text('gnProblems'));
+  ok(await page.evaluate(() => !document.getElementById('popGen').hidden) && /Give the workflow file/.test(await text('gnProblems')), 'Generate opens a panel that says what is still needed', await text('gnProblems'));
   ok(/MS image/.test(await text('popGen')) && /Export \(API\)/.test(await text('popGen')) && /your own ComfyUI/.test(await text('popGen')), 'and explains how to prepare the workflow');
   r = await check('http://127.0.0.1:9', wfGood); ok(/could not be reached/.test(r[1]), 'an address where nothing answers is reported', r[1]);
   r = await check(`127.0.0.1:${port}`, wfSaved); ok(/not one exported for the API/.test(r[1]), 'a workflow saved the ordinary way is recognised and refused, with what to do', r[1]);

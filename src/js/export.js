@@ -53,7 +53,7 @@ function exOpen() {
   const sel = $('exMasks'); sel.querySelector('option[value="outside"]').disabled = !exServer();
   sel.value = S.maskWhere === 'outside' && !exServer() ? 'beside' : S.maskWhere;
   $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
-  $('exDest').placeholder = exServer() ? lt('the folder to copy into') : lt('press Choose…');
+  $('exDest').placeholder = exServer() ? lt('the folder to copy into') : lt('press Choose');
   $('exFor').value = EX_FOR[S.exFor] || S.exFor === 'custom' ? S.exFor : 'onetrainer';
   exApply(); exShapeShow();
 }

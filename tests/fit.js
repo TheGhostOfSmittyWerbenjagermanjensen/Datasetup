@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Nothing runs out of its place and nothing is cut off: no part of the page leaves its column or the window, even
 // with every text box dragged taller, and every number box and drop-down shows its longest value whole beside its
-// arrows. Looked at in every face of the panels, every tool, every pop-up and every section of Settings.
+// arrows; and no control touches its neighbour. Looked at in every face of the panels, every tool, every pop-up and
+// every section of Settings.
 const { chromium } = require('playwright');
 let fails = 0;
 const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
@@ -9,6 +10,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   const browser = await chromium.launch();
   for (const [W, H] of [[1920, 1080], [1366, 768]]) {
     const p = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+    // DATASETUP_TEST_FONT=<a font's name> draws everything in that font: text is wider on some computers than others
+    if (process.env.DATASETUP_TEST_FONT) await p.addInitScript((f) => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `*{font-family:"${f}"!important}`; document.head.append(s); }), process.env.DATASETUP_TEST_FONT);
     p.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
     await p.goto('http://127.0.0.1:8765/?ws=tags'); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await p.waitForTimeout(400);
     let found = [], say, pops;
@@ -54,6 +57,54 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
       if (id === 'popSettings') { const n = await p.evaluate(() => document.querySelectorAll('#setNav button').length); for (let i = 0; i < n; i++) { await p.evaluate((i) => document.querySelectorAll('#setNav button')[i].click(), i); await p.waitForTimeout(80); await say('Settings section ' + i); } }
       else { await say(id); if (id === 'popCap') for (const m of ['bCnServer', 'bCnLlama', 'bCnHf']) { await p.evaluate((m) => document.getElementById(m).click(), m); await p.waitForTimeout(80); await say(id + ' ' + m); } } }
     ok(found.length === 0, `at ${W}×${H}, every number box and drop-down shows its longest value whole beside its arrows`, found);
+    found = [];
+    const go = async (ws) => { await p.goto('http://127.0.0.1:8765/?ws=' + ws); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await p.waitForTimeout(400); };
+    const tight = (root) => p.evaluate((root) => { const MIN = innerHeight < 860 ? 3 : 4, out = [];      // a low window sets the mask panel's rows closer, to fit without scrolling
+      const scope = document.querySelector(root); if (!scope || !scope.offsetParent && getComputedStyle(scope).position !== 'fixed') return out;
+      // wholly in view: not cut by the edge of something that scrolls
+      const whole = (e, r) => { for (let a = e.parentElement; a && a !== scope.parentElement; a = a.parentElement) { const s = getComputedStyle(a); if (/auto|scroll|hidden/.test(s.overflowY)) { const q = a.getBoundingClientRect(); if (r.bottom > q.bottom + 1 || r.top < q.top - 1) return false; } } return true; };
+      const els = [...scope.querySelectorAll('button, input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea, details.bar, .seg, .tbox, .bighole')].filter(e => { if (!e.offsetParent || e.closest('summary')) return false; if (e.closest('.seg, #wsSwitch, #saveSplit') && !e.classList.contains('seg')) return false; if (e.classList.contains('xbtn') || e.classList.contains('rst')) return false; if (e.closest('.tbox') && !e.classList.contains('tbox')) return false; if (e.closest('.chips, .keyrow, #wheelGrid, .hl, #convTable, #tagLines, #list, #ovBody, #setNav')) return false; const r = e.getBoundingClientRect(); if (r.width <= 4 || r.height <= 4) return false; return whole(e, r); });
+      const texts = [...scope.querySelectorAll('.note, .lbl, .ph, .thead, label, .brow > span, h3')].filter(e => e.offsetParent && !e.closest('summary') && !e.closest('.chips, .keyrow, #wheelGrid, .hl, #convTable, #tagLines, #list, #ovBody, #setNav') && e.textContent.trim() && e.getBoundingClientRect().height > 4 && whole(e, e.getBoundingClientRect()));
+      for (const t of texts) { const rt = t.getBoundingClientRect(); for (const [c, rc] of els.map(e => [e, e.getBoundingClientRect()])) { if (t.contains(c) || c.contains(t)) continue; const ox = Math.min(rt.right, rc.right) - Math.max(rt.left, rc.left); for (const [g, w] of [[rc.top - rt.bottom, 'above'], [rt.top - rc.bottom, 'below']]) if (ox > 20 && g > -8 && g < 1) out.push(`text “${t.textContent.trim().slice(0, 24)}” ${w} ${c.id || c.dataset.k || c.tagName}: ${g.toFixed(1)}px`); } }
+      const name = (e) => e.id || e.dataset.k || (e.className && String(e.className).split(' ')[0]) || (e.textContent || '').trim().slice(0, 18) || e.tagName;
+      const R = els.map(e => [e, e.getBoundingClientRect()]);
+      for (let i = 0; i < R.length; i++) for (let j = 0; j < R.length; j++) { if (i === j) continue; const [a, ra] = R[i], [c, rc] = R[j]; if (a.contains(c) || c.contains(a)) continue;
+        const ox = Math.min(ra.right, rc.right) - Math.max(ra.left, rc.left), oy = Math.min(ra.bottom, rc.bottom) - Math.max(ra.top, rc.top);
+        const gv = rc.top - ra.bottom, gh = rc.left - ra.right;
+        if (ox > Math.min(ra.width, rc.width) * 0.3 && gv > -3 && gv < MIN) out.push(`${name(a)} above ${name(c)}: ${gv.toFixed(1)}px`);
+        if (oy > Math.min(ra.height, rc.height) * 0.3 && gh > -3 && gh < MIN) out.push(`${name(a)} beside ${name(c)}: ${gh.toFixed(1)}px`); }
+      return out; }, root);
+    // text held in a narrow column, wrapping line after line, while the row it sits in has room to spare; and a text
+    // box narrower than the place it is in with nothing beside it
+    const narrow = (root) => p.evaluate((root) => { const out = [], scope = document.querySelector(root); if (!scope) return out;
+      const skip = '.chips, .keyrow, #wheelGrid, .hl, #convTable, #tagLines, #list, #ovBody, #setNav, summary, button, select, option';
+      const inner = (e) => { const s = getComputedStyle(e); return e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
+      for (const el of scope.querySelectorAll('*')) { if (!el.offsetParent || el.closest(skip)) continue; const par = el.parentElement, ps = getComputedStyle(par), r = el.getBoundingClientRect();
+        if (el.tagName === 'TEXTAREA') { const beside = [...par.children].some(c => c !== el && c.offsetParent && getComputedStyle(c).position !== 'absolute' && Math.min(c.getBoundingClientRect().bottom, r.bottom) - Math.max(c.getBoundingClientRect().top, r.top) > 4);
+          if (!beside && r.width < inner(par) * 0.7) out.push(`text box ${el.id || el.dataset.k} is ${Math.round(r.width)}px wide in ${Math.round(inner(par))}px`); continue; }
+        if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        const tops = new Set(); for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width > 1) tops.add(Math.round(q.top)); } const lines = tops.size; if (lines < 2) continue;
+        if (!/flex/.test(ps.display) || /column/.test(ps.flexDirection)) continue;
+        const row = [...par.children].filter(c => c.offsetParent && getComputedStyle(c).position !== 'absolute').map(c => c.getBoundingClientRect()).filter(q => Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2);
+        const free = inner(par) - row.reduce((a, q) => a + q.width, 0) - (parseFloat(ps.columnGap) || 0) * (row.length - 1);
+        if (free > 24) out.push(`“${el.textContent.trim().slice(0, 28)}” (${el.id || el.className || el.tagName}) wraps onto ${lines} lines with ${Math.round(free)}px unused beside it`); }
+      return out; }, root);
+    const found3 = [], seen3 = new Set();
+    const seen2 = new Set(), say2 = async (what, root) => { const r = (await tight(root)).filter(x => !seen2.has(x)); r.forEach(x => seen2.add(x)); if (r.length) found.push(what + ': ' + r.join(' | '));
+      const n = (await narrow(root)).filter(x => !seen3.has(x)); n.forEach(x => seen3.add(x)); if (n.length) found3.push(what + ': ' + n.join(' | ')); };
+    const openAll = () => p.evaluate(() => document.querySelectorAll('details').forEach(d => { if (d.offsetParent) d.open = true; }));
+    await go('tags'); if (W >= 1920) await say2('top bar', 'header'); await say2('files column', '#files');
+    for (const m of ['bPmImage', 'bPmBulk', 'bPmAuto', 'bPmCap']) { await p.click('#' + m); await p.waitForTimeout(300); await openAll(); await p.waitForTimeout(100); await say2('tab ' + m, '#tpanel'); }
+    await p.keyboard.down('Control'); await p.click('#list .row:nth-child(2)').catch(() => {}); await p.keyboard.up('Control'); await p.waitForTimeout(300); await say2('tab Selected', '#tpanel');
+    await go('masks'); await p.evaluate(() => document.querySelectorAll('#panel details').forEach(d => { d.open = true; })); await say2('masks panel', '#panel');
+    for (const t of await p.evaluate(() => [...document.querySelectorAll('button.tool')].map(x => x.dataset.tool))) { await p.evaluate((t) => Datasetup.setTool(t), t); await p.waitForTimeout(120); await say2('tool ' + t, '#opts'); }
+    const pops2 = await p.evaluate(() => [...document.querySelectorAll('.pop')].map(x => x.id));
+    for (const id of pops2) { await p.evaluate((id) => { document.querySelectorAll('.pop').forEach(x => { x.hidden = x.id !== id; }); }, id); await p.waitForTimeout(100); await openAll();
+      if (id === 'popSettings') { const n = await p.evaluate(() => document.querySelectorAll('#setNav button').length); for (let i = 0; i < n; i++) { await p.evaluate((i) => document.querySelectorAll('#setNav button')[i].click(), i); await p.waitForTimeout(80); await say2('Settings section ' + i, '#popSettings'); } }
+      else if (id === 'popCap') for (const m of ['bCnServer', 'bCnLlama', 'bCnHf']) { await p.evaluate((m) => document.getElementById(m).click(), m); await p.waitForTimeout(80); await openAll(); await say2(id + ' ' + m, '#' + id); }
+      else await say2(id, '#' + id); }
+    ok(found.length === 0, `at ${W}×${H}, no control touches its neighbour: buttons, boxes and the texts beside them keep a gap (buttons joined into one aside; the top bar at 1920 wide and more)`, found);
+    ok(found3.length === 0, `at ${W}×${H}, no text is squeezed into a narrow column beside unused room, and no text box is narrower than its place`, found3);
     await p.context().close();
   }
   await browser.close();

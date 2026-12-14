@@ -111,6 +111,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cropClose(); return; }
     if (mv) { e.preventDefault(); crop.x += mv[0]; crop.y += mv[1]; cropFit(null); cropShow(); requestDraw(); return; }
   }
+  if (combo === 'ctrl+a' && document.activeElement && document.activeElement.id === 'acNow') { e.preventDefault(); getSelection().selectAllChildren(document.activeElement); return; }      // a text to read: all of it, not all the images
   if (ws === 'tags' && !typing(e) && combo === 'ctrl+a') { e.preventDefault(); pickAll(); return; }
   if (ws === 'tags' && !typing(e) && combo === 'escape' && picked.size > 1) { e.preventDefault(); pickOnly(); return; }
   if (ws === 'tags' && typing(e) && (combo === 'pageup' || combo === 'pagedown')) { e.preventDefault(); stepImage(combo === 'pageup' ? -1 : 1); return; }

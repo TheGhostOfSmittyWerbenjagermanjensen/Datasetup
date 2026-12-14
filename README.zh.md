@@ -1,6 +1,6 @@
 # Datasetup
 
-![版本](https://img.shields.io/badge/version-2.23.0-8f73d6)
+![版本](https://img.shields.io/badge/version-2.24.0-8f73d6)
 ![许可](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · [Español](README.es.md) · [日本語](README.ja.md) · **简体中文**
@@ -226,7 +226,7 @@ python datasetup_server.py --open
 
 - **模型：** WD v3 和 WD 1.4、PixAI、JoyTag、Idolsankaku 和 Camie 可从面板下载；同类的其他模型可从你指定的
   文件夹使用。
-- **配置：** **设置 → AI 工具 → 配置打标器…**。使用本机上某个 Python 中装有 `onnxruntime` 的程序，
+- **配置：** **设置 → AI 工具 → 配置打标器**。使用本机上某个 Python 中装有 `onnxruntime` 的程序，
   或让 Datasetup 创建自己的环境。它需要 Datasetup 的服务器。
 
 详见[完整指南](docs/guide.zh.md#自动打标)。
@@ -237,7 +237,7 @@ python datasetup_server.py --open
 
 - **连接模型的三种方式：** 带服务器的程序（LM Studio、llama.cpp 的服务器、KoboldCpp、Ollama）、GGUF 文件，
   或 safetensors 模型。
-- **配置：** **设置 → AI 工具 → 配置描述器…**。它需要 Datasetup 的服务器。
+- **配置：** **设置 → AI 工具 → 配置描述器**。它需要 Datasetup 的服务器。
 
 详见[完整指南](docs/guide.zh.md#自动描述)。
 
@@ -290,7 +290,7 @@ python datasetup_server.py --open
 
 - **擦除**用 LaMa 模型填补标记的位置，Datasetup 会在第一次使用时下载该模型（208 MB）。它擅长处理天空、
   墙壁和布料这类简单的周边环境。
-- **生成…** 把标记的位置发送给你自己的 ComfyUI，连同提示词和你在那里搭建的工作流，用于 LaMa 处理不了的情况。
+- **生成** 把标记的位置发送给你自己的 ComfyUI，连同提示词和你在那里搭建的工作流，用于 LaMa 处理不了的情况。
 - 在你点击**保留**之前，**不会写入任何内容**；原图会放入备份。
 
 详见指南：[擦除](docs/guide.zh.md#从图像中擦除修补)和[通过 ComfyUI 生成](docs/guide.zh.md#在标记区域生成通过-comfyui)。
@@ -301,13 +301,13 @@ python datasetup_server.py --open
 
 在图像上按住 **Q**，指针处会打开一个含八个操作的环。移向其中一个并松开即可执行。在中心松开，或按 Esc，可取消。
 
-鼠标滚轮可更改高亮操作的数值，**快捷键 → 自定义操作轮盘…** 可设置各个操作的位置。层、快速轻按和编辑器
+鼠标滚轮可更改高亮操作的数值，**快捷键 → 自定义操作轮盘** 可设置各个操作的位置。层、快速轻按和编辑器
 见[完整指南](docs/guide.zh.md#操作轮盘)。
 
 ## SAM 3.1 集成（可选）
 
 SAM 可根据一次点击，或根据描述对象的几个词为它生成蒙版。它需要你的电脑上有装有 PyTorch 的 Python 和
-SAM 3.1 模型文件。请通过服务器启动 Datasetup，并打开**设置 → AI 工具 → 配置 SAM…**。
+SAM 3.1 模型文件。请通过服务器启动 Datasetup，并打开**设置 → AI 工具 → 配置 SAM**。
 
 <img src="docs/images/sam-setup.png" alt="“配置 SAM”面板：程序文件夹、模型文件，以及 Datasetup 自己的配置" width="440">
 
@@ -357,14 +357,14 @@ SAM 3.1 模型文件。请通过服务器启动 Datasetup，并打开**设置 �
 
 ### 重命名并编号
 
-**全部保存**上的箭头中有**重命名并编号…**，它按列表的顺序给图像起同一个名称并加上连续编号，例如
+**全部保存**上的箭头中有**重命名并编号**，它按列表的顺序给图像起同一个名称并加上连续编号，例如
 `meadow_001.jpg`。标签、描述、蒙版和备份会随图像一起更名，并且可以撤销。详见[完整指南](docs/guide.zh.md#重命名并编号)。
 
 ### 导出训练集
 
 <img src="docs/images/save-menu.png" alt="“全部保存”按钮上的箭头已展开，菜单中有“导出训练集”" width="420">
 
-**全部保存**上的箭头可打开**导出训练集…**。它把图像连同其标签、描述和蒙版复制到另一个文件夹，
+**全部保存**上的箭头可打开**导出训练集**。它把图像连同其标签、描述和蒙版复制到另一个文件夹，
 略过 `originals`、`backups` 和 `duplicates` 文件夹，并把蒙版放在你指定的训练器查找的位置：OneTrainer、Fizgig、
 ai-toolkit 或 kohya 的脚本。在此过程中，图像可缩小到不超过你的训练尺寸，并写成同一种格式；蒙版随之处理。
 打开的文件夹中不会有任何更改。

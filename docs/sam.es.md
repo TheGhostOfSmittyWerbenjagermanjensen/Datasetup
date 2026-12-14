@@ -22,7 +22,7 @@ propio. SAM necesita dos cosas en el equipo: un Python que tenga PyTorch y el ar
 (`sam3.1_multiplex_fp16.safetensors`, el mismo archivo que usan ComfyUI y Fizgig). El servidor en sí sigue sin
 necesitar nada instalado.
 
-Iniciar Datasetup a través de su servidor y abrir **Ajustes → Herramientas de IA → Configurar SAM…**. El panel
+Iniciar Datasetup a través de su servidor y abrir **Ajustes → Herramientas de IA → Configurar SAM**. El panel
 también se abre solo la primera vez que se elige la herramienta Clic SAM. Hay dos formas de dar a SAM lo que
 necesita.
 
@@ -109,7 +109,7 @@ parte superior de la imagen indica qué está haciendo SAM y desde hace cuánto.
 
 ### Solución de problemas
 
-Abrir **Ajustes → Herramientas de IA → Configurar SAM…** y desplegar **Último mensaje del auxiliar de SAM**.
+Abrir **Ajustes → Herramientas de IA → Configurar SAM** y desplegar **Último mensaje del auxiliar de SAM**.
 Muestra las últimas líneas que escribió el proceso de SAM: el paso al que llegó, o el error que lo detuvo. Las
 mismas líneas aparecen en la ventana del servidor, marcadas con `[SAM]`.
 

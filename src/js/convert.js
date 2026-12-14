@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* ============================================================ Danbooru's tag names and e621's */
 /* The two sites name many things alike and some differently ("thighhighs" there, "thigh highs" here). Bulk's
-   "Convert tag names…" renames a dataset's tags from one site's names to the other's. What it goes by:
+   "Convert tag names" renames a dataset's tags from one site's names to the other's. What it goes by:
      1. the user's own pairs (S.convMine), which win;
      2. the two autocomplete lists, each with its tags' other names: a tag converts when its name, or one of its
         other names on its own site, is a tag or another name of a tag on the other site.

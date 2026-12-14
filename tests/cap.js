@@ -83,7 +83,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok((lv.match(/=== 01_jagged\.png ===/g) || []).length === 2 && (lv.match(/· finished/g) || []).length === 2, 'the next caption is written under it: nothing of the feed is taken away', lv.length);
   await page.click('#bAcLiveClear'); ok(await page.evaluate(() => document.getElementById('acLive').value) === '', 'until Clear empties it');
   await page.evaluate(() => { Datasetup.capNew.clear(); Datasetup.setSetting('acSystem', Datasetup.FACTORY.acSystem); Datasetup.setSetting('acHave', 'skip'); Datasetup.setSetting('acReview', false); document.getElementById('acLiveBox').open = false; }); await settle();
-  ok(/agrees with them:\nmychar, red dress \| User: Write the caption for this image\. \| pictures: 1$/.test(r), 'the image’s tags stand where {tags} is in the instructions, and the picture is sent', r.slice(-90));
+  ok(/agrees with them: mychar, red dress \| User: Write the caption for this image\. \| pictures: 1$/.test(r), 'the image’s tags stand where {tags} is in the instructions, and the picture is sent', r.slice(-90));
   ok(read('01_jagged.caption') === null && await page.evaluate(() => document.getElementById('capText').value) === r && r === await text('acNow'), 'nothing is written to disk; the caption box and “Caption now” show it');
   await page.keyboard.press('Control+z'); await settle(); ok(await capOf('01_') === '', 'and Undo takes it back');
   await page.fill('#acSystem', 'Be brief.'); await page.evaluate(() => document.getElementById('acSystem').dispatchEvent(new Event('change'))); await settle();
@@ -102,9 +102,22 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await sent();
   ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 8192, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
   await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
-  ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
+  ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /12 set/.test(await text('acAdvN')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
+  r = await page.evaluate(() => ({ tip: document.getElementById('acAdvN').title, marked: [...document.querySelectorAll('#acAdv .isset')].map(e => e.dataset.k).sort().join() }));
+  ok(/^Set here: Top P, Top K, /.test(r.tip) && /Mirostat tau/.test(r.tip) && /Stop at/.test(r.tip) && r.marked.split(',').length === 12 && /acMiro,/.test(r.marked) && /acStop/.test(r.marked) && !/acThink/.test(r.marked), 'the count’s tooltip names them, and each one that is set is outlined', r);
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
+  ok(await page.evaluate(() => document.getElementById('acAdvN').hidden && !document.querySelector('#acAdv .isset')), 'with none set there is no count and no outline');
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
+  await adv('acEffort', 'low'); await settle();
+  ok(/1 set/.test(await text('acAdvN')) && /Reasoning effort/.test(await page.evaluate(() => document.getElementById('acAdvN').title)) && await page.evaluate(() => document.querySelector('#acAdv [data-k=acEffort]').classList.contains('isset')), 'a reasoning effort counts as set and is outlined');
+  await page.click('#bAcAdvReset'); await settle();
+  ok(await page.evaluate(() => Datasetup.S.acEffort === 'auto'), 'Reset all puts the effort back too');
+  const haveWas = await page.evaluate(() => Datasetup.S.acHave), sysWas = await page.evaluate(() => Datasetup.S.acSystem), capWas = await capOf('01_');
+  await page.evaluate(() => { Datasetup.setSetting('acHave', 'replace'); Datasetup.setSetting('acSystem', 'Write lines\n\nand more'); }); await settle(); await run(); r = await capOf('01_');
+  ok(!/\n/.test(r) && /Write lines and more/.test(r), 'a caption is joined into one line unless that is switched off', r.slice(0, 80));
+  await page.evaluate(() => { Datasetup.setSetting('acOneLine', false); }); await run(); r = await capOf('01_'); ok(/Write lines\n\nand more/.test(r), 'with the option off the line breaks are kept', r.slice(0, 80));
+  await page.evaluate(([h, y]) => { Datasetup.setSetting('acOneLine', true); Datasetup.setSetting('acSystem', y); Datasetup.setSetting('acHave', h); }, [haveWas, sysWas]); await settle();
+  await page.click('#bUndo'); await settle(); await page.click('#bUndo'); await settle();
   r = await page.evaluate(() => { const d = document.getElementById('acAdv'), was = d.open; d.open = true; const q = s => document.querySelector(s).getBoundingClientRect(); const g = q('#acAdv .agrid'), st = q('[data-k=acStop]'), bt = q('#bAcAdvReset'); d.open = was; return [st.top - g.bottom, bt.top - st.bottom, document.getElementById('bAcSysReset').textContent]; });
   ok(r[0] >= 4 && r[1] >= 4 && r[2] === 'Default', 'under Advanced, “Stop at” has room above and below it, and the instructions’ button is named Default', r);
   r = await page.evaluate(() => { const el = document.querySelector('[data-k=acMax]'), fits = () => el.scrollWidth <= el.clientWidth, w = () => el.getBoundingClientRect().width, out = [el.value, fits(), w()]; const was = el.value; el.value = '131072'; el.dispatchEvent(new Event('input')); out.push(fits(), w()); el.value = was; el.dispatchEvent(new Event('input')); out.push(w()); return out; });
@@ -175,12 +188,31 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(r.batch === 1024 && r.threads === 6 && r.flash === 'on' && r.mmap === 'off' && r.mlock === true && r.kqv === true, 'how the model is loaded can be set under Advanced', r);
   await page.keyboard.press('Escape'); await settle(); await goto(3); await set('acThink', 'off'); await set('acSystem', 'echo settings'); before = calls; await run(); r = await capOf('03_');
   ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"checkpoints": 0.*"flash": "on".*"image_tokens": 2048.*"log": true.*"swa": "on".*"threads": 6.*"ubatch": 256/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
+  await set('acThink', 'auto'); await set('acEffort', 'low'); await run(); r = await capOf('03_');
+  ok(/ \| think: auto \| /.test(r) && / \| effort: low$/.test(r), 'a reasoning effort reaches the helper that holds the model', r.slice(-30));
+  await set('acThink', 'off'); await run(); r = await capOf('03_');
+  ok(/ \| think: off \| /.test(r) && / \| effort: auto$/.test(r), 'with Thinking off the effort is not passed on: off outranks it', r.slice(-30));
+  await set('acEffort', 'auto');
   await set('acThink', 'auto'); await page.keyboard.press('Control+z'); await settle(); await page.click('#bAcSysReset'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');
   r = await page.evaluate(async () => (await (await fetch('/api/caption/live', { headers: { 'X-MS-Token': MS.token } })).json()).lines.length); await page.click('#bCnUse'); await idle(); await settle();
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden) && await page.evaluate(async () => (await (await fetch('/api/caption/live', { headers: { 'X-MS-Token': MS.token } })).json()).lines.length) === r, 'saving the set-up again with nothing changed leaves the model loaded', r);
   await page.click('#bCnUnload'); await page.waitForTimeout(500); ok(await page.evaluate(() => document.getElementById('bCnUnload').hidden) && /unloaded/.test(await text('toast')), 'which stops the helper', await text('toast'));
+  // the same loading choices in the tab, in step with the set-up
+  await page.keyboard.press('Escape'); await settle();
+  r = await page.evaluate(() => ({ shown: !document.getElementById('acLoad').hidden, llama: !document.getElementById('acLoadLlama').hidden, hf: document.getElementById('acLoadHf').hidden, batch: document.getElementById('alBatch').value, flash: document.getElementById('alFlash').value, handler: document.getElementById('alHandler').value, ckpt: document.getElementById('alCkpt').value, log: document.getElementById('alVerbose').value, tip: !!document.getElementById('alBatch').title }));
+  ok(r.shown && r.llama && r.hf && r.batch === '1024' && r.flash === 'on' && r.handler === 'Qwen3VLChatHandler' && r.ckpt === '0' && r.log === 'on' && r.tip, 'for a GGUF file the tab has the loading choices too, showing what the set-up holds', r);
+  await page.evaluate(() => { document.getElementById('acLoad').open = true; }); await page.fill('#alBatch', '512'); await page.keyboard.press('Tab'); await page.selectOption('#alFlash', 'off'); await idle(); await page.waitForTimeout(400);
+  ok(cfg().batch === 512 && cfg().flash === 'off' && cfg().handler === 'Qwen3VLChatHandler' && await page.evaluate(() => document.getElementById('cnBatch').value === '512' && document.getElementById('cnFlash').value === 'off'), 'a change in the tab is kept with the set-up, whose own boxes follow', [cfg().batch, cfg().flash]);
+  r = await page.evaluate(() => ({ n: document.getElementById('acLoadN').textContent, tip: document.getElementById('acLoadN').title, marked: [...document.querySelectorAll('#acLoad .isset')].map(e => e.id).sort().join(), tipped: !!document.getElementById('bAlReset').title }));
+  ok(/^\d+ set$/.test(r.n) && parseInt(r.n, 10) === r.marked.split(',').length && /alBatch/.test(r.marked) && /alFlash/.test(r.marked) && /alHandler/.test(r.marked) && /Batch size(,|$)/.test(r.tip) && /Chat handler/.test(r.tip) && r.tipped, 'Model loading counts what is off its default, names it in the count’s tooltip and outlines each', r);
+  const loadWas = { ...cfg() };
+  await page.click('#bAlReset'); await idle(); await page.waitForTimeout(400);
+  r = await page.evaluate(() => ({ hidden: document.getElementById('acLoadN').hidden, marked: document.querySelectorAll('#acLoad .isset').length, which: document.getElementById('acLoadN').title, batch: document.getElementById('alBatch').value, cn: document.getElementById('cnBatch').value, handler: document.getElementById('alHandler').value }));
+  ok(r.hidden && !r.marked && r.batch === '0' && r.cn === '0' && r.handler === '' && cfg().batch === 0 && cfg().flash === 'auto' && cfg().handler === '' && cfg().checkpoints === -1 && cfg().log === false && cfg().gguf === loadWas.gguf && cfg().ctx === loadWas.ctx, 'its Reset all puts every loading choice back, in the set-up too, and leaves the model and the context alone', [r, cfg().batch]);
+  await page.selectOption('#alHandler', 'Qwen3VLChatHandler'); await page.fill('#alBatch', '512'); await page.keyboard.press('Tab'); await page.selectOption('#alFlash', 'off'); await idle(); await page.waitForTimeout(400);
+  await page.click('#bAcSetup'); await page.waitForTimeout(400);
 
   // Datasetup's own llama-cpp-python
   p = await use({ cnFolder: '' }); ok(!p.ok && /or let Datasetup set up its own/.test(p.problems), 'without a program’s folder, Datasetup offers its own set-up', p.problems);

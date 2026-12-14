@@ -300,7 +300,7 @@ hacer con ella:
   estas.
 - Los chips de las pestañas **Seleccionadas** y **Etiquetas del dataset** abren el mismo menú, sin «esta imagen».
 - La lista está en Ajustes → Ayuda con etiquetas → **Etiquetas que nunca se sugieren**: se puede ampliar, editar
-  o **Vaciar la lista…**. Es la lista **Excluir** del etiquetador.
+  o **Vaciar la lista**. Es la lista **Excluir** del etiquetador.
 - **Cortar**, **Copiar** y **Pegar** actúan sobre el texto seleccionado en el cuadro, como en el menú propio del
   navegador. Sin nada seleccionado, Cortar y Copiar toman la etiqueta en la que se hizo clic.
 - Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
@@ -346,8 +346,8 @@ pelo en otro, y en un tercero las palabras que nunca deberían estar.
   tienen.
 - **Quitar etiquetas duplicadas**, y **Quitar etiquetas redundantes** (véase más abajo).
 - **Implícitas:** **Quitar etiquetas implícitas** y **Añadir etiquetas implícitas**, en las mismas imágenes (véase [Etiquetas implícitas](#etiquetas-implícitas)).
-- **Nombres:** **Convertir nombres de etiquetas…** entre los de Danbooru y los de e621 (véase [Convertir nombres de etiquetas](#convertir-nombres-de-etiquetas-entre-danbooru-y-e621)).
-- **Idioma:** **Traducir…** las etiquetas o las descripciones (véase [Traducciones](#traducciones)).
+- **Nombres:** **Convertir nombres de etiquetas** entre los de Danbooru y los de e621 (véase [Convertir nombres de etiquetas](#convertir-nombres-de-etiquetas-entre-danbooru-y-e621)).
+- **Idioma:** **Traducir** las etiquetas o las descripciones (véase [Traducciones](#traducciones)).
 
 Una acción que cambiaría más de una imagen indica antes cuántas y pregunta. Una etiqueta coincide sean cuales
 sean sus mayúsculas y minúsculas, y un espacio y un guion bajo cuentan como lo mismo. Un archivo de etiquetas
@@ -412,7 +412,7 @@ verdes.
 ### Convertir nombres de etiquetas entre Danbooru y e621
 
 Los dos sitios nombran muchas cosas igual y algunas de forma distinta: `thighhighs` en Danbooru es `thigh highs`
-en e621, y `large breasts` es `big breasts`. **En lote → Nombres → Convertir nombres de etiquetas…** renombra las
+en e621, y `large breasts` es `big breasts`. **En lote → Nombres → Convertir nombres de etiquetas** renombra las
 etiquetas de un dataset de los nombres de un sitio a los del otro, en las imágenes a las que se aplica En lote.
 
 - **En qué se basa:** en las dos listas de etiquetas que usa el autocompletado, cada una con los otros nombres de
@@ -455,7 +455,7 @@ encuentra la etiqueta, que se escribe con su propio nombre. Nada de esto cambia 
 **Como texto para entrenar.** Algunos modelos admiten prompts en dos idiomas (Qwen-Image, Z-Image, Kolors,
 HunyuanDiT, HunyuanImage 2.1, Wan y CogView4 lo indican para el inglés y el chino). No está resuelto si las
 descripciones en el segundo idioma ayudan a un LoRA: ni los autores de ningún modelo ni la documentación de ningún
-entrenador dicen en qué idioma describir, y no se encontró ninguna comparación. **En lote → Idioma → Traducir…**
+entrenador dicen en qué idioma describir, y no se encontró ninguna comparación. **En lote → Idioma → Traducir**
 permite probarlo:
 
 - Traduce las etiquetas o las descripciones (el «En» de En lote) de las imágenes a las que se aplica En lote, al
@@ -510,7 +510,7 @@ descargarlo, porque se publicó sin licencia. El tipo de un modelo se deduce de 
 lado: `selected_tags.csv`, `tags-selected.csv`, `top_tags.txt`, o un archivo con el nombre del modelo y terminado
 en `-metadata.json`.
 
-**Configurarlo** (Ajustes → Herramientas de IA → **Configurar el etiquetador…**, o **Configurar…** en la pestaña Autoetiquetar). Hacen falta dos cosas,
+**Configurarlo** (Ajustes → Herramientas de IA → **Configurar el etiquetador**, o **Configurar** en la pestaña Autoetiquetar). Hacen falta dos cosas,
 y cada una puede ser propia o una que Datasetup descargue:
 
 - **Un Python que tenga `onnxruntime`.** Indicar la carpeta principal de un programa cuyo Python lo tenga (la
@@ -583,7 +583,7 @@ Un modelo de visión y lenguaje (uno que puede mirar una imagen) escribe la desc
 las instrucciones dadas y de las etiquetas de la imagen. Datasetup no incluye ningún modelo: usa uno que ejecuta
 el propio usuario. Requiere que Datasetup se inicie a través de su servidor.
 
-**Llegar al modelo** (Ajustes → Herramientas de IA → **Configurar el descriptor…**, o **Configurar…** en la pestaña Autodescribir). Hay
+**Llegar al modelo** (Ajustes → Herramientas de IA → **Configurar el descriptor**, o **Configurar** en la pestaña Autodescribir). Hay
 tres formas:
 
 - **El servidor de un programa:** LM Studio, el servidor de llama.cpp, KoboldCpp, Ollama, o cualquier otro que
@@ -657,15 +657,28 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   muestra lo que el programa dice que se usó al cargar el modelo, o lo máximo que admite el modelo, y se cambia en ese
   programa: LM Studio, el servidor de llama.cpp y Ollama lo indican; otros quizá no, y entonces no se muestra nada. Con
   un modelo safetensors muestra lo máximo que admite el modelo, que es fijo.
+- **Carga del modelo** contiene, para un modelo que ejecuta Datasetup, las mismas opciones de carga que **Configurar**:
+  el gestor de chat, las capas en la tarjeta gráfica y lo demás para un archivo GGUF, o el dispositivo y el tipo numérico
+  para un modelo safetensors. Ambos se mantienen sincronizados, y un cambio vuelve a cargar el modelo con la próxima
+  descripción. La ubicación de los archivos del modelo se fija solo en **Configurar**. El encabezado cuenta y
+  nombra las opciones que no están en su valor predeterminado, cada una aparece con un contorno, y **Restablecer todo**
+  las devuelve a él.
+- **En una sola línea** (activado al empezar) une lo que escribe el modelo en una sola línea: los saltos de línea y las
+  líneas en blanco entre párrafos pasan a ser espacios simples. La mayoría de los entrenadores leen un archivo de
+  descripción como una sola línea.
 - **Imagen** es el tamaño con el que se envía la imagen. Más pequeña es más rápida y usa menos del contexto del
   modelo.
 - **Avanzado** contiene el resto de lo que llama.cpp permite fijar para cada descripción: Top P, Top K, Min P,
   Typical P, las penalizaciones por repetición, presencia y frecuencia, una semilla, Mirostat con su tau y su
-  eta, secuencias de parada, y **Razonamiento** (como decida el modelo, desactivado o activado). Una casilla que
+  eta, secuencias de parada, y **Razonamiento** (como decida el modelo, desactivado o activado) y **Esfuerzo de razonamiento** (bajo, alto o muy alto,
+  para los modelos que tienen niveles, como Qwen4; los demás lo pasan por alto, y Razonamiento desactivado tiene prioridad). Una casilla que
   se deja vacía no se envía en absoluto, así que el modelo o su servidor usa su propio valor por defecto; el
-  encabezado indica cuántos están definidos. Un servidor que no conoce un ajuste lo ignora o lo indica. Con un
+  encabezado indica cuántos están definidos y, bajo el puntero, cuáles; cada uno aparece resaltado con un contorno, y
+  **Restablecer todo** los vacía. Un servidor que no conoce un ajuste lo ignora o lo indica. Con un
   archivo GGUF, cambiar Razonamiento vuelve a cargar el modelo, y que un modelo lo obedezca depende del modelo y
-  de la compilación de llama-cpp-python.
+  de la compilación de llama-cpp-python. A algunos modelos (Qwen4 es uno) se les indica cuánto razonar con una línea
+  que abre el prompt, y algunos archivos GGUF omiten esa línea en cuanto hay instrucciones; Datasetup la repone entonces,
+  y lo indica en la Transmisión en vivo.
 
 **Adónde van las descripciones.**
 
@@ -844,7 +857,7 @@ llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
   puede inventar detalle, así que algo grande sobre una cara o sobre un motivo complicado queda como un borrón.
   Cada grupo de marcas se procesa a 512 por 512 píxeles, así que una zona marcada muy grande se rellena con menos
   nitidez que una pequeña.
-- **Configurarlo.** La primera vez, **Configurar…** en la barra de Retocar descarga el modelo (208 MB; LaMa está
+- **Configurarlo.** La primera vez, **Configurar** en la barra de Retocar descarga el modelo (208 MB; LaMa está
   bajo la Apache License 2.0, y el archivo es la versión ONNX publicada por Carve en Hugging Face) en `models`,
   junto al servidor. Se ejecuta con el mismo onnxruntime que el [autoetiquetado](#autoetiquetado): si este aún no
   está configurado, se crea también un entorno de Python para ello. La pequeña cruz junto al estado vuelve a
@@ -875,7 +888,7 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
    forma normal no sirve, y Datasetup lo indica si se le da uno. Volver a exportar cada vez que se cambie el flujo
    de trabajo.
 
-**En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar…** en la barra de la herramienta Retocar.
+**En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar** en la barra de la herramienta Retocar.
 
 - Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
   **Comprobar flujo de trabajo**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
@@ -922,7 +935,7 @@ La rueda tiene dos capas al principio, y puede tener hasta cuatro. Mientras est�
 
 <img src="images/wheel-editor.png" alt="El editor de la rueda: cada capa como una cuadrícula de opciones dispuestas como la rueda" width="420">
 
-**Teclas → Personalizar la rueda de acciones…** muestra cada capa como una cuadrícula dispuesta como la rueda.
+**Teclas → Personalizar la rueda de acciones** muestra cada capa como una cuadrícula dispuesta como la rueda.
 
 - Elegir cualquier acción para cualquier lugar, o dejar un lugar vacío.
 - Añadir o quitar capas.
@@ -1056,7 +1069,7 @@ una página redibuja: ahí, todo lo que no sea un PNG se señala antes del recor
 
 ### Renombrar y numerar
 
-La flecha de **Guardar todo** tiene también **Renombrar y numerar…**. Da a las imágenes un mismo nombre y un
+La flecha de **Guardar todo** tiene también **Renombrar y numerar**. Da a las imágenes un mismo nombre y un
 número correlativo, en el orden de la lista: `meadow_001.jpg`, `meadow_002.png`, etcétera. Cada imagen conserva
 su tipo de archivo.
 
@@ -1082,13 +1095,13 @@ su tipo de archivo.
 
 <img src="images/export.png" alt="El diálogo de exportación: la carpeta de destino, el entrenador al que se destina la copia con lo que hay que decirle, y un recuento de lo que se copiará" width="420">
 
-La pequeña flecha del borde derecho de **Guardar todo** abre un menú con **Exportar para entrenar…**. Copia el
+La pequeña flecha del borde derecho de **Guardar todo** abre un menú con **Exportar para entrenar**. Copia el
 dataset a otra carpeta tal como lo quiere un entrenador, y no cambia nada en la carpeta abierta.
 
 - **Qué se copia:** todas las imágenes listadas, sus etiquetas y su descripción, y su máscara. Las subcarpetas se
   copian cuando están incluidas en la lista. Las carpetas `originals`, `backups` y `duplicates` se dejan fuera, lo
   que importa para entrenadores como ai-toolkit, que leen todas las carpetas que hay dentro de la de imágenes.
-- **A la carpeta:** escribir una ruta o pulsar **Elegir…**. No puede ser la carpeta abierta ni una carpeta que
+- **A la carpeta:** escribir una ruta o pulsar **Elegir**. No puede ser la carpeta abierta ni una carpeta que
   esté dentro de ella.
 - **Para el entrenador:** elegir el entrenador, y Datasetup pone las máscaras donde este las busca e indica qué
   hay que decirle al entrenador:

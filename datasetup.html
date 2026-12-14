@@ -122,7 +122,7 @@ kbd:empty{display:none}
 #panel .c input[type=range]{width:100%}
 #panel .c select,#panel .c input[type=color]{width:100%;min-width:0} #panel .c select{padding-left:4px;padding-right:0}
 .btns{display:flex;gap:6px}
-.btns button{flex:1;min-width:0;padding:4px 6px}
+.btns button{flex:1;min-width:0;padding:4px 6px} .btns.apply{margin-top:4px}
 
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
   border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
@@ -175,7 +175,10 @@ kbd:empty{display:none}
 #popSam,#popTag,#popCap{width:440px}
 #popSam .row,#popTag .row,#popCap .row{display:flex;gap:6px;align-items:center}
 #popSam .row input,#popTag .row input,#popCap .row input,#popCap .row select{flex:1;min-width:0}
-#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:4px;margin-bottom:-3px}
+/* What a pop-up holds inside a wrapper is spaced as what it holds directly is: nothing touches its neighbour. */
+#samSetupBody:not([hidden]),#tgBody:not([hidden]),#cnBody:not([hidden]),#cnServer:not([hidden]),#cnLlama:not([hidden]),#cnHf:not([hidden]),#gnBody:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+#gnBody .lbl{margin-top:4px;margin-bottom:-3px}
 #samProblems{color:var(--warn)}
 #samProblems div{margin-top:4px}
 #samJob progress,#tgJob progress{width:100%;height:10px}
@@ -193,7 +196,7 @@ footer b{color:var(--text);font-weight:500}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
 
 /* the two workspaces share the page: masks, or tags and captions */
-header{gap:2px} header button{padding:4px 4px;gap:4px} header .sep{margin:0 2px} header kbd{padding:0 2px}
+header{gap:4px} header button{padding:4px 3px;gap:3px} header .sep{margin:0} header kbd{padding:0 2px}
 header{grid-row:1} #opts{grid-row:2} #files{grid-row:3;grid-column:1} #stage{grid-row:3;grid-column:2}
 #panel,#tpanel{grid-row:3;grid-column:3} footer{grid-row:4}
 header.snug kbd,header.tight .lbl,#viewPick>span{display:none}
@@ -272,18 +275,28 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow>span:first-child{width:66px} #pmCap .brow>span:first-child{width:78px}
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
-#acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
-#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details>*+*{margin-top:6px}
+#acNow:focus-visible{outline:1px solid var(--accent)} #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+/* A section that opens and closes: a bar across its panel with an arrow, its name, a few words on what is in it and,
+   where it counts something, a count. Open, it frames what it holds, so that it is plain where the section ends. */
+details.bar>summary{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;list-style:none;min-width:0;color:var(--text);font-size:13px}
+details.bar>summary::-webkit-details-marker{display:none} details.bar>summary:hover{border-color:var(--accent2)} details.bar>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.bar>summary b{font-weight:600;flex:none} details.bar>summary .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+details.bar>summary .badge{flex:none;font-size:11px;border-radius:9px;padding:0 7px;background:#27456f;color:#cfe3ff}
+details.bar>summary .chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}
+details.bar[open]>summary .chev{transform:rotate(90deg)} @media (prefers-reduced-motion:reduce){details.bar>summary .chev{transition:none}}
+details.bar[open]{border:1px solid var(--line);border-radius:6px;padding-bottom:8px} details.bar[open]>summary{border-width:0 0 1px;border-radius:6px 6px 0 0;background:#2b303b}
+details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*+*{margin-top:6px} details.bar[hidden]{display:none}
 #tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
 .tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:11.5px}
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
-.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:5px 8px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
 /* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
+#pmCap #acLiveNote{width:auto;flex:1 1 0;min-width:0} #pmCap .isset{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} details.bar>summary .badge{cursor:help}
 #pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
@@ -412,8 +425,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 
 /* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
-.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:26px} .tbox.haxbtn .tback{padding-right:26px}
-.xbtn{position:absolute;top:3px;right:3px;z-index:1;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:30px} .tbox.haxbtn .tback{padding-right:30px}
+.xbtn{position:absolute;top:1px;right:3px;z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
 .xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
 #bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
@@ -433,7 +446,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <span class="sep"></span>
   <button id="bOpen" class="primary"><svg viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Open</span></button>
   <button id="bSave" disabled><svg viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span class="lbl">Save</span></button>
-  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training…</span></button><button id="bRename"><svg viewBox="0 0 24 24"><path d="M11 5h10"/> <path d="M11 12h10"/> <path d="M11 19h10"/> <path d="M4 4h1v5"/> <path d="M4 9h2"/> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg><span>Rename and number…</span></button><button id="bRenUndo" hidden><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/> <path d="M3 3v5h5"/> <path d="M12 7v5l4 2"/></svg><span>Undo the last renaming</span></button></span></span>
+  <span id="saveSplit"><button id="bSaveAll" disabled><svg viewBox="0 0 24 24"><path d="M10 2v3a1 1 0 0 0 1 1h5"/> <path d="M18 18v-6a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6"/> <path d="M18 22H4a2 2 0 0 1-2-2V6"/> <path d="M8 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9.172a2 2 0 0 1 1.414.586l2.828 2.828A2 2 0 0 1 22 6.828V16a2 2 0 0 1-2.01 2z"/></svg><span class="lbl">Save all</span><span id="saveAllN"></span></button><button id="bSaveMore" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><span id="saveMenu" hidden><button id="bExport"><svg viewBox="0 0 24 24"><path d="M2 7.37V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-1.796-1"/> <path d="M2 13h8"/> <path d="m7 10 3 3-3 3"/></svg><span>Export for training</span></button><button id="bRename"><svg viewBox="0 0 24 24"><path d="M11 5h10"/> <path d="M11 12h10"/> <path d="M11 19h10"/> <path d="M4 4h1v5"/> <path d="M4 9h2"/> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg><span>Rename and number</span></button><button id="bRenUndo" hidden><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/> <path d="M3 3v5h5"/> <path d="M12 7v5l4 2"/></svg><span>Undo the last renaming</span></button></span></span>
   <span class="sep"></span>
   <button id="bUndo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
   <button id="bRedo" class="ic" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
@@ -521,10 +534,10 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="og" data-for="inpaint">
     <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
     <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
-    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate…</button><button id="bInpClear">Clear strokes</button>
+    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
-    <button id="bErSetup" style="display:none">Set up…</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    <button id="bErSetup" style="display:none">Set up</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
   <button id="bResetTool" class="rst">↺ Reset</button>
@@ -634,7 +647,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmSel" hidden>
     <section class="tsec">
-      <div class="thead"><b>Tags in all</b><span id="allInfo" class="note"></span></div>
+      <div class="thead"><b>Tags in all</b><span id="allInfo" class="note"></span><button id="bAllCopy" class="ic cpy" data-of="allText"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <div class="tbox" id="allBox"><div class="tback"></div><textarea id="allText" spellcheck="false" readonly aria-label="Tags in all the selected images"></textarea></div>
     </section>
     <div class="hgrip" id="tgripAll"></div>
@@ -649,22 +662,22 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <section class="tsec">
       <div class="brow"><span>Apply to</span><span class="seg"><button id="bScopeSelected" class="on">Selected</button><button id="bScopeFiltered">Filtered</button><button id="bScopeAll">All</button></span></div>
       <div class="brow"><span>In</span><span class="seg"><button id="bInTags" class="on">Tags</button><button id="bInCap">Captions</button></span></div>
-      <div class="brow"><span>Add</span><input type="text" id="bulkAdd" spellcheck="false" aria-label="What to add"><select id="bulkPos" aria-label="Where to add"><option value="end">at the end</option><option value="start">at the start</option><option value="after">after the tag…</option></select><button id="bBulkAdd" class="primary">Add</button></div>
+      <div class="brow"><span>Add</span><input type="text" id="bulkAdd" spellcheck="false" aria-label="What to add"><select id="bulkPos" aria-label="Where to add"><option value="end">at the end</option><option value="start">at the start</option><option value="after">after the tag</option></select><button id="bBulkAdd" class="primary">Add</button></div>
       <div class="brow" id="bulkAnchorRow"><span></span><input type="text" id="bulkAnchor" spellcheck="false" placeholder="the tag to add them after" aria-label="The tag to add them after"></div>
       <div class="brow"><span>Remove</span><input type="text" id="bulkRemove" spellcheck="false" aria-label="What to remove"><button id="bBulkRemove">Remove</button></div>
       <div class="brow"><span>Replace</span><input type="text" id="bulkFrom" spellcheck="false" aria-label="Replace this"><span class="note">with</span><input type="text" id="bulkTo" spellcheck="false" aria-label="With this"><button id="bBulkReplace">Replace</button></div>
       <div class="brow tagsOnly"><span>To front</span><input type="text" id="bulkFront" spellcheck="false" placeholder="tags to move to the front, such as a trigger word" aria-label="Tags to move to the front"><button id="bBulkFront">Move</button></div>
       <div class="brow tagsOnly"><span>Tidy</span><button id="bBulkDedupe">Remove duplicate tags</button><button id="bBulkRedundant">Remove redundant tags</button></div>
       <div class="brow tagsOnly"><span>Implied</span><button id="bBulkImplied">Remove implied tags</button><button id="bBulkImplyAdd">Add implied tags</button></div>
-      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names…</button></div>
-      <div class="brow"><span>Language</span><button id="bBulkTr">Translate…</button></div>
+      <div class="brow tagsOnly"><span>Names</span><button id="bBulkConvert">Convert tag names</button></div>
+      <div class="brow"><span>Language</span><button id="bBulkTr">Translate</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
     <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
   </div>
   <div id="pmAuto" hidden>
     <section class="tsec">
-      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up…</button></div>
+      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up</button></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -690,19 +703,19 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmCap" hidden>
     <section class="tsec">
-      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
-      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button></div>
+      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button><button id="bAcSysCopy" class="ic cpy" data-of="acSystem"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <textarea id="acSystem" rows="9" spellcheck="false" aria-label="Instructions for the model (the system prompt)"></textarea>
-      <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
+      <div class="thead"><b>Request</b><span class="note">sent with each image</span><button id="bAcUserCopy" class="ic cpy" data-of="acUser"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
       <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
       <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
       <div id="acCtxWarn" class="ph" hidden></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
-      <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
+      <details id="acAdv" class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Advanced</b><span class="hint">sampling, penalties, seed, thinking</span><span class="badge" id="acAdvN" hidden></span></summary>
         <div class="ph">An empty box leaves that setting to the model or its server.</div>
         <div class="agrid">
           <label><span>Top P</span><input type="text" inputmode="decimal" data-k="acTopP" placeholder="default"></label>
@@ -717,25 +730,53 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
           <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
           <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
           <label><span>Thinking</span><select data-k="acThink"><option value="auto">Default</option><option value="off">Off</option><option value="on">On</option></select></label>
+          <label><span>Reasoning effort</span><select data-k="acEffort"><option value="auto">Default</option><option value="low">Low</option><option value="high">High</option><option value="xhigh">Extra high</option></select></label>
         </div>
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
+      <details id="acLoad" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Model loading</b><span class="hint">how Datasetup runs the model</span><span class="badge" id="acLoadN" hidden></span></summary>
+        <div class="ph">The same choices as in Set up, kept in step with it. Changing one loads the model again with the next caption.</div>
+        <div id="acLoadLlama">
+          <div class="brow"><span>Chat handler</span><select id="alHandler" aria-label="Chat handler"></select></div>
+          <div class="agrid">
+            <label><span>Layers on the graphics card (-1: all)</span><input type="number" id="alGpu" min="-1" max="999" step="1"></label>
+            <label><span>Batch size (0: default)</span><input type="number" id="alBatch" min="0" max="65536" step="64"></label>
+            <label><span>Micro-batch (0: default)</span><input type="number" id="alUbatch" min="0" max="65536" step="64"></label>
+            <label><span>Picture tokens at most (0: default)</span><input type="number" id="alImgTok" min="0" max="65536" step="64"></label>
+            <label><span>Context checkpoints (-1: default)</span><input type="number" id="alCkpt" min="-1" max="256" step="1"></label>
+            <label><span>Threads (0: default)</span><input type="number" id="alThreads" min="0" max="512" step="1"></label>
+            <label><span>Main graphics card</span><input type="number" id="alMainGpu" min="0" max="64" step="1"></label>
+            <label><span>Flash attention</span><select id="alFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>Memory-map the file</span><select id="alMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>Lock in memory</span><select id="alMlock"><option value="off">Off</option><option value="on">On</option></select></label>
+            <label><span>Attention cache on the card</span><select id="alKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>Full sliding-window cache</span><select id="alSwa"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>llama.cpp’s own log</span><select id="alVerbose"><option value="off">Off</option><option value="on">On</option></select></label>
+          </div>
+        </div>
+        <div id="acLoadHf" class="agrid two" hidden>
+          <label><span>Run on</span><select id="alDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
+          <label><span>Number type</span><select id="alDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
+        </div>
+        <div class="btns"><button id="bAlReset">Reset all</button></div>
+      </details>
+      <div class="brow"><span>Caption</span><label><input type="checkbox" data-k="acOneLine">On one line</label></div>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
-      <details id="acLiveBox"><summary>Live feed</summary>
+      <details id="acLiveBox" class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Live feed</b><span class="hint">what the captioner does and writes</span></summary>
         <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
-        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveClear">Clear</button></div>
+        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveCopy" class="ic cpy" data-of="acLive"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="bAcLiveClear">Clear</button></div>
       </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
-      <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>
+      <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span><button id="bAcNewCopy" class="ic cpy" data-of="acNew"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <textarea id="acNew" rows="5" aria-label="The caption the model wrote for this image"></textarea>
       <div class="brow"><span>Apply</span><button id="bAcUse" class="primary">Replace caption</button><button id="bAcAdd">Add to caption</button><button id="bAcDrop">Discard</button><button id="bAcAllUse">Apply all</button></div>
     </section>
     <section class="tsec">
-      <div class="thead"><b>Caption now</b></div>
-      <div id="acNow"></div>
+      <div class="thead"><b>Caption now</b><span class="note"></span><button id="bAcNowCopy" class="ic cpy" data-of="acNow"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
+      <div id="acNow" tabindex="0"></div>
     </section>
     <div class="hgrip" style="cursor:default"></div>
   </div>
@@ -839,7 +880,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
   <label class="c two long"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
-  <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
+  <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
   <div id="tcState" class="note"></div>
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
   <label class="c two"><span>Take a suggestion with</span><select data-k="tcKey"><option value="Tab">Tab</option><option value="Enter">Enter</option><option value="Tab|Enter">Tab or Enter</option><option value="ArrowRight">Right arrow</option></select></label>
@@ -847,11 +888,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Tags never suggested</h3>
   <div class="note">These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.</div>
   <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags never suggested"></textarea>
-  <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list…</button></div>
+  <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list</button></div>
   <div class="btns"><button id="bAtHereReset">Reset per-image exclusions</button></div>
   <h3>Tag implications</h3>
   <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
-  <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
+  <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
   <div id="impState" class="note"></div>
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
@@ -861,7 +902,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="trState" class="note"></div>
   <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
   <h3>Converting tag names</h3>
-  <div class="note">Pairs of your own for Bulk’s “Convert tag names…”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
+  <div class="note">Pairs of your own for Bulk’s “Convert tag names”, one to a line, Danbooru’s name on the left: <code>a = b</code> both ways, <code>a &gt; b, c</code> only towards e621, <code>a &lt; b</code> only towards Danbooru. They come before what the sites’ lists say.</div>
   <textarea data-k="convMine" spellcheck="false" rows="4" aria-label="Pairs of your own for converting tag names"></textarea>
   <h3>Tags that may be redundant</h3>
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
@@ -876,11 +917,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </section>
   <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
-  <div class="btns"><button id="bTagSetup">Set up the tagger…</button></div>
+  <div class="btns"><button id="bTagSetup">Set up the tagger</button></div>
   <h3>Auto-captioning</h3>
-  <div class="btns"><button id="bCapSetup">Set up the captioner…</button></div>
+  <div class="btns"><button id="bCapSetup">Set up the captioner</button></div>
   <h3>SAM 3.1</h3>
-  <div class="btns"><button id="bSamSetup">Set up SAM…</button><button id="bSamCheck">Check connection</button></div>
+  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
   </section>
@@ -896,12 +937,12 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Use an existing installation</h3>
   <div class="note">Give the <b>top folder of a program that already runs SAM 3.1</b> on this computer, such as your ComfyUI or Fizgig folder. It is the folder that holds both the program's Python environment (a folder named <code>venv</code>, <code>.venv</code> or <code>python_embeded</code>) and its models. Datasetup runs SAM with that program's Python and model file; nothing is installed or changed there.</div>
   <div class="lbl">Program folder</div>
-  <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
-  <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse</button></div>
   <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
   <div id="samProblems" class="note"></div>
-  <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
   <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
@@ -917,12 +958,12 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Use what is already on this computer</h3>
   <div class="note">The tagger is a tagging model in ONNX form, run by a Python that has <code>onnxruntime</code>. If a program on this computer already has either, name it here: Datasetup uses it where it is and changes nothing there. Leave a box empty to use Datasetup's own for that part. Models it can run: the WD taggers, IdolSankaku, JoyTag, PixAI Tagger (deepghs's ONNX form), Camie Tagger v2 and Z3D-E621-Convnext.</div>
   <div class="lbl">Program folder (its Python must have onnxruntime)</div>
-  <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
-  <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse…</button></div>
+  <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse</button></div>
   <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
   <div id="tgProblems" class="note"></div>
-  <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
   <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
@@ -952,15 +993,15 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="cnLlama" hidden>
   <div class="note">For a model you have as files. Datasetup runs it with the Python of a program that has <code>llama-cpp-python</code> (a ComfyUI with GGUF language-model nodes, for example); nothing is installed or changed there. A vision model is two files: the model, and its projector, usually named <code>mmproj…gguf</code>.</div>
   <div class="lbl">Program folder (its Python must have llama-cpp-python)</div>
-  <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse…</button></div>
+  <div class="row"><input type="text" id="cnFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnFolder">Browse</button></div>
   <div class="lbl">Model file (.gguf)</div>
-  <div class="row"><input type="text" id="cnGguf" spellcheck="false"><button id="bCnGguf">Browse…</button></div>
+  <div class="row"><input type="text" id="cnGguf" spellcheck="false"><button id="bCnGguf">Browse</button></div>
   <div class="lbl">Projector file (mmproj .gguf)</div>
-  <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
+  <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse</button></div>
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
   <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:none"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:none"></div>
-  <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
+  <details id="cnAdv" class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Advanced</b><span class="hint">how the model is loaded</span></summary>
     <div class="agrid" style="margin-top:4px">
       <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
       <label><span>Micro-batch (0: default)</span><input type="number" id="cnUbatch" min="0" max="65536" step="64"></label>
@@ -984,17 +1025,17 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="cnHf" hidden>
   <div class="note">For a model kept as a folder of safetensors files, as published on Hugging Face. Datasetup runs it with the Python of a program that has PyTorch and a recent <code>transformers</code> (a ComfyUI, for example); nothing is installed or changed there. If Datasetup's own SAM set-up exists, the folder may be left empty: that environment has both. Models that only work with code of their own (“trust remote code”) are not supported.</div>
   <div class="lbl">Program folder (its Python must have PyTorch and transformers)</div>
-  <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse…</button></div>
+  <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse</button></div>
   <div class="lbl">Model folder (the one that holds config.json)</div>
-  <div class="row"><input type="text" id="cnHfModel" spellcheck="false"><button id="bCnHfModel">Browse…</button></div>
-  <div class="agrid" style="margin-top:4px">
+  <div class="row"><input type="text" id="cnHfModel" spellcheck="false"><button id="bCnHfModel">Browse</button></div>
+  <div class="agrid two" style="margin-top:4px">
     <label><span>Run on</span><select id="cnDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
     <label><span>Number type</span><select id="cnDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
   </div>
   </div>
-  <div class="btns"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
+  <div class="btns apply"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
-  <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="popMem" class="pop" hidden>
@@ -1015,13 +1056,13 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 <div id="popExport" class="pop" hidden>
   <h3>Export for training</h3>
   <div class="note">Copies the dataset into another folder as a trainer wants it. The open folder is not changed.</div>
-  <div class="c two"><span>Into the folder</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="exDest" spellcheck="false" aria-label="Into the folder" style="flex:1;min-width:0"><button id="bExChoose">Choose…</button></span></div>
+  <div class="c two"><span>Into the folder</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="exDest" spellcheck="false" aria-label="Into the folder" style="flex:1;min-width:0"><button id="bExChoose">Choose</button></span></div>
   <label class="c two"><span>For the trainer</span><select id="exFor"><option value="onetrainer">OneTrainer or Fizgig</option><option value="ait">ai-toolkit</option><option value="kohya">kohya’s scripts (sd-scripts)</option><option value="custom">Another: set it myself</option></select></label>
   <div class="note" id="exHow"></div>
   <label class="c two" id="exRepRow"><span>Repeats</span><input type="number" id="exRep" data-k="exRep" min="0" max="9999" step="1"></label>
   <label class="c two" id="exRepNameRow"><span>Concept name</span><input type="text" id="exRepName" data-k="exRepName" spellcheck="false" placeholder="for example meadow"></label>
   <div class="note" id="exRepNote"></div>
-  <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most…</option></select></label>
+  <label class="c two"><span>Image size</span><select id="exSize" data-k="exSize"><option value="keep">As they are</option><option value="area">No larger than the training size</option><option value="side">Longest side at most</option></select></label>
   <label class="c two" id="exSideRow"><span>Longest side, pixels</span><input type="number" id="exSide" data-k="exSide" min="64" max="16384" step="1"></label>
   <label class="c two"><span>Image format</span><select id="exFmt" data-k="exFmt"><option value="keep">As they are</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></label>
   <label class="c two" id="exQRow"><span>Quality, 1 to 100</span><input type="number" id="exQ" data-k="exQ" min="1" max="100" step="1"></label>
@@ -1078,12 +1119,12 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="lbl">Address</div>
   <div class="row"><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></div>
   <div class="lbl">Workflow file (exported from ComfyUI with Export (API))</div>
-  <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse…</button></div>
+  <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse</button></div>
   <div class="btns"><button id="bGnUse">Check workflow</button></div>
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
-  <details><summary class="note" style="cursor:pointer">How to prepare the workflow</summary>
+  <details class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>How to prepare the workflow</b><span class="hint"></span></summary>
   <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br>
   <b>MS image</b>: the Load Image node for the picture.<br>
   <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>
@@ -1109,7 +1150,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Keys</h3>
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
   <div id="keyList"></div>
-  <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel…</button></div>
+  <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel</button></div>
   <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
@@ -1149,7 +1190,7 @@ const FACTORY = {
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
-  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acEffort: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, thumbAhead: true, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
@@ -4433,7 +4474,7 @@ function drawSelected(ready) {
   actBar($('someAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: N }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [ltf('Add to {n}', { n: lacking.length }), one ? ltn(lacking.length, 'Add this tag, at the end, to the {n} selected image that does not have it.', 'Add this tag, at the end, to the {n} selected images that do not have it.') : ltn(lacking.length, 'Add these tags, at the end, to the {n} selected image that does not have them all.', 'Add these tags, at the end, to the {n} selected images that do not have them all.'), () => applyBulk(ltf('Add {what}', { what }), list, 'tags', tagFns.add(names, 'end')), true],
     [ltf('Remove from {n}', { n: withAny.length }), one ? ltn(withAny.length, 'Remove this tag from the {n} selected image that has it.', 'Remove this tag from the {n} selected images that have it.') : ltn(withAny.length, 'Remove these tags from the {n} selected image that has any of them.', 'Remove these tags from the {n} selected images that have any of them.'), () => applyBulk(ltf('Remove {what}', { what }), list, 'tags', tagFns.remove(names))],
-    [one ? lt('Rename…') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
+    [one ? lt('Rename') : '', lt('Give this tag another name on the selected images that have it.'), () => renameTag(one.label, withAny)],
     [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
@@ -4493,8 +4534,8 @@ function drawDataTags(ready) {
   const has = chosen.length ? state.entries.filter(e => { const t = tagCounts([e]); return [...keys].some(k => t.has(k)); }) : [], what = one ? lq(one.label) : ltn(chosen.length, '{n} tag', '{n} tags');
   actBar($('dataAct'), chosen, one ? ltf('on {count} of {n}', { count: one.n, n: total }) : lt('Ctrl-click chooses more'), chosen.length ? [
     [sel.length > 1 ? ltf('Add to selected ({n})', { n: sel.length }) : sel.length ? lt('Add to this image') : '', one ? lt('Add this tag, at the end, to the selected images that do not have it.') : lt('Add these tags, at the end, to the selected images that do not have them.'), () => applyBulk(ltf('Add {what}', { what }), sel, 'tags', tagFns.add(names, 'end')), true],
-    [one ? lt('Rename…') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
-    [ltf('Remove from {n}…', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
+    [one ? lt('Rename') : '', lt('Give this tag another name on every image that has it.'), () => renameTag(one.label, has, true)],
+    [ltf('Remove from {n}', { n: has.length }), one ? lt('Remove this tag from every image that has it.') : lt('Remove these tags from every image that has any of them.'), () => applyBulk(ltf('Remove {what} everywhere', { what }), has, 'tags', tagFns.remove(names), true)],
     [lt('Filter by'), one ? lt('Add this tag to the filter of the image list.') : lt('Add these tags to the filter of the image list.'), () => filterBy(names)],
   ] : []);
 }
@@ -4804,19 +4845,36 @@ async function acPicture(e) {
 }
 /* The settings under Advanced that have been given a value; an empty box is left to the model. */
 const AC_ADV = [['acTopP', 'top_p'], ['acTopK', 'top_k'], ['acMinP', 'min_p'], ['acTypP', 'typical_p'], ['acRepeat', 'repeat_penalty'], ['acPresence', 'presence_penalty'], ['acFrequency', 'frequency_penalty'], ['acSeed', 'seed'], ['acMiroTau', 'mirostat_tau'], ['acMiroEta', 'mirostat_eta']];
+/* Which of them are set, as [the control, its name]: a box with anything in it, a list moved off its first choice. */
+function acAdvSet() {
+  const out = [];
+  for (const k of AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acEffort', 'acStop'])) { const el = document.querySelector(`#acAdv [data-k=${k}]`);
+    if (String(S[k]).trim() !== (k === 'acMiro' ? '0' : k === 'acThink' || k === 'acEffort' ? 'auto' : '')) out.push([el, acNameOf(el)]); }
+  return out;
+}
+function acNameOf(el) { const s = el.closest('label, .brow').querySelector('span'); return s.textContent.replace(/\s*[(（][^()（）]*[)）]\s*$/, ''); }
+/* A section's count of what is set: the chip in its heading, whose tooltip names them, and an outline on each. */
+function acBadge(id, set) {
+  const b = $(id), sec = b.closest('details');
+  b.hidden = !set.length; b.textContent = set.length ? ltf('{n} set', { n: set.length }) : '';
+  b.title = set.length ? ltf('Set here: {list}', { list: set.map(x => x[1]).join(', ') }) : '';
+  const on = new Set(set.map(x => x[0])); for (const el of sec.querySelectorAll('input, select')) el.classList.toggle('isset', on.has(el));
+}
 function acSampling() {
   const out = {};
   for (const [k, name] of AC_ADV) { const v = parseFloat(String(S[k]).replace(',', '.')); if (String(S[k]).trim() !== '' && isFinite(v)) out[name] = v; }
   if (S.acMiro !== '0') out.mirostat_mode = parseInt(S.acMiro, 10); else { delete out.mirostat_tau; delete out.mirostat_eta; }
   const stop = String(S.acStop).split('|').filter(t => t.trim()).map(t => t.replace(/\\n/g, '\n')); if (stop.length) out.stop = stop;
   if (S.acThink !== 'auto') out.think = S.acThink;
+  if (S.acEffort !== 'auto' && S.acThink !== 'off') out.effort = S.acEffort;
   return out;
 }
 async function captionOne(e, run) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp, run: run || '' }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
-  const j = await r.json(), text = stripThink(j.text);
+  const j = await r.json(); let text = stripThink(j.text);
+  if (S.acOneLine) text = text.replace(/\s*[\r\n]+\s*/g, ' ').trim();          // trainers read a caption file as one line
   if (j.stopped) { const err = new Error(lt('Stopped.')); err.stopped = true; throw err; }
   if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Max tokens') : lt('the model wrote nothing'));
   return text;
@@ -4878,12 +4936,12 @@ function drawCap() {
   st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
-  acContextShow();
+  acContextShow(); acLoadShow();
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
   if ($('acLiveBox').open !== !!S.acLiveOpen) $('acLiveBox').open = !!S.acLiveOpen;
-  const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = set ? ltf('Advanced: sampling, penalties, seed, thinking ({n} set)', { n: set }) : lt('Advanced: sampling, penalties, seed, thinking');
+  acBadge('acAdvN', acAdvSet());
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
   $('bAcRun').textContent = targets.length > 1 ? ltf('Write captions ({n})', { n: S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length }) : lt('Write a caption');
@@ -4943,6 +5001,44 @@ async function acLivePoll(once) {
   } catch (e) {}
   if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
 }
+/* How Datasetup loads the model, in the tab as well as in the set-up: [the box here, its name in the set-up kept by
+   the server, the set-up's own box, how its value is written]. A change here is saved at once, and the set-up's boxes
+   follow, as these follow the set-up. */
+const AC_LOAD = [['alHandler', 'handler', 'cnHandler'], ['alGpu', 'gpu', 'cnGpu', 'n'], ['alBatch', 'batch', 'cnBatch', 'n'], ['alUbatch', 'ubatch', 'cnUbatch', 'n'], ['alImgTok', 'image_tokens', 'cnImgTok', 'n'],
+  ['alCkpt', 'checkpoints', 'cnCkpt', 'n'], ['alThreads', 'threads', 'cnThreads', 'n'], ['alMainGpu', 'main_gpu', 'cnMainGpu', 'n'], ['alFlash', 'flash', 'cnFlash'], ['alMmap', 'mmap', 'cnMmap'],
+  ['alMlock', 'mlock', 'cnMlock', 'b'], ['alKqv', 'kqv', 'cnKqv', 'b'], ['alSwa', 'swa', 'cnSwa'], ['alVerbose', 'verbose', 'cnVerbose', 'b'], ['alDevice', 'device', 'cnDevice'], ['alDtype', 'dtype', 'cnDtype']];
+const AC_LOAD_DEF = { handler: '', gpu: -1, batch: 0, ubatch: 0, image_tokens: 0, checkpoints: -1, threads: 0, main_gpu: 0, flash: 'auto', mmap: 'auto', mlock: false, kqv: true, swa: 'auto', verbose: false, device: 'auto', dtype: 'auto' };
+const acLoadKeys = (mode) => AC_LOAD.filter(a => (a[1] === 'device' || a[1] === 'dtype') === (mode === 'hf'));
+function acLoadShow() {
+  const j = cnInfo || {}, own = !j.fixed && (j.mode === 'llama' || j.mode === 'hf');
+  $('acLoad').hidden = !own; if (!own) return;
+  $('acLoadLlama').hidden = j.mode !== 'llama'; $('acLoadHf').hidden = j.mode !== 'hf';
+  if ($('acLoad').open !== !!S.acLoadOpen) $('acLoad').open = !!S.acLoadOpen;
+  const hs = $('alHandler'), from = $('cnHandler');
+  if (hs.options.length !== from.options.length || [...hs.options].some((o, i) => o.value !== from.options[i].value || o.textContent !== from.options[i].textContent)) { hs.textContent = ''; for (const o of from.options) hs.append(new Option(o.textContent, o.value)); }
+  const shown = (v, how) => how === 'b' ? (v ? 'on' : 'off') : String(v);
+  for (const [id, key, cn, how] of AC_LOAD) { const el = $(id), v = j[key] == null ? AC_LOAD_DEF[key] : j[key]; el.title = $(cn).title;
+    if (document.activeElement !== el) { el.value = shown(v, how); fitNumber(el); } }
+  acBadge('acLoadN', acLoadKeys(j.mode).filter(([, key, , how]) => shown(j[key] == null ? AC_LOAD_DEF[key] : j[key], how) !== shown(AC_LOAD_DEF[key], how)).map(([id]) => [$(id), acNameOf($(id))]));
+}
+/* Every loading choice back to its default, saved in one go. */
+function acLoadReset() {
+  const body = { quick: true }; for (const [, key] of acLoadKeys((cnInfo || {}).mode)) body[key] = AC_LOAD_DEF[key];
+  acLoadQueue = acLoadQueue.then(async () => {
+    try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); toast(lt('Every loading choice is back to its default.')); }
+    catch (e) { toast(e.message, true); acLoadShow(); }
+  });
+  return acLoadQueue;
+}
+let acLoadQueue = Promise.resolve();
+function acLoadSet(id, key, how) {
+  const el = $(id), v = how === 'n' ? parseInt(el.value, 10) || 0 : how === 'b' ? el.value === 'on' : el.value;
+  acLoadQueue = acLoadQueue.then(async () => {             // one after another: each is saved on top of the one before
+    try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [key]: v, quick: true }) })).json()); }
+    catch (e) { toast(e.message, true); acLoadShow(); }
+  });
+  return acLoadQueue;
+}
 /* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
    model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
 function acContextShow() {
@@ -4987,7 +5083,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.log ? 'on' : 'off';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.verbose ? 'on' : 'off';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -5023,7 +5119,7 @@ async function cnUse(extra) {
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
     handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
-    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, log: $('cnVerbose').value === 'on' }, extra || {});
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, verbose: $('cnVerbose').value === 'on' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
@@ -5062,9 +5158,14 @@ async function cnRemove() {
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  for (const b of document.querySelectorAll('button.cpy')) b.onclick = async () => { const el = $(b.dataset.of), text = 'value' in el ? el.value : (el.classList.contains('none') ? '' : el.textContent);
+    try { await navigator.clipboard.writeText(text); toast(text ? lt('Copied.') : lt('There is nothing to copy.')); } catch (e) { toast(lt('The browser did not allow copying.'), true); } };
+  for (const [id, key, , how] of AC_LOAD) $(id).onchange = () => acLoadSet(id, key, how);
+  $('acLoad').addEventListener('toggle', () => { if ($('acLoad').open !== !!S.acLoadOpen) setSetting('acLoadOpen', $('acLoad').open); });
   $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
-  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
+  $('bAlReset').onclick = acLoadReset;
+  $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acEffort', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
@@ -5951,7 +6052,7 @@ function exOpen() {
   const sel = $('exMasks'); sel.querySelector('option[value="outside"]').disabled = !exServer();
   sel.value = S.maskWhere === 'outside' && !exServer() ? 'beside' : S.maskWhere;
   $('exDest').readOnly = !exServer(); $('exDest').value = exServer() ? S.exDest || '' : ex.handle ? ex.handle.name : '';
-  $('exDest').placeholder = exServer() ? lt('the folder to copy into') : lt('press Choose…');
+  $('exDest').placeholder = exServer() ? lt('the folder to copy into') : lt('press Choose');
   $('exFor').value = EX_FOR[S.exFor] || S.exFor === 'custom' ? S.exFor : 'onetrainer';
   exApply(); exShapeShow();
 }
@@ -6154,7 +6255,7 @@ function wireExport() {
   $('bExChoose').onclick = exChoose; $('bExGo').onclick = exGo; $('bExCancel').onclick = () => { $('popExport').hidden = true; };
 }
 /* ============================================================ rename and number */
-/* "Rename and number…" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
+/* "Rename and number" in the menu on Save all gives the listed images (or the chosen ones) one name and a running
    number, in the order of the list: meadow_001.jpg, meadow_002.png… Everything that belongs to an image goes with
    it: its tags, caption and mask, and its files in the folders of backups and of crop originals. It is all or
    nothing, like cropping: each move is noted and taken back in reverse if a later one fails. The old names are kept
@@ -6633,7 +6734,7 @@ function wireImplies() {
 }
 /* ============================================================ Danbooru's tag names and e621's */
 /* The two sites name many things alike and some differently ("thighhighs" there, "thigh highs" here). Bulk's
-   "Convert tag names…" renames a dataset's tags from one site's names to the other's. What it goes by:
+   "Convert tag names" renames a dataset's tags from one site's names to the other's. What it goes by:
      1. the user's own pairs (S.convMine), which win;
      2. the two autocomplete lists, each with its tags' other names: a tag converts when its name, or one of its
         other names on its own site, is a tag or another name of a tag on the other site.
@@ -6751,7 +6852,7 @@ function wireConvert() {
 /* ============================================================ translations */
 /* Two things. As a help in reading and finding: what a tag is called in another language, shown when the pointer
    rests on it and beside the suggestions while typing; typing in that language finds the tag. And as text for
-   training models that take prompts in two languages: Bulk's "Translate…" writes the tags or captions of many
+   training models that take prompts in two languages: Bulk's "Translate" writes the tags or captions of many
    images in another language, as a second file, a second line, or in place.
 
    The translations come from a dictionary (Japanese names for Danbooru's tags, fetched by the server when asked) or
@@ -6783,7 +6884,7 @@ function trShowSettings() {
   $('trLangRow').style.display = S.trFrom === 'llm' ? '' : 'none';
   $('trState').textContent = S.trFrom === 'off' ? lt('Tags are not translated.')
     : S.trFrom === 'ja' ? (tr.dict ? ltf('In use: Japanese names for {n} tags.', { n: tr.dict.size.toLocaleString('en') }) : MS ? lt('The dictionary is not on this computer yet.') : lt('The dictionary is fetched by Datasetup’s server.'))
-    : ltf('Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate…” or run it. {n} tags are known in {lang} so far.', { n: [...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en'), lang: trLang() });
+    : ltf('Your language model is asked, once for each tag, when you rest the pointer on Bulk’s “Translate” or run it. {n} tags are known in {lang} so far.', { n: [...tr.memo.keys()].filter(k => k.startsWith(trLang().toLowerCase() + '\n')).length.toLocaleString('en'), lang: trLang() });
   $('bTrGet').style.display = MS && need ? '' : 'none'; $('bTrGet').textContent = ltf('Download the dictionary ({mb} MB)', { mb: ((files.ja || {}).mb || 6.9).toFixed(1) });
   $('bTrKnown').style.display = S.trFrom === 'llm' ? '' : 'none';
 }
@@ -7056,7 +7157,7 @@ function wireMoves() {
    "Restore original" can move them back at any time. With several images selected, one rectangle crops them all:
    it is kept as fractions of the image, so an image of another size is cropped at the same relative place. */
 let crop = null;                   // { x, y, w, h } in pixels of the image on screen, while the crop bar is open
-const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other…')]];
+const CROP_ASPECTS = [['free', ltx('Free')], ['orig', ltx('As the image')], ['1:1', '1 : 1'], ['4:5', '4 : 5'], ['5:4', '5 : 4'], ['3:4', '3 : 4'], ['4:3', '4 : 3'], ['2:3', '2 : 3'], ['3:2', '3 : 2'], ['9:16', '9 : 16'], ['16:9', '16 : 9'], ['custom', ltx('Other')]];
 function cropSub() { const n = String(S.cropSub || '').trim(); return /^[^\\/:*?"<>|.][^\\/:*?"<>|]{0,39}$/.test(n) ? n : 'originals'; }
 function cropRatio() {
   const v = $('cropAspect').value;
@@ -7510,6 +7611,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cropClose(); return; }
     if (mv) { e.preventDefault(); crop.x += mv[0]; crop.y += mv[1]; cropFit(null); cropShow(); requestDraw(); return; }
   }
+  if (combo === 'ctrl+a' && document.activeElement && document.activeElement.id === 'acNow') { e.preventDefault(); getSelection().selectAllChildren(document.activeElement); return; }      // a text to read: all of it, not all the images
   if (ws === 'tags' && !typing(e) && combo === 'ctrl+a') { e.preventDefault(); pickAll(); return; }
   if (ws === 'tags' && !typing(e) && combo === 'escape' && picked.size > 1) { e.preventDefault(); pickOnly(); return; }
   if (ws === 'tags' && typing(e) && (combo === 'pageup' || combo === 'pagedown')) { e.preventDefault(); stepImage(combo === 'pageup' ? -1 : 1); return; }
@@ -7745,7 +7847,11 @@ function bigField(el) { return el.classList.contains('tbox') ? el.querySelector(
 /* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
 function bigPlace(wrap) {
   const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
-  b.style.right = (3 + Math.max(0, ta.offsetWidth - ta.clientWidth - 2)) + 'px';
+  const s = getComputedStyle(ta), edges = (parseFloat(s.borderLeftWidth) || 0) + (parseFloat(s.borderRightWidth) || 0);
+  const takes = Math.max(0, ta.offsetWidth - ta.clientWidth - edges);                 // a scroll bar that takes room of its own
+  const over = !takes && ta.scrollHeight > ta.clientHeight + 1 ? 14 : 0;               // one drawn over the text while it scrolls
+  const right = Math.round(takes + over + 3) + 'px';
+  if (b.style.right !== right) b.style.right = right;
 }
 function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
 function bigOpen(wrap) {
@@ -7787,6 +7893,8 @@ function wireBigText() {
     const ta = bigField(wrap); for (const ev of ['input', 'focus', 'mouseenter']) ta.addEventListener(ev, () => bigPlace(wrap));
     try { new ResizeObserver(() => bigPlace(wrap)).observe(ta); } catch (e) {}
   }
+  // Text put into a box by the program tells nobody: look now and then whether a scroll bar has come or gone.
+  setInterval(() => { for (const w of document.querySelectorAll('.haxbtn')) if (w.offsetParent) bigPlace(w); }, 500);
   const bar = $('bigBar');
   bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const win = $('bigText'), r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; bar.setPointerCapture(e.pointerId);
     const move = (m) => { bigMove(m.clientX - dx, m.clientY - dy); bigAt = { x: win.offsetLeft, y: win.offsetTop }; }, up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); };
@@ -7971,6 +8079,8 @@ const TIPS = {
   bWsMasks: 'Work on the masks of the images in this folder.',
   bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
   bTagCopy: 'Copy this image’s tags.',
+  bAllCopy: 'Copy the tags that all the selected images have.', bAcSysCopy: 'Copy the instructions.', bAcUserCopy: 'Copy the request.', bAcNewCopy: 'Copy the caption the model wrote.', bAcNowCopy: 'Copy the caption this image has now.', bAcLiveCopy: 'Copy everything in the live feed.',
+  acOneLine: 'Join what the model writes into one line: line breaks and blank lines between paragraphs become single spaces. Most trainers read a caption file as one line, and some take each line as a caption of its own.',
   bTagLines: 'Show the tags one per line, each with a grip to drag it by, or back as one box of text. In the box, hold Alt and drag a tag to move it; with text selected, every tag the selection touches moves.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
   sysPicker: 'Choose colours in the operating system’s own colour picker instead of Datasetup’s. It is also used by itself if Datasetup’s picker cannot be shown.',
@@ -8125,8 +8235,10 @@ const TIPS = {
   acSeed: 'A number that fixes the random choices, so the same image and settings give the same caption. Empty is random each time.',
   acMiro: 'Mirostat keeps the text at a steady level of surprise instead of using Top K and Top P.', acMiroTau: 'Mirostat’s target level of surprise. Lower is more focused.', acMiroEta: 'How quickly Mirostat corrects itself.',
   acThink: 'For models that can think before answering. Off asks for a direct answer, which is quicker; whether a model obeys depends on the model and what runs it. With a GGUF file, changing this loads the model again.',
+  acEffort: 'How hard the model thinks, for models that have levels of it (Qwen4 is one): Low is quicker, Extra high is for the hardest images. Default leaves it to the model, and models without levels pass over it. Thinking set to Off outranks this. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
+  bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
   cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',

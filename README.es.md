@@ -1,6 +1,6 @@
 # Datasetup
 
-![Versión](https://img.shields.io/badge/version-2.23.0-8f73d6)
+![Versión](https://img.shields.io/badge/version-2.24.0-8f73d6)
 ![Licencia](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -261,7 +261,7 @@ escribe nada hasta que se guarda.
 
 - **Modelos:** WD v3 y WD 1.4, PixAI, JoyTag, Idolsankaku y Camie pueden descargarse desde el panel; otros de los
   mismos tipos funcionan desde una carpeta que se indique.
-- **Configuración:** **Ajustes → Herramientas de IA → Configurar el etiquetador…**. Usar un programa de este
+- **Configuración:** **Ajustes → Herramientas de IA → Configurar el etiquetador**. Usar un programa de este
   equipo cuyo Python tenga `onnxruntime`, o dejar que Datasetup cree su propio entorno. Requiere el servidor de
   Datasetup.
 
@@ -274,7 +274,7 @@ y de las etiquetas de la imagen. Datasetup no incluye ningún modelo; usa uno qu
 
 - **Tres formas de llegar a un modelo:** un programa con servidor (LM Studio, el servidor de llama.cpp,
   KoboldCpp, Ollama), un archivo GGUF o un modelo safetensors.
-- **Configuración:** **Ajustes → Herramientas de IA → Configurar el descriptor…**. Requiere el servidor de
+- **Configuración:** **Ajustes → Herramientas de IA → Configurar el descriptor**. Requiere el servidor de
   Datasetup.
 
 Más en la [guía completa](docs/guide.es.md#autodescripción).
@@ -332,7 +332,7 @@ un objeto que sobra, y se rellena de acuerdo con su entorno.
 
 - **Borrar** rellena el lugar marcado con el modelo LaMa, que Datasetup descarga la primera vez que se usa
   (208 MB). Funciona bien con entornos sencillos como cielo, paredes y tela.
-- **Generar…** envía el lugar marcado al ComfyUI propio, con un prompt y un flujo de trabajo creado allí, para
+- **Generar** envía el lugar marcado al ComfyUI propio, con un prompt y un flujo de trabajo creado allí, para
   los casos que LaMa no resuelve.
 - **No se escribe nada** hasta que se pulsa **Conservar**; el original va a las copias de seguridad.
 
@@ -346,7 +346,7 @@ Más en la guía: [borrar](docs/guide.es.md#borrar-de-la-imagen-inpainting) y
 Al mantener **Q** sobre la imagen se abre junto al puntero un anillo de ocho acciones. Mover hacia una y soltar
 para ejecutarla. Soltar en el centro, o pulsar Esc, para cancelar.
 
-La rueda del ratón cambia la cantidad de la acción resaltada, y **Teclas → Personalizar la rueda de acciones…**
+La rueda del ratón cambia la cantidad de la acción resaltada, y **Teclas → Personalizar la rueda de acciones**
 fija qué acción va en cada lugar. Las capas, el toque rápido y el editor están en la
 [guía completa](docs/guide.es.md#rueda-de-acciones).
 
@@ -354,7 +354,7 @@ fija qué acción va en cada lugar. Las capas, el toque rápido y el editor est�
 
 SAM enmascara un objeto a partir de un clic o de unas pocas palabras que lo describan. Necesita un Python con
 PyTorch y el archivo de modelo de SAM 3.1 en el equipo. Iniciar Datasetup a través de su servidor y abrir
-**Ajustes → Herramientas de IA → Configurar SAM…**.
+**Ajustes → Herramientas de IA → Configurar SAM**.
 
 <img src="docs/images/sam-setup.png" alt="El panel Configurar SAM: una carpeta de programa, un archivo de modelo y la instalación propia de Datasetup" width="440">
 
@@ -411,7 +411,7 @@ Más en la [guía completa](docs/guide.es.md#recortar).
 
 ### Renombrar y numerar
 
-La flecha de **Guardar todo** tiene **Renombrar y numerar…**, que da a las imágenes un mismo nombre y un número
+La flecha de **Guardar todo** tiene **Renombrar y numerar**, que da a las imágenes un mismo nombre y un número
 correlativo en el orden de la lista, como `meadow_001.jpg`. Las etiquetas, las descripciones, las máscaras y las
 copias de seguridad se renombran con su imagen, y se puede deshacer. Más en la
 [guía completa](docs/guide.es.md#renombrar-y-numerar).
@@ -420,7 +420,7 @@ copias de seguridad se renombran con su imagen, y se puede deshacer. Más en la
 
 <img src="docs/images/save-menu.png" alt="La flecha del botón Guardar todo, abierta, con Exportar para entrenar en su menú" width="420">
 
-La flecha de **Guardar todo** abre **Exportar para entrenar…**. Copia las imágenes con sus etiquetas,
+La flecha de **Guardar todo** abre **Exportar para entrenar**. Copia las imágenes con sus etiquetas,
 descripciones y máscaras a otra carpeta, excluye las carpetas `originals`, `backups` y `duplicates`, y pone las
 máscaras donde las busca el entrenador que se indique: OneTrainer, Fizgig, ai-toolkit o los scripts de kohya. De
 paso, las imágenes pueden reducirse para que no superen el tamaño de entrenamiento y escribirse en un mismo

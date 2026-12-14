@@ -229,23 +229,26 @@ def missing_gpu_libraries():
         return ""
 
 
-def think_args(params, think):
-    """How a handler or Llama() is told to let the model think or not, if this version can be told at all."""
-    if think not in ("on", "off"):
-        return {}
-    want = think == "on"
-    if "enable_thinking" in params:
-        return {"enable_thinking": want}
-    if "extra_template_arguments" in params:
-        return {"extra_template_arguments": {"enable_thinking": want}}
-    return {}
+def think_args(params, think, effort=""):
+    """How a handler or Llama() is told to let the model think or not, and how hard, if this version can be told at
+    all. Off outranks an effort: a template that knows both refuses them together."""
+    out = {}
+    for_template = {"reasoning_effort": effort} if effort in ("low", "high", "xhigh") and think != "off" else {}
+    if think in ("on", "off"):
+        if "enable_thinking" in params:
+            out["enable_thinking"] = think == "on"
+        else:
+            for_template["enable_thinking"] = think == "on"
+    if for_template and "extra_template_arguments" in params:
+        out["extra_template_arguments"] = for_template
+    return out
 
 
-def make_handler(cls, mmproj, think, image_tokens=0, loud=False):
+def make_handler(cls, mmproj, think, image_tokens=0, loud=False, effort=""):
     params = handler_params(cls)
     key = "mmproj_path" if "mmproj_path" in params else "clip_model_path"
     picture = {"image_max_tokens": image_tokens} if image_tokens > 0 and "image_max_tokens" in params else {}
-    return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think), **picture)
+    return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think, effort), **picture)
 
 
 # Put before a model's own chat template when that template cannot place a picture. Such a template writes out the
@@ -309,6 +312,28 @@ def tidy_template(llm):
     if callable(change):                             # the handler made its template ready when it was made: do so again
         change(handler.chat_format)
     return True
+
+
+def stated_effort(template):
+    """Some models (Qwen4 is one) are told how much to think by a line that opens the prompt, "Reasoning effort is
+    set to high.", which their template writes itself. Some files carry a shortened template that writes that line
+    only when no instructions are given, and has no switch for it: with instructions the model is told nothing and
+    thinks or not as it happens. -> the level such a template names (the line then has to be put back by hand), or
+    "" for a template that has a switch, or no such line at all."""
+    import re
+    if not template or "reasoning_effort" in template or "enable_thinking" in template:
+        return ""
+    m = re.search(r"Reasoning effort is set to ([a-z]+)\.", template)
+    return m.group(1) if m else ""
+
+
+def with_effort(messages, level, think, effort=""):
+    """`messages` with the model's own effort line put back ahead of the instructions, as its full template has it:
+    in a system message of its own, first. Off says "off", the word the full template uses; a chosen effort is said
+    in place of the template's own."""
+    if not level or not messages or messages[0].get("role") != "system" or "Reasoning effort is set to" in str(messages[0].get("content")):
+        return messages
+    return [{"role": "system", "content": f"Reasoning effort is set to {'off' if think == 'off' else effort or level}."}] + list(messages)
 
 
 THINK_MARKS = ("<think>", "</think>")
@@ -402,7 +427,7 @@ class MockModel:
         body = f"<think>pondering</think>A stand-in caption. System: {system} | User: {' '.join(text)} | pictures: {pictures}"
         if "echo settings" in system:
             body += " | settings: " + json.dumps(given, sort_keys=True) + " | think: " + (_state["args"].think or "auto") \
-                    + " | opts: " + (_state["args"].opts or "{}")
+                    + " | opts: " + (_state["args"].opts or "{}") + " | effort: " + (_state["args"].effort or "auto")
         if stream:                                   # in a few pieces, a moment apart
             def pieces():
                 step = max(1, len(body) // 4)
@@ -438,7 +463,7 @@ class HfModel:
                                                                  **{("dtype" if _newer(transformers.__version__, 4, 56) else "torch_dtype"): dtype})
         self.model.to(device)
         self.model.eval()
-        self.device, self.think = device, args.think
+        self.device, self.think, self.effort = device, args.think, args.effort
         _state["how"] = f"transformers {transformers.__version__} on {device}"
 
     def create_chat_completion(self, messages=None, max_tokens=None, temperature=None, top_p=None, top_k=None,
@@ -455,6 +480,8 @@ class HfModel:
                     out.append({"type": "text", "text": part["text"]})
             chat.append({"role": m["role"], "content": out})
         extra = {"enable_thinking": self.think == "on"} if self.think in ("on", "off") else {}
+        if self.effort and self.think != "off":
+            extra["reasoning_effort"] = self.effort
         inputs = self.processor.apply_chat_template(chat, add_generation_prompt=True, tokenize=True, return_dict=True,
                                                     return_tensors="pt", **extra)
         inputs = inputs.to(self.model.device)
@@ -554,6 +581,7 @@ def model(fallback=False):
     if name in GENERIC and "mmproj_path" in takes and "chat_format" in handler_params(have[name]) \
             and handler_params(have[name])["chat_format"].default is inspect.Parameter.empty:
         name = ""            # this version makes the generic handler itself, from the model's own template, given the projector
+    _state["effort"] = ""
     if fallback and _state["llm"] is not None:
         old, _state["llm"] = _state["llm"], None
         try:
@@ -563,10 +591,10 @@ def model(fallback=False):
     stage(f"loading the model from {args.model}" + (f" with {name}" if name else ""))
     began = time.time()
     if name:
-        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens, common.get("verbose")), **common)
+        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens, common.get("verbose"), args.effort), **common)
         _state["how"] = name
     else:
-        extra = think_args({"extra_template_arguments": 1}, args.think)
+        extra = think_args({"extra_template_arguments": 1}, args.think, args.effort)
         if image_tokens > 0:
             extra["image_max_tokens"] = image_tokens
         if extra and "chat_handler_kwargs" in takes:
@@ -579,6 +607,10 @@ def model(fallback=False):
                     "that makes plain text of the message first, so that the model reads only the picture and your words.")
         except Exception as e:
             say(f"The model's own chat template could not be tried: {e}")
+        _state["effort"] = stated_effort((getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template"))
+        if _state["effort"]:
+            say(f"This file's chat template tells the model its reasoning effort only when no instructions are given. "
+                f"Datasetup puts that line back ahead of your instructions: \"Reasoning effort is set to {'off' if args.think == 'off' else args.effort or _state['effort']}.\"")
     _state["llm"] = llm
     try:
         shown = show_think_marks(llm)
@@ -610,10 +642,11 @@ def answer(req, stream=False):
     -> (True, the pieces as they are written, the first already asked for so that what goes wrong at the start is
     raised here); otherwise, or where the model cannot give pieces, -> (False, the whole answer)."""
     llm = model()
+    ready(llm)
     takes = inspect.signature(llm.create_chat_completion).parameters
     anything = any(p.kind == p.VAR_KEYWORD for p in takes.values())
     keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and (k in takes or anything)}
-    messages = req.get("messages") or []
+    messages = with_effort(req.get("messages") or [], _state.get("effort"), _state["args"].think, _state["args"].effort)
     stream = stream and "stream" in takes
 
     def ask(m):
@@ -622,6 +655,7 @@ def answer(req, stream=False):
         import itertools
         pieces = iter(m.create_chat_completion(messages=messages, stream=True, **keep))
         first = next(pieces, None)
+        prompt_end(m)
         return True, (pieces if first is None else itertools.chain([first], pieces))
     try:
         return ask(llm)
@@ -630,7 +664,50 @@ def answer(req, stream=False):
         if not (own and "media marker" in str(e)):
             raise
         say("The model's own chat template did not place the picture; loading it again with the generic handler.")
-        return ask(model(fallback=True))
+        m = model(fallback=True)
+        ready(m)
+        return ask(m)
+
+
+def prompt_end(llm):
+    """Say how the prompt the model was given ends, once it has begun to write: whether its thinking was opened for
+    it, closed for it or left to it is decided there, by the chat template, and cannot be seen any other way."""
+    try:
+        n = int(llm.n_tokens)
+        ids = [int(t) for t in llm.input_ids[max(0, n - 40):n] if int(t) >= 0]
+        try:
+            tail = llm.detokenize(ids, special=True)
+        except TypeError:
+            tail = llm.detokenize(ids)
+        tail = tail.decode("utf-8", "replace") if isinstance(tail, bytes) else str(tail)
+        say(f"The model holds {n} tokens as it starts to write. The prompt ends, and its answer begins: {json.dumps(tail[-160:], ensure_ascii=False)}")
+    except Exception:
+        pass
+
+
+def ready(llm):
+    """Make a loaded model ready for a new caption: take back a Stop that was asked for earlier, and empty what it
+    holds from the caption before. llama-cpp-python lowers its stop flag only when it starts to
+    write, which comes after the picture is read: left up, the flag breaks off the reading of the next picture
+    and every caption after a Stop fails until the model is loaded again."""
+    flag, event = getattr(llm, "_native_abort_flag", None), getattr(llm, "_abort_event", None)
+    try:
+        if flag is not None:
+            flag.value = False
+        if event is not None:
+            event.clear()
+    except Exception as e:
+        say(f"Could not clear an earlier Stop: {e}")
+    # Each caption starts from nothing. llama-cpp-python otherwise keeps what the model held for the caption before
+    # and carries on from wherever the new prompt stops matching it: for the same image and words that is all of it,
+    # the picture and what followed. Nothing is gained by that here but the short instructions, and a caption that
+    # was stopped part-way, or the same image asked for again, is then written from what was left behind.
+    reset = getattr(llm, "reset", None)
+    if callable(reset) and hasattr(llm, "n_tokens"):
+        try:
+            reset()
+        except Exception as e:
+            say(f"Could not clear what the model held from the caption before: {e}")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -678,6 +755,12 @@ class Handler(BaseHTTPRequestHandler):
         _state["heard"] = time.monotonic()
         _state["busy"] += 1
         try:
+            if urlparse(self.path).path == "/stop":      # Stop: break off what the model is doing, the reading of a picture too
+                llm = _state["llm"]
+                abort = getattr(llm, "abort", None)
+                if callable(abort):
+                    abort()
+                return self._send(200, json.dumps({"stopped": callable(abort)}).encode("utf-8"))
             if urlparse(self.path).path != "/v1/chat/completions":
                 return self._error(404, "Not found")
             n = int(self.headers.get("Content-Length", "0") or 0)
@@ -739,6 +822,7 @@ def main():
     p.add_argument("--dtype", default="", help="with --hf: float16, bfloat16 or float32")
     p.add_argument("--probe-hf", action="store_true", help="print what PyTorch and transformers this Python has, and stop")
     p.add_argument("--think", default="", help="on or off: let the model think before answering, where it can be told")
+    p.add_argument("--effort", default="", choices=("", "low", "high", "xhigh"), help="how hard to think, for models that have levels of it")
     p.add_argument("--opts", default="", help="more loading choices, as JSON: batch, threads, main_gpu, mlock, kqv, mmap, flash")
     p.add_argument("--mock", action="store_true", help="no model: answer with what was sent, for testing")
     p.add_argument("--list-handlers", action="store_true", help="print the chat handlers this Python has, and stop")
