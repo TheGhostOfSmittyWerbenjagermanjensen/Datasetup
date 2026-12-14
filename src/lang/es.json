@@ -2089,6 +2089,8 @@
   "finished": "terminado",
   "First token after {s} s": "Primer token tras {s} s",
   "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "Aún no ha ocurrido nada. Inicie una descripción y aquí aparecerá lo que hace y escribe el generador.",
-  "It can run on: {devices}": "Puede ejecutarse en: {devices}"
+  "It can run on: {devices}": "Puede ejecutarse en: {devices}",
+  "Install NVIDIA’s CUDA libraries (about 700 MB)": "Instalar las bibliotecas CUDA de NVIDIA (unos 700 MB)",
+  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "La instalación propia de Datasetup no tiene las bibliotecas de NVIDIA, por lo que el modelo se ejecuta en el procesador y no en la tarjeta gráfica. ¿Descargar en ella las bibliotecas de ejecución CUDA de NVIDIA (unos 700 MB, desde PyPI, bajo los términos de licencia de NVIDIA)?"
  }
 }

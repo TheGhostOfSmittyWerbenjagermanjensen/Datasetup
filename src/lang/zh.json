@@ -2089,6 +2089,8 @@
   "finished": "已完成",
   "First token after {s} s": "{s} 秒后出首个 token",
   "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "尚无任何动静。开始生成描述后，生成器在做什么、写什么都会显示在这里。",
-  "It can run on: {devices}": "可运行于：{devices}"
+  "It can run on: {devices}": "可运行于：{devices}",
+  "Install NVIDIA’s CUDA libraries (about 700 MB)": "安装 NVIDIA 的 CUDA 库（约 700 MB）",
+  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 自带的环境中没有 NVIDIA 的库，因此模型在处理器上运行，而不是在显卡上。要把 NVIDIA 的 CUDA 运行库下载到其中吗（约 700 MB，来自 PyPI，遵循 NVIDIA 自己的许可条款）？"
  }
 }

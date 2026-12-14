@@ -2089,6 +2089,8 @@
   "finished": "完了",
   "First token after {s} s": "最初のトークンまで {s} 秒",
   "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "まだ何も起きていません。キャプションを開始すると、生成の動きと出力がここに表示されます。",
-  "It can run on: {devices}": "実行できるデバイス: {devices}"
+  "It can run on: {devices}": "実行できるデバイス: {devices}",
+  "Install NVIDIA’s CUDA libraries (about 700 MB)": "NVIDIA の CUDA ライブラリをインストール（約 700 MB）",
+  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 独自のセットアップには NVIDIA のライブラリがないため、モデルは GPU ではなく CPU で動いています。NVIDIA の CUDA ランタイムライブラリ（約 700 MB、PyPI から、NVIDIA 自身のライセンス条件）をそこに取得しますか？"
  }
 }

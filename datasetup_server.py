@@ -3311,6 +3311,9 @@ def cap_status(probe=False):
         elif cfg["folder"] and e["own"]:
             notes.append("No Python was found in that folder, so Datasetup's own is used.")
         out["uses_own"] = e["own"]
+        # the own set-up was made without NVIDIA's libraries though there is an NVIDIA card: it can be put right
+        out["own_needs_nvidia"] = bool(e["own"] and not _state["args"].test_sam and sys.platform != "darwin"
+                                       and not cap_own_has_nvidia() and nvidia_cuda())
         for what, name in (("gguf", "model"), ("mmproj", "projector (mmproj)")):
             if cfg[what] and not e[what]:
                 problems.append(f"The {name} file {cfg[what]} does not exist.")
@@ -3326,6 +3329,9 @@ def cap_status(probe=False):
                 if info.get("gpu") is False and cfg["gpu"] != 0 and sys.platform != "darwin":
                     out["warnings"] = ["The graphics card will not be used: this llama-cpp-python can run on the processor only, "
                                        "which is many times slower."] + [str(x)[:500] for x in (info.get("gpu_why") or [])[:6]]
+                    if out.get("own_needs_nvidia"):
+                        out["warnings"].insert(1, "Datasetup's own set-up was made without NVIDIA's CUDA libraries. Press "
+                                                  "\"Install NVIDIA's CUDA libraries\" below to add them.")
                 if cfg["handler"] and cfg["handler"] not in out["handlers"]:
                     problems.append(f"That llama-cpp-python has no chat handler named {cfg['handler']}.")
         live = cap_info()
@@ -3482,14 +3488,46 @@ def cap_info():
 
 
 # ----- Datasetup's own set-up for GGUF models: llama-cpp-python in cap_env. No model is downloaded
+_nvidia_seen = {}
+
+
 def nvidia_cuda():
-    """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card."""
-    try:
-        r = subprocess.run(["nvidia-smi"], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card.
+    (99, 0) stands for a card whose driver is there but does not say: nvidia-smi is not always where it can be found,
+    and its words change, so the driver's own library counts as a card too. Looked for once."""
+    if "cuda" in _nvidia_seen:
+        return _nvidia_seen["cuda"]
+    found = None
+    system = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+    tools = ["nvidia-smi"] + ([os.path.join(system, "nvidia-smi.exe"),
+                               os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")]
+                              if sys.platform == "win32" else ["/usr/bin/nvidia-smi"])
+    for tool in tools:
+        try:
+            r = subprocess.run([tool], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired):
+            continue
         m = re.search(rb"CUDA Version:\s*(\d+)\.(\d+)", r.stdout)
-        return (int(m.group(1)), int(m.group(2))) if r.returncode == 0 and m else None
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+        if r.returncode == 0:
+            found = (int(m.group(1)), int(m.group(2))) if m else (99, 0)
+            break
+    if not found:
+        if sys.platform == "win32":
+            driver = os.path.isfile(os.path.join(system, "nvcuda.dll"))
+        else:
+            import ctypes.util
+            driver = bool(ctypes.util.find_library("cuda")) or any(os.path.exists(p) for p in (
+                "/usr/lib/x86_64-linux-gnu/libcuda.so.1", "/usr/lib64/libcuda.so.1", "/usr/lib/wsl/lib/libcuda.so.1"))
+        found = (99, 0) if driver else None
+    _nvidia_seen["cuda"] = found
+    return found
+
+
+def cap_own_has_nvidia():
+    """Whether Datasetup's own environment for GGUF models holds NVIDIA's libraries, as pip installs them."""
+    import glob
+    return any(os.path.isdir(p) for p in [os.path.join(CAP_ENV, "Lib", "site-packages", "nvidia")]
+               + glob.glob(os.path.join(CAP_ENV, "lib", "python*", "site-packages", "nvidia")))
 
 
 _llama_seen = {"at": 0.0, "list": [], "error": ""}
@@ -3651,7 +3689,11 @@ def _cap_setup(version=""):
             wheel = llama_wheel("unasked", version)
             py = cap_env_python()
             if py and cap_own_version() == wheel["version"]:
-                pass                                       # already there
+                if wheel["nvidia"] and not cap_own_has_nvidia():      # already there, but without what lets it use the card
+                    cap_stop()
+                    job.update(step="Installing NVIDIA's CUDA libraries", detail="")
+                    _run_step([py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"] + wheel["nvidia"], job)
+                    _cap_probes.clear()
             else:
                 cap_stop()
                 if not py:

@@ -257,8 +257,8 @@ async function cnUse(extra) {
 /* What the own set-up's button would do, given the version chosen beside it. */
 function cnOwnShow() {
   const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
-  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
-  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
+  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : j.own_needs_nvidia && !other ? lt('Install NVIDIA’s CUDA libraries (about 700 MB)') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
+  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other && !j.own_needs_nvidia);
 }
 async function cnLook() {
   await withBusy(lt('Asking GitHub…'), async () => { const r = await samApi('/api/captioner/versions', 'POST'); if (r.error) { toast(r.error, true); return; } cnVersions = r.versions || []; if (cnInfo) cnShow(cnInfo);
@@ -267,6 +267,12 @@ async function cnLook() {
 async function cnOwn() {
   if (!MS) return;
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
+  if (j.own_ready && !other && j.own_needs_nvidia) {
+    if (await ask(lt('Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    $('popCap').hidden = false; cnTyped = false;
+    try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version: '' }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
+    return;
+  }
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
     if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change'), true], ['no', lt('Cancel')]]) !== 'yes') return;
