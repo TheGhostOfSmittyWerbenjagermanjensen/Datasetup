@@ -52,7 +52,7 @@ TOKEN = os.environ.get("DATASETUP_WORKER_TOKEN", "")
 QUIET = 60                               # seconds without a word from the server before this worker stops
 _lock = threading.Lock()                 # one request on the model at a time
 _state = {"llm": None, "args": None, "stage": "waiting", "since": time.time(), "heard": time.monotonic(), "busy": 0,
-          "how": ""}
+          "how": "", "nvidia": []}
 # Which chat handler suits which model, for versions of llama-cpp-python that need one named. Looked for in the
 # model's file name, the first that matches; the names are those in llama-cpp-python's README.
 GUESSES = (("qwen3.5", "Qwen35ChatHandler"), ("qwen3.6", "Qwen35ChatHandler"), ("qwen3.8", "GenericMTMDChatHandler"),
@@ -108,11 +108,12 @@ def find_nvidia():
     import site
     roots = [os.path.join(d, "nvidia") for d in site.getsitepackages() if os.path.isdir(os.path.join(d, "nvidia"))]
     if sys.platform == "win32":
-        for root in roots:
-            for d in glob.glob(os.path.join(root, "*", "bin")):
+        for root in roots:                             # every folder under it that holds libraries, wherever a version puts them
+            for d in sorted({os.path.dirname(f) for f in glob.glob(os.path.join(root, "**", "*.dll"), recursive=True)}):
                 try:
                     os.add_dll_directory(d)
                     os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+                    _state["nvidia"].append(d)
                 except OSError:
                     pass
     elif sys.platform.startswith("linux"):
@@ -124,6 +125,49 @@ def find_nvidia():
                         ctypes.CDLL(lib, mode=ctypes.RTLD_GLOBAL)
                     except OSError:
                         pass
+
+
+def gpu_report(llama_cpp):
+    """Say what llama.cpp can run on: the devices it found, and, where a graphics card is missing from them, what
+    there is to say about why. -> whether a graphics card is among them (None when that cannot be told)."""
+    import ctypes
+    found = None
+    try:
+        from llama_cpp import _ggml as g
+        seen = []
+        for i in range(int(g.ggml_backend_dev_count())):
+            dev = g.ggml_backend_dev_get(i)
+            name = (g.ggml_backend_dev_name(dev) or b"").decode("utf-8", "replace")
+            what = (g.ggml_backend_dev_description(dev) or b"").decode("utf-8", "replace")
+            free, total = ctypes.c_size_t(0), ctypes.c_size_t(0)
+            try:
+                g.ggml_backend_dev_memory(dev, ctypes.byref(free), ctypes.byref(total))
+            except Exception:
+                pass
+            seen.append(f"{name} ({what}" + (f", {free.value / 2**30:.1f} of {total.value / 2**30:.1f} GB free" if total.value else "") + ")")
+        found = any(not s.upper().startswith("CPU") for s in seen)
+        say("llama.cpp can run on: " + ("; ".join(seen) or "nothing it names"))
+    except Exception as e:
+        say(f"The devices llama.cpp can run on could not be listed: {e}")
+    if found:
+        return True
+    try:                                             # no graphics card among them: what is there, and does it load?
+        lib = os.path.join(os.path.dirname(llama_cpp.__file__), "lib")
+        parts = sorted(f for f in os.listdir(lib) if f.lower().startswith(("ggml-", "libggml-")) and "cpu" not in f.lower()
+                       and f.lower().endswith((".dll", ".so", ".dylib")))
+        say("Its graphics-card parts in " + lib + ": " + (", ".join(parts) or "none: this is a build for the processor only"))
+        for f in parts:
+            if f.lower().startswith(("ggml-base", "libggml-base")):
+                continue
+            try:
+                (ctypes.WinDLL if sys.platform == "win32" else ctypes.CDLL)(os.path.join(lib, f))
+                say(f"  {f} loads when asked for by itself.")
+            except OSError as e:
+                say(f"  {f} does NOT load: {e}")
+        say("NVIDIA's libraries were looked for in: " + ("; ".join(_state["nvidia"]) or "nowhere: this Python has no nvidia folder in its site-packages"))
+    except Exception as e:
+        say(f"The graphics-card parts could not be looked at: {e}")
+    return found
 
 
 def missing_gpu_libraries():
@@ -442,6 +486,9 @@ def model(fallback=False):
         gpu = llama_cpp.llama_supports_gpu_offload()
     except Exception:
         gpu = None
+    seen = gpu_report(llama_cpp)
+    if seen is False:
+        gpu = False
     say(f"Loaded in {time.time() - began:.0f} s. llama-cpp-python {getattr(llama_cpp, '__version__', '?')}; this build "
         + ("can" if gpu else "cannot" if gpu is False else "may or may not") + " use the graphics card; "
         + ", ".join(f"{k}={v}" for k, v in sorted(common.items()) if k not in ("model_path", "verbose")))
