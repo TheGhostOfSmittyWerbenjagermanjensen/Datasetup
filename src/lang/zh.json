@@ -256,7 +256,6 @@
   "Replace caption": "替换描述",
   "Add to caption": "添加到描述",
   "Apply all": "全部应用",
-  "<b>Caption now</b>": "<b>当前描述</b>",
   "Highlight": "高亮",
   "Dataset tags": "数据集标签",
   "Search the dataset’s tags": "搜索数据集的标签",
@@ -577,7 +576,11 @@
   "Context checkpoints (-1: default)": "上下文检查点（-1：默认）",
   "Live feed": "实时输出",
   "Full sliding-window cache": "完整滑动窗口缓存",
-  "llama.cpp’s own log": "llama.cpp 自身的日志"
+  "llama.cpp’s own log": "llama.cpp 自身的日志",
+  "On one line": "合并为一行",
+  "Caption now": "当前描述",
+  "Model loading: how Datasetup runs the model": "模型加载：Datasetup 如何运行模型",
+  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "与“配置…”中的选项相同，并与之保持同步。更改任何一项后，下次写描述时会重新加载模型。"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -981,7 +984,14 @@
   "cnCkpt": "llama.cpp 可保留的上下文保存状态数量，供需要借此回退的模型使用。创建它们需要时间和内存；0 表示不创建。-1 保持默认值（16）。",
   "bAcLiveClear": "清空实时输出。其他内容不受影响。",
   "cnSwa": "用于采用滑动窗口注意力的模型：让缓存保持完整大小。有些程序会开启它；它可能改变速度和内存占用。默认交由 llama.cpp 决定。",
-  "cnVerbose": "开启后，llama.cpp 会把它自己对加载过程和每条描述的记录写到终端和实时输出中：有多少层放到了显卡上、占用的内存以及它自己的计时。模型运行缓慢时很有用。"
+  "cnVerbose": "开启后，llama.cpp 会把它自己对加载过程和每条描述的记录写到终端和实时输出中：有多少层放到了显卡上、占用的内存以及它自己的计时。模型运行缓慢时很有用。",
+  "bAllCopy": "复制所有选中图像共有的标签。",
+  "bAcSysCopy": "复制指令。",
+  "bAcUserCopy": "复制请求。",
+  "bAcNewCopy": "复制模型写出的描述。",
+  "bAcNowCopy": "复制此图像当前的描述。",
+  "bAcLiveCopy": "复制实时输出中的全部内容。",
+  "acOneLine": "把模型写出的内容合并为一行：换行和段落间的空行都变成单个空格。大多数训练工具把描述文件当作一行来读取，有些则把每一行当作一条单独的描述。"
  },
  "msgs": {
   "the graphics card": "显卡",

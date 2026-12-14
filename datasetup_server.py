@@ -2968,6 +2968,17 @@ def cap_caption_stop(run=""):
         calls = list(_cap_calls)
         for call in calls:
             call["stopped"] = True
+    if any(call["worker"] for call in calls):                # Datasetup's own helper: tell the model itself to break off,
+        with _cap_lock:                                       # which also ends the reading of a picture that is under way
+            proc, port, token = _cap["proc"], _cap["port"], _cap["token"]
+        if proc and proc.poll() is None:
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                conn.request("POST", "/stop", body=b"", headers={"X-Worker-Token": token, "Content-Length": "0"})
+                conn.getresponse().read()
+                conn.close()
+            except Exception:
+                pass
     for call in calls:
         for sock in list(call["socks"]):
             _cap_hang_up(sock)

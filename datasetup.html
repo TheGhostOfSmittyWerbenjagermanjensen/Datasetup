@@ -272,7 +272,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow>span:first-child{width:66px} #pmCap .brow>span:first-child{width:78px}
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
-#acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
+#acNow:focus-visible{outline:1px solid var(--accent)} #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
 #pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details>*+*{margin-top:6px}
 #tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
@@ -281,7 +281,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
 /* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
 #pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
@@ -412,8 +412,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 
 /* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
-.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:26px} .tbox.haxbtn .tback{padding-right:26px}
-.xbtn{position:absolute;top:3px;right:3px;z-index:1;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:30px} .tbox.haxbtn .tback{padding-right:30px}
+.xbtn{position:absolute;top:1px;right:3px;z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
 .xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
 #bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
@@ -634,7 +634,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmSel" hidden>
     <section class="tsec">
-      <div class="thead"><b>Tags in all</b><span id="allInfo" class="note"></span></div>
+      <div class="thead"><b>Tags in all</b><span id="allInfo" class="note"></span><button id="bAllCopy" class="ic cpy" data-of="allText"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <div class="tbox" id="allBox"><div class="tback"></div><textarea id="allText" spellcheck="false" readonly aria-label="Tags in all the selected images"></textarea></div>
     </section>
     <div class="hgrip" id="tgripAll"></div>
@@ -693,9 +693,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
-      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button></div>
+      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button><button id="bAcSysCopy" class="ic cpy" data-of="acSystem"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <textarea id="acSystem" rows="9" spellcheck="false" aria-label="Instructions for the model (the system prompt)"></textarea>
-      <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
+      <div class="thead"><b>Request</b><span class="note">sent with each image</span><button id="bAcUserCopy" class="ic cpy" data-of="acUser"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
       <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
@@ -721,21 +721,47 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
+      <details id="acLoad" hidden><summary>Model loading: how Datasetup runs the model</summary>
+        <div class="ph">The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.</div>
+        <div id="acLoadLlama">
+          <div class="brow"><span>Chat handler</span><select id="alHandler" aria-label="Chat handler"></select></div>
+          <div class="agrid">
+            <label><span>Layers on the graphics card (-1: all)</span><input type="number" id="alGpu" min="-1" max="999" step="1"></label>
+            <label><span>Batch size (0: default)</span><input type="number" id="alBatch" min="0" max="65536" step="64"></label>
+            <label><span>Micro-batch (0: default)</span><input type="number" id="alUbatch" min="0" max="65536" step="64"></label>
+            <label><span>Picture tokens at most (0: default)</span><input type="number" id="alImgTok" min="0" max="65536" step="64"></label>
+            <label><span>Context checkpoints (-1: default)</span><input type="number" id="alCkpt" min="-1" max="256" step="1"></label>
+            <label><span>Threads (0: default)</span><input type="number" id="alThreads" min="0" max="512" step="1"></label>
+            <label><span>Main graphics card</span><input type="number" id="alMainGpu" min="0" max="64" step="1"></label>
+            <label><span>Flash attention</span><select id="alFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>Memory-map the file</span><select id="alMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>Lock in memory</span><select id="alMlock"><option value="off">Off</option><option value="on">On</option></select></label>
+            <label><span>Attention cache on the card</span><select id="alKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>Full sliding-window cache</span><select id="alSwa"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+            <label><span>llama.cpp’s own log</span><select id="alVerbose"><option value="off">Off</option><option value="on">On</option></select></label>
+          </div>
+        </div>
+        <div id="acLoadHf" class="agrid two" hidden>
+          <label><span>Run on</span><select id="alDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
+          <label><span>Number type</span><select id="alDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
+        </div>
+      </details>
+      <div class="brow"><span>Caption</span><label><input type="checkbox" data-k="acOneLine">On one line</label></div>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
       <details id="acLiveBox"><summary>Live feed</summary>
         <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
-        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveClear">Clear</button></div>
+        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveCopy" class="ic cpy" data-of="acLive"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="bAcLiveClear">Clear</button></div>
       </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
-      <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>
+      <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span><button id="bAcNewCopy" class="ic cpy" data-of="acNew"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <textarea id="acNew" rows="5" aria-label="The caption the model wrote for this image"></textarea>
       <div class="brow"><span>Apply</span><button id="bAcUse" class="primary">Replace caption</button><button id="bAcAdd">Add to caption</button><button id="bAcDrop">Discard</button><button id="bAcAllUse">Apply all</button></div>
     </section>
     <section class="tsec">
-      <div class="thead"><b>Caption now</b></div>
-      <div id="acNow"></div>
+      <div class="thead"><b>Caption now</b><span class="note"></span><button id="bAcNowCopy" class="ic cpy" data-of="acNow"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
+      <div id="acNow" tabindex="0"></div>
     </section>
     <div class="hgrip" style="cursor:default"></div>
   </div>
@@ -1149,7 +1175,7 @@ const FACTORY = {
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
-  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, thumbAhead: true, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
@@ -4816,7 +4842,8 @@ async function captionOne(e, run) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp, run: run || '' }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
-  const j = await r.json(), text = stripThink(j.text);
+  const j = await r.json(); let text = stripThink(j.text);
+  if (S.acOneLine) text = text.replace(/\s*[\r\n]+\s*/g, ' ').trim();          // trainers read a caption file as one line
   if (j.stopped) { const err = new Error(lt('Stopped.')); err.stopped = true; throw err; }
   if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Max tokens') : lt('the model wrote nothing'));
   return text;
@@ -4878,7 +4905,7 @@ function drawCap() {
   st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
-  acContextShow();
+  acContextShow(); acLoadShow();
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
@@ -4942,6 +4969,31 @@ async function acLivePoll(once) {
     $('acLiveNote').textContent = !acFeed.cur ? lt('Nothing has happened yet. Start a caption and what the captioner does and writes appears here.') : acFeed.cur.n === j.n ? acLiveSpeed(j) : acFeed.cur.foot;
   } catch (e) {}
   if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
+}
+/* How Datasetup loads the model, in the tab as well as in the set-up: [the box here, its name in the set-up kept by
+   the server, the set-up's own box, how its value is written]. A change here is saved at once, and the set-up's boxes
+   follow, as these follow the set-up. */
+const AC_LOAD = [['alHandler', 'handler', 'cnHandler'], ['alGpu', 'gpu', 'cnGpu', 'n'], ['alBatch', 'batch', 'cnBatch', 'n'], ['alUbatch', 'ubatch', 'cnUbatch', 'n'], ['alImgTok', 'image_tokens', 'cnImgTok', 'n'],
+  ['alCkpt', 'checkpoints', 'cnCkpt', 'n'], ['alThreads', 'threads', 'cnThreads', 'n'], ['alMainGpu', 'main_gpu', 'cnMainGpu', 'n'], ['alFlash', 'flash', 'cnFlash'], ['alMmap', 'mmap', 'cnMmap'],
+  ['alMlock', 'mlock', 'cnMlock', 'b'], ['alKqv', 'kqv', 'cnKqv', 'b'], ['alSwa', 'swa', 'cnSwa'], ['alVerbose', 'log', 'cnVerbose', 'b'], ['alDevice', 'device', 'cnDevice'], ['alDtype', 'dtype', 'cnDtype']];
+function acLoadShow() {
+  const j = cnInfo || {}, own = !j.fixed && (j.mode === 'llama' || j.mode === 'hf');
+  $('acLoad').hidden = !own; if (!own) return;
+  $('acLoadLlama').hidden = j.mode !== 'llama'; $('acLoadHf').hidden = j.mode !== 'hf';
+  if ($('acLoad').open !== !!S.acLoadOpen) $('acLoad').open = !!S.acLoadOpen;
+  const hs = $('alHandler'), from = $('cnHandler');
+  if (hs.options.length !== from.options.length || [...hs.options].some((o, i) => o.value !== from.options[i].value || o.textContent !== from.options[i].textContent)) { hs.textContent = ''; for (const o of from.options) hs.append(new Option(o.textContent, o.value)); }
+  for (const [id, key, cn, how] of AC_LOAD) { const el = $(id), v = j[key]; el.title = $(cn).title;
+    if (document.activeElement !== el) { el.value = how === 'b' ? (v === false || v == null && key !== 'kqv' ? 'off' : v ? 'on' : 'off') : v == null ? (how === 'n' ? (key === 'checkpoints' || key === 'gpu' ? -1 : 0) : key === 'handler' ? '' : 'auto') : v; fitNumber(el); } }
+}
+let acLoadQueue = Promise.resolve();
+function acLoadSet(id, key, how) {
+  const el = $(id), v = how === 'n' ? parseInt(el.value, 10) || 0 : how === 'b' ? el.value === 'on' : el.value;
+  acLoadQueue = acLoadQueue.then(async () => {             // one after another: each is saved on top of the one before
+    try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [key]: v, quick: true }) })).json()); }
+    catch (e) { toast(e.message, true); acLoadShow(); }
+  });
+  return acLoadQueue;
 }
 /* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
    model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
@@ -5062,6 +5114,10 @@ async function cnRemove() {
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  for (const b of document.querySelectorAll('button.cpy')) b.onclick = async () => { const el = $(b.dataset.of), text = 'value' in el ? el.value : (el.classList.contains('none') ? '' : el.textContent);
+    try { await navigator.clipboard.writeText(text); toast(text ? lt('Copied.') : lt('There is nothing to copy.')); } catch (e) { toast(lt('The browser did not allow copying.'), true); } };
+  for (const [id, key, , how] of AC_LOAD) $(id).onchange = () => acLoadSet(id, key, how);
+  $('acLoad').addEventListener('toggle', () => { if ($('acLoad').open !== !!S.acLoadOpen) setSetting('acLoadOpen', $('acLoad').open); });
   $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
@@ -7510,6 +7566,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cropClose(); return; }
     if (mv) { e.preventDefault(); crop.x += mv[0]; crop.y += mv[1]; cropFit(null); cropShow(); requestDraw(); return; }
   }
+  if (combo === 'ctrl+a' && document.activeElement && document.activeElement.id === 'acNow') { e.preventDefault(); getSelection().selectAllChildren(document.activeElement); return; }      // a text to read: all of it, not all the images
   if (ws === 'tags' && !typing(e) && combo === 'ctrl+a') { e.preventDefault(); pickAll(); return; }
   if (ws === 'tags' && !typing(e) && combo === 'escape' && picked.size > 1) { e.preventDefault(); pickOnly(); return; }
   if (ws === 'tags' && typing(e) && (combo === 'pageup' || combo === 'pagedown')) { e.preventDefault(); stepImage(combo === 'pageup' ? -1 : 1); return; }
@@ -7745,7 +7802,11 @@ function bigField(el) { return el.classList.contains('tbox') ? el.querySelector(
 /* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
 function bigPlace(wrap) {
   const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
-  b.style.right = (3 + Math.max(0, ta.offsetWidth - ta.clientWidth - 2)) + 'px';
+  const s = getComputedStyle(ta), edges = (parseFloat(s.borderLeftWidth) || 0) + (parseFloat(s.borderRightWidth) || 0);
+  const takes = Math.max(0, ta.offsetWidth - ta.clientWidth - edges);                 // a scroll bar that takes room of its own
+  const over = !takes && ta.scrollHeight > ta.clientHeight + 1 ? 14 : 0;               // one drawn over the text while it scrolls
+  const right = Math.round(takes + over + 3) + 'px';
+  if (b.style.right !== right) b.style.right = right;
 }
 function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
 function bigOpen(wrap) {
@@ -7787,6 +7848,8 @@ function wireBigText() {
     const ta = bigField(wrap); for (const ev of ['input', 'focus', 'mouseenter']) ta.addEventListener(ev, () => bigPlace(wrap));
     try { new ResizeObserver(() => bigPlace(wrap)).observe(ta); } catch (e) {}
   }
+  // Text put into a box by the program tells nobody: look now and then whether a scroll bar has come or gone.
+  setInterval(() => { for (const w of document.querySelectorAll('.haxbtn')) if (w.offsetParent) bigPlace(w); }, 500);
   const bar = $('bigBar');
   bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const win = $('bigText'), r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; bar.setPointerCapture(e.pointerId);
     const move = (m) => { bigMove(m.clientX - dx, m.clientY - dy); bigAt = { x: win.offsetLeft, y: win.offsetTop }; }, up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); };
@@ -7971,6 +8034,8 @@ const TIPS = {
   bWsMasks: 'Work on the masks of the images in this folder.',
   bWsTags: 'Work on the tags and captions of the images in this folder: a text file of tags and a text file with a caption beside each image.',
   bTagCopy: 'Copy this image’s tags.',
+  bAllCopy: 'Copy the tags that all the selected images have.', bAcSysCopy: 'Copy the instructions.', bAcUserCopy: 'Copy the request.', bAcNewCopy: 'Copy the caption the model wrote.', bAcNowCopy: 'Copy the caption this image has now.', bAcLiveCopy: 'Copy everything in the live feed.',
+  acOneLine: 'Join what the model writes into one line: line breaks and blank lines between paragraphs become single spaces. Most trainers read a caption file as one line, and some take each line as a caption of its own.',
   bTagLines: 'Show the tags one per line, each with a grip to drag it by, or back as one box of text. In the box, hold Alt and drag a tag to move it; with text selected, every tag the selection touches moves.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
   sysPicker: 'Choose colours in the operating system’s own colour picker instead of Datasetup’s. It is also used by itself if Datasetup’s picker cannot be shown.',

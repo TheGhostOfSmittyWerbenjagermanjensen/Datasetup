@@ -256,7 +256,6 @@
   "Replace caption": "キャプションを置換",
   "Add to caption": "キャプションに追加",
   "Apply all": "すべて適用",
-  "<b>Caption now</b>": "<b>現在のキャプション</b>",
   "Highlight": "ハイライト",
   "Dataset tags": "データセットのタグ",
   "Search the dataset’s tags": "データセットのタグを検索",
@@ -577,7 +576,11 @@
   "Context checkpoints (-1: default)": "コンテキストのチェックポイント（-1: 既定）",
   "Live feed": "ライブ表示",
   "Full sliding-window cache": "スライディングウィンドウのフルキャッシュ",
-  "llama.cpp’s own log": "llama.cpp 自身のログ"
+  "llama.cpp’s own log": "llama.cpp 自身のログ",
+  "On one line": "1 行にまとめる",
+  "Caption now": "現在のキャプション",
+  "Model loading: how Datasetup runs the model": "モデルの読み込み: Datasetup がモデルを実行する方法",
+  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "「セットアップ…」と同じ項目で、互いに連動します。変更すると、次のキャプションでモデルを読み込み直します。"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -981,7 +984,14 @@
   "cnCkpt": "llama.cpp が保持できるコンテキストの保存状態の数です。巻き戻しにそれを必要とするモデル向けです。作成には時間とメモリがかかり、0 では作成しません。-1 は既定値（16）のままにします。",
   "bAcLiveClear": "ライブ表示を空にします。ほかには何も変わりません。",
   "cnSwa": "スライディングウィンドウ注意を使うモデル向け: キャッシュをフルサイズで保持します。これをオンにするプログラムもあり、速度や使用メモリが変わることがあります。既定は llama.cpp に任せます。",
-  "cnVerbose": "オンにすると、llama.cpp が読み込みと各キャプションについての自身のログをターミナルとライブ表示に書き出します。GPU に載った層の数、使用メモリ、自身の計測時間などです。モデルが遅いときに役立ちます。"
+  "cnVerbose": "オンにすると、llama.cpp が読み込みと各キャプションについての自身のログをターミナルとライブ表示に書き出します。GPU に載った層の数、使用メモリ、自身の計測時間などです。モデルが遅いときに役立ちます。",
+  "bAllCopy": "選択したすべての画像に共通するタグをコピーします。",
+  "bAcSysCopy": "指示をコピーします。",
+  "bAcUserCopy": "リクエストをコピーします。",
+  "bAcNewCopy": "モデルが書いたキャプションをコピーします。",
+  "bAcNowCopy": "この画像の現在のキャプションをコピーします。",
+  "bAcLiveCopy": "ライブ表示の内容をすべてコピーします。",
+  "acOneLine": "モデルが書いた内容を 1 行にまとめます。改行や段落間の空行は 1 つのスペースになります。多くの学習ツールはキャプションファイルを 1 行として読み、行ごとに別のキャプションとして扱うものもあります。"
  },
  "msgs": {
   "the graphics card": "GPU",

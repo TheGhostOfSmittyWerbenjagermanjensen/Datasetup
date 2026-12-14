@@ -12,7 +12,11 @@ function bigField(el) { return el.classList.contains('tbox') ? el.querySelector(
 /* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
 function bigPlace(wrap) {
   const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
-  b.style.right = (3 + Math.max(0, ta.offsetWidth - ta.clientWidth - 2)) + 'px';
+  const s = getComputedStyle(ta), edges = (parseFloat(s.borderLeftWidth) || 0) + (parseFloat(s.borderRightWidth) || 0);
+  const takes = Math.max(0, ta.offsetWidth - ta.clientWidth - edges);                 // a scroll bar that takes room of its own
+  const over = !takes && ta.scrollHeight > ta.clientHeight + 1 ? 14 : 0;               // one drawn over the text while it scrolls
+  const right = Math.round(takes + over + 3) + 'px';
+  if (b.style.right !== right) b.style.right = right;
 }
 function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
 function bigOpen(wrap) {
@@ -54,6 +58,8 @@ function wireBigText() {
     const ta = bigField(wrap); for (const ev of ['input', 'focus', 'mouseenter']) ta.addEventListener(ev, () => bigPlace(wrap));
     try { new ResizeObserver(() => bigPlace(wrap)).observe(ta); } catch (e) {}
   }
+  // Text put into a box by the program tells nobody: look now and then whether a scroll bar has come or gone.
+  setInterval(() => { for (const w of document.querySelectorAll('.haxbtn')) if (w.offsetParent) bigPlace(w); }, 500);
   const bar = $('bigBar');
   bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const win = $('bigText'), r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; bar.setPointerCapture(e.pointerId);
     const move = (m) => { bigMove(m.clientX - dx, m.clientY - dy); bigAt = { x: win.offsetLeft, y: win.offsetTop }; }, up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); };

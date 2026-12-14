@@ -256,7 +256,6 @@
   "Replace caption": "Sustituir descripción",
   "Add to caption": "Añadir a la descripción",
   "Apply all": "Aplicar todas",
-  "<b>Caption now</b>": "<b>Descripción actual</b>",
   "Highlight": "Resaltado",
   "Dataset tags": "Etiquetas del dataset",
   "Search the dataset’s tags": "Buscar en las etiquetas del dataset",
@@ -577,7 +576,11 @@
   "Context checkpoints (-1: default)": "Puntos de control del contexto (-1: por defecto)",
   "Live feed": "Transmisión en vivo",
   "Full sliding-window cache": "Caché completa de ventana deslizante",
-  "llama.cpp’s own log": "Registro propio de llama.cpp"
+  "llama.cpp’s own log": "Registro propio de llama.cpp",
+  "On one line": "En una sola línea",
+  "Caption now": "Descripción actual",
+  "Model loading: how Datasetup runs the model": "Carga del modelo: cómo ejecuta Datasetup el modelo",
+  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "Las mismas opciones que en Configurar…, sincronizadas con ella. Cambiar una vuelve a cargar el modelo con la próxima descripción."
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -981,7 +984,14 @@
   "cnCkpt": "Cuántos estados guardados del contexto puede conservar llama.cpp, para los modelos que los necesitan para retroceder. Crearlos cuesta tiempo y memoria; 0 no crea ninguno. -1 mantiene el valor por defecto (16).",
   "bAcLiveClear": "Vacía la transmisión en vivo. No se toca nada más.",
   "cnSwa": "Para modelos con atención de ventana deslizante: mantiene la caché a tamaño completo. Algunos programas lo activan; puede cambiar la velocidad y la memoria usada. Por defecto lo deja a llama.cpp.",
-  "cnVerbose": "Activado, llama.cpp escribe en el terminal y en la transmisión en vivo su propio registro de la carga y de cada descripción: cuántas capas fueron a la tarjeta gráfica, la memoria usada y sus propios tiempos. Útil cuando un modelo va lento."
+  "cnVerbose": "Activado, llama.cpp escribe en el terminal y en la transmisión en vivo su propio registro de la carga y de cada descripción: cuántas capas fueron a la tarjeta gráfica, la memoria usada y sus propios tiempos. Útil cuando un modelo va lento.",
+  "bAllCopy": "Copia las etiquetas que tienen todas las imágenes seleccionadas.",
+  "bAcSysCopy": "Copia las instrucciones.",
+  "bAcUserCopy": "Copia la petición.",
+  "bAcNewCopy": "Copia la descripción que escribió el modelo.",
+  "bAcNowCopy": "Copia la descripción que tiene ahora esta imagen.",
+  "bAcLiveCopy": "Copia todo lo que hay en la transmisión en vivo.",
+  "acOneLine": "Une lo que escribe el modelo en una sola línea: los saltos de línea y las líneas en blanco entre párrafos pasan a ser espacios simples. La mayoría de los entrenadores leen un archivo de descripción como una sola línea, y algunos toman cada línea como una descripción distinta."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",

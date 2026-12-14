@@ -42,7 +42,8 @@ async function captionOne(e, run) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp, run: run || '' }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
-  const j = await r.json(), text = stripThink(j.text);
+  const j = await r.json(); let text = stripThink(j.text);
+  if (S.acOneLine) text = text.replace(/\s*[\r\n]+\s*/g, ' ').trim();          // trainers read a caption file as one line
   if (j.stopped) { const err = new Error(lt('Stopped.')); err.stopped = true; throw err; }
   if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Max tokens') : lt('the model wrote nothing'));
   return text;
@@ -104,7 +105,7 @@ function drawCap() {
   st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
-  acContextShow();
+  acContextShow(); acLoadShow();
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
@@ -168,6 +169,31 @@ async function acLivePoll(once) {
     $('acLiveNote').textContent = !acFeed.cur ? lt('Nothing has happened yet. Start a caption and what the captioner does and writes appears here.') : acFeed.cur.n === j.n ? acLiveSpeed(j) : acFeed.cur.foot;
   } catch (e) {}
   if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
+}
+/* How Datasetup loads the model, in the tab as well as in the set-up: [the box here, its name in the set-up kept by
+   the server, the set-up's own box, how its value is written]. A change here is saved at once, and the set-up's boxes
+   follow, as these follow the set-up. */
+const AC_LOAD = [['alHandler', 'handler', 'cnHandler'], ['alGpu', 'gpu', 'cnGpu', 'n'], ['alBatch', 'batch', 'cnBatch', 'n'], ['alUbatch', 'ubatch', 'cnUbatch', 'n'], ['alImgTok', 'image_tokens', 'cnImgTok', 'n'],
+  ['alCkpt', 'checkpoints', 'cnCkpt', 'n'], ['alThreads', 'threads', 'cnThreads', 'n'], ['alMainGpu', 'main_gpu', 'cnMainGpu', 'n'], ['alFlash', 'flash', 'cnFlash'], ['alMmap', 'mmap', 'cnMmap'],
+  ['alMlock', 'mlock', 'cnMlock', 'b'], ['alKqv', 'kqv', 'cnKqv', 'b'], ['alSwa', 'swa', 'cnSwa'], ['alVerbose', 'log', 'cnVerbose', 'b'], ['alDevice', 'device', 'cnDevice'], ['alDtype', 'dtype', 'cnDtype']];
+function acLoadShow() {
+  const j = cnInfo || {}, own = !j.fixed && (j.mode === 'llama' || j.mode === 'hf');
+  $('acLoad').hidden = !own; if (!own) return;
+  $('acLoadLlama').hidden = j.mode !== 'llama'; $('acLoadHf').hidden = j.mode !== 'hf';
+  if ($('acLoad').open !== !!S.acLoadOpen) $('acLoad').open = !!S.acLoadOpen;
+  const hs = $('alHandler'), from = $('cnHandler');
+  if (hs.options.length !== from.options.length || [...hs.options].some((o, i) => o.value !== from.options[i].value || o.textContent !== from.options[i].textContent)) { hs.textContent = ''; for (const o of from.options) hs.append(new Option(o.textContent, o.value)); }
+  for (const [id, key, cn, how] of AC_LOAD) { const el = $(id), v = j[key]; el.title = $(cn).title;
+    if (document.activeElement !== el) { el.value = how === 'b' ? (v === false || v == null && key !== 'kqv' ? 'off' : v ? 'on' : 'off') : v == null ? (how === 'n' ? (key === 'checkpoints' || key === 'gpu' ? -1 : 0) : key === 'handler' ? '' : 'auto') : v; fitNumber(el); } }
+}
+let acLoadQueue = Promise.resolve();
+function acLoadSet(id, key, how) {
+  const el = $(id), v = how === 'n' ? parseInt(el.value, 10) || 0 : how === 'b' ? el.value === 'on' : el.value;
+  acLoadQueue = acLoadQueue.then(async () => {             // one after another: each is saved on top of the one before
+    try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [key]: v, quick: true }) })).json()); }
+    catch (e) { toast(e.message, true); acLoadShow(); }
+  });
+  return acLoadQueue;
 }
 /* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
    model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
@@ -288,6 +314,10 @@ async function cnRemove() {
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  for (const b of document.querySelectorAll('button.cpy')) b.onclick = async () => { const el = $(b.dataset.of), text = 'value' in el ? el.value : (el.classList.contains('none') ? '' : el.textContent);
+    try { await navigator.clipboard.writeText(text); toast(text ? lt('Copied.') : lt('There is nothing to copy.')); } catch (e) { toast(lt('The browser did not allow copying.'), true); } };
+  for (const [id, key, , how] of AC_LOAD) $(id).onchange = () => acLoadSet(id, key, how);
+  $('acLoad').addEventListener('toggle', () => { if ($('acLoad').open !== !!S.acLoadOpen) setSetting('acLoadOpen', $('acLoad').open); });
   $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };

@@ -657,6 +657,13 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   muestra lo que el programa dice que se usó al cargar el modelo, o lo máximo que admite el modelo, y se cambia en ese
   programa: LM Studio, el servidor de llama.cpp y Ollama lo indican; otros quizá no, y entonces no se muestra nada. Con
   un modelo safetensors muestra lo máximo que admite el modelo, que es fijo.
+- **Carga del modelo** contiene, para un modelo que ejecuta Datasetup, las mismas opciones de carga que **Configurar…**:
+  el gestor de chat, las capas en la tarjeta gráfica y lo demás para un archivo GGUF, o el dispositivo y el tipo numérico
+  para un modelo safetensors. Ambos se mantienen sincronizados, y un cambio vuelve a cargar el modelo con la próxima
+  descripción. La ubicación de los archivos del modelo se fija solo en **Configurar…**.
+- **En una sola línea** (activado al empezar) une lo que escribe el modelo en una sola línea: los saltos de línea y las
+  líneas en blanco entre párrafos pasan a ser espacios simples. La mayoría de los entrenadores leen un archivo de
+  descripción como una sola línea.
 - **Imagen** es el tamaño con el que se envía la imagen. Más pequeña es más rápida y usa menos del contexto del
   modelo.
 - **Avanzado** contiene el resto de lo que llama.cpp permite fijar para cada descripción: Top P, Top K, Min P,

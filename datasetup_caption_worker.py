@@ -678,6 +678,12 @@ class Handler(BaseHTTPRequestHandler):
         _state["heard"] = time.monotonic()
         _state["busy"] += 1
         try:
+            if urlparse(self.path).path == "/stop":      # Stop: break off what the model is doing, the reading of a picture too
+                llm = _state["llm"]
+                abort = getattr(llm, "abort", None)
+                if callable(abort):
+                    abort()
+                return self._send(200, json.dumps({"stopped": callable(abort)}).encode("utf-8"))
             if urlparse(self.path).path != "/v1/chat/completions":
                 return self._error(404, "Not found")
             n = int(self.headers.get("Content-Length", "0") or 0)

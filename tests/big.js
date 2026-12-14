@@ -7,7 +7,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
 (async () => {
   fs.writeFileSync('data2/01_jagged.txt', 'mychar, smile, dress, red dress'); fs.writeFileSync('data2/02_same_shape.txt', 'tree, sky');
   const browser = await chromium.launch();
-  const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   await page.goto('http://127.0.0.1:8765/?ws=tags'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
   const st = () => page.evaluate(() => { const w = document.getElementById('bigText'), b = document.getElementById('bigBody').firstElementChild, r = w.getBoundingClientRect(); return { open: !w.hidden, name: document.getElementById('bigName').textContent, holds: b ? b.id || b.firstElementChild.id || b.firstElementChild.dataset.k : '', hole: document.querySelectorAll('.bighole').length, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top) }; });
@@ -68,6 +68,24 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     await page.evaluate(() => document.getElementById('bBigClose').click()); await page.waitForTimeout(80);
   }
   ok(bad.length === 0, 'the fields of Settings, of Generate and of Auto-caption keep their dark look in the window and fill it', bad);
+
+  // ---------------- the button keeps clear of a scroll bar, and is easier to hit than it looks
+  await page.evaluate(() => { document.querySelectorAll('.pop').forEach(x => { x.hidden = true; }); }); await page.click('#bPmImage'); await page.waitForTimeout(200);
+  await page.evaluate(() => Datasetup.setTagText(Array.from({ length: 400 }, (_, i) => 'tag' + i).join(', '))); await page.waitForTimeout(800);
+  r = await page.evaluate(() => { const w = document.getElementById('tagBox'), ta = document.getElementById('tagText'), b = w.querySelector('.xbtn'), x = b.getBoundingClientRect(), q = ta.getBoundingClientRect(), bar = ta.offsetWidth - ta.clientWidth, icon = b.querySelector('svg').getBoundingClientRect(); return { scrolls: ta.scrollHeight > ta.clientHeight, bar, gap: Math.round(q.right - x.right), size: Math.round(x.width), icon: Math.round(icon.width) }; });
+  ok(r.scrolls && r.gap >= Math.max(r.bar, 14) + 2 && r.size >= 24 && r.icon <= 13, 'with a scroll bar in the box the button stands clear of it, and its area to click is twice the size of its drawing', r);
+  await page.evaluate(() => Datasetup.setTagText('mychar, smile')); await page.waitForTimeout(200);
+
+  // ---------------- Copy on the text fields of the other tabs, and Ctrl+A in a text that is only read
+  await page.click('#bPmCap'); await page.waitForTimeout(300);
+  r = await page.evaluate(() => [...document.querySelectorAll('button.cpy')].filter(b => !b.title || !document.getElementById(b.dataset.of)).map(b => b.id));
+  ok(r.length === 0 && await page.evaluate(() => document.querySelectorAll('button.cpy').length) === 6, 'the text fields of Selected and Auto-caption each have a Copy button with a description', r);
+  await page.evaluate(() => Datasetup.setSetting('acUser', 'Describe it briefly.')); await page.waitForTimeout(200); await page.click('#bAcUserCopy'); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => navigator.clipboard.readText()) === 'Describe it briefly.' && /Copied/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'Copy puts that field’s text on the clipboard');
+  await page.evaluate(() => { Datasetup.resetKeys ? 0 : 0; Datasetup.setSetting('acUser', Datasetup.FACTORY.acUser); const c = Datasetup.texts.get(Datasetup.state.entries[0].rel); });
+  await page.waitForTimeout(400); await page.evaluate(() => { const n = document.getElementById('acNow'); n.textContent = 'A woman under a tree.'; n.classList.remove('none'); n.focus(); }); await page.keyboard.press('Control+a');
+  r = await page.evaluate(() => [getSelection().toString(), Datasetup.picked.size]);
+  ok(r[0] === 'A woman under a tree.' && r[1] <= 1, 'Ctrl+A in “Caption now” selects its text, not all the images', r);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
