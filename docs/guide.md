@@ -620,7 +620,9 @@ so and the first run asks first: each image, its tags and your instructions are 
   uses its own default; the heading says how many are set and, under the pointer, which; each of those is outlined, and **Reset all**
   empties them. A server that does not know a setting ignores it or
   says so. With a GGUF file, changing Thinking loads the model again, and whether a model obeys it depends on
-  the model and the build of llama-cpp-python.
+  the model and the build of llama-cpp-python. Some models (Qwen4 is one) are told how much to think by a line
+  that opens the prompt, and some GGUF files leave that line out once instructions are given; Datasetup then puts it
+  back, and says so in the Live feed.
 
 **Where the captions go.**
 

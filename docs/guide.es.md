@@ -675,7 +675,9 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   encabezado indica cuántos están definidos y, bajo el puntero, cuáles; cada uno aparece resaltado con un contorno, y
   **Restablecer todo** los vacía. Un servidor que no conoce un ajuste lo ignora o lo indica. Con un
   archivo GGUF, cambiar Razonamiento vuelve a cargar el modelo, y que un modelo lo obedezca depende del modelo y
-  de la compilación de llama-cpp-python.
+  de la compilación de llama-cpp-python. A algunos modelos (Qwen4 es uno) se les indica cuánto razonar con una línea
+  que abre el prompt, y algunos archivos GGUF omiten esa línea en cuanto hay instrucciones; Datasetup la repone entonces,
+  y lo indica en la Transmisión en vivo.
 
 **Adónde van las descripciones.**
 

@@ -311,6 +311,27 @@ def tidy_template(llm):
     return True
 
 
+def stated_effort(template):
+    """Some models (Qwen4 is one) are told how much to think by a line that opens the prompt, "Reasoning effort is
+    set to high.", which their template writes itself. Some files carry a shortened template that writes that line
+    only when no instructions are given, and has no switch for it: with instructions the model is told nothing and
+    thinks or not as it happens. -> the level such a template names (the line then has to be put back by hand), or
+    "" for a template that has a switch, or no such line at all."""
+    import re
+    if not template or "reasoning_effort" in template or "enable_thinking" in template:
+        return ""
+    m = re.search(r"Reasoning effort is set to ([a-z]+)\.", template)
+    return m.group(1) if m else ""
+
+
+def with_effort(messages, level, think):
+    """`messages` with the model's own effort line put back ahead of the instructions, as its full template has it:
+    in a system message of its own, first. Off says "off", the word the full template uses."""
+    if not level or not messages or messages[0].get("role") != "system" or "Reasoning effort is set to" in str(messages[0].get("content")):
+        return messages
+    return [{"role": "system", "content": f"Reasoning effort is set to {'off' if think == 'off' else level}."}] + list(messages)
+
+
 THINK_MARKS = ("<think>", "</think>")
 
 
@@ -554,6 +575,7 @@ def model(fallback=False):
     if name in GENERIC and "mmproj_path" in takes and "chat_format" in handler_params(have[name]) \
             and handler_params(have[name])["chat_format"].default is inspect.Parameter.empty:
         name = ""            # this version makes the generic handler itself, from the model's own template, given the projector
+    _state["effort"] = ""
     if fallback and _state["llm"] is not None:
         old, _state["llm"] = _state["llm"], None
         try:
@@ -579,6 +601,10 @@ def model(fallback=False):
                     "that makes plain text of the message first, so that the model reads only the picture and your words.")
         except Exception as e:
             say(f"The model's own chat template could not be tried: {e}")
+        _state["effort"] = stated_effort((getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template"))
+        if _state["effort"]:
+            say(f"This file's chat template tells the model its reasoning effort only when no instructions are given. "
+                f"Datasetup puts that line back ahead of your instructions: \"Reasoning effort is set to {'off' if args.think == 'off' else _state['effort']}.\"")
     _state["llm"] = llm
     try:
         shown = show_think_marks(llm)
@@ -614,7 +640,7 @@ def answer(req, stream=False):
     takes = inspect.signature(llm.create_chat_completion).parameters
     anything = any(p.kind == p.VAR_KEYWORD for p in takes.values())
     keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and (k in takes or anything)}
-    messages = req.get("messages") or []
+    messages = with_effort(req.get("messages") or [], _state.get("effort"), _state["args"].think)
     stream = stream and "stream" in takes
 
     def ask(m):
