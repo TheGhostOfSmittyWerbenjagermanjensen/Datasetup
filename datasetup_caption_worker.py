@@ -248,6 +248,61 @@ def make_handler(cls, mmproj, think, image_tokens=0, loud=False):
     return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think), **picture)
 
 
+# Put before a model's own chat template when that template cannot place a picture. Such a template writes out the
+# whole list a message with a picture is made of, brackets, quotes and all, and the model reads that around its
+# picture. The preface turns each such message into plain text first: the picture's address on a line of its own,
+# where llama-cpp-python then puts the picture, and the words after it.
+PICTURE_PREFACE = (
+    "{%- set dsu = namespace(msgs=[]) -%}"
+    "{%- for m in messages -%}"
+    "{%- if m['content'] is string or m['content'] is none or m['content'] is not iterable -%}{%- set dsu.msgs = dsu.msgs + [m] -%}"
+    "{%- else -%}{%- set one = namespace(text='') -%}"
+    "{%- for p in m['content'] -%}"
+    "{%- if p is mapping and p.get('type') == 'image_url' -%}{%- set u = p['image_url'] -%}"
+    "{%- set one.text = one.text + (u['url'] if u is mapping else u) + '\n' -%}"
+    "{%- elif p is mapping and 'text' in p -%}{%- set one.text = one.text + p['text'] -%}"
+    "{%- elif p is string -%}{%- set one.text = one.text + p -%}{%- endif -%}"
+    "{%- endfor -%}{%- set dsu.msgs = dsu.msgs + [{'role': m['role'], 'content': one.text}] -%}{%- endif -%}"
+    "{%- endfor -%}{%- set messages = dsu.msgs -%}")
+
+
+def tidy_template(llm):
+    """With the model's own chat template: try it on a message with a picture, and where it writes the message out as
+    a list instead of placing the picture, put PICTURE_PREFACE before it. -> whether that was done."""
+    handler = getattr(llm, "chat_handler", None)
+    template = (getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template")
+    if handler is None or not template or getattr(handler, "chat_format", "x") is not None:
+        return False                                 # no template to look at, or one was chosen already
+    from jinja2.sandbox import ImmutableSandboxedEnvironment
+    try:
+        from llama_cpp.llama_chat_format import Jinja2ChatFormatter as F
+        env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True,
+                                            extensions=[F.IgnoreGenerationTags, "jinja2.ext.loopcontrols"])
+        env.filters["tojson"], env.globals["raise_exception"], env.globals["strftime_now"] = F.tojson, F.raise_exception, F.strftime_now
+    except Exception:
+        env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True)
+    address, words = "data:image/png;base64,DSUPICTURE", "DSUWORDS"
+    sample = [{"role": "system", "content": "DSURULES"},
+              {"role": "user", "content": [{"type": "image_url", "image_url": {"url": address}}, {"type": "text", "text": words}]}]
+
+    def written(text):
+        return env.from_string(text).render(messages=sample, add_generation_prompt=True, bos_token="", eos_token="")
+    try:
+        plain = written(template)
+    except Exception:
+        return False                                 # it cannot be tried here: leave it as it is
+    if "'image_url'" not in plain and '"image_url"' not in plain and "'type'" not in plain:
+        return False                                 # it places the picture itself
+    try:
+        better = written(PICTURE_PREFACE + template)
+    except Exception:
+        return False
+    if better.count(address) != 1 or words not in better or "'type'" in better or "image_url" in better:
+        return False
+    handler.chat_format = PICTURE_PREFACE + template
+    return True
+
+
 THINK_MARKS = ("<think>", "</think>")
 
 
@@ -510,6 +565,12 @@ def model(fallback=False):
             common["chat_handler_kwargs"] = extra
         llm = Llama(mmproj_path=args.mmproj, **common)
         _state["how"] = "the model's own chat template"
+        try:
+            if tidy_template(llm):
+                say("The model's own chat template writes a message with a picture out as a list. It is given a preface "
+                    "that makes plain text of the message first, so that the model reads only the picture and your words.")
+        except Exception as e:
+            say(f"The model's own chat template could not be tried: {e}")
     _state["llm"] = llm
     try:
         shown = show_think_marks(llm)
