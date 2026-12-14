@@ -1219,6 +1219,13 @@ bar lists them all and lets you change any of them.
 | Shift-click | Straight line from the last brush point |
 | Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
 
+What a held key does in the Masks workspace has a control on the tool's bar too: **New / Add** on the Select tool
+(what a new shape does to the selection; Shift flips it while held), a right-click on a point of a selection's
+outline to remove it, **Straight lines** on the brush, eraser and inpaint brush, **Collect points** on SAM click
+(clicks place points, and **Run** beside it asks SAM once with all of them), and **Close shape**, **Undo
+point** and **Cancel** while an outline is being placed. And a question that a click brings up, such as whether to
+remove a Highlight group, opens beside the click instead of in the middle of the window.
+
 The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
 L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 

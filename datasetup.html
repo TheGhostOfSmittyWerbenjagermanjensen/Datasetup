@@ -461,6 +461,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 #list .row{position:relative} .row .pk{position:absolute;left:3px;top:3px;margin:0;width:15px;height:15px;z-index:1;opacity:.55;cursor:pointer;accent-color:var(--accent)}
 .row:hover .pk,.row .pk:checked,.row .pk:focus-visible{opacity:1}
 .findbtn.afloat{float:right;margin:0 0 2px 8px;padding:3px 5px}
+
+/* the mouse ways of the Masks bars */
+.og .seg button{padding:2px 9px} .og .placing{display:inline-flex;gap:6px;align-items:center} .og .placing[hidden]{display:none} .og .placing button{padding:2px 9px}
+#samCollectGrp{display:inline-flex;gap:4px;align-items:center} #bSamRun[hidden],#bSamPendClear[hidden]{display:none} #bSamRun{padding:2px 8px}
+.og[data-for=sam] .c input[type=text]{width:128px}      /* room for Run beside the Collect points toggle, with the bar still on one row at 1920 wide */
 </style>
 </head>
 <body>
@@ -507,6 +512,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <label class="c"><span>Grey level</span><input type="range" data-k="grey" min="0" max="255" step="1"><input type="number" data-k="grey" min="0" max="255" step="1"></label>
     <label class="c"><span>Blend</span><select data-k="blend">
       <option value="normal">Normal</option><option value="lighten">Lighten only</option><option value="darken">Darken only</option></select></label>
+    <button id="bStraight" class="ic straight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5"/> <circle cx="5" cy="19" r="2"/> <circle cx="19" cy="5" r="2"/></svg></button>
   </div>
   <div class="og" data-for="fill">
     <label class="c"><span>Threshold</span><input type="range" data-k="fillThr" min="0" max="255" step="1"><input type="number" data-k="fillThr" min="0" max="255" step="1"></label>
@@ -524,12 +530,13 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <label class="c"><span>Select by</span><select data-k="selMode">
       <option value="rect">Box</option><option value="free">Freehand outline</option><option value="poly">Straight lines</option>
       <option value="spline">Smooth curve</option><option value="objects">Clicking mask areas</option></select></label>
+    <span class="seg" id="selAddSeg"><button id="bSelNew" class="on">New</button><button id="bSelAdd">Add</button></span>
     <button id="bSelInvert">Invert selection</button>
     <button id="bSelNone">Select none</button>
     <span class="sep"></span>
     <button id="bSelErase">Erase inside</button>
     <button id="bSelFill">Fill inside</button>
-    <span id="selHint" class="note"></span>
+    <span id="selHint" class="note"></span><span id="selPlacing" class="placing" hidden><button id="bselClose" class="primary">Close shape</button><button id="bselUndo">Undo point</button><button id="bselCancel">Cancel</button></span>
   </div>
   <div class="og" data-for="lasso">
     <label class="c"><span>Shape</span><select data-k="lassoMode">
@@ -538,7 +545,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <label class="c"><span>Feather</span><input type="number" data-k="lassoFeather" min="0" max="200" step="1"></label>
     <label class="c"><span>Grey level</span><input type="number" data-k="grey" min="0" max="255" step="1"></label>
     <label class="c"><span>Strength</span><input type="number" data-k="strength" min="1" max="100" step="1"></label>
-    <span id="lassoHint" class="note"></span>
+    <span id="lassoHint" class="note"></span><span id="lassoPlacing" class="placing" hidden><button id="blassoClose" class="primary">Close shape</button><button id="blassoUndo">Undo point</button><button id="blassoCancel">Cancel</button></span>
   </div>
   <div class="og" data-for="sam">
     <label class="c"><span>Mask these</span><input type="text" data-k="samInc" placeholder="person, red dress"></label>
@@ -547,9 +554,10 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <label class="c"><span>Result</span><select data-k="samMode">
       <option value="add">Add to mask</option><option value="replace">Replace mask</option>
       <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></label>
-    <button id="bSamText">Detect from words</button>
+    <button id="bSamText">Detect</button>
     <span class="sep"></span>
-    <label class="c chk"><input type="checkbox" data-k="samConnected"><span>Click: one connected area</span></label>
+    <span id="samCollectGrp"><button id="bSamCollect" class="ic" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="8" r="2"/> <circle cx="15" cy="5" r="2"/> <circle cx="10" cy="16" r="2"/> <path d="M19 14v6"/> <path d="M16 17h6"/></svg></button><button id="bSamRun" class="primary" hidden></button><button id="bSamPendClear" class="ic" hidden><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></span>
+    <label class="c chk"><input type="checkbox" data-k="samConnected"><span>One connected area</span></label>
     <label class="c"><span>Bridge gaps</span><input type="number" data-k="samGap" min="0" max="500" step="1"></label>
     <label class="c"><span>Stop at</span><select data-k="samStop">
       <option value="off">Nothing</option><option value="manual">Mask I painted</option><option value="all">Any existing mask</option></select></label>
@@ -558,6 +566,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="og" data-for="inpaint">
     <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
     <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
+    <button id="bInpStraight" class="ic straight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5"/> <circle cx="5" cy="19" r="2"/> <circle cx="19" cy="5" r="2"/></svg></button>
     <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
@@ -2241,7 +2250,7 @@ function draw() {
   }
   if (doc.sel && doc.sel.type === 'objects' && S.selAnts) drawAreaOutline(doc, ox, oy, scale);
   if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, S.selColor, false);
-  drawLasso(ox, oy, scale);
+  drawLasso(ox, oy, scale); drawSamPend(ox, oy, scale); placingShow();
   if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
     const x = ox + q.x * scale, y = oy + q.y * scale;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;
@@ -2661,11 +2670,12 @@ function grabSelection(d, p, handlesOnly, alt) {
 function selectDown(p, right, e) {
   const d = doc;
   if (lasso) { lassoDown(p, false, e, S.selMode, 'select', lasso.add); return; }       // a lines / curve outline being placed
-  if (right) { selectNone(); return; }
-  if (S.selMode === 'objects') { pickObject(d, p, e.shiftKey); return; }
-  if (!e.shiftKey && grabSelection(d, p, false, e.altKey)) return;
-  if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey };
-  else lassoDown(p, false, e, S.selMode, 'select', e.shiftKey);
+  if (right) { if (!selPointMenu(d, p, e)) selectNone(); return; }
+  const add = !!e.shiftKey !== selAdd;                  // the New / Add switch on the bar; Shift flips it while held
+  if (S.selMode === 'objects') { pickObject(d, p, add); return; }
+  if (!e.shiftKey && grabSelection(d, p, selAdd, e.altKey && !selAdd)) return;      // with Add on, only the handles grab: a click inside a shape starts another
+  if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add };
+  else lassoDown(p, false, e, S.selMode, 'select', add);
 }
 /* Apply an action to the mask, limited to the selection. `pure(mask, W, H)` returns the changed mask.
    Region: the result is used inside the region only. Mask areas: actions that spread (grow, smooth, ...) run on
@@ -3198,7 +3208,7 @@ function inpDab(d, cx, cy, on) {
   inpDirtyDraw = true;
 }
 function inpLine(d, x0, y0, x1, y1, on) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, S.inpSize / 4))); for (let i = 1; i <= n; i++) inpDab(d, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, on); }
-function inpDown(p, right, e) { const d = doc; if (e.shiftKey && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right }; requestDraw(); inpShow(); }
+function inpDown(p, right, e) { const d = doc; if ((e.shiftKey || straight) && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right }; requestDraw(); inpShow(); }
 function inpMove(p) { if (!inpStroke || !doc) return; inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
 function inpUp() { if (inpStroke && doc) doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpStroke = null; inpShow(); }
 function inpClear() { if (doc && doc.inp) { doc.inp.fill(0); doc.inpN = 0; inpDirtyDraw = true; requestDraw(); inpShow(); } }
@@ -3665,10 +3675,11 @@ canvas.addEventListener('pointerdown', async (e) => {
   if (e.button !== 0 && e.button !== 2) return;
   const right = e.button === 2 || (tool === 'sam' && e.button === 0 && e.shiftKey && (e.ctrlKey || e.altKey));   // Firefox always opens its menu on Shift+right-click
   if (tool === 'inpaint') inpDown(p, right, e);
-  else if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
+  else if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey || straight);
   else if (tool === 'sam' && !right && grabSelection(doc, p, true)) { /* adjusting the selection by a handle */ }
   else if (tool === 'select') selectDown(p, right, e);
   else if (tool === 'lasso') lassoDown(p, right, e);
+  else if (tool === 'sam' && samCollect) samPoint(p.x, p.y, right);
   else if (!busyClick) {
     busyClick = true;
     try { if (tool === 'fill') await doFill(p.x, p.y, right); else if (tool === 'sam') await samClick(p.x, p.y, right, e.shiftKey); }
@@ -8135,6 +8146,81 @@ function wireUnload() {
   heldRefresh();
   if (MS) setInterval(() => { if (!document.hidden && [...document.querySelectorAll('button.eject')].some(b => b.offsetParent)) heldRefresh(); }, 4000);
 }
+/* ============================================================ without the keyboard
+   What the Masks workspace did only with a key held has a control on the tool's bar as well; the keys stay.
+   - Select: New / Add says what a new shape does to the selection (Shift flips it while held), and a right-click on
+     a point of an outline offers to remove it.
+   - Brush, eraser, inpaint brush: with Straight lines on, each click joins to where the last stroke ended.
+   - SAM click: with Collect points on, clicks place points and SAM waits for Run, which comes up beside the toggle.
+   - A shape being placed, by the lasso or by Select: buttons to close it, to take back a point and to cancel. */
+let selAdd = false, straight = false, samCollect = false;
+function selAddShow() { $('bSelNew').classList.toggle('on', !selAdd); $('bSelAdd').classList.toggle('on', selAdd); }
+/* A right-click on a point of the selection's outline: a menu for it. -> whether there was a point there. */
+function selPointMenu(d, p, e) {
+  if (!d.sel || d.sel.type !== 'region') return false;
+  for (let i = d.sel.shapes.length - 1; i >= 0; i--) {
+    const sh = d.sel.shapes[i], hit = hitShape(sh, p, false); if (!hit || hit.part !== 'point') continue;
+    const menu = $('ctx'); menu.textContent = '';
+    const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+    item(lt('Remove this point'), () => { if (sh.pts.length > 3) { sh.pts.splice(hit.idx, 1); d.sel.cov = null; d.samBlob = null; selChanged(d); } else toast(lt('A shape needs at least three points.')); });
+    item(lt('Select none'), selectNone);
+    ctxAt(e, menu); return true;
+  }
+  return false;
+}
+function straightShow() { for (const b of document.querySelectorAll('button.straight')) { b.classList.toggle('on', straight); b.setAttribute('aria-pressed', straight); } }
+/* The points collected for SAM on this image, each {x, y, l: 1 this | 0 not this}. */
+function samPend(d) { return (d && d.samPend) || []; }
+function samCollectShow() {
+  const n = samPend(doc).length;
+  $('bSamCollect').classList.toggle('on', samCollect); $('bSamCollect').setAttribute('aria-pressed', samCollect);
+  $('bSamRun').hidden = $('bSamPendClear').hidden = !samCollect || !n;
+  $('bSamRun').textContent = ltf('Run ({n})', { n });
+}
+function samPoint(x, y, remove) {
+  const d = doc, a = samArea(d); if (!a) { toast(lt(EMPTY_SEL)); return; }
+  if (x < a.x || y < a.y || x >= a.x + a.w || y >= a.y + a.h) return;
+  (d.samPend = d.samPend || []).push({ x, y, l: remove ? 0 : 1 }); samCollectShow(); requestDraw();
+}
+async function samRunPend() {
+  const d = doc, pts = samPend(d).slice(), a = d && samArea(d); if (!d || !pts.length || !a) return;
+  if (!pts.some(p => p.l === 1)) { toast(lt('Place at least one point on what you want: a left click.')); return; }
+  await withBusy(lt('SAM is looking…'), async () => {
+    const raw = await samCall(d, a, '/point', (img) => ({ points: pts.map(p => `${((p.x - a.x) / a.w * img.w).toFixed(1)},${((p.y - a.y) / a.h * img.h).toFixed(1)},${p.l}`).join(';') }));
+    if (doc !== d) return;
+    const mode = S.samMode, first = pts.find(p => p.l === 1), found = tidyFound(d, raw, first, a, mode === 'subtract' || mode === 'intersect');
+    const res = combine(d, found, mode, a); pruneAreas(d);
+    if (res === 'ok') { d.samQ = { pts, mode, id: d.stateId }; d.samPend = []; }
+    else if (res === 'none') toast(lt('SAM found no object at those points.'));
+    else if (res === 'same') toast(lt('What SAM found there changes nothing in the mask.'));
+    samCollectShow(); requestDraw();
+  });
+}
+function drawSamPend(ox, oy, scale) {
+  if ($('bSamRun').hidden === (samCollect && samPend(doc).length > 0)) samCollectShow();      // another image came up
+  if (tool !== 'sam' || !samCollect) return;
+  for (const q of samPend(doc)) { const x = ox + q.x * scale, y = oy + q.y * scale;
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.lineWidth = 1; }
+}
+/* While a shape is being placed point by point, its bar shows the three buttons in place of the hint. */
+let placingShown = null;
+function placingShow() {
+  const on = !!(lasso && !lasso.dragging), where = on ? (lasso.purpose === 'select' ? 'sel' : 'lasso') : '';
+  if (where === placingShown) return; placingShown = where;
+  $('opts').style.minHeight = on ? $('opts').offsetHeight + 'px' : '';      // the bar keeps its height while the hint is away, or the image under the pointer would move
+  for (const [k, hint] of [['lasso', 'lassoHint'], ['sel', 'selHint']]) { $(k + 'Placing').hidden = where !== k; $(hint).hidden = where === k; }
+}
+function wireNoKeys() {
+  $('bSelNew').onclick = () => { selAdd = false; selAddShow(); }; $('bSelAdd').onclick = () => { selAdd = true; selAddShow(); }; selAddShow();
+  for (const b of document.querySelectorAll('button.straight')) b.onclick = () => { straight = !straight; straightShow(); };
+  $('bSamCollect').onclick = () => { samCollect = !samCollect; samCollectShow(); requestDraw(); };
+  $('bSamRun').onclick = samRunPend; $('bSamPendClear').onclick = () => { if (doc) doc.samPend = []; samCollectShow(); requestDraw(); };
+  for (const k of ['lasso', 'sel']) { const g = $(k + 'Placing'), [close, undo, cancel] = g.querySelectorAll('button');
+    close.onclick = () => { if (lasso && lasso.pts.length >= 3) finishLasso(); else toast(lt('A shape needs at least three points.')); };
+    undo.onclick = () => { if (!lasso) return; lasso.pts.pop(); if (!lasso.pts.length) lasso = null; requestDraw(); };
+    cancel.onclick = cancelLasso; }
+  samCollectShow(); placingShow();
+}
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 /* What Undo and Redo would do just now, as their descriptions: it depends on the workspace, the tab and the last action. */
@@ -8208,6 +8294,21 @@ function serverPresence() {
   hello(); presenceTimer = setInterval(hello, 20000);
 }
 window.addEventListener('pagehide', () => { const b = serverBase(); if (b !== null && S.stopServer) navigator.sendBeacon(`${b}/bye?id=${CLIENT}${exiting ? '&now=1' : ''}`); });
+/* Where the mouse last went down, and when: a question that a click brings up is put beside that place, so that
+   answering it is a short move and not a trip to the middle of the window. */
+const askFrom = { x: 0, y: 0, t: -1e9 };
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('#dlg')) { askFrom.x = e.clientX; askFrom.y = e.clientY; askFrom.t = performance.now(); } }, true);
+function askPlace() {
+  const box = $('dlgBox'); box.style.position = ''; box.style.left = box.style.top = box.style.margin = '';
+  if (performance.now() - askFrom.t > 1500) return;                 // asked from the keyboard, or after some work: the middle of the window
+  const first = $('dlgBtns').querySelector('.primary, button'); if (!first) return;
+  const b = box.getBoundingClientRect(), f = first.getBoundingClientRect();
+  // the first button comes to just under the pointer: near enough for a short move, and not under it, so that the
+  // second click of a double-click answers nothing
+  const left = b.left + (askFrom.x - (f.left + f.width / 2)), top = b.top + (askFrom.y + 14 - f.top);
+  box.style.position = 'fixed'; box.style.margin = '0';
+  box.style.left = clamp(left, 8, Math.max(8, innerWidth - b.width - 8)) + 'px'; box.style.top = clamp(top, 8, Math.max(8, innerHeight - b.height - 8)) + 'px';
+}
 function ask(text, buttons) {
   return new Promise(resolve => {
     const tx = $('dlgText'); tx.textContent = '';                 // plain text, with any web address made into a link
@@ -8216,7 +8317,7 @@ function ask(text, buttons) {
     const done = (v) => { $('dlg').hidden = true; resolve(v); };
     $('dlg')._done = done;
     for (const [value, label, primary] of buttons) { const b = document.createElement('button'); b.textContent = label; b.dataset.value = value; if (primary) b.className = 'primary'; b.onclick = () => done(value); box.append(b); }
-    $('dlg').hidden = false; box.querySelector('.primary, button').focus();
+    $('dlg').hidden = false; askPlace(); box.querySelector('.primary, button').focus();
   });
 }
 /* A question answered by typing: resolves to the text, or null when cancelled. */
@@ -8419,7 +8520,7 @@ const TIPS = {
   bSamOwn: 'Make a Python environment and download the model into Datasetup’s own folder, then run SAM from there instead of from another program. Only what is missing is fetched; with a model file named above, no model is downloaded.',
   bSamCancel: 'Stop the set-up. What was downloaded so far is kept.',
   bSamRemove: 'Delete the Python environment and model that Datasetup set up for itself, finished or not, to free disk space. Another program’s folder is never touched.',
-  bSamText: 'Ask SAM to find the things named here. With a selection, it looks inside the selection only.',
+  bSamText: 'Detect from words: ask SAM to find the things named here. With a selection, it looks inside the selection only.',
   bResetTool: 'Put this tool’s settings back to your defaults.',
   bKeys: 'See and change the keyboard shortcuts.',
   sName: 'The image that is open. Right-click to show its files in the file manager.',
@@ -8476,6 +8577,7 @@ const TIPS = {
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
   szImage: SZ_TIP_BOX, szSel: SZ_TIP_BOX, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
   bPickAll: 'Select every image in the list, as filtered (Ctrl+A).', bPickNone: 'Go back to the one image that is open (Esc).',
+  bSelNew: "A shape you draw becomes the selection, in place of what was selected. Hold Shift to add instead.", bSelAdd: "A shape you draw is added to the selection. With “Clicking mask areas”, each click adds an area or takes it out. Hold Shift for a new selection instead.", bStraight: "Straight lines: each click joins to where the last stroke ended with a straight line. Shift-click does this for one click.", bInpStraight: "Straight lines: each click joins to where the last stroke ended with a straight line. Shift-click does this for one click.", bSamCollect: "Collect points: clicks place points and SAM waits. A left click says “this”, a right click “not this”. Then press Run.", bSamRun: "Ask SAM for the object the collected points describe.", bSamPendClear: "Take the collected points away.", bselClose: "Close the shape and select it (Enter or double-click).", blassoClose: "Close the shape and fill it (Enter or double-click).", bselUndo: "Take back the last point (Backspace).", blassoUndo: "Take back the last point (Backspace).", bselCancel: "Give up this shape (Esc).", blassoCancel: "Give up this shape (Esc).",
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
@@ -8614,7 +8716,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); wireNoKeys(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

@@ -13,6 +13,21 @@ function serverPresence() {
   hello(); presenceTimer = setInterval(hello, 20000);
 }
 window.addEventListener('pagehide', () => { const b = serverBase(); if (b !== null && S.stopServer) navigator.sendBeacon(`${b}/bye?id=${CLIENT}${exiting ? '&now=1' : ''}`); });
+/* Where the mouse last went down, and when: a question that a click brings up is put beside that place, so that
+   answering it is a short move and not a trip to the middle of the window. */
+const askFrom = { x: 0, y: 0, t: -1e9 };
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('#dlg')) { askFrom.x = e.clientX; askFrom.y = e.clientY; askFrom.t = performance.now(); } }, true);
+function askPlace() {
+  const box = $('dlgBox'); box.style.position = ''; box.style.left = box.style.top = box.style.margin = '';
+  if (performance.now() - askFrom.t > 1500) return;                 // asked from the keyboard, or after some work: the middle of the window
+  const first = $('dlgBtns').querySelector('.primary, button'); if (!first) return;
+  const b = box.getBoundingClientRect(), f = first.getBoundingClientRect();
+  // the first button comes to just under the pointer: near enough for a short move, and not under it, so that the
+  // second click of a double-click answers nothing
+  const left = b.left + (askFrom.x - (f.left + f.width / 2)), top = b.top + (askFrom.y + 14 - f.top);
+  box.style.position = 'fixed'; box.style.margin = '0';
+  box.style.left = clamp(left, 8, Math.max(8, innerWidth - b.width - 8)) + 'px'; box.style.top = clamp(top, 8, Math.max(8, innerHeight - b.height - 8)) + 'px';
+}
 function ask(text, buttons) {
   return new Promise(resolve => {
     const tx = $('dlgText'); tx.textContent = '';                 // plain text, with any web address made into a link
@@ -21,7 +36,7 @@ function ask(text, buttons) {
     const done = (v) => { $('dlg').hidden = true; resolve(v); };
     $('dlg')._done = done;
     for (const [value, label, primary] of buttons) { const b = document.createElement('button'); b.textContent = label; b.dataset.value = value; if (primary) b.className = 'primary'; b.onclick = () => done(value); box.append(b); }
-    $('dlg').hidden = false; box.querySelector('.primary, button').focus();
+    $('dlg').hidden = false; askPlace(); box.querySelector('.primary, button').focus();
   });
 }
 /* A question answered by typing: resolves to the text, or null when cancelled. */

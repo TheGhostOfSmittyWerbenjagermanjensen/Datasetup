@@ -86,7 +86,7 @@ function draw() {
   }
   if (doc.sel && doc.sel.type === 'objects' && S.selAnts) drawAreaOutline(doc, ox, oy, scale);
   if (selDrag) drawShape({ kind: 'rect', x0: selDrag.x0, y0: selDrag.y0, x1: selDrag.x1, y1: selDrag.y1 }, ox, oy, scale, S.selColor, false);
-  drawLasso(ox, oy, scale);
+  drawLasso(ox, oy, scale); drawSamPend(ox, oy, scale); placingShow();
   if (tool === 'sam' && doc.samQ && doc.samQ.id === doc.stateId) for (const q of doc.samQ.pts) {     // the points behind the last SAM answer
     const x = ox + q.x * scale, y = oy + q.y * scale;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;

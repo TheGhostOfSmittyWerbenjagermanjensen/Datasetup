@@ -17,7 +17,7 @@ function inpDab(d, cx, cy, on) {
   inpDirtyDraw = true;
 }
 function inpLine(d, x0, y0, x1, y1, on) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, S.inpSize / 4))); for (let i = 1; i <= n; i++) inpDab(d, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, on); }
-function inpDown(p, right, e) { const d = doc; if (e.shiftKey && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right }; requestDraw(); inpShow(); }
+function inpDown(p, right, e) { const d = doc; if ((e.shiftKey || straight) && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right }; requestDraw(); inpShow(); }
 function inpMove(p) { if (!inpStroke || !doc) return; inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
 function inpUp() { if (inpStroke && doc) doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpStroke = null; inpShow(); }
 function inpClear() { if (doc && doc.inp) { doc.inp.fill(0); doc.inpN = 0; inpDirtyDraw = true; requestDraw(); inpShow(); } }

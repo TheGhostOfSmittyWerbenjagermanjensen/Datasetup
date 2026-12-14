@@ -81,6 +81,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <label class="c"><span>Grey level</span><input type="range" data-k="grey" min="0" max="255" step="1"><input type="number" data-k="grey" min="0" max="255" step="1"></label>
     <label class="c"><span>Blend</span><select data-k="blend">
       <option value="normal">Normal</option><option value="lighten">Lighten only</option><option value="darken">Darken only</option></select></label>
+    <button id="bStraight" class="ic straight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5"/> <circle cx="5" cy="19" r="2"/> <circle cx="19" cy="5" r="2"/></svg></button>
   </div>
   <div class="og" data-for="fill">
     <label class="c"><span>Threshold</span><input type="range" data-k="fillThr" min="0" max="255" step="1"><input type="number" data-k="fillThr" min="0" max="255" step="1"></label>
@@ -98,12 +99,13 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <label class="c"><span>Select by</span><select data-k="selMode">
       <option value="rect">Box</option><option value="free">Freehand outline</option><option value="poly">Straight lines</option>
       <option value="spline">Smooth curve</option><option value="objects">Clicking mask areas</option></select></label>
+    <span class="seg" id="selAddSeg"><button id="bSelNew" class="on">New</button><button id="bSelAdd">Add</button></span>
     <button id="bSelInvert">Invert selection</button>
     <button id="bSelNone">Select none</button>
     <span class="sep"></span>
     <button id="bSelErase">Erase inside</button>
     <button id="bSelFill">Fill inside</button>
-    <span id="selHint" class="note"></span>
+    <span id="selHint" class="note"></span><span id="selPlacing" class="placing" hidden><button id="bselClose" class="primary">Close shape</button><button id="bselUndo">Undo point</button><button id="bselCancel">Cancel</button></span>
   </div>
   <div class="og" data-for="lasso">
     <label class="c"><span>Shape</span><select data-k="lassoMode">
@@ -112,7 +114,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <label class="c"><span>Feather</span><input type="number" data-k="lassoFeather" min="0" max="200" step="1"></label>
     <label class="c"><span>Grey level</span><input type="number" data-k="grey" min="0" max="255" step="1"></label>
     <label class="c"><span>Strength</span><input type="number" data-k="strength" min="1" max="100" step="1"></label>
-    <span id="lassoHint" class="note"></span>
+    <span id="lassoHint" class="note"></span><span id="lassoPlacing" class="placing" hidden><button id="blassoClose" class="primary">Close shape</button><button id="blassoUndo">Undo point</button><button id="blassoCancel">Cancel</button></span>
   </div>
   <div class="og" data-for="sam">
     <label class="c"><span>Mask these</span><input type="text" data-k="samInc" placeholder="person, red dress"></label>
@@ -121,9 +123,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <label class="c"><span>Result</span><select data-k="samMode">
       <option value="add">Add to mask</option><option value="replace">Replace mask</option>
       <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></label>
-    <button id="bSamText">Detect from words</button>
+    <button id="bSamText">Detect</button>
     <span class="sep"></span>
-    <label class="c chk"><input type="checkbox" data-k="samConnected"><span>Click: one connected area</span></label>
+    <span id="samCollectGrp"><button id="bSamCollect" class="ic" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="8" r="2"/> <circle cx="15" cy="5" r="2"/> <circle cx="10" cy="16" r="2"/> <path d="M19 14v6"/> <path d="M16 17h6"/></svg></button><button id="bSamRun" class="primary" hidden></button><button id="bSamPendClear" class="ic" hidden><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></span>
+    <label class="c chk"><input type="checkbox" data-k="samConnected"><span>One connected area</span></label>
     <label class="c"><span>Bridge gaps</span><input type="number" data-k="samGap" min="0" max="500" step="1"></label>
     <label class="c"><span>Stop at</span><select data-k="samStop">
       <option value="off">Nothing</option><option value="manual">Mask I painted</option><option value="all">Any existing mask</option></select></label>
@@ -132,6 +135,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="og" data-for="inpaint">
     <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
     <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
+    <button id="bInpStraight" class="ic straight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5"/> <circle cx="5" cy="19" r="2"/> <circle cx="19" cy="5" r="2"/></svg></button>
     <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>

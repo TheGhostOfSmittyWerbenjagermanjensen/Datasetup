@@ -1326,6 +1326,14 @@ ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cual
 | Shift + clic | Línea recta desde el último punto del pincel |
 | Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
 
+Lo que hace una tecla mantenida en el espacio de máscaras tiene también un control en la barra de la herramienta:
+**Nueva / Añadir** en Seleccionar (qué hace una forma nueva con la selección; Mayús lo invierte mientras se mantiene),
+un clic derecho sobre un punto del contorno de una selección para quitarlo, **Líneas rectas** en el pincel, la goma y
+el pincel de retoque, **Reunir puntos** en el clic de SAM (los clics colocan puntos y **Ejecutar**, junto a él,
+pregunta a SAM una vez con todos), y **Cerrar forma**, **Deshacer punto** y **Cancelar** mientras se coloca un
+contorno. Y una pregunta que surge de un clic, como la de quitar un grupo de resaltado, se abre junto al clic en
+lugar de en el centro de la ventana.
+
 Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
 `]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
 

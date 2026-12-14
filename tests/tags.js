@@ -229,6 +229,19 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await save();
   ok(await fsRead('p1.txt') === null && await fsRead('p2.txt') === null, 'an emptied file is removed, and none is made for the other image');
 
+  // ---------------- a question a click brings up is put beside the click
+  await page.evaluate(() => Datasetup.setSetting('hlGroups', [{ name: 'A', color: '#5aa9ff', words: 'one', on: true }, { name: 'B', color: '#5aa9ff', words: 'two', on: true }])); await page.waitForTimeout(250);
+  const xb = await page.locator('#hlList .hl').first().locator('button').last().boundingBox(), px = xb.x + xb.width / 2, py = xb.y + xb.height / 2;
+  await page.mouse.click(px, py); await page.waitForFunction(() => !document.getElementById('dlg').hidden);
+  r = await page.evaluate(([px, py]) => { const f = document.querySelector('#dlgBtns .primary').getBoundingClientRect(), b = document.getElementById('dlgBox').getBoundingClientRect(); return { dx: Math.round(Math.abs(f.left + f.width / 2 - px)), dy: Math.round(f.top - py), under: px >= f.left && px <= f.right && py >= f.top && py <= f.bottom, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight }; }, [px, py]);
+  ok(r.dy > 0 && r.dy < 60 && r.dx < 250 && !r.under && r.inside, 'the question about removing a Highlight row opens with its first button just under the pointer, inside the window, and not under it', r);
+  await page.click('#dlgBtns .primary'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => Datasetup.S.hlGroups.length === 1 && Datasetup.S.hlGroups[0].name === 'B'), 'answering it removes the row');
+  await page.waitForTimeout(1600); await page.locator('#hlList .hl').first().locator('button').last().focus(); await page.keyboard.press('Enter'); await page.waitForFunction(() => !document.getElementById('dlg').hidden);
+  r = await page.evaluate(() => { const b = document.getElementById('dlgBox').getBoundingClientRect(); return [Math.round(Math.abs(b.left + b.width / 2 - innerWidth / 2)), Math.round(Math.abs(b.top + b.height / 2 - innerHeight / 2))]; });
+  ok(r[0] < 4 && r[1] < 4, 'asked from the keyboard, it is in the middle of the window as before', r);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+
   // ---------------- the divider above Highlight works in every tab
   await page.goto('http://127.0.0.1:8765/?ws=tags'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
   const lowTop = () => page.evaluate(() => Math.round(document.getElementById('lowSec').getBoundingClientRect().top));

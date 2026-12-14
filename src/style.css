@@ -426,3 +426,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 #list .row{position:relative} .row .pk{position:absolute;left:3px;top:3px;margin:0;width:15px;height:15px;z-index:1;opacity:.55;cursor:pointer;accent-color:var(--accent)}
 .row:hover .pk,.row .pk:checked,.row .pk:focus-visible{opacity:1}
 .findbtn.afloat{float:right;margin:0 0 2px 8px;padding:3px 5px}
+
+/* the mouse ways of the Masks bars */
+.og .seg button{padding:2px 9px} .og .placing{display:inline-flex;gap:6px;align-items:center} .og .placing[hidden]{display:none} .og .placing button{padding:2px 9px}
+#samCollectGrp{display:inline-flex;gap:4px;align-items:center} #bSamRun[hidden],#bSamPendClear[hidden]{display:none} #bSamRun{padding:2px 8px}
+.og[data-for=sam] .c input[type=text]{width:128px}      /* room for Run beside the Collect points toggle, with the bar still on one row at 1920 wide */
