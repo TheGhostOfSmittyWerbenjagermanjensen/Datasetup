@@ -623,6 +623,7 @@ def answer(req, stream=False):
         import itertools
         pieces = iter(m.create_chat_completion(messages=messages, stream=True, **keep))
         first = next(pieces, None)
+        prompt_end(m)
         return True, (pieces if first is None else itertools.chain([first], pieces))
     try:
         return ask(llm)
@@ -634,6 +635,22 @@ def answer(req, stream=False):
         m = model(fallback=True)
         ready(m)
         return ask(m)
+
+
+def prompt_end(llm):
+    """Say how the prompt the model was given ends, once it has begun to write: whether its thinking was opened for
+    it, closed for it or left to it is decided there, by the chat template, and cannot be seen any other way."""
+    try:
+        n = int(llm.n_tokens)
+        ids = [int(t) for t in llm.input_ids[max(0, n - 40):n] if int(t) >= 0]
+        try:
+            tail = llm.detokenize(ids, special=True)
+        except TypeError:
+            tail = llm.detokenize(ids)
+        tail = tail.decode("utf-8", "replace") if isinstance(tail, bytes) else str(tail)
+        say(f"The model holds {n} tokens as it starts to write. The prompt ends, and its answer begins: {json.dumps(tail[-160:], ensure_ascii=False)}")
+    except Exception:
+        pass
 
 
 def ready(llm):
