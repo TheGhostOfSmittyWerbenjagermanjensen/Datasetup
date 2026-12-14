@@ -551,7 +551,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse</button></div>
   <div class="btns apply"><button id="bSamUse" class="primary">Apply</button><button id="bSamEject" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <div id="samProblems" class="note"></div>
-  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
   <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
@@ -572,7 +572,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse</button></div>
   <div class="btns apply"><button id="bTgUse" class="primary">Apply</button><button id="bTgUnload" class="eject" data-which="tagger" disabled>Unload the model</button></div>
   <div id="tgProblems" class="note"></div>
-  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
   <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
@@ -644,7 +644,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </div>
   <div class="btns apply"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
-  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="popMem" class="pop" hidden>

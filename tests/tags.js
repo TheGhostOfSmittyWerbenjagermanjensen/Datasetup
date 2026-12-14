@@ -258,9 +258,9 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.szImage, S.szSel, S.szBulk, S.szCap, S.szFiles, f('#tagText'), f('#acSystem')]; });
   ok(r.join() === '15,15,13,13,13,15,13', 'each number is the size its main text is drawn at: 15 for the tag and caption boxes, 13 elsewhere', r);
   await page.evaluate(() => Datasetup.setSetting('szImage', 18)); await page.waitForTimeout(200);
-  r = await page.evaluate(() => [document.getElementById('pmImage').style.zoom, Datasetup.setSetting('szFiles', 125), Datasetup.S.szFiles]);
-  ok(Math.abs(parseFloat(r[0]) - 1.2) < 0.001 && r[2] === 16.5, 'a part asked for at 18 is drawn 18/15 as large; a value left from when these were per cent is read as one, once', r);
-  await page.evaluate(() => { Datasetup.setSetting('szImage', 15); Datasetup.setSetting('szFiles', 13); }); await page.waitForTimeout(200);
+  r = await page.evaluate(() => [document.getElementById('pmImage').style.zoom]);
+  ok(Math.abs(parseFloat(r[0]) - 1.2) < 0.001, 'a part asked for at 18 is drawn 18/15 as large', r);
+  await page.evaluate(() => { Datasetup.setSetting('szImage', 15); }); await page.waitForTimeout(200);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

@@ -98,12 +98,11 @@ function applyTextLayout() {
 /* The text size of each part of the page, set under Settings in pixels: [setting, the part, the size its main text
    is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
    in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
-   their proportion to it. (For a short while these were per cent: a value that large is read as one, once.) */
+   their proportion to it. */
 const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
 function applySizes() {
   for (const [key, id, base] of SIZES) {
-    let v = Number(S[key]) || base; if (v >= 50) { v = Math.round(base * v / 100 * 2) / 2; S[key] = v; showValue(key); saveSettings(); }
-    v = clamp(v, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+    const v = clamp(Number(S[key]) || base, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
   }
 }
 /* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
