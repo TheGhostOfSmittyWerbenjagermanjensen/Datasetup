@@ -238,14 +238,23 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow:focus-visible{outline:1px solid var(--accent)} #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
-#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details>*+*{margin-top:6px}
+/* A section that opens and closes: a bar across its panel with an arrow, its name, a few words on what is in it and,
+   where it counts something, a count. Open, it frames what it holds, so that it is plain where the section ends. */
+details.bar>summary{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;list-style:none;min-width:0;color:var(--text);font-size:13px}
+details.bar>summary::-webkit-details-marker{display:none} details.bar>summary:hover{border-color:var(--accent2)} details.bar>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.bar>summary b{font-weight:600;flex:none} details.bar>summary .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+details.bar>summary .badge{flex:none;font-size:11px;border-radius:9px;padding:0 7px;background:#27456f;color:#cfe3ff}
+details.bar>summary .chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}
+details.bar[open]>summary .chev{transform:rotate(90deg)} @media (prefers-reduced-motion:reduce){details.bar>summary .chev{transition:none}}
+details.bar[open]{border:1px solid var(--line);border-radius:6px;padding-bottom:8px} details.bar[open]>summary{border-width:0 0 1px;border-radius:6px 6px 0 0;background:#2b303b}
+details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*+*{margin-top:6px} details.bar[hidden]{display:none}
 #tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
 .tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:11.5px}
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
-.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:5px 8px}
 .agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
 /* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}

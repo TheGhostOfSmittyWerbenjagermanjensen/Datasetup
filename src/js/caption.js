@@ -110,7 +110,7 @@ function drawCap() {
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
   if ($('acLiveBox').open !== !!S.acLiveOpen) $('acLiveBox').open = !!S.acLiveOpen;
-  const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = set ? ltf('Advanced: sampling, penalties, seed, thinking ({n} set)', { n: set }) : lt('Advanced: sampling, penalties, seed, thinking');
+  const set = Object.keys(acSampling()).length; $('acAdvN').hidden = !set; $('acAdvN').textContent = set ? ltf('{n} set', { n: set }) : '';
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
   $('bAcRun').textContent = targets.length > 1 ? ltf('Write captions ({n})', { n: S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length }) : lt('Write a caption');

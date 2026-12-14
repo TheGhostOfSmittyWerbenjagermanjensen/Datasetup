@@ -226,7 +226,6 @@
   "1536 px": "1536 px",
   "2048 px": "2048 px",
   "Full size": "Tamaño completo",
-  "Advanced: sampling, penalties, seed, thinking": "Avanzado: muestreo, penalizaciones, semilla, razonamiento",
   "An empty box leaves that setting to the model or its server.": "Una casilla vacía deja ese ajuste al modelo o a su servidor.",
   "Top P": "Top P",
   "default": "por defecto",
@@ -427,7 +426,6 @@
   "Chat handler": "Gestor de chat",
   "Context": "Contexto",
   "Layers on the graphics card (-1: all)": "Capas en la tarjeta gráfica (-1: todas)",
-  "Advanced: how the model is loaded": "Avanzado: cómo se carga el modelo",
   "Batch size (0: default)": "Tamaño de lote (0: por defecto)",
   "Threads (0: default)": "Hilos (0: por defecto)",
   "Main graphics card": "Tarjeta gráfica principal",
@@ -579,8 +577,13 @@
   "llama.cpp’s own log": "Registro propio de llama.cpp",
   "On one line": "En una sola línea",
   "Caption now": "Descripción actual",
-  "Model loading: how Datasetup runs the model": "Carga del modelo: cómo ejecuta Datasetup el modelo",
-  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "Las mismas opciones que en Configurar…, sincronizadas con ella. Cambiar una vuelve a cargar el modelo con la próxima descripción."
+  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "Las mismas opciones que en Configurar…, sincronizadas con ella. Cambiar una vuelve a cargar el modelo con la próxima descripción.",
+  "Advanced": "Avanzado",
+  "sampling, penalties, seed, thinking": "muestreo, penalizaciones, semilla, razonamiento",
+  "Model loading": "Carga del modelo",
+  "how Datasetup runs the model": "cómo ejecuta Datasetup el modelo",
+  "what the captioner does and writes": "lo que hace y escribe el generador",
+  "how the model is loaded": "cómo se carga el modelo"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -1211,7 +1214,6 @@
   "Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.": "Las descripciones se escriben a través del servidor de Datasetup. Iniciar Datasetup con su lanzador y abrir esta página allí.",
   "{using} (not on this computer)": "{using} (no en este equipo)",
   "The captioner is not set up yet.": "El descriptor aún no está configurado.",
-  "Advanced: sampling, penalties, seed, thinking ({n} set)": "Avanzado: muestreo, penalizaciones, semilla, razonamiento ({n} definidos)",
   "Write captions ({n})": "Escribir descripciones ({n})",
   "1 of {n}: the first takes longer while the model loads…": "1 de {n}: la primera tarda más mientras se carga el modelo…",
   "Writing… the first takes longer while the model loads": "Escribiendo… la primera tarda más mientras se carga el modelo",
@@ -2100,6 +2102,7 @@
   "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "Aún no ha ocurrido nada. Inicie una descripción y aquí aparecerá lo que hace y escribe el generador.",
   "It can run on: {devices}": "Puede ejecutarse en: {devices}",
   "Install NVIDIA’s CUDA libraries (about 700 MB)": "Instalar las bibliotecas CUDA de NVIDIA (unos 700 MB)",
-  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "La instalación propia de Datasetup no tiene las bibliotecas de NVIDIA, por lo que el modelo se ejecuta en el procesador y no en la tarjeta gráfica. ¿Descargar en ella las bibliotecas de ejecución CUDA de NVIDIA (unos 700 MB, desde PyPI, bajo los términos de licencia de NVIDIA)?"
+  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "La instalación propia de Datasetup no tiene las bibliotecas de NVIDIA, por lo que el modelo se ejecuta en el procesador y no en la tarjeta gráfica. ¿Descargar en ella las bibliotecas de ejecución CUDA de NVIDIA (unos 700 MB, desde PyPI, bajo los términos de licencia de NVIDIA)?",
+  "{n} set": "{n} definidos"
  }
 }

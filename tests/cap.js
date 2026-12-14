@@ -102,7 +102,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await sent();
   ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 8192, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
   await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
-  ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
+  ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /12 set/.test(await text('acAdvN')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
   const haveWas = await page.evaluate(() => Datasetup.S.acHave), sysWas = await page.evaluate(() => Datasetup.S.acSystem), capWas = await capOf('01_');

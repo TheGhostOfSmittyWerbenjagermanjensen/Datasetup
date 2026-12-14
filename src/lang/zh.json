@@ -226,7 +226,6 @@
   "1536 px": "1536 px",
   "2048 px": "2048 px",
   "Full size": "原始尺寸",
-  "Advanced: sampling, penalties, seed, thinking": "高级：采样、惩罚、种子、思考",
   "An empty box leaves that setting to the model or its server.": "留空的选项交由模型或其服务器决定。",
   "Top P": "Top P",
   "default": "默认",
@@ -427,7 +426,6 @@
   "Chat handler": "聊天处理器",
   "Context": "上下文",
   "Layers on the graphics card (-1: all)": "显卡上的层数（-1：全部）",
-  "Advanced: how the model is loaded": "高级：模型加载方式",
   "Batch size (0: default)": "批大小（0：默认）",
   "Threads (0: default)": "线程数（0：默认）",
   "Main graphics card": "主显卡",
@@ -579,8 +577,13 @@
   "llama.cpp’s own log": "llama.cpp 自身的日志",
   "On one line": "合并为一行",
   "Caption now": "当前描述",
-  "Model loading: how Datasetup runs the model": "模型加载：Datasetup 如何运行模型",
-  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "与“配置…”中的选项相同，并与之保持同步。更改任何一项后，下次写描述时会重新加载模型。"
+  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "与“配置…”中的选项相同，并与之保持同步。更改任何一项后，下次写描述时会重新加载模型。",
+  "Advanced": "高级",
+  "sampling, penalties, seed, thinking": "采样、惩罚、种子、思考",
+  "Model loading": "模型加载",
+  "how Datasetup runs the model": "Datasetup 如何运行模型",
+  "what the captioner does and writes": "描述生成器在做什么、写什么",
+  "how the model is loaded": "模型加载方式"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -1211,7 +1214,6 @@
   "Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.": "描述通过 Datasetup 的服务器生成。请用启动器启动 Datasetup，再在那里打开此页面。",
   "{using} (not on this computer)": "{using}（不在本机）",
   "The captioner is not set up yet.": "描述器尚未配置。",
-  "Advanced: sampling, penalties, seed, thinking ({n} set)": "高级：采样、惩罚、种子、思考（已设 {n} 项）",
   "Write captions ({n})": "生成描述（{n}）",
   "1 of {n}: the first takes longer while the model loads…": "1 / {n}：第一张因需加载模型而较慢…",
   "Writing… the first takes longer while the model loads": "正在生成… 第一张因需加载模型而较慢",
@@ -2100,6 +2102,7 @@
   "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "尚无任何动静。开始生成描述后，生成器在做什么、写什么都会显示在这里。",
   "It can run on: {devices}": "可运行于：{devices}",
   "Install NVIDIA’s CUDA libraries (about 700 MB)": "安装 NVIDIA 的 CUDA 库（约 700 MB）",
-  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 自带的环境中没有 NVIDIA 的库，因此模型在处理器上运行，而不是在显卡上。要把 NVIDIA 的 CUDA 运行库下载到其中吗（约 700 MB，来自 PyPI，遵循 NVIDIA 自己的许可条款）？"
+  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 自带的环境中没有 NVIDIA 的库，因此模型在处理器上运行，而不是在显卡上。要把 NVIDIA 的 CUDA 运行库下载到其中吗（约 700 MB，来自 PyPI，遵循 NVIDIA 自己的许可条款）？",
+  "{n} set": "已设 {n} 项"
  }
 }

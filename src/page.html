@@ -313,7 +313,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
       <div id="acCtxWarn" class="ph" hidden></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
-      <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
+      <details id="acAdv" class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Advanced</b><span class="hint">sampling, penalties, seed, thinking</span><span class="badge" id="acAdvN" hidden></span></summary>
         <div class="ph">An empty box leaves that setting to the model or its server.</div>
         <div class="agrid">
           <label><span>Top P</span><input type="text" inputmode="decimal" data-k="acTopP" placeholder="default"></label>
@@ -332,7 +332,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
-      <details id="acLoad" hidden><summary>Model loading: how Datasetup runs the model</summary>
+      <details id="acLoad" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Model loading</b><span class="hint">how Datasetup runs the model</span></summary>
         <div class="ph">The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.</div>
         <div id="acLoadLlama">
           <div class="brow"><span>Chat handler</span><select id="alHandler" aria-label="Chat handler"></select></div>
@@ -360,7 +360,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow"><span>Caption</span><label><input type="checkbox" data-k="acOneLine">On one line</label></div>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
-      <details id="acLiveBox"><summary>Live feed</summary>
+      <details id="acLiveBox" class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Live feed</b><span class="hint">what the captioner does and writes</span></summary>
         <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
         <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveCopy" class="ic cpy" data-of="acLive"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="bAcLiveClear">Clear</button></div>
       </details>
@@ -538,7 +538,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
   <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
   <div id="samProblems" class="note"></div>
-  <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
   <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
@@ -559,7 +559,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse…</button></div>
   <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
   <div id="tgProblems" class="note"></div>
-  <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
   <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
@@ -597,7 +597,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
   <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:none"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:none"></div>
-  <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
+  <details id="cnAdv" class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Advanced</b><span class="hint">how the model is loaded</span></summary>
     <div class="agrid" style="margin-top:4px">
       <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
       <label><span>Micro-batch (0: default)</span><input type="number" id="cnUbatch" min="0" max="65536" step="64"></label>
@@ -624,14 +624,14 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="cnHfFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bCnHfFolder">Browse…</button></div>
   <div class="lbl">Model folder (the one that holds config.json)</div>
   <div class="row"><input type="text" id="cnHfModel" spellcheck="false"><button id="bCnHfModel">Browse…</button></div>
-  <div class="agrid" style="margin-top:4px">
+  <div class="agrid two" style="margin-top:4px">
     <label><span>Run on</span><select id="cnDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
     <label><span>Number type</span><select id="cnDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
   </div>
   </div>
   <div class="btns"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
-  <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="popMem" class="pop" hidden>
@@ -720,7 +720,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
-  <details><summary class="note" style="cursor:pointer">How to prepare the workflow</summary>
+  <details class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>How to prepare the workflow</b><span class="hint"></span></summary>
   <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br>
   <b>MS image</b>: the Load Image node for the picture.<br>
   <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>

@@ -226,7 +226,6 @@
   "1536 px": "1536 px",
   "2048 px": "2048 px",
   "Full size": "元のサイズ",
-  "Advanced: sampling, penalties, seed, thinking": "詳細: サンプリング、ペナルティ、シード、思考",
   "An empty box leaves that setting to the model or its server.": "空欄の設定はモデルまたはそのサーバーに任せます。",
   "Top P": "Top P",
   "default": "既定",
@@ -432,7 +431,6 @@
   "Chat handler": "チャットハンドラー",
   "Context": "コンテキスト",
   "Layers on the graphics card (-1: all)": "GPU に載せるレイヤー数（-1: すべて）",
-  "Advanced: how the model is loaded": "詳細: モデルの読み込み方",
   "Batch size (0: default)": "バッチサイズ（0: 既定）",
   "Threads (0: default)": "スレッド数（0: 既定）",
   "Main graphics card": "メイン GPU",
@@ -579,8 +577,13 @@
   "llama.cpp’s own log": "llama.cpp 自身のログ",
   "On one line": "1 行にまとめる",
   "Caption now": "現在のキャプション",
-  "Model loading: how Datasetup runs the model": "モデルの読み込み: Datasetup がモデルを実行する方法",
-  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "「セットアップ…」と同じ項目で、互いに連動します。変更すると、次のキャプションでモデルを読み込み直します。"
+  "The same choices as in Set up…, kept in step with it. Changing one loads the model again with the next caption.": "「セットアップ…」と同じ項目で、互いに連動します。変更すると、次のキャプションでモデルを読み込み直します。",
+  "Advanced": "詳細",
+  "sampling, penalties, seed, thinking": "サンプリング、ペナルティ、シード、思考",
+  "Model loading": "モデルの読み込み",
+  "how Datasetup runs the model": "Datasetup がモデルを実行する方法",
+  "what the captioner does and writes": "キャプション生成の動きと出力",
+  "how the model is loaded": "モデルの読み込み方"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -1211,7 +1214,6 @@
   "Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.": "キャプションは Datasetup のサーバー経由で書かれます。ランチャーで Datasetup を起動し、そこでこのページを開いてください。",
   "{using} (not on this computer)": "{using}（このコンピューター外）",
   "The captioner is not set up yet.": "キャプショナーはまだセットアップされていません。",
-  "Advanced: sampling, penalties, seed, thinking ({n} set)": "詳細: サンプリング、ペナルティ、シード、思考（{n} 個を設定中）",
   "Write captions ({n})": "キャプションを書く ({n})",
   "1 of {n}: the first takes longer while the model loads…": "1 / {n}: 最初の 1 枚はモデルの読み込みのため時間がかかります…",
   "Writing… the first takes longer while the model loads": "書き込み中… 最初の 1 枚はモデルの読み込みのため時間がかかります",
@@ -2100,6 +2102,7 @@
   "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "まだ何も起きていません。キャプションを開始すると、生成の動きと出力がここに表示されます。",
   "It can run on: {devices}": "実行できるデバイス: {devices}",
   "Install NVIDIA’s CUDA libraries (about 700 MB)": "NVIDIA の CUDA ライブラリをインストール（約 700 MB）",
-  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 独自のセットアップには NVIDIA のライブラリがないため、モデルは GPU ではなく CPU で動いています。NVIDIA の CUDA ランタイムライブラリ（約 700 MB、PyPI から、NVIDIA 自身のライセンス条件）をそこに取得しますか？"
+  "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 独自のセットアップには NVIDIA のライブラリがないため、モデルは GPU ではなく CPU で動いています。NVIDIA の CUDA ランタイムライブラリ（約 700 MB、PyPI から、NVIDIA 自身のライセンス条件）をそこに取得しますか？",
+  "{n} set": "{n} 個を設定中"
  }
 }
