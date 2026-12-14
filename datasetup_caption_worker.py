@@ -138,10 +138,12 @@ def think_args(params, think):
     return {}
 
 
-def make_handler(cls, mmproj, think):
+def make_handler(cls, mmproj, think, image_tokens=0):
     params = inspect.signature(cls.__init__).parameters
     key = "mmproj_path" if "mmproj_path" in params else "clip_model_path"
-    return cls(**{key: mmproj}, **({"verbose": False} if "verbose" in params else {}), **think_args(params, think))
+    anything = any(p.kind == p.VAR_KEYWORD for p in params.values())
+    picture = {"image_max_tokens": image_tokens} if image_tokens > 0 and ("image_max_tokens" in params or anything) else {}
+    return cls(**{key: mmproj}, **({"verbose": False} if "verbose" in params else {}), **think_args(params, think), **picture)
 
 
 THINK_MARKS = ("<think>", "</think>")
@@ -186,9 +188,11 @@ def show_think_marks(llm):
 def load_options(takes, opts):
     """The loading choices from the page, as arguments this version of Llama() accepts."""
     out = {}
-    for key, name in (("batch", "n_batch"), ("threads", "n_threads"), ("main_gpu", "main_gpu")):
+    for key, name in (("batch", "n_batch"), ("ubatch", "n_ubatch"), ("threads", "n_threads"), ("main_gpu", "main_gpu")):
         if isinstance(opts.get(key), int) and opts[key] > 0 and name in takes:
             out[name] = opts[key]
+    if isinstance(opts.get("checkpoints"), int) and opts["checkpoints"] >= 0 and "ctx_checkpoints" in takes:
+        out["ctx_checkpoints"] = opts["checkpoints"]     # 0 makes none; left out, llama-cpp-python decides
     for key, name in (("mlock", "use_mlock"), ("kqv", "offload_kqv")):
         if isinstance(opts.get(key), bool) and name in takes:
             out[name] = opts[key]
@@ -363,6 +367,7 @@ def model(fallback=False):
         opts = {}
     common = {"model_path": args.model, "n_ctx": args.ctx, "n_gpu_layers": args.gpu_layers, "verbose": False}
     common.update(load_options(takes, opts))
+    image_tokens = opts["image_tokens"] if isinstance(opts.get("image_tokens"), int) else 0
     name = args.handler
     if name and name not in have:
         raise ValueError(f"This llama-cpp-python has no chat handler named {name}. It has: {', '.join(sorted(have)) or 'none'}.")
@@ -383,10 +388,12 @@ def model(fallback=False):
     stage(f"loading the model from {args.model}" + (f" with {name}" if name else ""))
     began = time.time()
     if name:
-        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think), **common)
+        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens), **common)
         _state["how"] = name
     else:
         extra = think_args({"extra_template_arguments": 1}, args.think)
+        if image_tokens > 0:
+            extra["image_max_tokens"] = image_tokens
         if extra and "chat_handler_kwargs" in takes:
             common["chat_handler_kwargs"] = extra
         llm = Llama(mmproj_path=args.mmproj, **common)

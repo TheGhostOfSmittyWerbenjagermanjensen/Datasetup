@@ -599,7 +599,7 @@ tres formas:
   propia del modelo, y a las más antiguas se les da un gestor elegido a partir del nombre de archivo del modelo.
   Si las descripciones salen sin sentido, elegir por su nombre el gestor de la familia del modelo. **Contexto** y
   **Capas en la tarjeta gráfica** se pasan al modelo tal cual. **Avanzado** contiene las demás opciones de carga:
-  tamaño de lote, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
+  tamaño de lote y de microlote, el máximo de tokens por imagen, puntos de control del contexto, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
   caché de atención se queda en la tarjeta.
 - **¿Ningún programa con llama-cpp-python?** **Instalar dentro de Datasetup** crea un entorno de Python en
   `cap_env`, junto al servidor, e instala en él la compilación ya preparada de llama-cpp-python de JamePeng (MIT

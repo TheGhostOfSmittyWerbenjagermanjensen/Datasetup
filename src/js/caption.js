@@ -192,7 +192,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -224,7 +224,7 @@ async function cnUse(extra) {
   if (!MS) return;
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
-    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
     flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
@@ -264,7 +264,7 @@ function wireCaption() {
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
-  for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
+  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
   $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS) cnRefresh(!cnInfo); };
   $('acCtx').onchange = acContextSet; $('acCtx').oninput = () => fitNumber($('acCtx')); document.querySelector('[data-k=acMax]').addEventListener('input', acContextShow);
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);

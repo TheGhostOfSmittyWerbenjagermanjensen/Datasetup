@@ -2849,7 +2849,7 @@ class CapError(SamError):
 
 
 CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
-               "mmproj": "", "handler": "", "ctx": 16384, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
+               "mmproj": "", "handler": "", "ctx": 16384, "gpu": -1, "batch": 0, "ubatch": 0, "checkpoints": -1, "image_tokens": 0, "threads": 0, "main_gpu": 0,
                "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True,
                "hf_folder": "", "hf_model": "", "device": "auto", "dtype": "auto"}
 CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
@@ -3244,7 +3244,8 @@ def cap_status(probe=False):
            "folder": cfg["folder"], "gguf": cfg["gguf"], "mmproj": cfg["mmproj"], "handler": cfg["handler"],
            "hf_folder": cfg["hf_folder"], "hf_model": cfg["hf_model"], "device": cfg["device"], "dtype": cfg["dtype"],
            "sam_env": bool(env_python()),
-           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "threads": cfg["threads"],
+           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "ubatch": cfg["ubatch"], "checkpoints": cfg["checkpoints"],
+           "image_tokens": cfg["image_tokens"], "threads": cfg["threads"],
            "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
            "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
            "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
@@ -3344,7 +3345,8 @@ def cap_use(body):
     for k in ("folder", "gguf", "mmproj"):
         if k in new:
             cfg[k] = clean_path(new[k])
-    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999), ("batch", 0, 65536), ("threads", 0, 512), ("main_gpu", 0, 64)):
+    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999), ("batch", 0, 65536), ("ubatch", 0, 65536),
+                      ("checkpoints", -1, 256), ("image_tokens", 0, 65536), ("threads", 0, 512), ("main_gpu", 0, 64)):
         if k in new:
             try:
                 cfg[k] = max(lo, min(hi, int(new[k] or 0)))
@@ -3397,7 +3399,8 @@ def _cap_output(proc):
 def cap_start(e, think=""):
     cfg = e["config"]
     mock = e["kind"] == "mock" or _state["args"].test_sam
-    opts = json.dumps({k: cfg[k] for k in ("batch", "threads", "main_gpu", "flash", "mmap", "mlock", "kqv")}, sort_keys=True)
+    opts = json.dumps({k: cfg[k] for k in ("batch", "ubatch", "checkpoints", "image_tokens", "threads", "main_gpu", "flash", "mmap",
+                                          "mlock", "kqv")}, sort_keys=True)
     key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
            cfg["device"], cfg["dtype"], opts, think)
     with _cap_lock:

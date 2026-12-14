@@ -166,11 +166,11 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await ctx(); ok(r.shown && r.value === '4096' && !r.fixed, 'for a GGUF file the context beside Max tokens is the one from the set-up, and can be changed there', r);
   await page.evaluate(() => { const el = document.getElementById('acCtx'); el.value = '20480'; el.dispatchEvent(new Event('change')); }); await idle(); await page.waitForTimeout(400);
   r = await ctx(); ok(cfg().ctx === 20480 && r.value === '20480' && r.warn === '' && await page.evaluate(() => document.getElementById('cnCtx').value) === '20480' && cfg().handler === 'Qwen3VLChatHandler', 'changing it there is kept with the set-up, which shows the same number, and nothing else of the set-up changes', [cfg().ctx, r]);
-  await page.locator('#cnAdv summary').click(); await page.fill('#cnBatch', '1024'); await page.fill('#cnThreads', '6'); await page.selectOption('#cnFlash', 'on'); await page.selectOption('#cnMmap', 'off'); await page.selectOption('#cnMlock', 'on');
+  await page.locator('#cnAdv summary').click(); await page.fill('#cnBatch', '1024'); await page.fill('#cnUbatch', '256'); await page.fill('#cnImgTok', '2048'); await page.fill('#cnCkpt', '0'); await page.fill('#cnThreads', '6'); await page.selectOption('#cnFlash', 'on'); await page.selectOption('#cnMmap', 'off'); await page.selectOption('#cnMlock', 'on');
   await page.click('#bCnUse'); await idle(); await settle(); r = cfg();
   ok(r.batch === 1024 && r.threads === 6 && r.flash === 'on' && r.mmap === 'off' && r.mlock === true && r.kqv === true, 'how the model is loaded can be set under Advanced', r);
   await page.keyboard.press('Escape'); await settle(); await goto(3); await set('acThink', 'off'); await set('acSystem', 'echo settings'); before = calls; await run(); r = await capOf('03_');
-  ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"flash": "on".*"threads": 6/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
+  ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"checkpoints": 0.*"flash": "on".*"image_tokens": 2048.*"threads": 6.*"ubatch": 256/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
   await set('acThink', 'auto'); await page.keyboard.press('Control+z'); await settle(); await page.click('#bAcSysReset'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');

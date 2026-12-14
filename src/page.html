@@ -574,6 +574,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
     <div class="agrid" style="margin-top:4px">
       <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
+      <label><span>Micro-batch (0: default)</span><input type="number" id="cnUbatch" min="0" max="65536" step="64"></label>
+      <label><span>Picture tokens at most (0: default)</span><input type="number" id="cnImgTok" min="0" max="65536" step="64"></label>
+      <label><span>Context checkpoints (-1: default)</span><input type="number" id="cnCkpt" min="-1" max="256" step="1"></label>
       <label><span>Threads (0: default)</span><input type="number" id="cnThreads" min="0" max="512" step="1"></label>
       <label><span>Main graphics card</span><input type="number" id="cnMainGpu" min="0" max="64" step="1"></label>
       <label><span>Flash attention</span><select id="cnFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>

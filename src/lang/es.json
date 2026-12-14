@@ -573,7 +573,10 @@
   "Reset dismissed pairs": "Restablecer pares descartados",
   "Max tokens": "Máx. tokens",
   "The model’s context, in tokens": "El contexto del modelo, en tokens",
-  "What the model is writing": "Lo que escribe el modelo"
+  "What the model is writing": "Lo que escribe el modelo",
+  "Micro-batch (0: default)": "Microlote (0: por defecto)",
+  "Picture tokens at most (0: default)": "Máx. tokens por imagen (0: por defecto)",
+  "Context checkpoints (-1: default)": "Puntos de control del contexto (-1: por defecto)"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -828,7 +831,7 @@
   "bCnHfModel": "Elegir la carpeta del modelo en una ventana.",
   "cnDevice": "Dónde se ejecuta el modelo. Automático usa la tarjeta gráfica cuando PyTorch puede.",
   "cnDtype": "La precisión con que se carga el modelo. Automático es bfloat16 en una tarjeta gráfica y float32 en el procesador.",
-  "cnBatch": "Cuántos tokens se procesan a la vez mientras se leen el prompt y la imagen. 0 mantiene el valor por defecto.",
+  "cnBatch": "Cuántos tokens se procesan a la vez mientras se leen el prompt y la imagen. 0 mantiene el valor por defecto de llama-cpp-python (2048 en la versión que instala Datasetup).",
   "cnThreads": "Hilos del procesador que usar. 0 deja decidir a llama.cpp.",
   "cnMainGpu": "Qué tarjeta gráfica usar, contando desde 0, en un equipo con varias.",
   "cnFlash": "Flash attention: más rápido y con menos uso de memoria donde la compilación lo admita.",
@@ -971,7 +974,10 @@
   "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
   "bAtSkipClear": "Vacía la lista, tras preguntar, para que todas sus etiquetas vuelvan a sugerirse.",
   "bBigClose": "Cierra el cuadro de texto emergente y devuelve el texto a su sitio. (Esc)",
-  "acLive": "Lo que el modelo escribe para la imagen en curso, a medida que lo escribe: la carga del modelo, su razonamiento y luego la descripción. Ábralo en el cuadro de texto emergente para seguir una ejecución larga. Solo se muestra, nunca se guarda."
+  "acLive": "Lo que el modelo escribe para la imagen en curso, a medida que lo escribe: la carga del modelo, su razonamiento y luego la descripción. Ábralo en el cuadro de texto emergente para seguir una ejecución larga. Solo se muestra, nunca se guarda.",
+  "cnUbatch": "Cuántos tokens de un lote pasan por el modelo en un paso. 0 mantiene el valor por defecto (512).",
+  "cnImgTok": "El máximo de tokens que puede ocupar una imagen. Menos tokens se leen antes y dejan más contexto libre, a costa de algo de detalle. 0 lo deja al modelo.",
+  "cnCkpt": "Cuántos estados guardados del contexto puede conservar llama.cpp, para los modelos que los necesitan para retroceder. Crearlos cuesta tiempo y memoria; 0 no crea ninguno. -1 mantiene el valor por defecto (16)."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
