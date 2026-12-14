@@ -2088,6 +2088,7 @@
   "cut off at Max tokens": "cortado en Máx. tokens",
   "finished": "terminado",
   "First token after {s} s": "Primer token tras {s} s",
-  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "Aún no ha ocurrido nada. Inicie una descripción y aquí aparecerá lo que hace y escribe el generador."
+  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "Aún no ha ocurrido nada. Inicie una descripción y aquí aparecerá lo que hace y escribe el generador.",
+  "It can run on: {devices}": "Puede ejecutarse en: {devices}"
  }
 }

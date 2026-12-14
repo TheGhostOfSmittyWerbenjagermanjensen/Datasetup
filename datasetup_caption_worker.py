@@ -92,12 +92,23 @@ def handlers():
         cls = getattr(fmt, name)
         if not (inspect.isclass(cls) and name.endswith("ChatHandler")):
             continue
-        try:
-            params = inspect.signature(cls.__init__).parameters
-        except (TypeError, ValueError):
-            continue
+        params = handler_params(cls)
         if "clip_model_path" in params or "mmproj_path" in params:
             out[name] = cls
+    return out
+
+
+def handler_params(cls):
+    """What a chat handler can be given: its own arguments and, as newer handlers pass the rest on, its parents'."""
+    out = {}
+    for k in getattr(cls, "__mro__", (cls,)):
+        if k is object:
+            continue
+        try:
+            for name, p in inspect.signature(k.__init__).parameters.items():
+                out.setdefault(name, p)
+        except (TypeError, ValueError):
+            pass
     return out
 
 
@@ -116,25 +127,36 @@ def find_nvidia():
                     _state["nvidia"].append(d)
                 except OSError:
                     pass
+        # Loaded here by their full paths, each before what needs it: llama.cpp's graphics-card part then finds them
+        # already in the process, whatever way Windows would have searched for them.
+        import ctypes
+        for pattern in ("cudart64_*.dll", "cublasLt64_*.dll", "cublas64_*.dll"):
+            for d in _state["nvidia"]:
+                for lib in sorted(glob.glob(os.path.join(d, pattern))):
+                    try:
+                        ctypes.WinDLL(lib)
+                    except OSError as e:
+                        say(f"{os.path.basename(lib)} could not be loaded: {e}")
     elif sys.platform.startswith("linux"):
         import ctypes
         for name in ("libcudart.so.*", "libcublasLt.so.*", "libcublas.so.*", "libnccl.so.*"):   # each before what needs it
             for root in roots:
                 for lib in sorted(glob.glob(os.path.join(root, "*", "lib", name))):
                     try:
+                        if os.path.dirname(lib) not in _state["nvidia"]:
+                            _state["nvidia"].append(os.path.dirname(lib))
                         ctypes.CDLL(lib, mode=ctypes.RTLD_GLOBAL)
                     except OSError:
                         pass
 
 
-def gpu_report(llama_cpp):
-    """Say what llama.cpp can run on: the devices it found, and, where a graphics card is missing from them, what
-    there is to say about why. -> whether a graphics card is among them (None when that cannot be told)."""
+def gpu_look(llama_cpp):
+    """What llama.cpp can run on, once its backends are loaded. -> (the devices it names, whether a graphics card is
+    among them or None when that cannot be told, lines saying what there is to say about a missing one)."""
     import ctypes
-    found = None
+    seen, found, lines = [], None, []
     try:
         from llama_cpp import _ggml as g
-        seen = []
         for i in range(int(g.ggml_backend_dev_count())):
             dev = g.ggml_backend_dev_get(i)
             name = (g.ggml_backend_dev_name(dev) or b"").decode("utf-8", "replace")
@@ -146,27 +168,38 @@ def gpu_report(llama_cpp):
                 pass
             seen.append(f"{name} ({what}" + (f", {free.value / 2**30:.1f} of {total.value / 2**30:.1f} GB free" if total.value else "") + ")")
         found = any(not s.upper().startswith("CPU") for s in seen)
-        say("llama.cpp can run on: " + ("; ".join(seen) or "nothing it names"))
     except Exception as e:
-        say(f"The devices llama.cpp can run on could not be listed: {e}")
+        lines.append(f"The devices llama.cpp can run on could not be listed: {e}")
     if found:
-        return True
+        return seen, True, lines
     try:                                             # no graphics card among them: what is there, and does it load?
         lib = os.path.join(os.path.dirname(llama_cpp.__file__), "lib")
         parts = sorted(f for f in os.listdir(lib) if f.lower().startswith(("ggml-", "libggml-")) and "cpu" not in f.lower()
+                       and not f.lower().startswith(("ggml-base", "libggml-base", "ggml-rpc", "libggml-rpc"))
                        and f.lower().endswith((".dll", ".so", ".dylib")))
-        say("Its graphics-card parts in " + lib + ": " + (", ".join(parts) or "none: this is a build for the processor only"))
+        if not parts:
+            lines.append("This llama-cpp-python is a build for the processor only: it has no graphics-card part.")
         for f in parts:
-            if f.lower().startswith(("ggml-base", "libggml-base")):
-                continue
             try:
                 (ctypes.WinDLL if sys.platform == "win32" else ctypes.CDLL)(os.path.join(lib, f))
-                say(f"  {f} loads when asked for by itself.")
+                lines.append(f"{f} loads when asked for by itself, yet llama.cpp found no graphics card with it.")
             except OSError as e:
-                say(f"  {f} does NOT load: {e}")
-        say("NVIDIA's libraries were looked for in: " + ("; ".join(_state["nvidia"]) or "nowhere: this Python has no nvidia folder in its site-packages"))
+                lines.append(f"{f} does not load: {e}")
+        why = missing_gpu_libraries()
+        if why:
+            lines.append(why)
+        lines.append("NVIDIA's libraries were looked for in: " + ("; ".join(_state["nvidia"]) or "nowhere, as this Python has no nvidia folder in its site-packages"))
     except Exception as e:
-        say(f"The graphics-card parts could not be looked at: {e}")
+        lines.append(f"The graphics-card parts could not be looked at: {e}")
+    return seen, found, lines
+
+
+def gpu_report(llama_cpp):
+    """Say what gpu_look() found. -> whether a graphics card is among the devices."""
+    seen, found, lines = gpu_look(llama_cpp)
+    say("llama.cpp can run on: " + ("; ".join(seen) or "nothing it names"))
+    for line in lines:
+        say("  " + line)
     return found
 
 
@@ -209,10 +242,9 @@ def think_args(params, think):
 
 
 def make_handler(cls, mmproj, think, image_tokens=0, loud=False):
-    params = inspect.signature(cls.__init__).parameters
+    params = handler_params(cls)
     key = "mmproj_path" if "mmproj_path" in params else "clip_model_path"
-    anything = any(p.kind == p.VAR_KEYWORD for p in params.values())
-    picture = {"image_max_tokens": image_tokens} if image_tokens > 0 and ("image_max_tokens" in params or anything) else {}
+    picture = {"image_max_tokens": image_tokens} if image_tokens > 0 and "image_max_tokens" in params else {}
     return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think), **picture)
 
 
@@ -456,6 +488,9 @@ def model(fallback=False):
             if not name:
                 raise ValueError("This llama-cpp-python needs a chat handler chosen for the model, and none could be "
                                  "told from the file name. Choose one under Chat handler.")
+    if name in GENERIC and "mmproj_path" in takes and "chat_format" in handler_params(have[name]) \
+            and handler_params(have[name])["chat_format"].default is inspect.Parameter.empty:
+        name = ""            # this version makes the generic handler itself, from the model's own template, given the projector
     if fallback and _state["llm"] is not None:
         old, _state["llm"] = _state["llm"], None
         try:
@@ -656,10 +691,22 @@ def main():
         return
     if args.list_handlers:
         try:
+            find_nvidia()
             import llama_cpp
             from llama_cpp import Llama
             out = {"version": getattr(llama_cpp, "__version__", "?"), "handlers": sorted(handlers()),
                    "own_template": "mmproj_path" in inspect.signature(Llama.__init__).parameters}
+            try:                                     # which devices it can run on, with its backends loaded as Llama() loads them
+                from llama_cpp import _ggml as g
+                llama_cpp.llama_backend_init()
+                lib = os.path.join(os.path.dirname(llama_cpp.__file__), "lib")
+                if os.path.isdir(lib) and hasattr(g, "ggml_backend_load_all_from_path"):
+                    import ctypes
+                    g.ggml_backend_load_all_from_path(ctypes.c_char_p(lib.encode("utf-8")))
+                seen, found, lines = gpu_look(llama_cpp)
+                out.update(devices=seen, gpu=found, gpu_why=lines)
+            except Exception as e:
+                out.update(devices=[], gpu=None, gpu_why=[f"{type(e).__name__}: {e}"])
         except Exception as e:
             out = {"error": f"{type(e).__name__}: {e}"}
         print("PROBE " + json.dumps(out))

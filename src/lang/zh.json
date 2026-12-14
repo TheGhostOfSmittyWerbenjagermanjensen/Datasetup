@@ -2088,6 +2088,7 @@
   "cut off at Max tokens": "在最大 token 数处截断",
   "finished": "已完成",
   "First token after {s} s": "{s} 秒后出首个 token",
-  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "尚无任何动静。开始生成描述后，生成器在做什么、写什么都会显示在这里。"
+  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "尚无任何动静。开始生成描述后，生成器在做什么、写什么都会显示在这里。",
+  "It can run on: {devices}": "可运行于：{devices}"
  }
 }

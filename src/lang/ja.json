@@ -2088,6 +2088,7 @@
   "cut off at Max tokens": "最大トークン数で打ち切り",
   "finished": "完了",
   "First token after {s} s": "最初のトークンまで {s} 秒",
-  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "まだ何も起きていません。キャプションを開始すると、生成の動きと出力がここに表示されます。"
+  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "まだ何も起きていません。キャプションを開始すると、生成の動きと出力がここに表示されます。",
+  "It can run on: {devices}": "実行できるデバイス: {devices}"
  }
 }

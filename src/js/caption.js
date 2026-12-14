@@ -154,7 +154,7 @@ async function acLivePoll(once) {
   clearTimeout(acLiveTimer); acLiveTimer = 0;
   if (!MS || !acLiveWanted()) return;
   try {
-    const j = await (await api('/api/caption/live')).json();
+    const j = await (await api('/api/caption/live?after=' + acLogSeen)).json();
     if (j.n && j.n !== acFeedSkip && acRuns.has(j.run)) {
       if (!acFeed.cur || acFeed.cur.n !== j.n) {
         if (acFeed.cur) { acFeed.done.push(acFeedBlock(acFeed.cur)); if (acFeed.done.length > 80) acFeed.done.shift(); }
@@ -222,6 +222,8 @@ function cnShow(j) {
   $('cnRemote').hidden = !j.remote;
   const prob = $('cnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.warnings || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--warn)'; prob.append(d); }
+  if ((j.devices || []).length && !(j.warnings || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltf('It can run on: {devices}', { devices: j.devices.join('; ') }); prob.append(d); }
   for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
   if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltn(j.models.length, 'The server offers {n} model: {list}', 'The server offers {n} models: {list}', { list: j.models.slice(0, 6).join(', ') + (j.models.length > 6 ? '…' : '') }); prob.append(d); }
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');

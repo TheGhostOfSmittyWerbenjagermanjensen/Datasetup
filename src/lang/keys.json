@@ -1244,6 +1244,7 @@
   "only if the server asks for one",
   "Automatic (from the file name)",
   "Automatic (the model’s own template)",
+  "It can run on: {devices}",
   "The server offers {n} model: {list}",
   "The server offers {n} models: {list}",
   "Done. Datasetup’s own llama-cpp-python is in place.",

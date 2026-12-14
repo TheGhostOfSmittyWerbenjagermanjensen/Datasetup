@@ -2861,7 +2861,7 @@ _cap_size = {"at": 0.0, "gb": 0.0}
 _cap_lock = threading.Lock()
 _cap = {"proc": None, "port": 0, "token": "", "key": None}
 _cap_log = collections.deque(maxlen=30)
-_cap_lines = collections.deque(maxlen=60)       # the helper's latest lines, each with its number, for the live feed
+_cap_lines = collections.deque(maxlen=6000)      # the helper's latest lines, each with its number, for the live feed
 _cap_said = [0]
 _cap_probes = {}
 _cap_seen = {"base": "", "models": [], "error": "", "at": 0.0}
@@ -2979,8 +2979,9 @@ _cap_live = {"n": 0, "began": 0.0, "first": 0.0, "pieces": 0, "thinking": "", "t
              "worker": False, "run": ""}
 
 
-def cap_live():
-    """-> what the page shows of the caption being written, or of the last one."""
+def cap_live(after=0):
+    """-> what the page shows of the caption being written, or of the last one. `after` is the number of the last of
+    the helper's lines the page has: only later ones are sent."""
     out = {k: _cap_live[k] for k in ("n", "run", "pieces", "thinking", "text", "done", "finish")}
     now = time.time()
     out["seconds"] = round((now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["began"], 1) if _cap_live["began"] else 0
@@ -2988,7 +2989,7 @@ def cap_live():
     out["rate"] = round(_cap_live["pieces"] / took, 1) if took > 0.5 else 0
     out["wait"] = round(_cap_live["first"] - _cap_live["began"], 1) if _cap_live["first"] else 0
     out["worker"] = _cap_live["worker"]
-    out["lines"] = [list(x) for x in _cap_lines] if _cap_live["worker"] else []      # [number, line]: the page shows the new ones
+    out["lines"] = [list(x) for x in list(_cap_lines) if x[0] > after][:1500] if _cap_live["worker"] else []      # [number, line]
     return out
 
 
@@ -3321,7 +3322,10 @@ def cap_status(probe=False):
                 problems.append(f"That Python cannot run the model: {info['error']}")
             else:
                 out.update(handlers=info.get("handlers", []), runtime=info.get("version", ""),
-                           own_template=bool(info.get("own_template")))
+                           own_template=bool(info.get("own_template")), devices=info.get("devices") or [])
+                if info.get("gpu") is False and cfg["gpu"] != 0 and sys.platform != "darwin":
+                    out["warnings"] = ["The graphics card will not be used: this llama-cpp-python can run on the processor only, "
+                                       "which is many times slower."] + [str(x)[:500] for x in (info.get("gpu_why") or [])[:6]]
                 if cfg["handler"] and cfg["handler"] not in out["handlers"]:
                     problems.append(f"That llama-cpp-python has no chat handler named {cfg['handler']}.")
         live = cap_info()
@@ -3400,7 +3404,7 @@ def _cap_output(proc):
         if line:
             _cap_said[0] += 1
             _cap_log.append(line[:400])
-            _cap_lines.append((_cap_said[0], line[:400]))
+            _cap_lines.append((_cap_said[0], line[:4000]))
             print("  [captioner] " + line, flush=True)
 
 
@@ -3957,7 +3961,7 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/captioner":
                     return self._json(cap_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/caption/live":
-                    return self._json(cap_live())
+                    return self._json(cap_live(int(q.get("after", "0") or 0) if str(q.get("after", "0")).isdigit() else 0))
                 if url.path == "/api/eraser":
                     return self._json(eraser_status())
                 if url.path == "/api/comfy":
