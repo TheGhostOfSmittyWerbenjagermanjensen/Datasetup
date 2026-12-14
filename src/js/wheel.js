@@ -12,7 +12,7 @@ const WHEEL_EXTRA = {                                        // actions the whee
 const WHEEL_SHORT = { 'tool.swap': ltx('Brush / eraser'), 'size.down': ltx('Smaller'), 'size.up': ltx('Larger'), 'soft.down': ltx('Harder'), 'soft.up': ltx('Softer'), 'img.prev': ltx('Previous'), 'img.next': ltx('Next'),
   'view.cycle': ltx('Next view'), 'view.peek': ltx('Show / hide'), 'view.fit': ltx('Fit'), 'save': ltx('Save'), 'saveall': ltx('Save all'), 'copy': ltx('Copy mask'), 'paste': ltx('Paste mask'), 'pasteprev': ltx('Paste previous'),
   'smooth': ltx('Smooth'), 'specks': ltx('Specks'), 'sel.invert': ltx('Invert sel.'), 'sel.erase': ltx('Erase in sel.'), 'sam.detect': ltx('Detect'), 'box.clear': ltx('Clear sel.'),
-  'mask.invert': ltx('Invert mask'), 'mask.clear': ltx('Clear mask'), 'mask.fill': ltx('Fill mask'), 'mask.bw': ltx('B & W') };
+  'mask.invert': ltx('Invert mask'), 'mask.clear': ltx('Clear mask'), 'mask.fill': ltx('Fill mask'), 'mask.bw': ltx('Threshold') };
 const WHEEL_AMOUNT = { 'grow': ['growPx', 1, 500], 'shrink': ['growPx', 1, 500], 'smooth': ['smoothPx', 1, 200], 'holes': ['cleanPx', 1, 500], 'specks': ['cleanPx', 1, 500], 'mask.blur': ['blurPx', 0, 200] };
 const WHEEL_ICON = {
   'grow': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'shrink': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',

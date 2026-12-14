@@ -70,7 +70,7 @@ async function erSetup() {
   const what = !j.python && !j.model ? ltf('Datasetup will make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms) and download the LaMa model ({mb} MB), into its own folder.', { mb: j.mb || 208 })
     : !j.python ? lt('Datasetup will make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms), into its own folder.')
     : !j.model ? ltf('Datasetup will download the LaMa model ({mb} MB), into its own folder.', { mb: j.mb || 208 }) : 'Datasetup will , into its own folder.';
-  if (await ask(what + (j.model ? '' : ' ' + lt('LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.')) + ' ' + lt('This needs an internet connection.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(what + (j.model ? '' : ' ' + lt('LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.')) + ' ' + lt('This needs an internet connection.'), [['yes', lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast(ltf('Could not start: {error}', { error: e.message }), true); }
 }
 async function inpErase() {
@@ -136,7 +136,7 @@ async function inpGenerate() {
   if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || lt('ComfyUI is not set up yet.'), true); return; }
   const area = inpArea(d); if (!area) { toast(lt('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.'), true); return; }
   if (gnInfo.remote && S.gnRemoteOk !== gnInfo.url) {
-    if (await ask(ltf('ComfyUI is at {url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?', { url: gnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('ComfyUI is at {url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?', { url: gnInfo.url }), [['yes', lt('Send'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('gnRemoteOk', gnInfo.url);
   }
   const e = d.entry; closePops();
@@ -170,7 +170,7 @@ async function inpKeep() {
   const where = !S.backup ? lt('Backups are switched off, so the image as it is now will be gone.')
     : sub ? (other ? ltf('The image as it is now is kept in the folder “{sub}”.', bak) : ltf('The image as it is now is kept in the folder “{sub}”, unless a copy is there already.', bak))
     : (other ? ltf('The image as it is now is kept as {name}.bak.', bak) : ltf('The image as it is now is kept as {name}.bak, unless a copy is there already.', bak));
-  if (await ask((other ? ltf('Write the erased picture as {to}, in place of {name}?', { to, name: e.name }) : ltf('Write the erased picture as {to}?', { to })) + ' ' + where, [['yes', lt('Write it'), true], ['no', lt('Not yet')]]) !== 'yes') return;
+  if (await ask((other ? ltf('Write the erased picture as {to}, in place of {name}?', { to, name: e.name }) : ltf('Write the erased picture as {to}?', { to })) + ' ' + where, [['yes', lt('Write file'), true], ['no', lt('Not yet')]]) !== 'yes') return;
   await withBusy(lt('Writing…'), async () => {
     const name = await backend.replaceImage(e, p.blob, !!S.backup); dup.info.delete(e.rel);
     if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
@@ -191,7 +191,7 @@ function inpRename(e, name) {
 function wireInpaint() {
   $('bInpErase').onclick = inpErase; $('bInpClear').onclick = inpClear;
   $('bErSetup').onclick = erSetup; $('bErCancel').onclick = async () => { try { erShow(await erApi('/api/eraser/cancel', 'POST')); } catch (e) {} };
-  $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
+  $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
   $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
   const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;

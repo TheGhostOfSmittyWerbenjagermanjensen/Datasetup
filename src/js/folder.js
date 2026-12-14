@@ -57,7 +57,7 @@ async function maskPlaceChanged() {
       + (was.lane ? ltn(masks.length, 'Move it to the new place and name, for example {from} → {to}? Left as it is, it no longer counts as a mask.', 'Move them to the new place and name, for example {from} → {to}? Left as they are, they no longer count as masks.', eg)
         : ltn(masks.length, 'Move it to the new place and name, for example {from} → {to}? Left as it is, it no longer counts as a mask, and is listed as images.', 'Move them to the new place and name, for example {from} → {to}? Left as they are, they no longer count as masks, and are listed as images.', eg))
       + (deep ? '\n\n' + ltn(deep, '{n} of them is in sub-folders, which are not listed now but are moved as well.', '{n} of them are in sub-folders, which are not listed now but are moved as well.') : ''),
-      [['move', one ? lt('Move it') : ltf('Move {n} masks', { n: masks.length }), true], ['leave', lt('Leave them')], ['cancel', lt('Cancel')]]);
+      [['move', one ? lt('Move it') : ltf('Move {n} masks', { n: masks.length }), true], ['leave', lt('Keep')], ['cancel', lt('Cancel')]]);
     if (a === 'cancel' || !a) { back(); return; }
     move = a === 'move';
   }

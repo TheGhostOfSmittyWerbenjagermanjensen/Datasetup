@@ -31,7 +31,7 @@ fs.writeFileSync('taglists/e621.csv', 'female,0,900,"girl"\nthigh_highs,0,800,"t
   r = await page.evaluate(() => document.getElementById('convNote').textContent);
   ok(/^4 of 6 tags will be renamed in all images \(4\)/.test(r) && /Guesses are not ticked/.test(r) && /1 other tag is not known on the other site and stays as it is/.test(r), 'the line under it counts them and the tags that stay', r);
   await page.fill('#convFind', 'breast'); ok(await rows() === '+large breasts>big breasts:2', 'the box finds a tag in the table'); await page.fill('#convFind', '');
-  await page.click('#bConvNone'); ok(await page.evaluate(() => document.getElementById('bConvGo').disabled) && !(await rows()).includes('+'), 'Untick all');
+  await page.click('#bConvNone'); ok(await page.evaluate(() => document.getElementById('bConvGo').disabled) && !(await rows()).includes('+'), 'Select none');
   await page.click('#bConvAll'); await page.locator('#convRows tr', { hasText: 'cat ears' }).locator('input').uncheck();
   ok(await page.evaluate(() => document.getElementById('bConvGo').textContent) === 'Convert 5 tags', 'the button says how many');
   await page.click('#bConvGo'); await settle();

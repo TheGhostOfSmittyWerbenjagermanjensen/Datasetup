@@ -217,13 +217,13 @@ async function tgOwn() {
     : ltf('Datasetup will make a Python environment with onnxruntime (with an NVIDIA card: the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries with it, about 1 GB to download) and download the model {id} ({gb} GB), into its own folder. This needs an internet connection and can take several minutes.', { id: m.id, gb: m.gb });
   const terms = (m.have ? '' : '\n\n' + ltf('The model comes from {repo} on Hugging Face, under the {licence}.', { repo: m.repo, licence: licenceWords(m.licence) }) + ' ' + m.about)
     + (j.python ? '' : '\n\n' + lt('onnxruntime is Microsoft’s, under the MIT License. NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.'));
-  if (await ask(what + (j.model_setting ? ' ' + lt('The tagger will then use this model instead of the one you named.') : '') + terms, [['yes', j.python ? lt('Download it') : lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(what + (j.model_setting ? ' ' + lt('The tagger will then use this model instead of the one you named.') : '') + terms, [['yes', j.python ? lt('Download it') : lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popTag').hidden = false; tgTyped = false;
   try { tgShow(await samApi('/api/tagger/setup?' + new URLSearchParams({ get: m.id }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function tgRemoveOne() {
   const m = tgChosen(); if (!MS || !m || !m.have) return;
-  if (await ask(ltf('Delete the downloaded model {id}, freeing about {gb} GB? It can be downloaded again later.', { id: m.id, gb: m.gb }), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(ltf('Delete the downloaded model {id}, freeing about {gb} GB? It can be downloaded again later.', { id: m.id, gb: m.gb }), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popTag').hidden = false;
   await withBusy(lt('Deleting…'), async () => { tgShow(await samApi('/api/tagger/remove?id=' + encodeURIComponent(m.id), 'POST')); toast(ltf('{id} was deleted.', { id: m.id })); });
 }
@@ -232,7 +232,7 @@ async function tgRemove() {
   const j = tgInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
   const text = (j.own_gb ? ltf('Delete the Python environment and every model that Datasetup fetched for the tagger, freeing about {gb} GB?', { gb: j.own_gb }) : lt('Delete the Python environment and every model that Datasetup fetched for the tagger?')) + ' '
     + (inUse ? lt('The tagger is running from it now, so auto-tagging will stop working until you set it up again.') : lt('What you named above is not touched, and the tagger keeps working from it.'));
-  if (await ask(text, [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(text, [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popTag').hidden = false;
   await withBusy(lt('Deleting…'), async () => {
     try { tgShow(await samApi('/api/tagger/remove', 'POST')); toast(lt('Datasetup’s own set-up for the tagger was deleted.')); }
@@ -249,7 +249,7 @@ function wireAuto() {
   $('tgPick').onchange = tgPickShow; $('bTgRemoveOne').onclick = tgRemoveOne;
   $('atModel').onchange = async () => { const id = $('atModel').value; $('atModel').blur(); if (!id) return; try { tgShow(await samApi('/api/tagger/pick?id=' + encodeURIComponent(id), 'POST')); } catch (e) { toast(e.message, true); } };
   $('atSkipList').onchange = () => setSetting('atSkip', joinTags([...new Set(tagsOf($('atSkipList').value.replace(/\\/g, '')))]));
-  $('bAtSkipClear').onclick = async () => { const n = tagsOf(S.atSkip).length; if (n && await ask(ltn(n, 'Empty the list of tags never suggested? The {n} tag on it would be suggested again.', 'Empty the list of tags never suggested? The {n} tags on it would be suggested again.'), [['yes', lt('Empty it'), true], ['no', lt('Cancel')]]) === 'yes') setSetting('atSkip', ''); };
+  $('bAtSkipClear').onclick = async () => { const n = tagsOf(S.atSkip).length; if (n && await ask(ltn(n, 'Empty the list of tags never suggested? The {n} tag on it would be suggested again.', 'Empty the list of tags never suggested? The {n} tags on it would be suggested again.'), [['yes', lt('Clear'), true], ['no', lt('Cancel')]]) === 'yes') setSetting('atSkip', ''); };
   $('bAtHereReset').onclick = () => { const n = Object.keys(S.atSkipHere || {}).length; setSetting('atSkipHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   showSkipList();
   $('bTgUse').onclick = tgUse; $('bTgOwn').onclick = tgOwn; $('bTgCancel').onclick = tgCancel; $('bTgRemove').onclick = tgRemove;

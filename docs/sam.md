@@ -86,7 +86,7 @@ passed on only under the same licence. Datasetup shows this before it downloads 
   another program's folder was in use. Until then, and if you cancel, that program stays in use.
 - With a model file named in **Model file**, only the Python environment is made and no model is downloaded.
 - Once the own set-up exists, the same button reads **Use Datasetup's own set-up** and switches at once.
-- To go back to another program, put its folder in **Program folder** and press **Use these**.
+- To go back to another program, put its folder in **Program folder** and press **Apply**.
 
 ## Using SAM
 

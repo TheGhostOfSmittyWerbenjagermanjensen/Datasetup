@@ -12,7 +12,7 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
+  maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
   tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
@@ -21,7 +21,7 @@ const FACTORY = {
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
-  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, thumbAhead: true, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
@@ -56,14 +56,32 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
+/* A number box is as wide as its longest number needs, with room for the browser's up and down arrows, so that no
+   digit is ever hidden behind them. The longest is worked out from the box's own limits and step. Boxes that stand in
+   the third column of a row of the panel share one width, the widest among them, so that the sliders stay in line. */
+const fitCtx = document.createElement('canvas').getContext('2d'), NUM_ARROWS = 24;
+function numChars(o) {
+  const whole = Math.max(...[o.max, o.min].map(v => String(v || '').split('.')[0].length)), dec = (String(o.step || '').split('.')[1] || '').length;
+  return Math.max(3, whole + (dec ? dec + 1 : 0), String(o.value || '').length);
+}
+function fitNumber(o) {
+  if (o.type !== 'number') return;
+  const s = getComputedStyle(o); fitCtx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  const w = Math.ceil(fitCtx.measureText('0'.repeat(numChars(o))).width + (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0) + 2 + NUM_ARROWS);
+  const row = o.parentElement && o.parentElement.classList.contains('c') && !o.parentElement.classList.contains('two') ? o.parentElement : null;
+  if (!row) { o.style.width = w + 'px'; return; }
+  const box = o.closest('#panel, .pop') || row.parentElement; if (w > (parseFloat(box.style.getPropertyValue('--numw')) || 0)) box.style.setProperty('--numw', w + 'px');
+  o.style.width = '100%';
+}
 function showValue(k) {
-  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; });
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; fitNumber(o); });
   document.querySelectorAll(`[data-color="${k}"]`).forEach(o => { o.style.background = S[k]; });
 }
 function bindControls() {
   document.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k;
     if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
+    fitNumber(el); el.addEventListener('input', () => fitNumber(el));
     el.addEventListener(el.type === 'text' || el.tagName === 'TEXTAREA' ? 'change' : 'input', () => {
       let v;
       if (el.type === 'checkbox') v = el.checked;
@@ -81,6 +99,7 @@ function bindControls() {
     const name = el.closest('.c') && el.closest('.c').querySelector('span');
     if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast(ltf('Reset to {value}.', { value: JSON.stringify(S[k]) })); }); }
   });
+  document.querySelectorAll('input[type=number]').forEach(el => { fitNumber(el); if (!el.dataset.k) el.addEventListener('input', () => fitNumber(el)); });
 }
 function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }
 function resetKeys(keys) { for (const k of keys) setSetting(k, defaultOf(k)); }

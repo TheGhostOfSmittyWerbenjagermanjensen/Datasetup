@@ -65,7 +65,7 @@ kbd:empty{display:none}
 
 /* the options bar: only the active tool's settings */
 #opts{grid-column:1/4;display:flex;gap:8px 14px;align-items:center;padding:5px 10px;background:#1a1d23;
-  border-bottom:1px solid var(--line);min-height:38px}
+  border-bottom:1px solid var(--line);min-height:40px;box-sizing:border-box}      /* one height for every tool, so the image does not shift when the tool changes */
 .og{display:none;flex-wrap:wrap;gap:6px 14px;align-items:center;flex:1;min-width:0}
 .og.on{display:flex}
 .c{display:flex;align-items:center;gap:6px;min-width:0}
@@ -112,15 +112,15 @@ kbd:empty{display:none}
 #panel button,#panel select,#panel input[type=number]{padding-top:3px;padding-bottom:3px}
 .card h3{margin:0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .rst{padding:0 5px;font-size:12px;line-height:18px;color:var(--muted);background:none;border-color:transparent}
-#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) 56px}
+#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) var(--numw,56px)}
 #panel .c>button{padding-left:4px;padding-right:4px}
 .pop .c input[type=color]{width:100%;min-width:0;height:26px;padding:0 2px}
 #panel .c.two{grid-template-columns:76px minmax(0,1fr)}
-#panel .c.col{grid-template-columns:76px minmax(0,1fr) 56px 34px}
+#panel .c.col{grid-template-columns:76px minmax(0,1fr) var(--numw,56px) 34px}
 #panel .c.col input[type=color]{padding:0 2px;height:26px}
 #clipState:empty{display:none}
 #panel .c input[type=range]{width:100%}
-#panel .c select,#panel .c input[type=color]{width:100%;min-width:0}
+#panel .c select,#panel .c input[type=color]{width:100%;min-width:0} #panel .c select{padding-left:4px;padding-right:0}
 .btns{display:flex;gap:6px}
 .btns button{flex:1;min-width:0;padding:4px 6px}
 
@@ -141,7 +141,7 @@ kbd:empty{display:none}
 #setBody.finding h3{margin-top:0}
 @media (max-width:640px){#popSettings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #setFind{grid-column:1} #setNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
 .pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) 62px}
+.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) var(--numw,62px)}
 .pop .c.two{grid-template-columns:132px minmax(0,1fr)}
 .pop .c input[type=range],.pop .c input[type=text],.pop .c select{width:100%;min-width:0}
 .pop .c.chk{display:flex;align-items:flex-start}
@@ -234,12 +234,12 @@ body:not(.tags) .tk{display:none !important}
   border-bottom:1px solid var(--line);z-index:1}
 #selBar[hidden],#selGrid[hidden]{display:none}
 #genBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:2} #genBar .grow{flex:1}
-#popGen{width:460px} #popGen textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#popGen{width:460px} #popGen textarea,.xwrap textarea{width:100%;box-sizing:border-box;display:block;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:12px;color:var(--muted);margin-top:2px}
 #inpBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1} #inpBar .grow{flex:1}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList,#popSettings textarea[data-k],#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#popSettings textarea[data-k],#atSkipList,#pmCap textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -273,7 +273,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
-#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details{display:grid;gap:6px}
+#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details>*+*{margin-top:6px}
 #tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
@@ -281,9 +281,10 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0}
+/* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
-#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap code{color:var(--text)}
+#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #onlyChips,#skipChips{max-height:80px} #suggAct .actrow{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
@@ -293,6 +294,9 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
 .tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
 .tsec.rest{flex:1}
+/* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
+   status bar and the part below it keeps a place. */
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden} #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -348,7 +352,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #impMissBox{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);padding:4px 2px 0} #impMissBox[hidden]{display:none}
 #impMissBox button{border:1px dashed #58c4b0;border-radius:10px;padding:0 8px;background:none;font-size:12px;line-height:1.6}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
-#ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
+#ctx{position:fixed;z-index:62;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
 #ctx button{justify-content:flex-start;text-align:left;white-space:normal}
 #tagBar{position:absolute;width:2px;background:#fff;box-shadow:0 0 0 1px #0008;pointer-events:none;z-index:1}
 body.alt #tagBox textarea:not([readonly]){cursor:grab}
@@ -392,7 +396,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl textarea{font:inherit;line-height:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
+#setBody .c{grid-template-columns:170px minmax(0,1fr) var(--numw,62px)} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.two.long{grid-template-columns:minmax(0,1fr)} #setBody .c.chk{display:flex}
 #popExport{width:540px;gap:6px}
 #popTr{width:540px}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
@@ -406,6 +410,20 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}
 #ctx hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
+
+/* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:26px} .tbox.haxbtn .tback{padding-right:26px}
+.xbtn{position:absolute;top:3px;right:3px;z-index:1;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
+#bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 40px #000c}
+#bigText[hidden]{display:none}
+#bigBar{display:flex;align-items:center;gap:6px;padding:4px 5px 4px 10px;border-bottom:1px solid var(--line);cursor:move;user-select:none;font-size:12.5px;flex:none} #bigBar .grow{flex:1}
+#bigBody{flex:1;min-height:0;display:flex;padding:8px 8px 14px}
+#bigBody>.bigin{flex:1;min-width:0;min-height:0;height:auto!important;width:auto}
+#bigBody>.xwrap.bigin textarea{height:100%!important;resize:none}
+#acLive{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap} #acLiveNote{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -548,10 +566,10 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="selBar" hidden>
     <button id="bSelPrev" class="ic"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b id="selCount"></b><button id="bSelNext" class="ic"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
     <span id="selName" class="note"></span><span class="grow"></span>
-    <span class="seg"><button id="bShowOne" class="on">One</button><button id="bShowAll">All selected</button></span>
+    <span class="seg"><button id="bShowOne" class="on">Show one</button><button id="bShowAll">All selected</button></span>
   </div>
   <div id="selGrid" hidden></div>
-  <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold to see it before</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
+  <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold for original</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
   <div id="genBar" hidden><b id="genSay">Working…</b><span class="grow"></span><button id="bGenStop">Stop</button></div>
   <div id="cropBar" hidden>
     <label>X<input type="text" id="cropX" inputmode="numeric" aria-label="Left edge, in pixels"></label><label>Y<input type="text" id="cropY" inputmode="numeric" aria-label="Top edge, in pixels"></label>
@@ -584,7 +602,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </section>
   <section class="card" data-keys="pasteMode">
     <h3>Copy mask between images <button class="rst">↺</button></h3>
-    <div class="btns"><button id="bCopy">Copy</button><button id="bPaste">Paste</button><button id="bPastePrev">From prev</button></div>
+    <div class="btns"><button id="bCopy">Copy</button><button id="bPaste">Paste</button><button id="bPastePrev">Paste previous</button></div>
     <label class="c two"><span>Paste as</span><select data-k="pasteMode">
       <option value="replace">Replace mask</option><option value="add">Add to mask</option>
       <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></label>
@@ -593,7 +611,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <section class="card" data-keys="blurPx thrLevel">
     <h3>Whole mask <button class="rst">↺</button></h3>
     <div class="c"><button id="bBlur">Blur</button><input type="range" data-k="blurPx" min="1" max="100" step="1"><input type="number" data-k="blurPx" min="1" max="500" step="1"></div>
-    <div class="c"><button id="bThr">B &amp; W</button><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></div>
+    <div class="c"><button id="bThr">Threshold</button><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></div>
     <div class="btns"><button id="bInvert">Invert</button><button id="bClear">Clear</button><button id="bFillAll">Fill all</button><button id="bDelete">Delete file</button></div>
   </section>
 </aside>
@@ -675,12 +693,14 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
-      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Usual ones</button></div>
+      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button></div>
       <textarea id="acSystem" rows="9" spellcheck="false" aria-label="Instructions for the model (the system prompt)"></textarea>
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
+      <div id="acCtxWarn" class="ph" hidden></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
       <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
         <div class="ph">An empty box leaves that setting to the model or its server.</div>
@@ -696,13 +716,17 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
           <label><span>Mirostat</span><select data-k="acMiro"><option value="0">Off</option><option value="1">Mirostat</option><option value="2">Mirostat 2</option></select></label>
           <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
           <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
-          <label><span>Thinking</span><select data-k="acThink"><option value="auto">As the model decides</option><option value="off">Off</option><option value="on">On</option></select></label>
+          <label><span>Thinking</span><select data-k="acThink"><option value="auto">Default</option><option value="off">Off</option><option value="on">On</option></select></label>
         </div>
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
-        <div class="btns"><button id="bAcAdvReset">Leave all of these to the model</button></div>
+        <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
+      <details id="acLiveBox"><summary>Live feed</summary>
+        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
+        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveClear">Clear</button></div>
+      </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
       <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>
@@ -746,7 +770,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
   <h3>Language</h3>
-  <label class="c two"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
+  <label class="c two long"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
@@ -770,19 +794,19 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
   <h3>Backups</h3>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
-  <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
+  <label class="c two long"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
   <h3>Other folders</h3>
   <label class="c two"><span>Crop originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
   <label class="c two"><span>Duplicates go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
-  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
+  <div class="btns"><button id="bDupOkReset">Reset “not duplicates” marks</button></div>
   <h3>Renaming</h3>
   <label class="c chk"><input type="checkbox" data-k="renOne"><span>When renaming, number sub-folders in one run</span></label>
   </section>
   <section data-sec="masks" data-name="Masks">
   <h3>Where masks are kept</h3>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two long"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
   <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
   <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
@@ -805,7 +829,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <h3>Token counts</h3>
-  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two long"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
   <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
   <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
   <div class="note" id="tokState"></div>
@@ -814,7 +838,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <section data-sec="help" data-name="Tag help">
   <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
-  <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
+  <label class="c two long"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
   <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
   <div id="tcState" class="note"></div>
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
@@ -824,7 +848,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="note">These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.</div>
   <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags never suggested"></textarea>
   <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list…</button></div>
-  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
+  <div class="btns"><button id="bAtHereReset">Reset per-image exclusions</button></div>
   <h3>Tag implications</h3>
   <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
   <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
@@ -843,12 +867,12 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
-  <div class="btns"><button id="bRedunReset">Underline again the pairs I dismissed for single images</button></div>
+  <div class="btns"><button id="bRedunReset">Reset dismissed pairs</button></div>
   <div class="note">Scales: two tags that differ only by words of one line here are underlined as possibly redundant (“short hair” beside “long hair”). One scale to a line, its words separated by commas:</div>
   <textarea data-k="redunScales" spellcheck="false" rows="4" aria-label="Scales of words"></textarea>
   <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
   <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
-  <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
+  <div class="btns"><button id="bRedunScalesReset">Restore defaults</button></div>
   </section>
   <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
@@ -875,7 +899,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
-  <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
+  <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
@@ -896,7 +920,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse…</button></div>
-  <div class="btns"><button id="bTgUse" class="primary">Use these</button></div>
+  <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
@@ -922,7 +946,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="lbl">Model (leave empty to use the one the server has loaded)</div>
   <div class="row"><input type="text" id="cnModel" spellcheck="false" list="cnModels" placeholder="the server's own choice"><datalist id="cnModels"></datalist></div>
   <div class="lbl">API key</div>
-  <div class="row"><input type="password" id="cnKey" spellcheck="false" autocomplete="off"><button id="bCnKeyClear" hidden>Forget it</button></div>
+  <div class="row"><input type="password" id="cnKey" spellcheck="false" autocomplete="off"><button id="bCnKeyClear" hidden>Remove key</button></div>
   <div id="cnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your images, their tags and your instructions will be sent to it.</div>
   </div>
   <div id="cnLlama" hidden>
@@ -935,20 +959,25 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
-  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:none"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:none"></div>
   <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
     <div class="agrid" style="margin-top:4px">
       <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
+      <label><span>Micro-batch (0: default)</span><input type="number" id="cnUbatch" min="0" max="65536" step="64"></label>
+      <label><span>Picture tokens at most (0: default)</span><input type="number" id="cnImgTok" min="0" max="65536" step="64"></label>
+      <label><span>Context checkpoints (-1: default)</span><input type="number" id="cnCkpt" min="-1" max="256" step="1"></label>
       <label><span>Threads (0: default)</span><input type="number" id="cnThreads" min="0" max="512" step="1"></label>
       <label><span>Main graphics card</span><input type="number" id="cnMainGpu" min="0" max="64" step="1"></label>
       <label><span>Flash attention</span><select id="cnFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
       <label><span>Memory-map the file</span><select id="cnMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
       <label><span>Lock in memory</span><select id="cnMlock"><option value="off">Off</option><option value="on">On</option></select></label>
       <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Full sliding-window cache</span><select id="cnSwa"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>llama.cpp’s own log</span><select id="cnVerbose"><option value="off">Off</option><option value="on">On</option></select></label>
     </div>
   </details>
   <div class="note" style="margin-top:6px">No program with llama-cpp-python? Datasetup can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
-  <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Look for newer</button></div>
+  <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Check for updates</button></div>
   <div class="btns"><button id="bCnOwn">Set up inside Datasetup</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="cnJob" class="note" hidden></div>
   </div>
@@ -963,7 +992,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <label><span>Number type</span><select id="cnDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
   </div>
   </div>
-  <div class="btns"><button id="bCnUse" class="primary">Use these</button><button id="bCnUnload" hidden>Unload the model</button></div>
+  <div class="btns"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
@@ -1029,7 +1058,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Convert tag names</h3>
   <div class="note">Renames tags from one site’s names to the other’s, in the images Bulk applies to. Nothing is written until you save, and Undo takes it back.</div>
   <label class="c two"><span>From → to</span><select id="convDir"><option value="d2e">Danbooru → e621</option><option value="e2d">e621 → Danbooru</option></select></label>
-  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Tick all</button><button id="bConvNone">Untick all</button></span></div>
+  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Select all</button><button id="bConvNone">Select none</button></span></div>
   <div id="convTable"><table><thead><tr><th></th><th>Tag now</th><th>Becomes</th><th class="n">Images</th></tr></thead><tbody id="convRows"></tbody></table></div>
   <div class="note" id="convNote"></div>
   <div class="btns"><button id="bConvCancel">Cancel</button><button id="bConvGo" class="primary">Convert</button></div>
@@ -1050,7 +1079,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></div>
   <div class="lbl">Workflow file (exported from ComfyUI with Export (API))</div>
   <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse…</button></div>
-  <div class="btns"><button id="bGnUse">Check</button></div>
+  <div class="btns"><button id="bGnUse">Check workflow</button></div>
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
@@ -1093,6 +1122,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="cpRow"><button id="cpCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="cpPaste" class="ic"><svg viewBox="0 0 24 24"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 012 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg></button><span class="grow" id="cpMsg"></span><button id="cpDone">Done</button></div>
 </div>
 <div id="ctx" hidden></div>
+<div id="bigText" hidden><div id="bigBar"><b id="bigName"></b><span class="grow"></span><button id="bBigClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bigBody"></div></div>
 <div id="toast"></div>
 
 <script>
@@ -1110,7 +1140,7 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
+  maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
   tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
@@ -1119,7 +1149,7 @@ const FACTORY = {
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
-  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acMax: 400, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
+  acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acAdvOpen: false, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
   sysPicker: false, listMode: 'list', gridSize: 96, thumbAhead: true, filesW: 230, filtMode: 'all', sortBy: 'name', sortRev: false, filtMatch: 'tag',
@@ -1154,14 +1184,32 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
+/* A number box is as wide as its longest number needs, with room for the browser's up and down arrows, so that no
+   digit is ever hidden behind them. The longest is worked out from the box's own limits and step. Boxes that stand in
+   the third column of a row of the panel share one width, the widest among them, so that the sliders stay in line. */
+const fitCtx = document.createElement('canvas').getContext('2d'), NUM_ARROWS = 24;
+function numChars(o) {
+  const whole = Math.max(...[o.max, o.min].map(v => String(v || '').split('.')[0].length)), dec = (String(o.step || '').split('.')[1] || '').length;
+  return Math.max(3, whole + (dec ? dec + 1 : 0), String(o.value || '').length);
+}
+function fitNumber(o) {
+  if (o.type !== 'number') return;
+  const s = getComputedStyle(o); fitCtx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  const w = Math.ceil(fitCtx.measureText('0'.repeat(numChars(o))).width + (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0) + 2 + NUM_ARROWS);
+  const row = o.parentElement && o.parentElement.classList.contains('c') && !o.parentElement.classList.contains('two') ? o.parentElement : null;
+  if (!row) { o.style.width = w + 'px'; return; }
+  const box = o.closest('#panel, .pop') || row.parentElement; if (w > (parseFloat(box.style.getPropertyValue('--numw')) || 0)) box.style.setProperty('--numw', w + 'px');
+  o.style.width = '100%';
+}
 function showValue(k) {
-  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; });
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o.type === 'checkbox') o.checked = !!S[k]; else o.value = S[k]; fitNumber(o); });
   document.querySelectorAll(`[data-color="${k}"]`).forEach(o => { o.style.background = S[k]; });
 }
 function bindControls() {
   document.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k;
     if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
+    fitNumber(el); el.addEventListener('input', () => fitNumber(el));
     el.addEventListener(el.type === 'text' || el.tagName === 'TEXTAREA' ? 'change' : 'input', () => {
       let v;
       if (el.type === 'checkbox') v = el.checked;
@@ -1179,6 +1227,7 @@ function bindControls() {
     const name = el.closest('.c') && el.closest('.c').querySelector('span');
     if (name && !name._reset) { name._reset = true; name.addEventListener('dblclick', (e) => { e.preventDefault(); resetKeys([k]); toast(ltf('Reset to {value}.', { value: JSON.stringify(S[k]) })); }); }
   });
+  document.querySelectorAll('input[type=number]').forEach(el => { fitNumber(el); if (!el.dataset.k) el.addEventListener('input', () => fitNumber(el)); });
 }
 function setSetting(k, v) { S[k] = v; saveSettings(); showValue(k); onSetting(k); }
 function resetKeys(keys) { for (const k of keys) setSetting(k, defaultOf(k)); }
@@ -1413,7 +1462,7 @@ async function maskPlaceChanged() {
       + (was.lane ? ltn(masks.length, 'Move it to the new place and name, for example {from} → {to}? Left as it is, it no longer counts as a mask.', 'Move them to the new place and name, for example {from} → {to}? Left as they are, they no longer count as masks.', eg)
         : ltn(masks.length, 'Move it to the new place and name, for example {from} → {to}? Left as it is, it no longer counts as a mask, and is listed as images.', 'Move them to the new place and name, for example {from} → {to}? Left as they are, they no longer count as masks, and are listed as images.', eg))
       + (deep ? '\n\n' + ltn(deep, '{n} of them is in sub-folders, which are not listed now but are moved as well.', '{n} of them are in sub-folders, which are not listed now but are moved as well.') : ''),
-      [['move', one ? lt('Move it') : ltf('Move {n} masks', { n: masks.length }), true], ['leave', lt('Leave them')], ['cancel', lt('Cancel')]]);
+      [['move', one ? lt('Move it') : ltf('Move {n} masks', { n: masks.length }), true], ['leave', lt('Keep')], ['cancel', lt('Cancel')]]);
     if (a === 'cancel' || !a) { back(); return; }
     move = a === 'move';
   }
@@ -3122,7 +3171,7 @@ async function erSetup() {
   const what = !j.python && !j.model ? ltf('Datasetup will make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms) and download the LaMa model ({mb} MB), into its own folder.', { mb: j.mb || 208 })
     : !j.python ? lt('Datasetup will make a Python environment with onnxruntime (Microsoft’s, MIT License; with an NVIDIA card the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries under NVIDIA’s own licence terms), into its own folder.')
     : !j.model ? ltf('Datasetup will download the LaMa model ({mb} MB), into its own folder.', { mb: j.mb || 208 }) : 'Datasetup will , into its own folder.';
-  if (await ask(what + (j.model ? '' : ' ' + lt('LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.')) + ' ' + lt('This needs an internet connection.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(what + (j.model ? '' : ' ' + lt('LaMa is by Samsung AI and others, under the Apache License 2.0; the file is the ONNX form published by Carve on Hugging Face.')) + ' ' + lt('This needs an internet connection.'), [['yes', lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   try { erShow(await erApi('/api/eraser/setup', 'POST')); } catch (e) { toast(ltf('Could not start: {error}', { error: e.message }), true); }
 }
 async function inpErase() {
@@ -3188,7 +3237,7 @@ async function inpGenerate() {
   if (!gnInfo || !gnInfo.ready || gnInfo.reached === false) { $('popGen').hidden = false; toast((gnInfo && gnInfo.problems && gnInfo.problems[0]) || lt('ComfyUI is not set up yet.'), true); return; }
   const area = inpArea(d); if (!area) { toast(lt('Mark what to fill first: paint over it with the Inpaint brush, or make a selection.'), true); return; }
   if (gnInfo.remote && S.gnRemoteOk !== gnInfo.url) {
-    if (await ask(ltf('ComfyUI is at {url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?', { url: gnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('ComfyUI is at {url}, which is not this computer or your local network. The image, the mask and your prompt will be sent there. Go ahead?', { url: gnInfo.url }), [['yes', lt('Send'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('gnRemoteOk', gnInfo.url);
   }
   const e = d.entry; closePops();
@@ -3222,7 +3271,7 @@ async function inpKeep() {
   const where = !S.backup ? lt('Backups are switched off, so the image as it is now will be gone.')
     : sub ? (other ? ltf('The image as it is now is kept in the folder “{sub}”.', bak) : ltf('The image as it is now is kept in the folder “{sub}”, unless a copy is there already.', bak))
     : (other ? ltf('The image as it is now is kept as {name}.bak.', bak) : ltf('The image as it is now is kept as {name}.bak, unless a copy is there already.', bak));
-  if (await ask((other ? ltf('Write the erased picture as {to}, in place of {name}?', { to, name: e.name }) : ltf('Write the erased picture as {to}?', { to })) + ' ' + where, [['yes', lt('Write it'), true], ['no', lt('Not yet')]]) !== 'yes') return;
+  if (await ask((other ? ltf('Write the erased picture as {to}, in place of {name}?', { to, name: e.name }) : ltf('Write the erased picture as {to}?', { to })) + ' ' + where, [['yes', lt('Write file'), true], ['no', lt('Not yet')]]) !== 'yes') return;
   await withBusy(lt('Writing…'), async () => {
     const name = await backend.replaceImage(e, p.blob, !!S.backup); dup.info.delete(e.rel);
     if (p.orig && p.orig !== d.bmp) { try { p.orig.close(); } catch (err) {} }
@@ -3243,7 +3292,7 @@ function inpRename(e, name) {
 function wireInpaint() {
   $('bInpErase').onclick = inpErase; $('bInpClear').onclick = inpClear;
   $('bErSetup').onclick = erSetup; $('bErCancel').onclick = async () => { try { erShow(await erApi('/api/eraser/cancel', 'POST')); } catch (e) {} };
-  $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
+  $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
   $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
   const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
@@ -3325,7 +3374,7 @@ async function samOwn() {
   const terms = hasModel ? '' : '\n\n' + lt('The model is Meta’s and is downloaded under Meta’s SAM License, which is not an open-source licence. It forbids, among other things, military or warfare, weapons, nuclear and espionage uses, and allows copies to be passed on only under the same licence. Read it in full at https://github.com/facebookresearch/sam3/blob/main/LICENSE . By continuing you accept those terms.');
   const text = whole ? lt('Switch SAM to Datasetup’s own set-up?') + from
     : what + from + terms + (terms ? '' : ' ' + lt('Go ahead?'));
-  if (await ask(text, [['yes', whole ? lt('Switch') : terms ? lt('Accept and set it up') : lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(text, [['yes', whole ? lt('Switch') : terms ? lt('Accept and set up') : lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSam').hidden = false; samTyped = false;
   try { samShow(await samApi('/api/sam/setup?' + new URLSearchParams({ model }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
@@ -3334,7 +3383,7 @@ async function samRemove() {
   const j = samInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
   const text = (j.own_gb ? ltf('Delete the Python environment and model that Datasetup set up for itself, freeing about {gb} GB?', { gb: j.own_gb }) : lt('Delete the Python environment and model that Datasetup set up for itself?')) + ' '
     + (inUse ? lt('SAM is running from it now, so SAM will stop working until you name another program’s folder or set it up again.') : lt('The installation you named above is not touched, and SAM keeps working from it.'));
-  if (await ask(text, [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(text, [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popSam').hidden = false;
   await withBusy(lt('Deleting…'), async () => {
     try { samShow(await samApi('/api/sam/remove', 'POST')); toast(lt('Datasetup’s own set-up was deleted.')); }
@@ -3804,7 +3853,7 @@ function renderHl() {
     words.addEventListener('pointerup', () => { if (set && Math.abs(words.offsetHeight - set) > 2) { g.h = words.offsetHeight; saveSettings(); size(); } });
     tog.onclick = () => { if (g.open || g.h) { g.open = false; delete g.h; } else g.open = true; saveSettings(); size(); };
     del.onclick = async () => {
-      if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+      if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove'), true], ['no', lt('Cancel')]]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
     row.append(on, col, name, words, tog, del); list.append(row); size();
@@ -4121,6 +4170,7 @@ function textMatch(e, q) {
 /* Read every text file once, so the filter can look through them. */
 function loadAllTexts() {
   if (allTextsState) return allTextsPromise;
+  if (!backend) { allTextsState = 2; return allTextsPromise = Promise.resolve(); }      // no folder is open, so there is nothing to read
   allTextsState = 1;
   const era = textsEra;
   allTextsPromise = (async () => {
@@ -4257,7 +4307,7 @@ async function applyBulk(label, entries, kind, fn, sure) {
     const after = fn(T.text, e); if (after !== T.text) items.push({ e, kind, before: T.text, after });
   }
   if (!items.length) { toast(ltn(entries.length, 'Nothing to change: {label} makes no difference to that image.', 'Nothing to change: {label} makes no difference to those images.', { label: label.toLowerCase() })); return 0; }
-  if (sure && items.length > 1 && await ask(ltn(items.length, '{label}: this will change {n} image. Nothing is written until you save, and Undo takes it back.', '{label}: this will change {n} images. Nothing is written until you save, and Undo takes it back.', { label }), [['yes', lt('Do it'), true], ['no', lt('Cancel')]]) !== 'yes') return 0;
+  if (sure && items.length > 1 && await ask(ltn(items.length, '{label}: this will change {n} image. Nothing is written until you save, and Undo takes it back.', '{label}: this will change {n} images. Nothing is written until you save, and Undo takes it back.', { label }), [['yes', lt('Apply'), true], ['no', lt('Cancel')]]) !== 'yes') return 0;
   for (const it of items) { const T = textState(it.e)[it.kind]; T.undo.push({ text: T.text, c: 0 }); if (T.undo.length > 300) T.undo.shift(); T.redo.length = 0; T.at = 0; T.text = it.after; }
   bulkUndo.push({ label, again: langAgain(label), items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0;
   afterBulk(items);
@@ -4682,13 +4732,13 @@ async function tgOwn() {
     : ltf('Datasetup will make a Python environment with onnxruntime (with an NVIDIA card: the graphics-card build, which brings NVIDIA’s CUDA and cuDNN libraries with it, about 1 GB to download) and download the model {id} ({gb} GB), into its own folder. This needs an internet connection and can take several minutes.', { id: m.id, gb: m.gb });
   const terms = (m.have ? '' : '\n\n' + ltf('The model comes from {repo} on Hugging Face, under the {licence}.', { repo: m.repo, licence: licenceWords(m.licence) }) + ' ' + m.about)
     + (j.python ? '' : '\n\n' + lt('onnxruntime is Microsoft’s, under the MIT License. NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.'));
-  if (await ask(what + (j.model_setting ? ' ' + lt('The tagger will then use this model instead of the one you named.') : '') + terms, [['yes', j.python ? lt('Download it') : lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(what + (j.model_setting ? ' ' + lt('The tagger will then use this model instead of the one you named.') : '') + terms, [['yes', j.python ? lt('Download it') : lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popTag').hidden = false; tgTyped = false;
   try { tgShow(await samApi('/api/tagger/setup?' + new URLSearchParams({ get: m.id }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function tgRemoveOne() {
   const m = tgChosen(); if (!MS || !m || !m.have) return;
-  if (await ask(ltf('Delete the downloaded model {id}, freeing about {gb} GB? It can be downloaded again later.', { id: m.id, gb: m.gb }), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(ltf('Delete the downloaded model {id}, freeing about {gb} GB? It can be downloaded again later.', { id: m.id, gb: m.gb }), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popTag').hidden = false;
   await withBusy(lt('Deleting…'), async () => { tgShow(await samApi('/api/tagger/remove?id=' + encodeURIComponent(m.id), 'POST')); toast(ltf('{id} was deleted.', { id: m.id })); });
 }
@@ -4697,7 +4747,7 @@ async function tgRemove() {
   const j = tgInfo || {}, inUse = j.uses_own_python || j.uses_own_model;
   const text = (j.own_gb ? ltf('Delete the Python environment and every model that Datasetup fetched for the tagger, freeing about {gb} GB?', { gb: j.own_gb }) : lt('Delete the Python environment and every model that Datasetup fetched for the tagger?')) + ' '
     + (inUse ? lt('The tagger is running from it now, so auto-tagging will stop working until you set it up again.') : lt('What you named above is not touched, and the tagger keeps working from it.'));
-  if (await ask(text, [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask(text, [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popTag').hidden = false;
   await withBusy(lt('Deleting…'), async () => {
     try { tgShow(await samApi('/api/tagger/remove', 'POST')); toast(lt('Datasetup’s own set-up for the tagger was deleted.')); }
@@ -4714,7 +4764,7 @@ function wireAuto() {
   $('tgPick').onchange = tgPickShow; $('bTgRemoveOne').onclick = tgRemoveOne;
   $('atModel').onchange = async () => { const id = $('atModel').value; $('atModel').blur(); if (!id) return; try { tgShow(await samApi('/api/tagger/pick?id=' + encodeURIComponent(id), 'POST')); } catch (e) { toast(e.message, true); } };
   $('atSkipList').onchange = () => setSetting('atSkip', joinTags([...new Set(tagsOf($('atSkipList').value.replace(/\\/g, '')))]));
-  $('bAtSkipClear').onclick = async () => { const n = tagsOf(S.atSkip).length; if (n && await ask(ltn(n, 'Empty the list of tags never suggested? The {n} tag on it would be suggested again.', 'Empty the list of tags never suggested? The {n} tags on it would be suggested again.'), [['yes', lt('Empty it'), true], ['no', lt('Cancel')]]) === 'yes') setSetting('atSkip', ''); };
+  $('bAtSkipClear').onclick = async () => { const n = tagsOf(S.atSkip).length; if (n && await ask(ltn(n, 'Empty the list of tags never suggested? The {n} tag on it would be suggested again.', 'Empty the list of tags never suggested? The {n} tags on it would be suggested again.'), [['yes', lt('Clear'), true], ['no', lt('Cancel')]]) === 'yes') setSetting('atSkip', ''); };
   $('bAtHereReset').onclick = () => { const n = Object.keys(S.atSkipHere || {}).length; setSetting('atSkipHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   showSkipList();
   $('bTgUse').onclick = tgUse; $('bTgOwn').onclick = tgOwn; $('bTgCancel').onclick = tgCancel; $('bTgRemove').onclick = tgRemove;
@@ -4762,12 +4812,13 @@ function acSampling() {
   if (S.acThink !== 'auto') out.think = S.acThink;
   return out;
 }
-async function captionOne(e) {
+async function captionOne(e, run) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }, acSampling())) });
+    body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp, run: run || '' }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
   const j = await r.json(), text = stripThink(j.text);
-  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Length') : lt('the model wrote nothing'));
+  if (j.stopped) { const err = new Error(lt('Stopped.')); err.stopped = true; throw err; }
+  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Max tokens') : lt('the model wrote nothing'));
   return text;
 }
 /* The caption text after a new one is taken in, by the rule for images that already have one. */
@@ -4784,7 +4835,7 @@ async function acGo() {
   if (!cnInfo) await cnRefresh(true);
   if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
   if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
-    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('acRemoteOk', cnInfo.url);
   }
   let list = acTargets(); if (!list.length) { toast(lt('There are no images to caption.'), true); return; }
@@ -4793,18 +4844,19 @@ async function acGo() {
   if (how === 'skip') list = list.filter(e => !textState(e).caption.text.trim());
   if (!list.length) { toast(total === 1 ? lt('This image already has a caption. Change “If captioned” to replace it or add to it.') : ltf('All {n} images already have a caption. Change “If captioned” to replace them or add to them.', { n: total })); return; }
   let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
-  const run = acRun = { n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
-  drawPanels();
+  const run = acRun = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
+  acRuns.add(run.id); drawPanels(); acLivePoll();
   for (const e of todo) {
     if (run.stop || run.era !== textsEra) break;
     try {
-      const text = await captionOne(e); if (run.era !== textsEra) break;
+      acLiveName = e.rel;
+      const text = await captionOne(e, run.id); if (run.era !== textsEra) break;
       if (S.acReview) capNew.set(e.rel, text);
       else { capNew.delete(e.rel); acSet(e, acJoin(textState(e).caption.text, text, how), run.items); if (S.acSave) await saveTexts(e); }
-    } catch (err) { if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
+    } catch (err) { if (err.stopped) { run.stop = true; break; } if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
     run.i++; showPanels();
   }
-  acRun = null;
+  acRun = null; acLivePoll(true);
   if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), again: () => lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
   drawPanels();
   const ok = run.i - run.failed;
@@ -4826,9 +4878,11 @@ function drawCap() {
   st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
+  acContextShow();
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
+  if ($('acLiveBox').open !== !!S.acLiveOpen) $('acLiveBox').open = !!S.acLiveOpen;
   const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = set ? ltf('Advanced: sampling, penalties, seed, thinking ({n} set)', { n: set }) : lt('Advanced: sampling, penalties, seed, thinking');
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
@@ -4845,6 +4899,70 @@ function drawCap() {
   $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? lt('Replace caption') : lt('Use as caption');
   $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
   $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
+}
+/* The live feed: what the captioner does and writes, as it happens, asked of the server a few times a second while a
+   run is on and the box is open (in the tab, or in the pop-up text box). Nothing in it is taken away: each image has
+   its heading, then what the helper said while it loaded the model and read the picture, then the thinking, the
+   caption and how fast it went, and the next image follows under it. Clear empties it. */
+let acLiveTimer = 0, acLiveSeen = '', acLiveName = '', acLogSeen = 0, acFeedSkip = 0;
+const acRuns = new Set();               // the runs this page started: only their captions are shown
+const acFeed = { done: [], cur: null };
+function acLiveWanted() { return $('acLiveBox').open || !!(big && big.el.contains($('acLive'))); }
+function acLiveBody(j) {
+  const mark = (s) => '— ' + s + ' —\n';
+  if (j.thinking) return mark(lt('Thinking')) + j.thinking.trim() + (j.text ? '\n\n' + mark(lt('Caption')) + j.text.replace(/^\s+/, '') : '');
+  let t = j.text.replace(/^\s*<think(ing)?>\s*/i, ''); const at = t.search(/<\/think(ing)?>/i);
+  if (at >= 0) return mark(lt('Thinking')) + t.slice(0, at).trim() + '\n\n' + mark(lt('Caption')) + t.slice(at).replace(/^<\/think(ing)?>\s*/i, '');
+  return t;
+}
+function acLiveSpeed(j) {
+  return (j.wait ? ltf('First token after {s} s', { s: j.wait }) + ' · ' : '') + (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
+    + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '');
+}
+function acFeedBlock(c) { return '=== ' + c.name + ' ===\n' + c.lines.join('\n') + (c.body ? (c.lines.length ? '\n\n' : '') + c.body : '') + (c.foot ? '\n\n' + c.foot : ''); }
+function acLiveShow() {
+  const box = $('acLive'), text = acFeed.done.concat(acFeed.cur ? [acFeedBlock(acFeed.cur)] : []).join('\n\n\n'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
+}
+async function acLivePoll(once) {
+  clearTimeout(acLiveTimer); acLiveTimer = 0;
+  if (!MS || !acLiveWanted()) return;
+  try {
+    const j = await (await api('/api/caption/live?after=' + acLogSeen)).json();
+    if (j.n && j.n !== acFeedSkip && acRuns.has(j.run)) {
+      if (!acFeed.cur || acFeed.cur.n !== j.n) {
+        if (acFeed.cur) { acFeed.done.push(acFeedBlock(acFeed.cur)); if (acFeed.done.length > 80) acFeed.done.shift(); }
+        acFeed.cur = { n: j.n, name: acLiveName || lt('caption'), lines: j.worker ? [] : [lt('Waiting for the model…')], body: '', foot: '' };
+      }
+      const c = acFeed.cur;
+      for (const [k, line] of j.lines || []) if (k > acLogSeen) { acLogSeen = k; c.lines.push(line); }
+      c.body = acLiveBody(j); c.foot = j.done ? acLiveSpeed(j) : '';
+    }
+    acLiveShow();
+    $('acLiveNote').textContent = !acFeed.cur ? lt('Nothing has happened yet. Start a caption and what the captioner does and writes appears here.') : acFeed.cur.n === j.n ? acLiveSpeed(j) : acFeed.cur.foot;
+  } catch (e) {}
+  if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
+}
+/* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
+   model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
+function acContextShow() {
+  const c = cnInfo && cnInfo.context && cnInfo.context.value ? cnInfo.context : null, box = $('acCtxBox'), el = $('acCtx'), warn = $('acCtxWarn');
+  box.hidden = !c; warn.hidden = true; if (!c) return;
+  if (document.activeElement !== el || el.readOnly) el.value = c.value;
+  el.readOnly = c.kind !== 'set'; fitNumber(el);
+  $('acCtxNote').textContent = c.kind === 'loaded' ? lt('tokens, as the server loaded the model') : c.kind === 'set' ? lt('tokens, for all the model holds') : lt('tokens at most, for this model');
+  const holds = lt('The context is everything the model holds for one caption, in tokens: the instructions, the picture, its thinking and the caption.');
+  box.title = holds + ' ' + (c.kind === 'set' ? lt('It has to be larger than Max tokens. Changing it loads the model again, and a larger one takes more memory.')
+    : c.kind === 'loaded' ? lt('This is what the model’s server loaded the model with. Change it in that program, where the model is loaded.')
+    : c.kind === 'model' ? lt('This is the most the model can take, as its files say. It cannot be changed.')
+    : lt('This is the most the model can take. Its server may have loaded it with less; change that in that program.'));
+  if (c.kind === 'max' ? S.acMax > c.value : S.acMax >= c.value) { warn.hidden = false; warn.textContent = ltf('Max tokens ({max}) leaves no room in the context ({context}) for the instructions and the picture. Lower Max tokens, or raise the context.', { max: S.acMax, context: c.value }); }
+}
+async function acContextSet() {
+  const el = $('acCtx'), v = clamp(parseInt(el.value, 10) || 0, 1024, 262144);
+  if (!cnInfo || !cnInfo.context || cnInfo.context.kind !== 'set' || v === cnInfo.context.value) { acContextShow(); return; }
+  try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ctx: v, quick: true }) })).json()); toast(lt('The context is changed. The model loads again with the next caption.')); }
+  catch (e) { toast(e.message, true); acContextShow(); }
 }
 /* ----- setting the captioner up: the address of a server, or a model's files and a Python that can run them */
 function openCaptioner() { closePops(); $('popCap').hidden = false; cnTyped = false; cnRefresh(true); }
@@ -4869,7 +4987,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.log ? 'on' : 'off';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -4878,6 +4996,8 @@ function cnShow(j) {
   $('cnRemote').hidden = !j.remote;
   const prob = $('cnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.warnings || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--warn)'; prob.append(d); }
+  if ((j.devices || []).length && !(j.warnings || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltf('It can run on: {devices}', { devices: j.devices.join('; ') }); prob.append(d); }
   for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
   if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltn(j.models.length, 'The server offers {n} model: {list}', 'The server offers {n} models: {list}', { list: j.models.slice(0, 6).join(', ') + (j.models.length > 6 ? '…' : '') }); prob.append(d); }
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
@@ -4901,9 +5021,9 @@ async function cnUse(extra) {
   if (!MS) return;
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
-    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
-    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, log: $('cnVerbose').value === 'on' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
@@ -4911,8 +5031,8 @@ async function cnUse(extra) {
 /* What the own set-up's button would do, given the version chosen beside it. */
 function cnOwnShow() {
   const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
-  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
-  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
+  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : j.own_needs_nvidia && !other ? lt('Install NVIDIA’s CUDA libraries (about 700 MB)') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
+  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other && !j.own_needs_nvidia);
 }
 async function cnLook() {
   await withBusy(lt('Asking GitHub…'), async () => { const r = await samApi('/api/captioner/versions', 'POST'); if (r.error) { toast(r.error, true); return; } cnVersions = r.versions || []; if (cnInfo) cnShow(cnInfo);
@@ -4921,31 +5041,40 @@ async function cnLook() {
 async function cnOwn() {
   if (!MS) return;
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
+  if (j.own_ready && !other && j.own_needs_nvidia) {
+    if (await ask(lt('Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    $('popCap').hidden = false; cnTyped = false;
+    try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version: '' }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
+    return;
+  }
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
-    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
-  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
   try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
-  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false;
   await withBusy(lt('Deleting…'), async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast(lt('Datasetup’s own set-up for GGUF models was deleted.')); } catch (e) { await cnRefresh(true); throw e; } });
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
+  $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
-  for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
-  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
+  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv', 'cnSwa', 'cnVerbose']) $(id).oninput = () => { cnTyped = true; };
+  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS) cnRefresh(!cnInfo); };
+  $('acCtx').onchange = acContextSet; $('acCtx').oninput = () => fitNumber($('acCtx')); document.querySelector('[data-k=acMax]').addEventListener('input', acContextShow);
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
-  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast(lt('The instructions are back to the usual ones.')); };
-  $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; } };
+  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast(lt('The instructions are back to the default.')); };
+  $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; api('/api/caption/stop?run=' + acRun.id, { method: 'POST' }).catch(() => {}); } };
   $('acNew').oninput = () => { const c = curEntry(); if (c && capNew.has(c.rel)) capNew.set(c.rel, $('acNew').value); };
   $('bAcUse').onclick = () => acApply([curEntry()], 'replace'); $('bAcAdd').onclick = () => acApply([curEntry()], 'append');
   $('bAcDrop').onclick = () => { const c = curEntry(); if (c) capNew.delete(c.rel); showPanels(); };
@@ -5448,7 +5577,7 @@ function dupNot(s) {
 async function dupAway(sets) {
   const sub = dupSub(), going = sets.flatMap(s => s.members.filter(e => e !== s.best));
   if (!going.length) return;
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   const names = going.slice(0, 8).map(e => e.rel).join('\n') + (going.length > 8 ? '\n' + ltf('… and {n} more', { n: going.length - 8 }) : '');
   const q = ltn(going.length, 'Put this image away?', 'Put these {n} images away?') + `\n\n${names}\n\n` + ltf('Each is moved, with its mask, tags and caption, into the folder “{sub}” beside it. Nothing is deleted: move the files back by hand to have them listed again.', { sub });
   if (await ask(q, [['yes', going.length === 1 ? lt('Put it away') : ltf('Put {n} away', { n: going.length }), true], ['no', lt('Cancel')]]) !== 'yes') return;
@@ -5741,8 +5870,8 @@ async function recCheck() {
   if (!found.length) { if (gone) { try { await recStore.clear(); } catch (e) {} } return; }
   const rels = [...new Set(found.map(x => x.rel))], when = new Date(Math.max(...found.map(x => x.time)));
   const names = rels.slice(0, 8).map(r => r + ' (' + found.filter(x => x.rel === r).map(x => x.kind === 'mask' ? lt('mask') : x.kind === 'tags' ? lt('tags') : x.kind === 'caption' ? lt('caption') : x.kind).join(', ') + ')').join('\n') + (rels.length > 8 ? '\n' + ltf('… and {n} more', { n: rels.length - 8 }) : '');
-  const a = await ask(ltn(rels.length, 'Unsaved work from an earlier time was found for one image in this folder, last changed {when}:', 'Unsaved work from an earlier time was found for {n} images in this folder, last changed {when}:', { when: when.toLocaleString() }) + '\n\n' + names + '\n\n' + lt('Bring it back? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.'),
-    [['back', lt('Bring it back'), true], ['drop', lt('Discard it')], ['later', lt('Not now')]]);
+  const a = await ask(ltn(rels.length, 'Unsaved work from an earlier time was found for one image in this folder, last changed {when}:', 'Unsaved work from an earlier time was found for {n} images in this folder, last changed {when}:', { when: when.toLocaleString() }) + '\n\n' + names + '\n\n' + lt('Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.'),
+    [['back', lt('Restore'), true], ['drop', lt('Discard')], ['later', lt('Not now')]]);
   if (a === 'drop') { await recForget(); return; }
   if (a !== 'back') { rec.held = new Set(found.map(x => x.rel + '\n' + x.kind)); return; }
   let n = 0, skipped = 0;
@@ -5932,7 +6061,7 @@ async function exGo() {
   if (!exNameOk(kind, name)) { toast(kind === 'beside' ? ltf('“{name}” cannot be used as the ending of a file name.', { name }) : ltf('“{name}” cannot be used as part of a folder’s name.', { name }), true); return; }
   if (!exRepOk()) { toast(lt('That cannot be part of a folder’s name.'), true); return; }
   if (exServer() ? !dest : !ex.handle) { toast(exServer() ? lt('Name the folder to export into.') : lt('Choose the folder to export into.'), true); return; }
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. Save them first, so that the export holds them?'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. Save them first, so that the export holds them?'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   ex.busy = true; const opt0 = {};
   try {
     const run = exServer() ? exRunServer : exRunHere, rep = exRepDir();
@@ -6128,7 +6257,7 @@ function renOpen() {
 }
 async function renSaved() {
   if (!anyDirty()) return true;
-  const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]);
+  const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]);
   if (a !== 'save') return false; await saveAll(); return !anyDirty();
 }
 async function renGo() {
@@ -6150,7 +6279,7 @@ async function renUndo() {
   for (const [was, now] of last.pairs) { const e = byRel.get(now); if (e) plan.push({ e, stem: splitExt(was.slice(was.lastIndexOf('/') + 1))[0] }); }
   const gone = last.pairs.length - plan.length;
   if (!plan.length) { await ask(lt('None of the renamed images is in the list any more (sub-folders or a filter of the list may be why), so there is nothing to put back.'), [['ok', lt('OK'), true]]); return; }
-  const a = await ask(ltn(plan.length, 'Give the image renamed on {when} its old name back?', 'Give the {n} images renamed on {when} their old names back?', { when: new Date(last.when).toLocaleString() }) + `\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}` + (plan.length > 1 ? '\n' + ltf('… and {n} more', { n: plan.length - 1 }) : '') + (gone ? '\n\n' + ltn(gone, '{n} of them is not in the list now and stays as it is.', '{n} of them are not in the list now and stay as they are.') : ''), [['yes', lt('Put the old names back'), true], ['no', lt('Cancel')]]);
+  const a = await ask(ltn(plan.length, 'Give the image renamed on {when} its old name back?', 'Give the {n} images renamed on {when} their old names back?', { when: new Date(last.when).toLocaleString() }) + `\n\n${plan[0].e.rel} → ${dirOf(plan[0].e)}${plan[0].stem}${plan[0].e.name.slice(plan[0].e.stem.length)}` + (plan.length > 1 ? '\n' + ltf('… and {n} more', { n: plan.length - 1 }) : '') + (gone ? '\n\n' + ltn(gone, '{n} of them is not in the list now and stays as it is.', '{n} of them are not in the list now and stay as they are.') : ''), [['yes', lt('Restore names'), true], ['no', lt('Cancel')]]);
   if (a !== 'yes') return;
   ren.busy = true;
   try {
@@ -6345,7 +6474,23 @@ function redunMenuAt(e, tags, hit) {
     menu.append(document.createElement('hr'));
   }
   tagMenuItems(menu, me, mark ? null : () => drop(me));
+  clipItems(menu, e.target, me, () => drop(me));
   ctxAt(e, menu);
+}
+/* Cut, Copy and Paste for a menu of ours that takes the place of the browser's on a text box. They act on what is
+   selected in the box; with nothing selected, Cut and Copy take the tag the menu was opened on (`cut` removes it). */
+function clipItems(menu, field, tag, cut) {
+  const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+  const box = field && /^(TEXTAREA|INPUT)$/.test(field.tagName) && !field.readOnly ? field : null, picked = () => box && box.selectionEnd > box.selectionStart ? box.value.slice(box.selectionStart, box.selectionEnd) : '';
+  const put = (text) => navigator.clipboard.writeText(text).catch(() => toast(lt('The browser did not allow the clipboard to be used.'), true));
+  menu.append(document.createElement('hr'));
+  if (box && cut) item(lt('Cut'), () => { const sel = picked(); if (sel) { put(sel); box.focus(); if (!document.execCommand('delete')) { box.setRangeText(''); box.dispatchEvent(new Event('input', { bubbles: true })); } } else { put(tag); cut(); } });
+  item(lt('Copy'), () => put(picked() || tag));
+  if (box) item(lt('Paste'), async () => {
+    let text; try { text = await navigator.clipboard.readText(); } catch (err) { toast(lt('The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.'), true); return; }
+    if (!text) return;
+    box.focus(); if (!document.execCommand('insertText', false, text)) { box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end'); box.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
 }
 function ctxAt(e, menu) {
   menu.hidden = false;
@@ -6368,7 +6513,7 @@ function tagMenuItems(menu, tag, here) {
   else item(ltf('Never suggest “{tag}”', { tag }), () => { skipChange([key], true); toast(ltf('“{tag}” is no longer suggested. The list is under Settings → Tag help.', { tag })); });
 }
 /* A right-click on a tag's chip, in Selected or Dataset tags: the same, without a "this image". */
-function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); ctxAt(e, menu); }
+function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); clipItems(menu, null, tag, null); ctxAt(e, menu); }
 
 /* ============================================================ tag implications */
 /* On the sites the tags come from, some tags imply others: "cat ears" implies "animal ears", a character implies
@@ -6897,7 +7042,7 @@ function wireMoves() {
   $('bTagLines').onclick = () => setSetting('tagLines', !S.tagLines);
   ta.addEventListener('contextmenu', redunMenu);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').hidden && !e.target.closest('#ctx')) $('ctx').hidden = true; }, true);
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.stopPropagation(); } }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ctx').hidden) { $('ctx').hidden = true; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   $('bRedunScalesReset').onclick = () => { resetKeys(['redunScales', 'redunColours', 'redunColourOf']); toast(lt('The built-in scales and colours are back.')); };
   $('bRedunReset').onclick = () => { const n = Object.keys(S.redunHere || {}).length; setSetting('redunHere', {}); toast(n ? ltn(n, 'Forgotten for {n} image.', 'Forgotten for {n} images.') : lt('There were none.')); };
   $('redunList').onchange = () => { const list = []; for (const line of $('redunList').value.split('\n')) { const [a, b] = line.split('|'); if (a && b && normText(a) && normText(b)) list.push(pairKey(a, b)); } setSetting('redunOk', [...new Set(list)]); };
@@ -7114,7 +7259,7 @@ async function cropApply() {
   if (!crop || !doc) return;
   const ref = { iw: doc.iw, ih: doc.ih }, frac = { x: crop.x / ref.iw, y: crop.y / ref.ih, w: crop.w / ref.iw, h: crop.h / ref.ih }, cur = curEntry(), sub = cropSub();
   if (crop.w === ref.iw && crop.h === ref.ih) { toast(lt('The rectangle is the whole image: there is nothing to crop.')); return; }
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved before cropping.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved before cropping.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   await withBusy(lt('Checking the images…'), async () => {
     // ---- 1. check
     let jobs = []; const bad = [], dirNames = new Map(), claimed = new Map();
@@ -7211,7 +7356,7 @@ async function cropRestore() {
     keys.push([e.rel, dirOf(e) + orig]); if (e === cur) shown = dirOf(e) + orig;
   }
   if (missing.length && !plan.length) { toast(missing.length === 1 ? ltf('The original of {name} is not in “{sub}”.', { name: missing[0], sub }) : ltf('None of the originals is in “{sub}”.', { sub }), true); return; }
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. They have to be saved first.'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   const n = keys.length, left = missing.length > 6 ? ltf('{names} and {n} more', { names: missing.slice(0, 6).join(', '), n: missing.length - 6 }) : missing.slice(0, 6).join(', ');
   const lack = missing.length ? '\n\n' + ltn(missing.length, 'Left as it is, because the original is not in “{sub}”: {names}.', 'Left as they are, because the original is not in “{sub}”: {names}.', { sub, names: left }) : '';
   const q = n === 1 ? ltf('Bring back the original of {name}? The cropped image and its mask move into “{sub}”; the tags and caption stay as they are now.', { name: keys[0][0].split('/').pop(), sub }) : ltf('Bring back the originals of these {n} crops? The cropped images and their masks move into “{sub}”; the tags and captions stay as they are now.', { n, sub });
@@ -7349,6 +7494,7 @@ window.addEventListener('keydown', (e) => {
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
+  if (e.key === 'Escape' && big && $('ctx').hidden && $('tc').hidden && !e.defaultPrevented) { bigClose(); return; }      // a menu or the suggestions close first
   if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
@@ -7404,7 +7550,7 @@ const WHEEL_EXTRA = {                                        // actions the whee
 const WHEEL_SHORT = { 'tool.swap': ltx('Brush / eraser'), 'size.down': ltx('Smaller'), 'size.up': ltx('Larger'), 'soft.down': ltx('Harder'), 'soft.up': ltx('Softer'), 'img.prev': ltx('Previous'), 'img.next': ltx('Next'),
   'view.cycle': ltx('Next view'), 'view.peek': ltx('Show / hide'), 'view.fit': ltx('Fit'), 'save': ltx('Save'), 'saveall': ltx('Save all'), 'copy': ltx('Copy mask'), 'paste': ltx('Paste mask'), 'pasteprev': ltx('Paste previous'),
   'smooth': ltx('Smooth'), 'specks': ltx('Specks'), 'sel.invert': ltx('Invert sel.'), 'sel.erase': ltx('Erase in sel.'), 'sam.detect': ltx('Detect'), 'box.clear': ltx('Clear sel.'),
-  'mask.invert': ltx('Invert mask'), 'mask.clear': ltx('Clear mask'), 'mask.fill': ltx('Fill mask'), 'mask.bw': ltx('B & W') };
+  'mask.invert': ltx('Invert mask'), 'mask.clear': ltx('Clear mask'), 'mask.fill': ltx('Fill mask'), 'mask.bw': ltx('Threshold') };
 const WHEEL_AMOUNT = { 'grow': ['growPx', 1, 500], 'shrink': ['growPx', 1, 500], 'smooth': ['smoothPx', 1, 200], 'holes': ['cleanPx', 1, 500], 'specks': ['cleanPx', 1, 500], 'mask.blur': ['blurPx', 0, 200] };
 const WHEEL_ICON = {
   'grow': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'shrink': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
@@ -7586,8 +7732,81 @@ function memToggle() {
   memTimer = setInterval(() => { if ($('popMem').hidden) clearInterval(memTimer); else memPaint(); }, 1000);
 }
 function wireMemory() { $('sMem').onclick = memToggle; }
+/* ============================================================ the pop-up text box */
+/* Every field that can hold a lot of text has a small button in its top right corner. It opens the field in a
+   window that floats over the page, to be moved and sized at will. Nothing is copied: the field itself is moved
+   into the window and back, so its colours, its suggestions, its menu and its Undo are the ones it always has, and
+   a note keeps its place meanwhile. One field at a time. The window does not take the page: the image and the
+   panels stay in use beside it. */
+const BIG_FIELDS = ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'acLive', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg', '[data-k="convMine"]', '[data-k="redunScales"]'];
+const BIG_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+let big = null, bigAt = null;            // while open: { el (what was moved), hole, watch }; where the window was last put
+function bigField(el) { return el.classList.contains('tbox') ? el.querySelector('textarea') : el.querySelector('textarea') || el; }
+/* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
+function bigPlace(wrap) {
+  const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
+  b.style.right = (3 + Math.max(0, ta.offsetWidth - ta.clientWidth - 2)) + 'px';
+}
+function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
+function bigOpen(wrap) {
+  if (big && big.el === wrap) { bigClose(); return; }
+  bigClose();
+  const win = $('bigText'), r = wrap.getBoundingClientRect(), hole = document.createElement('div');
+  hole.className = 'bighole'; hole.style.height = r.height + 'px'; hole.textContent = lt('This text is open in the pop-up text box. Click to bring it back.'); hole.onclick = bigClose;
+  wrap.before(hole); $('bigBody').append(wrap); wrap.classList.add('bigin');
+  $('bigName').textContent = bigName(wrap);
+  win.hidden = false;
+  const w = clamp(S.bigW, 260, innerWidth - 16), h = clamp(S.bigH, 160, innerHeight - 16); win.style.width = w + 'px'; win.style.height = h + 'px';
+  if (bigAt) bigMove(bigAt.x, bigAt.y); else bigBeside(r);
+  big = { el: wrap, hole, watch: setInterval(() => { if (!hole.offsetParent) bigClose(); }, 300) };      // its place went out of sight: a tab, a pop-up or the workspace changed
+  bigField(wrap).focus(); bigPlace(wrap);
+  if (wrap.contains($('acLive'))) acLivePoll(!acRun);
+}
+function bigMove(x, y) { const win = $('bigText'); win.style.left = clamp(x, 0, Math.max(0, innerWidth - 80)) + 'px'; win.style.top = clamp(y, 0, Math.max(0, innerHeight - 40)) + 'px'; }
+/* Beside the field: on its left where there is room (the right panel's fields), else on its right, else over it. */
+function bigBeside(r) {
+  const win = $('bigText'), w = win.offsetWidth, h = win.offsetHeight;
+  const x = r.left - w - 12 >= 8 ? r.left - w - 12 : r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : Math.max(8, (innerWidth - w) / 2);
+  bigMove(x, clamp(r.top - 30, 8, Math.max(8, innerHeight - h - 8)));
+}
+function bigClose() {
+  if (!big) return;
+  const { el, hole, watch } = big, win = $('bigText'); big = null; clearInterval(watch);
+  if (win.offsetWidth) { const w = Math.round(win.offsetWidth), h = Math.round(win.offsetHeight); if (w !== S.bigW) setSetting('bigW', w); if (h !== S.bigH) setSetting('bigH', h); }
+  el.classList.remove('bigin'); hole.replaceWith(el); win.hidden = true; bigPlace(el);
+  const ta = bigField(el); if (ta.offsetParent) ta.focus();
+}
+function wireBigText() {
+  for (const sel of BIG_FIELDS) {
+    let el = sel[0] === '[' ? document.querySelector(sel) : $(sel); if (!el) continue;
+    if (!el.classList.contains('tbox')) { const wrap = document.createElement('div'); wrap.className = 'xwrap'; el.before(wrap); wrap.append(el); el = wrap; }
+    const wrap = el, b = document.createElement('button'); b.type = 'button'; b.className = 'xbtn'; b.innerHTML = BIG_ICON; b.tabIndex = -1;
+    b.title = lt('Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.');
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }); b.onclick = (e) => { e.stopPropagation(); bigOpen(wrap); };
+    wrap.append(b); wrap.classList.add('haxbtn');
+    const ta = bigField(wrap); for (const ev of ['input', 'focus', 'mouseenter']) ta.addEventListener(ev, () => bigPlace(wrap));
+    try { new ResizeObserver(() => bigPlace(wrap)).observe(ta); } catch (e) {}
+  }
+  const bar = $('bigBar');
+  bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const win = $('bigText'), r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; bar.setPointerCapture(e.pointerId);
+    const move = (m) => { bigMove(m.clientX - dx, m.clientY - dy); bigAt = { x: win.offsetLeft, y: win.offsetTop }; }, up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); };
+    bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); });
+  bar.addEventListener('dblclick', (e) => { if (e.target.closest('button') || !big) return; bigAt = null; bigBeside(big.hole.getBoundingClientRect()); });
+  $('bBigClose').onclick = bigClose;
+  $('bigText').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && $('tc').hidden) { e.preventDefault(); e.stopPropagation(); bigClose(); } });
+}
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
+/* What Undo and Redo would do just now, as their descriptions: it depends on the workspace, the tab and the last action. */
+function undoTip(redo) {
+  if (ws !== 'tags') return redo ? tipText('bRedo', TIPS.bRedo) : tipText('bUndo', TIPS.bUndo);
+  const ops = redo ? bulkRedo : bulkUndo, op = (panelMode !== 'image' || bulkIsNext(lastTextKind, redo)) && ops[ops.length - 1];
+  if (op) { const label = op.again ? op.again() : op.label; return redo ? ltf('Redo “{label}” in every image it changed.', { label }) : ltf('Undo “{label}” in every image it changed.', { label }); }
+  if (panelMode !== 'image') return redo ? lt('Redo the action just undone.') : lt('Undo the last action on the images’ tags or captions.');
+  if (lastTextKind === 'caption') return redo ? lt('Redo the change to this image’s caption that was just undone.') : lt('Undo the last change to this image’s caption.');
+  return redo ? lt('Redo the change to this image’s tags that was just undone.') : lt('Undo the last change to this image’s tags.');
+}
+function undoTips() { $('bUndo').title = withKey(undoTip(false), 'undo'); $('bRedo').title = withKey(undoTip(true), 'redo'); }
 function updateUi() {
   const has = !!doc, dirtyCount = dirtyEntries().length;
   $('bSave').disabled = !has || !entryDirty(doc.entry);
@@ -7595,6 +7814,7 @@ function updateUi() {
   $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
   if (ws === 'tags') { const t = has && texts.get(doc.entry.rel), T = t && t[lastTextKind]; $('bUndo').disabled = !T || !T.undo.length; $('bRedo').disabled = !T || !T.redo.length;
     if (panelMode !== 'image') { $('bUndo').disabled = !bulkUndo.length; $('bRedo').disabled = !bulkRedo.length; } }
+  undoTips();
   $('bPrev').disabled = state.cur <= 0; $('bNext').disabled = state.cur < 0 || state.cur >= state.entries.length - 1; $('bFit').disabled = !has; $('bCrop').disabled = !has; if (crop) { if (!has) cropClose(); else { cropFit(null); cropShow(); } }
   $('sCount').textContent = state.cur >= 0 ? `${state.cur + 1} / ${state.entries.length}` : '–';
   for (const id of ['bGrow', 'bShrink', 'bSmooth', 'bCopy', 'bBlur', 'bThr', 'bInvert', 'bClear', 'bFillAll', 'bSamText', 'bHoles', 'bSpecks']) $(id).disabled = !has;
@@ -7704,7 +7924,7 @@ const TIPS = {
   smoothEdge: 'Width of the edge after smoothing. 1 is a clean anti-aliased edge, 0 is hard, higher values feather it.',
   pasteMode: 'How a pasted mask combines with the one already here.',
   blurPx: 'Blur radius, in pixels.',
-  thrLevel: 'Values at or above this become white, the rest black, when you press B & W.',
+  thrLevel: 'Values at or above this become white, the rest black, when you press Threshold.',
   samUrl: 'Where datasetup_server.py is listening. Leave as it is unless you changed its port.',
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
@@ -7775,7 +7995,7 @@ const TIPS = {
   bBulkImplyAdd: 'Add to each image the tags its tags imply and it does not have, at the end.',
   bBulkConvert: 'Rename tags from Danbooru’s names to e621’s or back, in the images Bulk applies to. You see every tag that would change, with the number of images it is in, and can untick any before it happens.',
   convDir: 'Which site’s names the tags have now, and which they are to get.',
-  convFind: 'Show only the rows that hold this.', bConvAll: 'Tick every row.', bConvNone: 'Untick every row.',
+  convFind: 'Show only the rows that hold this.', bConvAll: 'Select every row.', bConvNone: 'Select none of the rows.',
   bConvGo: 'Rename the ticked tags. Nothing is written until you save, and Undo takes it back.', bConvCancel: 'Close this without changing anything.',
   convMine: 'Pairs the sites’ lists do not know, or that you want otherwise. The first two are there as examples; change or add to them as you find useful.',
   trFrom: 'A help in reading and finding tags: with a source chosen, resting the pointer on a tag shows what it is called in the other language, and the suggestions while typing show it too. With the Japanese dictionary, typing Japanese finds the tag. The tag files are not changed by this.',
@@ -7816,6 +8036,7 @@ const TIPS = {
   bExCancel: 'Close this without copying anything.',
   bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
   bUndo: 'Undo the last change to this image’s mask.',
+  bBigClose: 'Close the pop-up text box and put the text back in its place. (Esc)',
   bRedo: 'Redo the change just undone.',
   bPrev: 'Go to the previous image in the list. Unsaved edits are kept.',
   bNext: 'Go to the next image in the list. Unsaved edits are kept.',
@@ -7910,17 +8131,21 @@ const TIPS = {
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
   cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',
   cnDevice: 'Where the model runs. Automatic uses the graphics card when PyTorch can.', cnDtype: 'The precision the model is loaded in. Automatic is bfloat16 on a graphics card and float32 on the processor.',
-  cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps the default.', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
+  cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps llama-cpp-python’s default (2048 in the version Datasetup installs).',
+  cnSwa: 'For models with sliding-window attention: keep the cache at its full size. Some programs turn this on; it can change the speed and the memory used. Default leaves it to llama.cpp.', cnVerbose: 'On, llama.cpp writes its own account of the loading and of each caption to the terminal and the live feed: how many layers went to the graphics card, the memory taken, and its own timings. Useful when a model is slow.',
+  cnUbatch: 'How many of a batch go through the model in one step. 0 keeps the default (512).', cnImgTok: 'The most tokens one picture may take. Fewer are read sooner and leave more of the context free, at some cost in detail. 0 leaves it to the model.',
+  cnCkpt: 'How many saved states llama.cpp may keep of the context, for models that need them to go back. Making them takes time and memory; 0 makes none. -1 keeps the default (16).', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
   cnFlash: 'Flash attention: quicker and lighter on memory where the build supports it.', cnMmap: 'Read the model file through the system’s file cache instead of loading it whole.', cnMlock: 'Keep the model in memory so the system cannot swap it out.', cnKqv: 'Keep the attention cache on the graphics card. Turn off only to save its memory.',
   cnVersion: 'Which version of llama-cpp-python to install. The first is the one Datasetup was tested with; newer ones may be needed for newer models, and have not been tried with Datasetup.', bCnVersions: 'Ask GitHub which versions have a ready-made build for this computer and this Python.',
   bCnOwn: 'Install llama-cpp-python into a folder of Datasetup’s own, for computers with no program that has it. No model is downloaded.', bCnCancel: 'Stop the set-up.', bCnRemove: 'Delete the environment Datasetup made for GGUF models. Model files are never touched.',
   bCnUnload: 'Stop the helper that holds the model, to free the graphics card’s memory, for example before training. The next caption loads it again.',
-  acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). A model that thinks before answering needs room for that too.',
-  acTemp: 'How freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
+  acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). Thinking counts towards it, so a model that thinks before answering needs far more than the caption alone. A caption that ends sooner is not made longer. It cannot be more than the room left in the model’s context after the instructions and the picture.',
+  acTemp: 'The temperature: how freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
   acSide: 'The picture is made this small before it is sent. Smaller is quicker and uses less of the model’s context; larger lets it see fine detail.',
   acReview: 'Hold each new caption for you to read, edit and apply, instead of putting it straight into the image’s caption.',
   acSave: 'Write each image’s text files to disk as soon as its caption arrives, so that a long run cannot be lost. Any unsaved tags of that image are saved with it.',
-  bAcRun: 'Send the chosen images to the model, one at a time.', bAcStop: 'Stop after the image being written. Captions so far are kept.',
+  bAcRun: 'Send the chosen images to the model, one at a time.', bAcStop: 'Stop now, without finishing the caption being written. Captions so far are kept.',
+  acLive: 'What the captioner does and writes, as it happens: for each image, what its helper says while it loads the model and reads the picture, then the model’s thinking, the caption, and how fast it went. Nothing is taken away until you press Clear. Open it in the pop-up text box to watch a long run.', bAcLiveClear: 'Empty the live feed. Nothing else is touched.',
   acNew: 'The caption the model wrote for this image. It is not applied yet, and can be edited here first.',
   bAcUse: 'Make this the image’s caption.', bAcAdd: 'Put this after the caption the image already has.', bAcDrop: 'Throw this new caption away.', bAcAllUse: 'Apply every caption that is waiting, in the chosen images. You are asked first.',
   bCnServer: 'Reach a model through a program that is already running it, at an address.', bCnLlama: 'Run a model you have as GGUF files, with a Python that has llama-cpp-python.',
@@ -7929,7 +8154,7 @@ const TIPS = {
   cnFolder: 'The top folder of a program whose Python has llama-cpp-python.', bCnFolder: 'Choose the program folder in a window.',
   cnGguf: 'The model’s .gguf file.', bCnGguf: 'Choose the model file in a window.', cnMmproj: 'The projector file that belongs to that model: it is what lets the model see pictures.', bCnMmproj: 'Choose the projector file in a window.',
   cnHandler: 'How pictures and instructions are put to the model. Automatic suits most; choose one by name if the captions come out as nonsense.',
-  cnCtx: 'How much the model can hold at once, in tokens. A picture takes a good part of it.', cnGpu: 'How many of the model’s layers go on the graphics card. -1 puts all of them there; 0 uses the processor only.',
+  cnCtx: 'How much the model can hold at once, in tokens: the instructions, the picture, its thinking and the caption. It has to be larger than Max tokens, and a larger one takes more memory. It is also shown beside Max tokens.', cnGpu: 'How many of the model’s layers go on the graphics card. -1 puts all of them there; 0 uses the processor only.',
   bCnUse: 'Remember these choices and check that the model can be reached.',
   bPmAuto: 'Let a tagging model suggest tags for images, and compare them with what the tag files have.',
   bAtSetup: 'Choose the Python and the model the tagger runs with, or let Datasetup set them up.', bTagSetup: 'Choose the Python and the model the tagger runs with, or let Datasetup set them up.',
@@ -8027,6 +8252,7 @@ function applyTips() {
     document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { const c = el.closest('.c'); (c && !c.classList.contains('col') && !c.querySelector('button') ? c : el).title = text; });
   }
   document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(tipText('tool.' + b.dataset.tool, TOOL_TIPS[b.dataset.tool]), 'tool.' + b.dataset.tool); });
+  try { undoTips(); } catch (e) {}                     // the first call comes before the page has its state
   document.querySelectorAll('.card .rst').forEach(b => { b.title = lt('Put this group’s settings back to your defaults.'); });
 }
 
@@ -8035,10 +8261,10 @@ function applyTips() {
 function emptyHowSet(en) { const el = $('emptyHow'); if (en) el._en = en; if (el._en) el.innerHTML = lt(el._en); }
 function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popMem').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp')) closePops(); });      // answering a question leaves the panel that asked it open
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;
@@ -8052,6 +8278,7 @@ document.querySelectorAll('input[type=number]').forEach(el => el.addEventListene
 $('bOpen').onclick = openFolder;
 $('bSave').onclick = saveCurrent; $('bSaveAll').onclick = saveAll;
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
+for (const id of ['bUndo', 'bRedo']) $(id).addEventListener('pointerenter', undoTips);      // what they would do can change without the rest of the page being redrawn
 $('bPrev').onclick = () => stepImage(-1); $('bNext').onclick = () => stepImage(1); $('bFit').onclick = fitView;
 document.querySelectorAll('button.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('fText').oninput = applyFilter; wireFilters();

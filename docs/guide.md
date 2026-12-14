@@ -197,6 +197,11 @@ nothing is written until you save, and each action is one step for Undo.
 ### Editing
 
 - Each file has its own plain text box. Type, paste and select as in any text box.
+- The small **⤢** button in the top right corner of a text box opens it in the **pop-up text box**: a window that
+  floats over the page, to be dragged by its bar and sized by its corner (the size is remembered). It is the same
+  box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕
+  or the button again puts it back. Every box that can hold a lot of text has the button: the instructions for
+  the captioner, the lists in Settings and the prompts for ComfyUI among them.
 - Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
   and its undo history while you look at others.
 - Page Up and Page Down move to the previous and next image without leaving the box.
@@ -275,6 +280,8 @@ Right-click a tag, in the Tags box or in the one-per-line view, for what can be 
 - The chips on the **Selected** and **Dataset tags** tabs open the same menu, without "this image".
 - The list itself is under Settings → Tag help → **Tags never suggested**: add to it, edit it, or **Clear the
   list…**. It is the tagger's **Leave out** list.
+- **Cut**, **Copy** and **Paste** act on the text selected in the box, as in the browser's own menu. With nothing
+  selected, Cut and Copy take the tag you clicked.
 - Hold Shift while right-clicking for the browser's own menu.
 
 ### Highlight groups
@@ -544,7 +551,7 @@ are three ways:
   builds of llama-cpp-python use the model's own template, and older ones are given a handler chosen from the
   model's file name. If the captions come out as nonsense, pick the handler for your model's family by name.
   **Context** and **Layers on the graphics card** are passed to the model as they are. **Advanced** holds the
-  other loading choices: batch size, threads, which graphics card, flash attention, memory-mapping, locking in
+  other loading choices: batch and micro-batch size, the most tokens a picture may take, context checkpoints, the full sliding-window cache, llama.cpp's own log, threads, which graphics card, flash attention, memory-mapping, locking in
   memory, and whether the attention cache stays on the card.
 - **No program with llama-cpp-python?** **Set up inside Datasetup** makes a Python environment in `cap_env`
   beside the server and installs JamePeng's ready-made build of llama-cpp-python into it (MIT License, from his
@@ -552,7 +559,7 @@ are three ways:
   700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Datasetup to
   be running on Python 3.10 to 3.14, and downloads no model. **Remove Datasetup's own set-up** deletes it.
 - **Which version, and what fits together.** The version installed is the one Datasetup was tested with, not
-  whatever is newest. **Look for newer** asks GitHub which versions have a build for your computer, and the list
+  whatever is newest. **Check for updates** asks GitHub which versions have a build for your computer, and the list
   beside it then lets you install one of those instead, or go back; a newer version may be needed for a newer
   model but has not been tried with Datasetup. Whatever the version, the build is chosen to fit: it is the one
   made for the Python that Datasetup is running on and for your system, in the CUDA 12.8 variant when your
@@ -582,16 +589,23 @@ so and the first run asks first: each image, its tags and your instructions are 
   present caption, and `{name}` its file name.
 - The model is given the tags only where `{tags}` is written. Leave it out and the caption is written from the
   picture alone.
-- **Usual ones** brings back the instructions Datasetup starts with.
+- **Default** brings back the instructions Datasetup starts with.
 
 **The other settings.**
 
 - **Images:** this image, the selected images, the images the list is showing, or all.
 - **If captioned:** leave images that already have a caption (they are not sent to the model), replace the
   caption, or add the new one after it.
-- **Length** is the most the model may write, in tokens. A model that thinks before it answers needs room for
-  that as well; its thinking (a `<think>` block) is removed from the caption.
-- **Variety** is the temperature: 0 gives the same caption every time, higher values vary more.
+- **Max tokens** is the most the model may write, in tokens. A model that thinks before it answers needs room for
+  that as well; its thinking (a `<think>` block) is removed from the caption. The default, 8192, leaves room for
+  that, and a caption that ends sooner is not made longer.
+- **Temperature**: 0 gives the same caption every time, higher values vary more.
+- **Context** is everything the model holds for one caption: the instructions, the picture, its thinking and the
+  caption. It has to be larger than Max tokens, and Datasetup warns when it is not. For a GGUF file that Datasetup
+  runs, the box sets it (16384 to begin with); changing it loads the model again. For a program's server it shows
+  what the program says the model was loaded with, or the most the model can take, and is changed in that
+  program: LM Studio, llama.cpp's server and Ollama say, and others may not, in which case nothing is shown. For
+  a safetensors model it shows the most the model can take, which is fixed.
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
 - **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
   the repeat, presence and frequency penalties, a seed, Mirostat with its tau and eta, stop sequences, and
@@ -609,8 +623,12 @@ so and the first run asks first: each image, its tags and your instructions are 
 - **Review before applying** holds the captions instead. The one for the image on screen appears in a box of its
   own, where it can be edited; **Use as caption** (or **Replace caption**), **Add to caption** and **Discard**
   act on it, and **Apply all** takes in every caption that is waiting in the chosen images.
-- A bar shows progress and **Stop** ends the run after the caption in hand. The first image takes longer when the
+- A bar shows progress and **Stop** ends the run at once, without finishing the caption in hand. The first image takes longer when the
   model has to be loaded.
+- The **Live feed**, under the button, shows what the captioner does and writes as it happens: for each image,
+  what the helper says while it loads a model Datasetup runs and reads the picture, then the thinking, the
+  caption, the wait for the first token and a rough count of tokens a second. Nothing is taken away until you
+  press **Clear**. The ⤢ in its corner opens it in the pop-up text box, to watch a long run.
 
 ## Mask tools
 
@@ -670,7 +688,7 @@ How Fill holes chooses the fill:
 ### Copy a mask between images
 
 Copy one image's mask and paste it onto another, resized to fit. **Paste as** chooses whether it replaces the
-mask there or is combined with it. **From prev** pastes the previous image's mask in one step.
+mask there or is combined with it. **Paste previous** pastes the previous image's mask in one step.
 
 ### Whole mask
 
@@ -750,7 +768,7 @@ filling. It needs Datasetup to be started through its server.
 - **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
   longer while the model loads. **Grow** is how far the erased area reaches beyond what you marked, to take in the
   soft rim of a watermark.
-- **Nothing is written yet.** A bar over the image offers **Hold to see it before**, **Discard** and **Keep**.
+- **Nothing is written yet.** A bar over the image offers **Hold for original**, **Discard** and **Keep**.
   While it is there you can mark and erase more on top. Another image cannot be opened until you keep or
   discard.
 - **Keep** writes the picture as `name.png` in the image's place, whatever format it had, after asking. The image
@@ -788,7 +806,7 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
 **In Datasetup.** Mark the place as for Erase, then press **Generate…** on the Inpaint tool's bar.
 
 - Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
-  **Check**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
+  **Check workflow**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
 - Type the **prompt**: what should be in the marked place. Press **Generate**.
 - A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
 - The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
@@ -1124,9 +1142,9 @@ taken away again as soon as it is saved.
 
 When you open a folder for which such copies exist, Datasetup lists the images and asks:
 
-- **Bring it back** loads them as unsaved changes, with their orange badges, for you to look over. Nothing is
+- **Restore** loads them as unsaved changes, with their orange badges, for you to look over. Nothing is
   written to the dataset until you save.
-- **Discard it** removes the copies.
+- **Discard** removes the copies.
 - **Not now** leaves them for the next time the folder is opened.
 
 Choosing to leave without saving (**Exit** → discard, or opening another folder and confirming) removes the

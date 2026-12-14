@@ -67,8 +67,8 @@ async function recCheck() {
   if (!found.length) { if (gone) { try { await recStore.clear(); } catch (e) {} } return; }
   const rels = [...new Set(found.map(x => x.rel))], when = new Date(Math.max(...found.map(x => x.time)));
   const names = rels.slice(0, 8).map(r => r + ' (' + found.filter(x => x.rel === r).map(x => x.kind === 'mask' ? lt('mask') : x.kind === 'tags' ? lt('tags') : x.kind === 'caption' ? lt('caption') : x.kind).join(', ') + ')').join('\n') + (rels.length > 8 ? '\n' + ltf('… and {n} more', { n: rels.length - 8 }) : '');
-  const a = await ask(ltn(rels.length, 'Unsaved work from an earlier time was found for one image in this folder, last changed {when}:', 'Unsaved work from an earlier time was found for {n} images in this folder, last changed {when}:', { when: when.toLocaleString() }) + '\n\n' + names + '\n\n' + lt('Bring it back? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.'),
-    [['back', lt('Bring it back'), true], ['drop', lt('Discard it')], ['later', lt('Not now')]]);
+  const a = await ask(ltn(rels.length, 'Unsaved work from an earlier time was found for one image in this folder, last changed {when}:', 'Unsaved work from an earlier time was found for {n} images in this folder, last changed {when}:', { when: when.toLocaleString() }) + '\n\n' + names + '\n\n' + lt('Restore it? It returns as unsaved changes, for you to look over and save. Nothing is written until you save.'),
+    [['back', lt('Restore'), true], ['drop', lt('Discard')], ['later', lt('Not now')]]);
   if (a === 'drop') { await recForget(); return; }
   if (a !== 'back') { rec.held = new Set(found.map(x => x.rel + '\n' + x.kind)); return; }
   let n = 0, skipped = 0;

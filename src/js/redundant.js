@@ -69,7 +69,23 @@ function redunMenuAt(e, tags, hit) {
     menu.append(document.createElement('hr'));
   }
   tagMenuItems(menu, me, mark ? null : () => drop(me));
+  clipItems(menu, e.target, me, () => drop(me));
   ctxAt(e, menu);
+}
+/* Cut, Copy and Paste for a menu of ours that takes the place of the browser's on a text box. They act on what is
+   selected in the box; with nothing selected, Cut and Copy take the tag the menu was opened on (`cut` removes it). */
+function clipItems(menu, field, tag, cut) {
+  const item = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; menu.append(b); };
+  const box = field && /^(TEXTAREA|INPUT)$/.test(field.tagName) && !field.readOnly ? field : null, picked = () => box && box.selectionEnd > box.selectionStart ? box.value.slice(box.selectionStart, box.selectionEnd) : '';
+  const put = (text) => navigator.clipboard.writeText(text).catch(() => toast(lt('The browser did not allow the clipboard to be used.'), true));
+  menu.append(document.createElement('hr'));
+  if (box && cut) item(lt('Cut'), () => { const sel = picked(); if (sel) { put(sel); box.focus(); if (!document.execCommand('delete')) { box.setRangeText(''); box.dispatchEvent(new Event('input', { bubbles: true })); } } else { put(tag); cut(); } });
+  item(lt('Copy'), () => put(picked() || tag));
+  if (box) item(lt('Paste'), async () => {
+    let text; try { text = await navigator.clipboard.readText(); } catch (err) { toast(lt('The browser did not allow the clipboard to be read. Paste with Ctrl+V instead.'), true); return; }
+    if (!text) return;
+    box.focus(); if (!document.execCommand('insertText', false, text)) { box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end'); box.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
 }
 function ctxAt(e, menu) {
   menu.hidden = false;
@@ -92,5 +108,5 @@ function tagMenuItems(menu, tag, here) {
   else item(ltf('Never suggest “{tag}”', { tag }), () => { skipChange([key], true); toast(ltf('“{tag}” is no longer suggested. The list is under Settings → Tag help.', { tag })); });
 }
 /* A right-click on a tag's chip, in Selected or Dataset tags: the same, without a "this image". */
-function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); ctxAt(e, menu); }
+function chipMenu(e, tag) { if (e.shiftKey) return; e.preventDefault(); const menu = $('ctx'); menu.textContent = ''; tagMenuItems(menu, tag, null); clipItems(menu, null, tag, null); ctxAt(e, menu); }
 

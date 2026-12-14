@@ -219,7 +219,7 @@ function renderHl() {
     words.addEventListener('pointerup', () => { if (set && Math.abs(words.offsetHeight - set) > 2) { g.h = words.offsetHeight; saveSettings(); size(); } });
     tog.onclick = () => { if (g.open || g.h) { g.open = false; delete g.h; } else g.open = true; saveSettings(); size(); };
     del.onclick = async () => {
-      if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+      if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove'), true], ['no', lt('Cancel')]]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
     row.append(on, col, name, words, tog, del); list.append(row); size();

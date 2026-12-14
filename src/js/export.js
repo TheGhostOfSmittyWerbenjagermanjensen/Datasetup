@@ -163,7 +163,7 @@ async function exGo() {
   if (!exNameOk(kind, name)) { toast(kind === 'beside' ? ltf('“{name}” cannot be used as the ending of a file name.', { name }) : ltf('“{name}” cannot be used as part of a folder’s name.', { name }), true); return; }
   if (!exRepOk()) { toast(lt('That cannot be part of a folder’s name.'), true); return; }
   if (exServer() ? !dest : !ex.handle) { toast(exServer() ? lt('Name the folder to export into.') : lt('Choose the folder to export into.'), true); return; }
-  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. Save them first, so that the export holds them?'), [['save', lt('Save all and go on'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
+  if (anyDirty()) { const a = await ask(lt('There are unsaved changes. Save them first, so that the export holds them?'), [['save', lt('Save all and continue'), true], ['cancel', lt('Cancel')]]); if (a !== 'save') return; await saveAll(); if (anyDirty()) return; }
   ex.busy = true; const opt0 = {};
   try {
     const run = exServer() ? exRunServer : exRunHere, rep = exRepDir();

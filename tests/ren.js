@@ -42,7 +42,7 @@ const D = 'data/', tree = () => { const o = []; const walk = (p, pre) => { for (
 
   // ---------------- undo
   await page.click('#bSaveMore'); ok(!(await page.evaluate(() => document.getElementById('bRenUndo').hidden)), 'now the menu offers “Undo the last renaming”');
-  await page.click('#bRenUndo'); r = await dlg('Put the old names back'); await idle(); t = tree();
+  await page.click('#bRenUndo'); r = await dlg('Restore names'); await idle(); t = tree();
   ok(/the 10 images/.test(r) && t.includes('a_gray8.jpg') && t.includes('a_gray8-masklabel.png') && t.includes('backups/a_gray8.txt') && t.includes('h_webp-masklabel.webp') && !t.some(n => /^set_|~ren/.test(n)) && t.length === before.length + 1, 'which puts every old name back', r.slice(0, 50));
   await page.click('#bSaveMore'); ok(await page.evaluate(() => document.getElementById('bRenUndo').hidden), 'and is then gone from the menu'); await page.click('#bSaveMore');
 
@@ -98,7 +98,7 @@ const D = 'data/', tree = () => { const o = []; const walk = (p, pre) => { for (
   await open(); await page.fill('#renName', ''); r = await page.evaluate(() => document.getElementById('renList').textContent); await go(); t = await fsTree();
   ok(/p1\.png → 001\.png/.test(r) && t === '001.png,001.txt,002.caption,002.png,masks/001.png', 'there too, and without a name the images are called by their numbers; a mask in the folder of masks follows', t);
   ok(await page.evaluate(() => Datasetup.state.entries[0].hasMask && Datasetup.state.entries[0].rel === '001.png'), 'and is still found as that image’s mask');
-  await page.click('#bSaveMore'); await page.click('#bRenUndo'); await dlg('Put the old names back'); await idle(); t = await fsTree();
+  await page.click('#bSaveMore'); await page.click('#bRenUndo'); await dlg('Restore names'); await idle(); t = await fsTree();
   ok(t === 'masks/p1.png,p1.png,p1.txt,p2.caption,p2.png', 'and undone there as well', t);
   await page.evaluate(() => Datasetup.setSetting('maskWhere', 'beside'));
 

@@ -18,7 +18,7 @@ const TIPS = {
   smoothEdge: 'Width of the edge after smoothing. 1 is a clean anti-aliased edge, 0 is hard, higher values feather it.',
   pasteMode: 'How a pasted mask combines with the one already here.',
   blurPx: 'Blur radius, in pixels.',
-  thrLevel: 'Values at or above this become white, the rest black, when you press B & W.',
+  thrLevel: 'Values at or above this become white, the rest black, when you press Threshold.',
   samUrl: 'Where datasetup_server.py is listening. Leave as it is unless you changed its port.',
   samInc: 'What SAM should find, as short phrases separated by commas.',
   samExc: 'Things to remove from what was found, separated by commas.',
@@ -89,7 +89,7 @@ const TIPS = {
   bBulkImplyAdd: 'Add to each image the tags its tags imply and it does not have, at the end.',
   bBulkConvert: 'Rename tags from Danbooru’s names to e621’s or back, in the images Bulk applies to. You see every tag that would change, with the number of images it is in, and can untick any before it happens.',
   convDir: 'Which site’s names the tags have now, and which they are to get.',
-  convFind: 'Show only the rows that hold this.', bConvAll: 'Tick every row.', bConvNone: 'Untick every row.',
+  convFind: 'Show only the rows that hold this.', bConvAll: 'Select every row.', bConvNone: 'Select none of the rows.',
   bConvGo: 'Rename the ticked tags. Nothing is written until you save, and Undo takes it back.', bConvCancel: 'Close this without changing anything.',
   convMine: 'Pairs the sites’ lists do not know, or that you want otherwise. The first two are there as examples; change or add to them as you find useful.',
   trFrom: 'A help in reading and finding tags: with a source chosen, resting the pointer on a tag shows what it is called in the other language, and the suggestions while typing show it too. With the Japanese dictionary, typing Japanese finds the tag. The tag files are not changed by this.',
@@ -130,6 +130,7 @@ const TIPS = {
   bExCancel: 'Close this without copying anything.',
   bSaveAll: 'Write everything that has unsaved changes: masks, tags and captions.',
   bUndo: 'Undo the last change to this image’s mask.',
+  bBigClose: 'Close the pop-up text box and put the text back in its place. (Esc)',
   bRedo: 'Redo the change just undone.',
   bPrev: 'Go to the previous image in the list. Unsaved edits are kept.',
   bNext: 'Go to the next image in the list. Unsaved edits are kept.',
@@ -224,17 +225,21 @@ const TIPS = {
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
   cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',
   cnDevice: 'Where the model runs. Automatic uses the graphics card when PyTorch can.', cnDtype: 'The precision the model is loaded in. Automatic is bfloat16 on a graphics card and float32 on the processor.',
-  cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps the default.', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
+  cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps llama-cpp-python’s default (2048 in the version Datasetup installs).',
+  cnSwa: 'For models with sliding-window attention: keep the cache at its full size. Some programs turn this on; it can change the speed and the memory used. Default leaves it to llama.cpp.', cnVerbose: 'On, llama.cpp writes its own account of the loading and of each caption to the terminal and the live feed: how many layers went to the graphics card, the memory taken, and its own timings. Useful when a model is slow.',
+  cnUbatch: 'How many of a batch go through the model in one step. 0 keeps the default (512).', cnImgTok: 'The most tokens one picture may take. Fewer are read sooner and leave more of the context free, at some cost in detail. 0 leaves it to the model.',
+  cnCkpt: 'How many saved states llama.cpp may keep of the context, for models that need them to go back. Making them takes time and memory; 0 makes none. -1 keeps the default (16).', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
   cnFlash: 'Flash attention: quicker and lighter on memory where the build supports it.', cnMmap: 'Read the model file through the system’s file cache instead of loading it whole.', cnMlock: 'Keep the model in memory so the system cannot swap it out.', cnKqv: 'Keep the attention cache on the graphics card. Turn off only to save its memory.',
   cnVersion: 'Which version of llama-cpp-python to install. The first is the one Datasetup was tested with; newer ones may be needed for newer models, and have not been tried with Datasetup.', bCnVersions: 'Ask GitHub which versions have a ready-made build for this computer and this Python.',
   bCnOwn: 'Install llama-cpp-python into a folder of Datasetup’s own, for computers with no program that has it. No model is downloaded.', bCnCancel: 'Stop the set-up.', bCnRemove: 'Delete the environment Datasetup made for GGUF models. Model files are never touched.',
   bCnUnload: 'Stop the helper that holds the model, to free the graphics card’s memory, for example before training. The next caption loads it again.',
-  acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). A model that thinks before answering needs room for that too.',
-  acTemp: 'How freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
+  acMax: 'The most the model may write, in tokens (roughly three quarters of a word each). Thinking counts towards it, so a model that thinks before answering needs far more than the caption alone. A caption that ends sooner is not made longer. It cannot be more than the room left in the model’s context after the instructions and the picture.',
+  acTemp: 'The temperature: how freely the model chooses its words. 0 gives the same caption every time; higher values vary more and stray more.',
   acSide: 'The picture is made this small before it is sent. Smaller is quicker and uses less of the model’s context; larger lets it see fine detail.',
   acReview: 'Hold each new caption for you to read, edit and apply, instead of putting it straight into the image’s caption.',
   acSave: 'Write each image’s text files to disk as soon as its caption arrives, so that a long run cannot be lost. Any unsaved tags of that image are saved with it.',
-  bAcRun: 'Send the chosen images to the model, one at a time.', bAcStop: 'Stop after the image being written. Captions so far are kept.',
+  bAcRun: 'Send the chosen images to the model, one at a time.', bAcStop: 'Stop now, without finishing the caption being written. Captions so far are kept.',
+  acLive: 'What the captioner does and writes, as it happens: for each image, what its helper says while it loads the model and reads the picture, then the model’s thinking, the caption, and how fast it went. Nothing is taken away until you press Clear. Open it in the pop-up text box to watch a long run.', bAcLiveClear: 'Empty the live feed. Nothing else is touched.',
   acNew: 'The caption the model wrote for this image. It is not applied yet, and can be edited here first.',
   bAcUse: 'Make this the image’s caption.', bAcAdd: 'Put this after the caption the image already has.', bAcDrop: 'Throw this new caption away.', bAcAllUse: 'Apply every caption that is waiting, in the chosen images. You are asked first.',
   bCnServer: 'Reach a model through a program that is already running it, at an address.', bCnLlama: 'Run a model you have as GGUF files, with a Python that has llama-cpp-python.',
@@ -243,7 +248,7 @@ const TIPS = {
   cnFolder: 'The top folder of a program whose Python has llama-cpp-python.', bCnFolder: 'Choose the program folder in a window.',
   cnGguf: 'The model’s .gguf file.', bCnGguf: 'Choose the model file in a window.', cnMmproj: 'The projector file that belongs to that model: it is what lets the model see pictures.', bCnMmproj: 'Choose the projector file in a window.',
   cnHandler: 'How pictures and instructions are put to the model. Automatic suits most; choose one by name if the captions come out as nonsense.',
-  cnCtx: 'How much the model can hold at once, in tokens. A picture takes a good part of it.', cnGpu: 'How many of the model’s layers go on the graphics card. -1 puts all of them there; 0 uses the processor only.',
+  cnCtx: 'How much the model can hold at once, in tokens: the instructions, the picture, its thinking and the caption. It has to be larger than Max tokens, and a larger one takes more memory. It is also shown beside Max tokens.', cnGpu: 'How many of the model’s layers go on the graphics card. -1 puts all of them there; 0 uses the processor only.',
   bCnUse: 'Remember these choices and check that the model can be reached.',
   bPmAuto: 'Let a tagging model suggest tags for images, and compare them with what the tag files have.',
   bAtSetup: 'Choose the Python and the model the tagger runs with, or let Datasetup set them up.', bTagSetup: 'Choose the Python and the model the tagger runs with, or let Datasetup set them up.',
@@ -341,6 +346,7 @@ function applyTips() {
     document.querySelectorAll(`[data-k="${key}"]`).forEach(el => { const c = el.closest('.c'); (c && !c.classList.contains('col') && !c.querySelector('button') ? c : el).title = text; });
   }
   document.querySelectorAll('button.tool').forEach(b => { b.title = withKey(tipText('tool.' + b.dataset.tool, TOOL_TIPS[b.dataset.tool]), 'tool.' + b.dataset.tool); });
+  try { undoTips(); } catch (e) {}                     // the first call comes before the page has its state
   document.querySelectorAll('.card .rst').forEach(b => { b.title = lt('Put this group’s settings back to your defaults.'); });
 }
 

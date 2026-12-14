@@ -38,12 +38,13 @@ function acSampling() {
   if (S.acThink !== 'auto') out.think = S.acThink;
   return out;
 }
-async function captionOne(e) {
+async function captionOne(e, run) {
   const p = acPrompts(e), r = await fetch('/api/caption', { method: 'POST', headers: { 'X-MS-Token': MS.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp }, acSampling())) });
+    body: JSON.stringify(Object.assign({ system: p.system, user: p.user, image: await acPicture(e), max_tokens: S.acMax, temperature: S.acTemp, run: run || '' }, acSampling())) });
   if (!r.ok) { const err = new Error((await r.text()).slice(0, 400) || ltf('The server answered {status}', { status: r.status })); err.fatal = r.status !== 400; throw err; }
   const j = await r.json(), text = stripThink(j.text);
-  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Length') : lt('the model wrote nothing'));
+  if (j.stopped) { const err = new Error(lt('Stopped.')); err.stopped = true; throw err; }
+  if (!text) throw new Error(j.finish === 'length' ? lt('the model used up its length before writing anything (it may have spent it thinking): raise Max tokens') : lt('the model wrote nothing'));
   return text;
 }
 /* The caption text after a new one is taken in, by the rule for images that already have one. */
@@ -60,7 +61,7 @@ async function acGo() {
   if (!cnInfo) await cnRefresh(true);
   if (!cnInfo || !cnInfo.ready) { openCaptioner(); return; }
   if (cnInfo.remote && S.acRemoteOk !== cnInfo.url) {
-    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send them'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('The model’s server is at {url}, which is not this computer or your local network. Each image, with its tags and your instructions, will be sent there. Go ahead?', { url: cnInfo.url }), [['yes', lt('Send'), true], ['no', lt('Cancel')]]) !== 'yes') return;
     setSetting('acRemoteOk', cnInfo.url);
   }
   let list = acTargets(); if (!list.length) { toast(lt('There are no images to caption.'), true); return; }
@@ -69,18 +70,19 @@ async function acGo() {
   if (how === 'skip') list = list.filter(e => !textState(e).caption.text.trim());
   if (!list.length) { toast(total === 1 ? lt('This image already has a caption. Change “If captioned” to replace it or add to it.') : ltf('All {n} images already have a caption. Change “If captioned” to replace them or add to them.', { n: total })); return; }
   let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
-  const run = acRun = { n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
-  drawPanels();
+  const run = acRun = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
+  acRuns.add(run.id); drawPanels(); acLivePoll();
   for (const e of todo) {
     if (run.stop || run.era !== textsEra) break;
     try {
-      const text = await captionOne(e); if (run.era !== textsEra) break;
+      acLiveName = e.rel;
+      const text = await captionOne(e, run.id); if (run.era !== textsEra) break;
       if (S.acReview) capNew.set(e.rel, text);
       else { capNew.delete(e.rel); acSet(e, acJoin(textState(e).caption.text, text, how), run.items); if (S.acSave) await saveTexts(e); }
-    } catch (err) { if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
+    } catch (err) { if (err.stopped) { run.stop = true; break; } if (err.fatal || err instanceof TypeError) { fatal = err.message || String(err); break; } run.failed++; last = `${e.name}: ${err.message}`; }
     run.i++; showPanels();
   }
-  acRun = null;
+  acRun = null; acLivePoll(true);
   if (run.items.length) { bulkUndo.push({ label: lt('Captions from the model'), again: () => lt('Captions from the model'), items: run.items }); if (bulkUndo.length > 200) bulkUndo.shift(); bulkRedo.length = 0; applyFilter(); updateUi(); }
   drawPanels();
   const ok = run.i - run.failed;
@@ -102,9 +104,11 @@ function drawCap() {
   st.append(!MS ? lt('Captions are written through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the captioner…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.remote ? ltf('{using} (not on this computer)', { using: j.using }) : j.using + '') : (j.problems || [])[0] || lt('The captioner is not set up yet.'));
   st.title = st.textContent; $('bAcSetup').hidden = !MS;
+  acContextShow();
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) if (document.activeElement !== $(id)) $(id).value = S[k];
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
+  if ($('acLiveBox').open !== !!S.acLiveOpen) $('acLiveBox').open = !!S.acLiveOpen;
   const set = Object.keys(acSampling()).length; $('acAdv').querySelector('summary').textContent = set ? ltf('Advanced: sampling, penalties, seed, thinking ({n} set)', { n: set }) : lt('Advanced: sampling, penalties, seed, thinking');
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
@@ -121,6 +125,70 @@ function drawCap() {
   $('bAcAdd').hidden = !now.trim(); $('bAcUse').textContent = now.trim() ? lt('Replace caption') : lt('Use as caption');
   $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
   $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
+}
+/* The live feed: what the captioner does and writes, as it happens, asked of the server a few times a second while a
+   run is on and the box is open (in the tab, or in the pop-up text box). Nothing in it is taken away: each image has
+   its heading, then what the helper said while it loaded the model and read the picture, then the thinking, the
+   caption and how fast it went, and the next image follows under it. Clear empties it. */
+let acLiveTimer = 0, acLiveSeen = '', acLiveName = '', acLogSeen = 0, acFeedSkip = 0;
+const acRuns = new Set();               // the runs this page started: only their captions are shown
+const acFeed = { done: [], cur: null };
+function acLiveWanted() { return $('acLiveBox').open || !!(big && big.el.contains($('acLive'))); }
+function acLiveBody(j) {
+  const mark = (s) => '— ' + s + ' —\n';
+  if (j.thinking) return mark(lt('Thinking')) + j.thinking.trim() + (j.text ? '\n\n' + mark(lt('Caption')) + j.text.replace(/^\s+/, '') : '');
+  let t = j.text.replace(/^\s*<think(ing)?>\s*/i, ''); const at = t.search(/<\/think(ing)?>/i);
+  if (at >= 0) return mark(lt('Thinking')) + t.slice(0, at).trim() + '\n\n' + mark(lt('Caption')) + t.slice(at).replace(/^<\/think(ing)?>\s*/i, '');
+  return t;
+}
+function acLiveSpeed(j) {
+  return (j.wait ? ltf('First token after {s} s', { s: j.wait }) + ' · ' : '') + (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
+    + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '');
+}
+function acFeedBlock(c) { return '=== ' + c.name + ' ===\n' + c.lines.join('\n') + (c.body ? (c.lines.length ? '\n\n' : '') + c.body : '') + (c.foot ? '\n\n' + c.foot : ''); }
+function acLiveShow() {
+  const box = $('acLive'), text = acFeed.done.concat(acFeed.cur ? [acFeedBlock(acFeed.cur)] : []).join('\n\n\n'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
+}
+async function acLivePoll(once) {
+  clearTimeout(acLiveTimer); acLiveTimer = 0;
+  if (!MS || !acLiveWanted()) return;
+  try {
+    const j = await (await api('/api/caption/live?after=' + acLogSeen)).json();
+    if (j.n && j.n !== acFeedSkip && acRuns.has(j.run)) {
+      if (!acFeed.cur || acFeed.cur.n !== j.n) {
+        if (acFeed.cur) { acFeed.done.push(acFeedBlock(acFeed.cur)); if (acFeed.done.length > 80) acFeed.done.shift(); }
+        acFeed.cur = { n: j.n, name: acLiveName || lt('caption'), lines: j.worker ? [] : [lt('Waiting for the model…')], body: '', foot: '' };
+      }
+      const c = acFeed.cur;
+      for (const [k, line] of j.lines || []) if (k > acLogSeen) { acLogSeen = k; c.lines.push(line); }
+      c.body = acLiveBody(j); c.foot = j.done ? acLiveSpeed(j) : '';
+    }
+    acLiveShow();
+    $('acLiveNote').textContent = !acFeed.cur ? lt('Nothing has happened yet. Start a caption and what the captioner does and writes appears here.') : acFeed.cur.n === j.n ? acLiveSpeed(j) : acFeed.cur.foot;
+  } catch (e) {}
+  if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
+}
+/* The model's context beside Max tokens: a box to set it when Datasetup runs a GGUF file, and otherwise what the
+   model's server or the model's own files say, to read only. Nothing is shown when nobody says. */
+function acContextShow() {
+  const c = cnInfo && cnInfo.context && cnInfo.context.value ? cnInfo.context : null, box = $('acCtxBox'), el = $('acCtx'), warn = $('acCtxWarn');
+  box.hidden = !c; warn.hidden = true; if (!c) return;
+  if (document.activeElement !== el || el.readOnly) el.value = c.value;
+  el.readOnly = c.kind !== 'set'; fitNumber(el);
+  $('acCtxNote').textContent = c.kind === 'loaded' ? lt('tokens, as the server loaded the model') : c.kind === 'set' ? lt('tokens, for all the model holds') : lt('tokens at most, for this model');
+  const holds = lt('The context is everything the model holds for one caption, in tokens: the instructions, the picture, its thinking and the caption.');
+  box.title = holds + ' ' + (c.kind === 'set' ? lt('It has to be larger than Max tokens. Changing it loads the model again, and a larger one takes more memory.')
+    : c.kind === 'loaded' ? lt('This is what the model’s server loaded the model with. Change it in that program, where the model is loaded.')
+    : c.kind === 'model' ? lt('This is the most the model can take, as its files say. It cannot be changed.')
+    : lt('This is the most the model can take. Its server may have loaded it with less; change that in that program.'));
+  if (c.kind === 'max' ? S.acMax > c.value : S.acMax >= c.value) { warn.hidden = false; warn.textContent = ltf('Max tokens ({max}) leaves no room in the context ({context}) for the instructions and the picture. Lower Max tokens, or raise the context.', { max: S.acMax, context: c.value }); }
+}
+async function acContextSet() {
+  const el = $('acCtx'), v = clamp(parseInt(el.value, 10) || 0, 1024, 262144);
+  if (!cnInfo || !cnInfo.context || cnInfo.context.kind !== 'set' || v === cnInfo.context.value) { acContextShow(); return; }
+  try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ctx: v, quick: true }) })).json()); toast(lt('The context is changed. The model loads again with the next caption.')); }
+  catch (e) { toast(e.message, true); acContextShow(); }
 }
 /* ----- setting the captioner up: the address of a server, or a model's files and a Python that can run them */
 function openCaptioner() { closePops(); $('popCap').hidden = false; cnTyped = false; cnRefresh(true); }
@@ -145,7 +213,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.log ? 'on' : 'off';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -154,6 +222,8 @@ function cnShow(j) {
   $('cnRemote').hidden = !j.remote;
   const prob = $('cnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
+  for (const t of (j.warnings || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--warn)'; prob.append(d); }
+  if ((j.devices || []).length && !(j.warnings || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltf('It can run on: {devices}', { devices: j.devices.join('; ') }); prob.append(d); }
   for (const t of (j.notes || [])) { const d = document.createElement('div'); d.textContent = t; d.style.color = 'var(--muted)'; prob.append(d); }
   if (j.mode === 'server' && j.ready && (j.models || []).length) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = ltn(j.models.length, 'The server offers {n} model: {list}', 'The server offers {n} models: {list}', { list: j.models.slice(0, 6).join(', ') + (j.models.length > 6 ? '…' : '') }); prob.append(d); }
   $('cnLogBox').hidden = !(j.log && j.log.length); $('cnLog').textContent = (j.log || []).join('\n');
@@ -177,9 +247,9 @@ async function cnUse(extra) {
   if (!MS) return;
   cnTyped = false;
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
-    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
+    handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
-    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, log: $('cnVerbose').value === 'on' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
@@ -187,8 +257,8 @@ async function cnUse(extra) {
 /* What the own set-up's button would do, given the version chosen beside it. */
 function cnOwnShow() {
   const j = cnInfo || {}, job = j.job || {}, want = $('cnVersion').value || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
-  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
-  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other);
+  $('bCnOwn').textContent = !j.own_ready ? lt('Set up inside Datasetup') : j.own_needs_nvidia && !other ? lt('Install NVIDIA’s CUDA libraries (about 700 MB)') : other ? ltf('Change from {from} to {to}', { from: j.own_version, to: want }) : j.uses_own ? ltf('Datasetup’s own set-up is in use ({version})', { version: j.own_version || want }) : lt('Use Datasetup’s own set-up');
+  $('bCnOwn').disabled = !!job.running || !!(j.own_ready && j.uses_own && !other && !j.own_needs_nvidia);
 }
 async function cnLook() {
   await withBusy(lt('Asking GitHub…'), async () => { const r = await samApi('/api/captioner/versions', 'POST'); if (r.error) { toast(r.error, true); return; } cnVersions = r.versions || []; if (cnInfo) cnShow(cnInfo);
@@ -197,31 +267,40 @@ async function cnLook() {
 async function cnOwn() {
   if (!MS) return;
   const j = cnInfo || {}, version = $('cnVersion').value, want = version || j.llama_version, other = j.own_ready && j.own_version && j.own_version !== want;
+  if (j.own_ready && !other && j.own_needs_nvidia) {
+    if (await ask(lt('Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?'), [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    $('popCap').hidden = false; cnTyped = false;
+    try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version: '' }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
+    return;
+  }
   if (j.own_ready && !other) { $('cnFolder').value = ''; cnTyped = true; await cnUse({ mode: 'llama', folder: '' }); return; }
   if (other) {
-    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
-  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set it up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+    if (await ask(ltf('Replace llama-cpp-python {from} in Datasetup’s own set-up with {to}?', { from: j.own_version, to: want }) + (version ? ' ' + lt('That version has not been tried with Datasetup; you can change back afterwards.') : ''), [['yes', lt('Change'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  } else if (await ask((version ? ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} (not the version tested with Datasetup) into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want }) : ltf('Datasetup will make a Python environment in its own folder and install llama-cpp-python {version} into it: JamePeng’s ready-made build, from his releases on GitHub, under the MIT License (about 220 MB).', { version: want })) + ' ' + lt('On a computer with an NVIDIA card it also installs NVIDIA’s CUDA runtime libraries from PyPI (about 700 MB), which come under NVIDIA’s own licence terms. No model is downloaded. This needs an internet connection and takes a few minutes.'), [['yes', lt('Set up'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false; cnTyped = false;
   try { cnShow(await samApi('/api/captioner/setup?' + new URLSearchParams({ version }), 'POST')); } catch (e) { toast(ltf('Could not start: {why}', { why: e.message }), true); }
 }
 async function cnRemove() {
   const j = cnInfo || {};
-  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete it'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  if (await ask((j.own_gb ? ltf('Delete the Python environment that Datasetup set up for GGUF models, freeing about {gb} GB? Your model files are not touched.', { gb: j.own_gb }) : lt('Delete the Python environment that Datasetup set up for GGUF models? Your model files are not touched.')) + (j.uses_own ? ' ' + lt('Captions from a GGUF file will stop working until you name a program’s folder or set it up again.') : ''), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return;
   $('popCap').hidden = false;
   await withBusy(lt('Deleting…'), async () => { try { cnShow(await samApi('/api/captioner/remove', 'POST')); toast(lt('Datasetup’s own set-up for GGUF models was deleted.')); } catch (e) { await cnRefresh(true); throw e; } });
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
+  $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
-  for (const id of ['cnBatch', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
-  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS && !cnInfo) cnRefresh(true); };
+  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv', 'cnSwa', 'cnVerbose']) $(id).oninput = () => { cnTyped = true; };
+  $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS) cnRefresh(!cnInfo); };
+  $('acCtx').onchange = acContextSet; $('acCtx').oninput = () => fitNumber($('acCtx')); document.querySelector('[data-k=acMax]').addEventListener('input', acContextShow);
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
   for (const [id, k] of [['acSystem', 'acSystem'], ['acUser', 'acUser']]) { $(id).onchange = () => setSetting(k, $(id).value); }
-  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast(lt('The instructions are back to the usual ones.')); };
-  $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; } };
+  $('bAcSysReset').onclick = () => { resetKeys(['acSystem', 'acUser']); toast(lt('The instructions are back to the default.')); };
+  $('bAcRun').onclick = acGo; $('bAcStop').onclick = () => { if (acRun) { acRun.stop = true; $('bAcStop').disabled = true; api('/api/caption/stop?run=' + acRun.id, { method: 'POST' }).catch(() => {}); } };
   $('acNew').oninput = () => { const c = curEntry(); if (c && capNew.has(c.rel)) capNew.set(c.rel, $('acNew').value); };
   $('bAcUse').onclick = () => acApply([curEntry()], 'replace'); $('bAcAdd').onclick = () => acApply([curEntry()], 'append');
   $('bAcDrop').onclick = () => { const c = curEntry(); if (c) capNew.delete(c.rel); showPanels(); };

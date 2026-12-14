@@ -95,6 +95,7 @@ window.addEventListener('keydown', (e) => {
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
+  if (e.key === 'Escape' && big && $('ctx').hidden && $('tc').hidden && !e.defaultPrevented) { bigClose(); return; }      // a menu or the suggestions close first
   if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first

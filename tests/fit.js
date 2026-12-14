@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MIT
+// Nothing runs out of its place and nothing is cut off: no part of the page leaves its column or the window, even
+// with every text box dragged taller, and every number box and drop-down shows its longest value whole beside its
+// arrows. Looked at in every face of the panels, every tool, every pop-up and every section of Settings.
 const { chromium } = require('playwright');
-(async () => { const b = await chromium.launch(); const p = await b.newPage();
-  await p.goto('http://127.0.0.1:8765/?ws=masks'); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
-  for (const [w, h] of [[1920, 1080], [1500, 900], [1366, 768], [1280, 720]]) { await p.setViewportSize({ width: w, height: h }); for (const t of ['brush', 'sam', 'select']) { await p.evaluate(t => Datasetup.setTool(t), t); const m = await p.evaluate(() => { const q = document.getElementById('panel'); return [q.scrollHeight - q.clientHeight, document.getElementById('opts').offsetHeight]; }); console.log(w + 'x' + h, t, 'panel overflow', m[0], 'options bar height', m[1]); } }
-  await p.setViewportSize({ width: 1366, height: 768 }); await p.evaluate(() => Datasetup.setTool('select')); await p.screenshot({ path: 'shot_small.png' });
-  await b.close(); })();
+let fails = 0;
+const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + msg + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
+(async () => {
+  const browser = await chromium.launch();
+  for (const [W, H] of [[1920, 1080], [1366, 768]]) {
+    const p = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+    p.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
+    await p.goto('http://127.0.0.1:8765/?ws=tags'); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await p.waitForTimeout(400);
+    let found = [], say, pops;
+    const spill = (grow) => p.evaluate((grow) => {
+      const out = [], vh = innerHeight, vw = innerWidth;
+      if (grow) document.querySelectorAll('textarea').forEach(t => { if (t.offsetParent && getComputedStyle(t).resize !== 'none') t.style.height = (t.offsetHeight + 500) + 'px'; });
+      document.querySelectorAll('details').forEach(d => { if (d.offsetParent) d.open = true; });
+      const clipper = (el) => { for (let a = el.parentElement; a; a = a.parentElement) { const s = getComputedStyle(a); if (/auto|scroll|hidden/.test(s.overflowY)) return a; } return null; };
+      for (const box of ['tpanel', 'panel', 'files', 'top', 'opts']) { const el = document.getElementById(box) || document.querySelector(box); if (!el || !el.offsetParent) continue; const r = el.getBoundingClientRect();
+        if (r.bottom > vh + 1 || r.right > vw + 1) out.push(box + ' leaves the window');
+        for (const k of el.querySelectorAll('*')) { if (!k.offsetParent || k.closest('.pop')) continue; const q = k.getBoundingClientRect(); if (!q.width || !q.height) continue; const c = clipper(k);
+          const lim = c && el.contains(c) ? null : r; if (lim && (q.bottom > lim.bottom + 1 || q.right > lim.right + 1)) { out.push(`${box}: ${k.id || k.tagName + '.' + k.className} runs ${Math.round(Math.max(q.bottom - lim.bottom, q.right - lim.right))}px out`); break; } } }
+      const foot = document.querySelector('footer').getBoundingClientRect(); if (foot.bottom > vh + 1) out.push('the status bar leaves the window');
+      document.querySelectorAll('.pop').forEach(pp => { if (pp.hidden) return; const r = pp.getBoundingClientRect(); if (r.bottom > vh + 1 || r.right > vw + 1 || r.top < 0) out.push('pop ' + pp.id + ' leaves the window');
+        for (const k of pp.querySelectorAll('*')) { if (!k.offsetParent) continue; const q = k.getBoundingClientRect(); const c = clipper(k); if (!(c && (pp.contains(c))) && (q.bottom > r.bottom + 1)) { out.push('pop ' + pp.id + ': ' + (k.id || k.tagName) + ' runs out'); break; } } });
+      if (document.documentElement.scrollHeight > vh + 1) out.push('the page scrolls: ' + document.documentElement.scrollHeight);
+      return out; }, grow);
+    say = async (what) => { for (const g of [false, true]) { const r = await spill(g); const rr = r.filter(x => !/fgripW/.test(x)); if (rr.length) found.push(`${what}${g ? ' (text boxes made taller)' : ''}: ${rr.join(' | ')}`); } };
+    for (const m of ['bPmImage', 'bPmBulk', 'bPmAuto', 'bPmCap']) { await p.click('#' + m); await p.waitForTimeout(300); await say(m); await p.reload(); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await p.waitForTimeout(300); }
+    await p.click('#bLowTags'); await p.waitForTimeout(300); await say('dataset tags'); await p.click('#bLowHl');
+    await p.keyboard.down('Control'); await p.click('#list .row:nth-child(2)').catch(() => {}); await p.keyboard.up('Control'); await p.waitForTimeout(300); await say('selected');
+    await p.click('#wsMasks, #bWsMasks').catch(() => {}); await p.waitForTimeout(300); await say('masks');
+    pops = await p.evaluate(() => [...document.querySelectorAll('.pop')].map(x => x.id));
+    for (const id of pops) { await p.evaluate((id) => { document.querySelectorAll('.pop').forEach(x => { x.hidden = x.id !== id; }); }, id); await p.waitForTimeout(100);
+      if (id === 'popSettings') { const n = await p.evaluate(() => document.querySelectorAll('#setNav button').length); for (let i = 0; i < n; i++) { await p.evaluate((i) => document.querySelectorAll('#setNav button')[i].click(), i); await p.waitForTimeout(80); await say('Settings section ' + i); } }
+      else await say(id); }
+    ok(found.length === 0, `at ${W}×${H}, no part of the page runs out of its column or the window, whatever is opened and however tall the text boxes are dragged`, found);
+    await p.goto('http://127.0.0.1:8765/?ws=tags'); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await p.waitForTimeout(400); found = [];
+    const clip = () => p.evaluate(() => { const out = [], g = document.createElement('canvas').getContext('2d');
+      document.querySelectorAll('details').forEach(d => { if (d.offsetParent) d.open = true; });
+      for (const el of document.querySelectorAll('input[type=number], select')) { if (!el.offsetParent || !el.offsetWidth) continue; const s = getComputedStyle(el); g.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        const texts = el.tagName === 'SELECT' ? [...el.options].map(o => o.textContent) : [el.value, el.max, el.min].filter(Boolean);
+        const w = Math.max(0, ...texts.map(t => g.measureText(t).width)), room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (el.tagName === 'SELECT' ? (parseFloat(s.paddingRight) > 16 ? 0 : 18) : 22) + (el.tagName === 'SELECT' ? 0 : el.offsetWidth - 2 - el.clientWidth);
+        if (w > room + 0.5) out.push(`${el.id || el.dataset.k || el.getAttribute('aria-label')} needs ${Math.ceil(w - room)}px more (${texts.sort((a, b) => b.length - a.length)[0]})`); }
+      return out; });
+    const seen = new Set(); say = async (what) => { const r = (await clip()).filter(x => !seen.has(x)); r.forEach(x => seen.add(x)); if (r.length) found.push(what + ': ' + r.join(' | ')); };
+    for (const m of ['bPmImage', 'bPmBulk', 'bPmAuto', 'bPmCap']) { await p.click('#' + m); await p.waitForTimeout(300); await say(m); }
+    await p.click('#bPmImage'); await p.click('#bLowTags'); await p.waitForTimeout(300); await say('dataset tags');
+    await p.goto('http://127.0.0.1:8765/?ws=masks'); await p.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await p.waitForTimeout(400); await say('masks');
+    for (const t of await p.evaluate(() => [...document.querySelectorAll('button.tool')].map(x => x.dataset.tool))) { await p.evaluate((t) => Datasetup.setTool(t), t); await p.waitForTimeout(120); await say('tool ' + t); }
+    pops = await p.evaluate(() => [...document.querySelectorAll('.pop')].map(x => x.id));
+    for (const id of pops) { await p.evaluate((id) => { document.querySelectorAll('.pop').forEach(x => { x.hidden = x.id !== id; }); document.querySelectorAll('#' + id + ' [hidden]').forEach(x => { if (!x.classList.contains('pop')) x.dataset.washidden = 1; }); }, id); await p.waitForTimeout(100);
+      if (id === 'popSettings') { const n = await p.evaluate(() => document.querySelectorAll('#setNav button').length); for (let i = 0; i < n; i++) { await p.evaluate((i) => document.querySelectorAll('#setNav button')[i].click(), i); await p.waitForTimeout(80); await say('Settings section ' + i); } }
+      else { await say(id); if (id === 'popCap') for (const m of ['bCnServer', 'bCnLlama', 'bCnHf']) { await p.evaluate((m) => document.getElementById(m).click(), m); await p.waitForTimeout(80); await say(id + ' ' + m); } } }
+    ok(found.length === 0, `at ${W}×${H}, every number box and drop-down shows its longest value whole beside its arrows`, found);
+    await p.context().close();
+  }
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

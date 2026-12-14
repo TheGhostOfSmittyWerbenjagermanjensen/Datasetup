@@ -1,6 +1,6 @@
 # Datasetup
 
-![バージョン](https://img.shields.io/badge/version-2.22.0-8f73d6)
+![バージョン](https://img.shields.io/badge/version-2.23.0-8f73d6)
 ![ライセンス](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · [Español](README.es.md) · **日本語** · [简体中文](README.zh.md)
@@ -277,7 +277,7 @@ python datasetup_server.py --open
 - **縁を滑らかに:** ギザギザの輪郭をならします。
 - **穴を埋める**と**斑点を除去:** 小さな欠陥をきれいにします。
 - **コピー:** ある画像のマスクをコピーし、別の画像に貼り付けます。
-- **ぼかし**、**B & W**、**反転**、**クリア**、**全体を塗りつぶし**、**ファイルを削除**。
+- **ぼかし**、**しきい値**、**反転**、**クリア**、**全体を塗りつぶし**、**ファイルを削除**。
 
 各ツールのオプションは[完全なガイド](docs/guide.ja.md#マスクツール)で説明しています。
 

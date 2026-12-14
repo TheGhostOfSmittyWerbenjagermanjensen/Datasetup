@@ -209,6 +209,12 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
 
 - Cada archivo tiene su propia casilla de texto sin formato. Escribir, pegar y seleccionar como en cualquier
   casilla de texto.
+- El pequeño botón **⤢** en la esquina superior derecha de un cuadro de texto lo abre en el **cuadro de texto
+  emergente**: una ventana que flota sobre la página, que se arrastra por su barra y se redimensiona por su esquina
+  (el tamaño se recuerda). Es el mismo cuadro, con sus colores, sugerencias, menú y Deshacer, y la imagen y los paneles
+  siguen en uso a su lado. Esc, la ✕ o el mismo botón lo devuelven a su sitio. Todos los cuadros que pueden contener
+  mucho texto tienen el botón: entre ellos las instrucciones del generador de descripciones, las listas de Ajustes y
+  los prompts para ComfyUI.
 - Ctrl+Z y Ctrl+Y deshacen y rehacen en la casilla en la que se está escribiendo. Como ocurre con las máscaras,
   cada imagen conserva su texto sin guardar y su historial de deshacer mientras se miran otras.
 - Page Up y Page Down pasan a la imagen anterior y a la siguiente sin salir de la casilla.
@@ -295,6 +301,8 @@ hacer con ella:
 - Los chips de las pestañas **Seleccionadas** y **Etiquetas del dataset** abren el mismo menú, sin «esta imagen».
 - La lista está en Ajustes → Ayuda con etiquetas → **Etiquetas que nunca se sugieren**: se puede ampliar, editar
   o **Vaciar la lista…**. Es la lista **Excluir** del etiquetador.
+- **Cortar**, **Copiar** y **Pegar** actúan sobre el texto seleccionado en el cuadro, como en el menú propio del
+  navegador. Sin nada seleccionado, Cortar y Copiar toman la etiqueta en la que se hizo clic.
 - Mantener Mayús al hacer clic derecho abre el menú propio del navegador.
 
 ### Grupos de resaltado
@@ -591,7 +599,7 @@ tres formas:
   propia del modelo, y a las más antiguas se les da un gestor elegido a partir del nombre de archivo del modelo.
   Si las descripciones salen sin sentido, elegir por su nombre el gestor de la familia del modelo. **Contexto** y
   **Capas en la tarjeta gráfica** se pasan al modelo tal cual. **Avanzado** contiene las demás opciones de carga:
-  tamaño de lote, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
+  tamaño de lote y de microlote, el máximo de tokens por imagen, puntos de control del contexto, la caché completa de ventana deslizante, el registro propio de llama.cpp, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
   caché de atención se queda en la tarjeta.
 - **¿Ningún programa con llama-cpp-python?** **Instalar dentro de Datasetup** crea un entorno de Python en
   `cap_env`, junto al servidor, e instala en él la compilación ya preparada de llama-cpp-python de JamePeng (MIT
@@ -600,7 +608,7 @@ tres formas:
   modelo se ejecuta en el procesador. Requiere que Datasetup se ejecute con Python 3.10 a 3.14, y no descarga
   ningún modelo. **Quitar la instalación propia de Datasetup** lo elimina.
 - **Qué versión, y qué encaja con qué.** La versión instalada es aquella con la que se probó Datasetup, no la
-  más reciente que haya. **Buscar más recientes** pregunta a GitHub qué versiones tienen una compilación para el
+  más reciente que haya. **Buscar actualizaciones** pregunta a GitHub qué versiones tienen una compilación para el
   equipo, y la lista que hay al lado permite entonces instalar una de ellas en su lugar, o volver atrás; una
   versión más reciente puede ser necesaria para un modelo más reciente, pero no se ha probado con Datasetup. Sea
   cual sea la versión, la compilación se elige para que encaje: es la hecha para el Python con el que se ejecuta
@@ -632,16 +640,23 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   (guardadas o no), `{caption}` en su descripción actual, y `{name}` en su nombre de archivo.
 - Al modelo se le dan las etiquetas solo donde está escrito `{tags}`. Si se omite, la descripción se escribe solo
   a partir de la imagen.
-- **Habituales** recupera las instrucciones con las que empieza Datasetup.
+- **Por defecto** recupera las instrucciones con las que empieza Datasetup.
 
 **Los demás ajustes.**
 
 - **Imágenes:** esta imagen, las imágenes seleccionadas, las imágenes que muestra la lista, o todas.
 - **Si ya tiene:** dejar las imágenes que ya tienen descripción (no se envían al modelo), sustituir la
   descripción, o añadir la nueva después de ella.
-- **Longitud** es lo máximo que puede escribir el modelo, en tokens. Un modelo que razona antes de responder
+- **Máx. tokens** es lo máximo que puede escribir el modelo, en tokens. Un modelo que razona antes de responder
   necesita espacio también para eso; su razonamiento (un bloque `<think>`) se quita de la descripción.
-- **Variedad** es la temperatura: 0 da la misma descripción cada vez, y los valores más altos varían más.
+  El valor por defecto, 8192, deja espacio para ello, y una descripción que termina antes no se alarga.
+- **Temperatura**: 0 da la misma descripción cada vez, y los valores más altos varían más.
+- **Contexto** es todo lo que el modelo retiene para una descripción: las instrucciones, la imagen, su razonamiento y la
+  descripción. Tiene que ser mayor que Máx. tokens, y Datasetup avisa cuando no lo es. Con un archivo GGUF que ejecuta
+  Datasetup, el campo lo fija (16384 al empezar); cambiarlo vuelve a cargar el modelo. Con el servidor de un programa
+  muestra lo que el programa dice que se usó al cargar el modelo, o lo máximo que admite el modelo, y se cambia en ese
+  programa: LM Studio, el servidor de llama.cpp y Ollama lo indican; otros quizá no, y entonces no se muestra nada. Con
+  un modelo safetensors muestra lo máximo que admite el modelo, que es fijo.
 - **Imagen** es el tamaño con el que se envía la imagen. Más pequeña es más rápida y usa menos del contexto del
   modelo.
 - **Avanzado** contiene el resto de lo que llama.cpp permite fijar para cada descripción: Top P, Top K, Min P,
@@ -662,8 +677,12 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   casilla propia, donde puede editarse; **Usar como descripción** (o **Sustituir descripción**), **Añadir a la
   descripción** y **Descartar** actúan sobre ella, y **Aplicar todas** incorpora todas las descripciones que
   esperan en las imágenes elegidas.
-- Una barra muestra el progreso y **Detener** termina la ejecución tras la descripción en curso. La primera
+- Una barra muestra el progreso y **Detener** termina la ejecución al momento, sin acabar la descripción en curso. La primera
   imagen tarda más cuando hay que cargar el modelo.
+- La **Transmisión en vivo**, bajo el botón, muestra lo que hace y escribe el generador según ocurre: para cada imagen,
+  lo que dice el ayudante mientras carga un modelo que ejecuta Datasetup y lee la imagen, luego el razonamiento, la
+  descripción, la espera hasta el primer token y un recuento aproximado de tokens por segundo. No se quita nada hasta
+  que pulse **Vaciar**. El ⤢ de su esquina la abre en el cuadro de texto emergente, para seguir una ejecución larga.
 
 ## Herramientas de máscara
 
@@ -726,7 +745,7 @@ Cómo elige Rellenar huecos el relleno:
 ### Copiar una máscara entre imágenes
 
 Copiar la máscara de una imagen y pegarla en otra, redimensionada para que encaje. **Pegar como** elige si
-sustituye la máscara que haya allí o se combina con ella. **De la anterior** pega la máscara de la imagen
+sustituye la máscara que haya allí o se combina con ella. **Pegar anterior** pega la máscara de la imagen
 anterior en un solo paso.
 
 ### Toda la máscara
@@ -814,7 +833,7 @@ llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
 - **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares
   marcados. La primera vez tarda más, mientras se carga el modelo. **Expandir** es cuánto se extiende la zona
   borrada más allá de lo marcado, para abarcar el borde difuso de una marca de agua.
-- **Aún no se escribe nada.** Una barra sobre la imagen ofrece **Mantener para ver el antes**, **Descartar** y
+- **Aún no se escribe nada.** Una barra sobre la imagen ofrece **Mantener para ver el original**, **Descartar** y
   **Conservar**. Mientras está ahí, se puede marcar y borrar más encima. No se puede abrir otra imagen hasta
   conservar o descartar.
 - **Conservar** escribe la imagen como `name.png` en el lugar de la imagen, fuera cual fuera su formato, tras
@@ -859,7 +878,7 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
 **En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar…** en la barra de la herramienta Retocar.
 
 - Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
-  **Comprobar**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
+  **Comprobar flujo de trabajo**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
 - Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
 - Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
   en ejecución.
@@ -1223,9 +1242,9 @@ cada una unos segundos después de que cambie, y se retira de nuevo en cuanto se
 
 Cuando se abre una carpeta para la que existen copias así, Datasetup lista las imágenes y pregunta:
 
-- **Recuperarlo** las carga como cambios sin guardar, con sus distintivos naranjas, para revisarlas. No se
+- **Recuperar** las carga como cambios sin guardar, con sus distintivos naranjas, para revisarlas. No se
   escribe nada en el dataset hasta guardar.
-- **Descartarlo** elimina las copias.
+- **Descartar** elimina las copias.
 - **Ahora no** las deja para la próxima vez que se abra la carpeta.
 
 Elegir salir sin guardar (**Salir** → descartar, o abrir otra carpeta y confirmar) elimina también las copias,

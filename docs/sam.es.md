@@ -91,7 +91,7 @@ que las copias solo se transmitan bajo la misma licencia. Datasetup lo muestra a
   ningún modelo.
 - Una vez que existe la instalación propia, el mismo botón dice **Usar la instalación propia de Datasetup** y
   cambia de inmediato.
-- Para volver a otro programa, poner su carpeta en **Carpeta del programa** y pulsar **Usar estos**.
+- Para volver a otro programa, poner su carpeta en **Carpeta del programa** y pulsar **Aplicar**.
 
 ## Usar SAM
 

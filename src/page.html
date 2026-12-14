@@ -177,10 +177,10 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="selBar" hidden>
     <button id="bSelPrev" class="ic"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b id="selCount"></b><button id="bSelNext" class="ic"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
     <span id="selName" class="note"></span><span class="grow"></span>
-    <span class="seg"><button id="bShowOne" class="on">One</button><button id="bShowAll">All selected</button></span>
+    <span class="seg"><button id="bShowOne" class="on">Show one</button><button id="bShowAll">All selected</button></span>
   </div>
   <div id="selGrid" hidden></div>
-  <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold to see it before</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
+  <div id="inpBar" hidden><b>Erased, not written yet</b><span class="grow"></span><button id="bInpPeek">Hold for original</button><button id="bInpDiscard">Discard</button><button id="bInpKeep" class="primary">Keep</button></div>
   <div id="genBar" hidden><b id="genSay">Working…</b><span class="grow"></span><button id="bGenStop">Stop</button></div>
   <div id="cropBar" hidden>
     <label>X<input type="text" id="cropX" inputmode="numeric" aria-label="Left edge, in pixels"></label><label>Y<input type="text" id="cropY" inputmode="numeric" aria-label="Top edge, in pixels"></label>
@@ -213,7 +213,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </section>
   <section class="card" data-keys="pasteMode">
     <h3>Copy mask between images <button class="rst">↺</button></h3>
-    <div class="btns"><button id="bCopy">Copy</button><button id="bPaste">Paste</button><button id="bPastePrev">From prev</button></div>
+    <div class="btns"><button id="bCopy">Copy</button><button id="bPaste">Paste</button><button id="bPastePrev">Paste previous</button></div>
     <label class="c two"><span>Paste as</span><select data-k="pasteMode">
       <option value="replace">Replace mask</option><option value="add">Add to mask</option>
       <option value="subtract">Subtract from mask</option><option value="intersect">Keep only overlap</option></select></label>
@@ -222,7 +222,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <section class="card" data-keys="blurPx thrLevel">
     <h3>Whole mask <button class="rst">↺</button></h3>
     <div class="c"><button id="bBlur">Blur</button><input type="range" data-k="blurPx" min="1" max="100" step="1"><input type="number" data-k="blurPx" min="1" max="500" step="1"></div>
-    <div class="c"><button id="bThr">B &amp; W</button><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></div>
+    <div class="c"><button id="bThr">Threshold</button><input type="range" data-k="thrLevel" min="1" max="255" step="1"><input type="number" data-k="thrLevel" min="1" max="255" step="1"></div>
     <div class="btns"><button id="bInvert">Invert</button><button id="bClear">Clear</button><button id="bFillAll">Fill all</button><button id="bDelete">Delete file</button></div>
   </section>
 </aside>
@@ -304,12 +304,14 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up…</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
-      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Usual ones</button></div>
+      <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button></div>
       <textarea id="acSystem" rows="9" spellcheck="false" aria-label="Instructions for the model (the system prompt)"></textarea>
       <div class="thead"><b>Request</b><span class="note">sent with each image</span></div>
       <textarea id="acUser" rows="2" spellcheck="false" aria-label="The request sent with each image"></textarea>
       <div class="ph"><code>{tags}</code> becomes the image’s tags, <code>{caption}</code> its present caption, <code>{name}</code> its file name.</div>
-      <div class="brow"><span>Length</span><input type="number" data-k="acMax" min="16" max="16384" step="16" aria-label="The most tokens the model may write"><span class="note">tokens at most</span><span class="note" style="margin-left:8px">Variety</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow"><span>Max tokens</span><input type="number" data-k="acMax" min="16" max="131072" step="16" aria-label="The most tokens the model may write"><span class="note" style="margin-left:8px">Temperature</span><input type="number" data-k="acTemp" min="0" max="2" step="0.05" aria-label="Temperature"></div>
+      <div class="brow" id="acCtxBox" hidden><span>Context</span><input type="number" id="acCtx" min="1024" max="262144" step="1024" aria-label="The model’s context, in tokens"><span id="acCtxNote" class="note"></span></div>
+      <div id="acCtxWarn" class="ph" hidden></div>
       <div class="brow"><span>Picture</span><select data-k="acSide" aria-label="The size the picture is sent at"><option value="512">512 px on its longer side</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1536">1536 px</option><option value="2048">2048 px</option><option value="0">Full size</option></select></div>
       <details id="acAdv"><summary>Advanced: sampling, penalties, seed, thinking</summary>
         <div class="ph">An empty box leaves that setting to the model or its server.</div>
@@ -325,13 +327,17 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
           <label><span>Mirostat</span><select data-k="acMiro"><option value="0">Off</option><option value="1">Mirostat</option><option value="2">Mirostat 2</option></select></label>
           <label><span>Mirostat tau</span><input type="text" inputmode="decimal" data-k="acMiroTau" placeholder="default"></label>
           <label><span>Mirostat eta</span><input type="text" inputmode="decimal" data-k="acMiroEta" placeholder="default"></label>
-          <label><span>Thinking</span><select data-k="acThink"><option value="auto">As the model decides</option><option value="off">Off</option><option value="on">On</option></select></label>
+          <label><span>Thinking</span><select data-k="acThink"><option value="auto">Default</option><option value="off">Off</option><option value="on">On</option></select></label>
         </div>
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
-        <div class="btns"><button id="bAcAdvReset">Leave all of these to the model</button></div>
+        <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
+      <details id="acLiveBox"><summary>Live feed</summary>
+        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
+        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveClear">Clear</button></div>
+      </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
       <div class="thead"><b>New caption for this image</b><span class="note">not applied yet; it can be edited here</span></div>
@@ -375,7 +381,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
   <h3>Language</h3>
-  <label class="c two"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
+  <label class="c two long"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
   <h3>Closing</h3>
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
@@ -399,19 +405,19 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c chk"><input type="checkbox" data-k="subfolders"><span>Include sub-folders</span></label>
   <h3>Backups</h3>
   <label class="c chk"><input type="checkbox" data-k="backup"><span>Keep a copy before first changing a mask or text file</span></label>
-  <label class="c two"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
+  <label class="c two long"><span>Keep the copies</span><select data-k="bakWhere"><option value="folder">In a folder, under their own names</option><option value="beside">Beside each file, as name.bak</option></select></label>
   <label class="c two"><span>Backups go to the folder</span><input type="text" data-k="bakDir" spellcheck="false"></label>
   <div class="btns"><button id="bBakGather">Move this folder’s .bak files into the backups folder</button></div>
   <h3>Other folders</h3>
   <label class="c two"><span>Crop originals go to the folder</span><input type="text" data-k="cropSub" spellcheck="false"></label>
   <label class="c two"><span>Duplicates go to the folder</span><input type="text" data-k="dupSub" spellcheck="false"></label>
-  <div class="btns"><button id="bDupOkReset">List again the sets I marked as not duplicates</button></div>
+  <div class="btns"><button id="bDupOkReset">Reset “not duplicates” marks</button></div>
   <h3>Renaming</h3>
   <label class="c chk"><input type="checkbox" data-k="renOne"><span>When renaming, number sub-folders in one run</span></label>
   </section>
   <section data-sec="masks" data-name="Masks">
   <h3>Where masks are kept</h3>
-  <label class="c two"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
+  <label class="c two long"><span>Keep masks</span><select data-k="maskWhere"><option value="beside">Beside the image, with an ending</option><option value="folder">In a folder inside the image folder</option><option value="outside">In a folder beside the image folder</option></select></label>
   <label class="c two"><span>Mask files end in</span><input type="text" data-k="maskSuffix" spellcheck="false"></label>
   <label class="c two"><span>Masks go to the folder</span><input type="text" data-k="maskDir" spellcheck="false"></label>
   <label class="c two"><span>Its name adds</span><input type="text" data-k="maskOut" spellcheck="false"></label>
@@ -434,7 +440,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c chk"><input type="checkbox" data-k="txtDedupe"><span>On save, remove a tag that is there twice</span></label>
   <label class="c chk"><input type="checkbox" data-k="txtExact"><span>Save tags and captions exactly as typed</span></label>
   <h3>Token counts</h3>
-  <label class="c two"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
+  <label class="c two long"><span>Count tokens</span><select data-k="tokKind"><option value="off">Off</option><option value="clip">CLIP (SD 1.5, SDXL, Illustrious…)</option><option value="t5">T5 (Flux, SD3, Chroma…)</option></select></label>
   <label class="c two" id="tokMaxClipRow"><span>Mark counts above</span><input type="number" data-k="tokMaxClip" min="0" max="9999" step="1"></label>
   <label class="c two" id="tokMaxT5Row"><span>Mark counts above</span><input type="number" data-k="tokMaxT5" min="0" max="9999" step="1"></label>
   <div class="note" id="tokState"></div>
@@ -443,7 +449,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <section data-sec="help" data-name="Tag help">
   <h3>Suggestions while typing</h3>
   <label class="c chk"><input type="checkbox" data-k="tcOn"><span>Suggest tags while one is being typed</span></label>
-  <label class="c two"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
+  <label class="c two long"><span>Suggest from</span><select data-k="tcList"><option value="danbooru">My dataset, then Danbooru’s tags</option><option value="both">My dataset, then Danbooru’s and e621’s</option><option value="e621">My dataset, then e621’s tags</option><option value="file">My dataset, then a file of my own</option><option value="none">My dataset’s tags only</option></select></label>
   <div class="c two" id="tcFileRow"><span>My tag list</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="tcFile" spellcheck="false" placeholder="a .csv or .txt file" style="flex:1;min-width:0"><button id="bTcFile">Browse…</button><input type="file" id="tcFilePick" accept=".csv,.txt" hidden></span></div>
   <div id="tcState" class="note"></div>
   <div class="btns"><button id="bTcGet" style="display:none">Download the list</button></div>
@@ -453,7 +459,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">These tags are left out of the tagger’s results and of the suggestions while you type. Separate them with commas or put each on its own line. Take one out to have it suggested again.</div>
   <textarea id="atSkipList" spellcheck="false" rows="3" aria-label="Tags never suggested"></textarea>
   <div class="btns skipbtns"><span id="atSkipCount" class="note"></span><button id="bAtSkipClear">Clear the list…</button></div>
-  <div class="btns"><button id="bAtHereReset">Suggest again the tags I left out for single images</button></div>
+  <div class="btns"><button id="bAtHereReset">Reset per-image exclusions</button></div>
   <h3>Tag implications</h3>
   <label class="c two"><span>Mark implied tags by</span><select data-k="impList"><option value="off">Do not mark them</option><option value="danbooru">Danbooru’s implications</option><option value="e621">e621’s implications</option><option value="both">Danbooru’s and e621’s</option><option value="file">A file of my own</option></select></label>
   <div class="c two" id="impFileRow"><span>My implications</span><span style="display:flex;gap:6px;min-width:0"><input type="text" data-k="impFile" spellcheck="false" placeholder="a .csv, .txt or .json file" style="flex:1;min-width:0"><button id="bImpFile">Browse…</button><input type="file" id="impFilePick" accept=".csv,.tsv,.txt,.json" hidden></span></div>
@@ -472,12 +478,12 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c chk"><input type="checkbox" data-k="redunMark"><span>Underline tags that may be redundant</span></label>
   <div class="note">Pairs never to underline, one to a line, as <code>first tag | second tag</code>:</div>
   <textarea id="redunList" spellcheck="false" rows="3" aria-label="Pairs of tags never to underline"></textarea>
-  <div class="btns"><button id="bRedunReset">Underline again the pairs I dismissed for single images</button></div>
+  <div class="btns"><button id="bRedunReset">Reset dismissed pairs</button></div>
   <div class="note">Scales: two tags that differ only by words of one line here are underlined as possibly redundant (“short hair” beside “long hair”). One scale to a line, its words separated by commas:</div>
   <textarea data-k="redunScales" spellcheck="false" rows="4" aria-label="Scales of words"></textarea>
   <label class="c two"><span>Colour words</span><input type="text" data-k="redunColours" spellcheck="false"></label>
   <label class="c two"><span>… count before</span><input type="text" data-k="redunColourOf" spellcheck="false"></label>
-  <div class="btns"><button id="bRedunScalesReset">Back to the built-in scales and colours</button></div>
+  <div class="btns"><button id="bRedunScalesReset">Restore defaults</button></div>
   </section>
   <section data-sec="ai" data-name="AI tools">
   <h3>Auto-tagging</h3>
@@ -504,7 +510,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse…</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse…</button></div>
-  <div class="btns"><button id="bSamUse" class="primary">Use these</button></div>
+  <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" hidden><summary class="note" style="cursor:pointer">What SAM's helper last said</summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
@@ -525,7 +531,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse…</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse…</button></div>
-  <div class="btns"><button id="bTgUse" class="primary">Use these</button></div>
+  <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" hidden><summary class="note" style="cursor:pointer">What the tagger's helper last said</summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
@@ -551,7 +557,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="lbl">Model (leave empty to use the one the server has loaded)</div>
   <div class="row"><input type="text" id="cnModel" spellcheck="false" list="cnModels" placeholder="the server's own choice"><datalist id="cnModels"></datalist></div>
   <div class="lbl">API key</div>
-  <div class="row"><input type="password" id="cnKey" spellcheck="false" autocomplete="off"><button id="bCnKeyClear" hidden>Forget it</button></div>
+  <div class="row"><input type="password" id="cnKey" spellcheck="false" autocomplete="off"><button id="bCnKeyClear" hidden>Remove key</button></div>
   <div id="cnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your images, their tags and your instructions will be sent to it.</div>
   </div>
   <div id="cnLlama" hidden>
@@ -564,20 +570,25 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="cnMmproj" spellcheck="false"><button id="bCnMmproj">Browse…</button></div>
   <div class="lbl">Chat handler</div>
   <div class="row"><select id="cnHandler" aria-label="Chat handler"></select></div>
-  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:0 0 90px"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:0 0 64px"></div>
+  <div class="row" style="margin-top:4px"><span class="lbl" style="margin:0">Context</span><input type="number" id="cnCtx" min="1024" max="262144" step="1024" style="flex:none"><span class="lbl" style="margin:0 0 0 8px">Layers on the graphics card (-1: all)</span><input type="number" id="cnGpu" min="-1" max="999" step="1" style="flex:none"></div>
   <details id="cnAdv"><summary class="note" style="cursor:pointer">Advanced: how the model is loaded</summary>
     <div class="agrid" style="margin-top:4px">
       <label><span>Batch size (0: default)</span><input type="number" id="cnBatch" min="0" max="65536" step="64"></label>
+      <label><span>Micro-batch (0: default)</span><input type="number" id="cnUbatch" min="0" max="65536" step="64"></label>
+      <label><span>Picture tokens at most (0: default)</span><input type="number" id="cnImgTok" min="0" max="65536" step="64"></label>
+      <label><span>Context checkpoints (-1: default)</span><input type="number" id="cnCkpt" min="-1" max="256" step="1"></label>
       <label><span>Threads (0: default)</span><input type="number" id="cnThreads" min="0" max="512" step="1"></label>
       <label><span>Main graphics card</span><input type="number" id="cnMainGpu" min="0" max="64" step="1"></label>
       <label><span>Flash attention</span><select id="cnFlash"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
       <label><span>Memory-map the file</span><select id="cnMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
       <label><span>Lock in memory</span><select id="cnMlock"><option value="off">Off</option><option value="on">On</option></select></label>
       <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Full sliding-window cache</span><select id="cnSwa"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>llama.cpp’s own log</span><select id="cnVerbose"><option value="off">Off</option><option value="on">On</option></select></label>
     </div>
   </details>
   <div class="note" style="margin-top:6px">No program with llama-cpp-python? Datasetup can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
-  <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Look for newer</button></div>
+  <div class="row"><span class="lbl" style="margin:0">Version</span><select id="cnVersion" aria-label="The version of llama-cpp-python to install"></select><button id="bCnVersions">Check for updates</button></div>
   <div class="btns"><button id="bCnOwn">Set up inside Datasetup</button><button id="bCnCancel" style="display:none">Cancel</button><button id="bCnRemove" style="display:none">Remove Datasetup's own set-up</button></div>
   <div id="cnJob" class="note" hidden></div>
   </div>
@@ -592,7 +603,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <label><span>Number type</span><select id="cnDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
   </div>
   </div>
-  <div class="btns"><button id="bCnUse" class="primary">Use these</button><button id="bCnUnload" hidden>Unload the model</button></div>
+  <div class="btns"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
   <details id="cnLogBox" hidden><summary class="note" style="cursor:pointer">What the captioner's helper last said</summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
@@ -658,7 +669,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <h3>Convert tag names</h3>
   <div class="note">Renames tags from one site’s names to the other’s, in the images Bulk applies to. Nothing is written until you save, and Undo takes it back.</div>
   <label class="c two"><span>From → to</span><select id="convDir"><option value="d2e">Danbooru → e621</option><option value="e2d">e621 → Danbooru</option></select></label>
-  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Tick all</button><button id="bConvNone">Untick all</button></span></div>
+  <div class="c two"><span>Find a tag</span><span style="display:flex;gap:6px;min-width:0"><input type="text" id="convFind" spellcheck="false" aria-label="Find a tag" style="flex:1;min-width:0"><button id="bConvAll">Select all</button><button id="bConvNone">Select none</button></span></div>
   <div id="convTable"><table><thead><tr><th></th><th>Tag now</th><th>Becomes</th><th class="n">Images</th></tr></thead><tbody id="convRows"></tbody></table></div>
   <div class="note" id="convNote"></div>
   <div class="btns"><button id="bConvCancel">Cancel</button><button id="bConvGo" class="primary">Convert</button></div>
@@ -679,7 +690,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></div>
   <div class="lbl">Workflow file (exported from ComfyUI with Export (API))</div>
   <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse…</button></div>
-  <div class="btns"><button id="bGnUse">Check</button></div>
+  <div class="btns"><button id="bGnUse">Check workflow</button></div>
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
@@ -722,6 +733,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="cpRow"><button id="cpCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="cpPaste" class="ic"><svg viewBox="0 0 24 24"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 012 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg></button><span class="grow" id="cpMsg"></span><button id="cpDone">Done</button></div>
 </div>
 <div id="ctx" hidden></div>
+<div id="bigText" hidden><div id="bigBar"><b id="bigName"></b><span class="grow"></span><button id="bBigClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bigBody"></div></div>
 <div id="toast"></div>
 
 <script>

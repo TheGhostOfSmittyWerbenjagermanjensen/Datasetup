@@ -31,12 +31,12 @@ const kept = () => { const out = []; const walk = (p) => { if (!fs.existsSync(p)
   ok(kept() === 'caption,mask,tags' && read('01_jagged.txt') === 'mychar, red dress', 'a few seconds after a change, the unsaved tags, caption and mask are put aside; the files themselves are untouched', kept());
   await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp);
   r = await dlg();
-  ok(/Unsaved work from an earlier time was found for 3 images/.test(r) && /01_jagged\.png \(tags\)/.test(r) && /02_same_shape\.png \(mask\)/.test(r) && /03_bigger\.jpg \(caption\)/.test(r) && /Nothing is written until you save/.test(r) && await page.evaluate(() => [...document.querySelectorAll('#dlgBtns button')].map(b => b.textContent).join('|')) === 'Bring it back|Discard it|Not now', 'opening the folder again, as after a crash, names what was found and offers to bring it back, discard it, or leave it for now', r.slice(0, 80));
+  ok(/Unsaved work from an earlier time was found for 3 images/.test(r) && /01_jagged\.png \(tags\)/.test(r) && /02_same_shape\.png \(mask\)/.test(r) && /03_bigger\.jpg \(caption\)/.test(r) && /Nothing is written until you save/.test(r) && await page.evaluate(() => [...document.querySelectorAll('#dlgBtns button')].map(b => b.textContent).join('|')) === 'Restore|Discard|Not now', 'opening the folder again, as after a crash, names what was found and offers to bring it back, discard it, or leave it for now', r.slice(0, 80));
 
   // ---------------- not now, then bring it back
   await dlg('Not now'); await sweep();
   ok(await badges() === '01: 02: 03: 04:' && kept() === 'caption,mask,tags', '“Not now” changes nothing and keeps the copies');
-  await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await dlg('Bring it back');
+  await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await dlg('Restore');
   ok(await badges() === '01:tags 02:mask 03:caption 04:', 'brought back, each image shows as unsaved for what was kept', await badges());
   await page.evaluate(() => Datasetup.setWorkspace('tags')); await go('01');
   ok(await page.inputValue('#tagText') === 'mychar, red dress, new tag' && read('01_jagged.txt') === 'mychar, red dress', 'the tags are back in their box as they were typed, and nothing has been written', await page.inputValue('#tagText'));
@@ -50,8 +50,8 @@ const kept = () => { const out = []; const walk = (p) => { if (!fs.existsSync(p)
   // ---------------- discard; the setting
   await page.evaluate(() => Datasetup.setWorkspace('tags')); await go('04'); await page.click('#tagText'); await page.keyboard.type('throwaway'); await sweep();
   ok(kept() === 'tags', 'another unsaved change is put aside');
-  await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await dlg('Discard it');
-  ok(kept() === '' && await badges() === '01: 02: 03: 04:', '“Discard it” removes the copies and brings nothing back');
+  await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await dlg('Discard');
+  ok(kept() === '' && await badges() === '01: 02: 03: 04:', '“Discard” removes the copies and brings nothing back');
   await page.evaluate(() => { Datasetup.setWorkspace('tags'); Datasetup.setSetting('recover', false); }); await go('04'); await page.click('#tagText'); await page.keyboard.type('not kept'); await sweep(); await page.waitForTimeout(3500);
   ok(kept() === '', 'with the setting off, nothing is put aside');
   await page.evaluate(() => Datasetup.setSetting('recover', true)); await sweep(); ok(kept() === 'tags', 'switched on again, the unsaved change is put aside');
@@ -75,8 +75,8 @@ const kept = () => { const out = []; const walk = (p) => { if (!fs.existsSync(p)
   await page.waitForTimeout(700);                                       // settings reach the server a moment after they change
   await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(600);
 
-  if (!(await page.evaluate(() => document.getElementById('dlg').hidden))) await dlg('Discard it');      // the server folder has nothing kept; this is only a guard
-  openFs(); r = await dlg('Bring it back'); await page.waitForFunction(() => /c$/.test(document.getElementById('tagText').value), null, { timeout: 5000 }).catch(() => {});
+  if (!(await page.evaluate(() => document.getElementById('dlg').hidden))) await dlg('Discard');      // the server folder has nothing kept; this is only a guard
+  openFs(); r = await dlg('Restore'); await page.waitForFunction(() => /c$/.test(document.getElementById('tagText').value), null, { timeout: 5000 }).catch(() => {});
   ok(/found for one image/.test(r) && await page.inputValue('#tagText') === 'a, b, c', 'and offered when that folder is opened again', await page.inputValue('#tagText'));
   ok(await sum() === 60 * 40 * 255, 'with its mask', await sum());
 

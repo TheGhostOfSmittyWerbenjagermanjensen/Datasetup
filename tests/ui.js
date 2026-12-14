@@ -24,11 +24,15 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const m = await page.evaluate(() => { const p = document.getElementById('panel'), o = document.getElementById('opts'); return { panel: p.scrollHeight - p.clientHeight, optsH: o.offsetHeight, pageScroll: document.documentElement.scrollHeight - innerHeight }; });
     ok(m.panel <= 0 && m.pageScroll <= 0, `at ${w}×${h} the right panel fits without scrolling`, m);
   }
-  await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(250);     // the image is re-seated when the window changes size
+  await page.setViewportSize({ width: 1920, height: 1080 });     // the image is re-seated when the window changes size: wait until it rests
+  for (let was = '', n = 0; n < 40; n++) { await page.waitForTimeout(120); const now = JSON.stringify([await scr(0, 0), await scr(300, 250)]); if (now === was) break; was = now; }
 
   // ---------------- SAM inside a selection (this replaced the separate SAM box)
   await page.evaluate(() => { Datasetup.doc.mask.fill(0); Datasetup.setSetting('grey', 255); Datasetup.setSetting('samMode', 'add'); });
+  const optsH = []; for (const t of ['brush', 'eraser', 'fill', 'lasso', 'select', 'pan']) { await page.evaluate((t) => Datasetup.setTool(t), t); await page.waitForTimeout(120); optsH.push(await page.evaluate(() => document.getElementById('opts').offsetHeight)); }
+  ok(new Set(optsH).size === 1, 'the bar of tool options is the same height for every tool, so the image does not shift when the tool changes', optsH);
   await page.evaluate(() => Datasetup.setSetting('selMode', 'rect')); await page.keyboard.press('v');
+  for (let was = '', n = 0; n < 40; n++) { await page.waitForTimeout(120); const now = JSON.stringify([await scr(0, 0), await scr(300, 250)]); if (now === was) break; was = now; }
   let [ax, ay] = await scr(100, 150), [bx, by] = await scr(300, 250);
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 5 }); await page.mouse.up();
   let st = await page.evaluate(() => ({ a: Datasetup.samArea(Datasetup.doc), scope: document.getElementById('scopeText').textContent, noBoxTool: !document.querySelector('button.tool[data-tool="box"]'), noText: !document.getElementById('boxState') }));

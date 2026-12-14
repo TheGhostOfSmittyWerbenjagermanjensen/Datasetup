@@ -30,7 +30,7 @@ kbd:empty{display:none}
 
 /* the options bar: only the active tool's settings */
 #opts{grid-column:1/4;display:flex;gap:8px 14px;align-items:center;padding:5px 10px;background:#1a1d23;
-  border-bottom:1px solid var(--line);min-height:38px}
+  border-bottom:1px solid var(--line);min-height:40px;box-sizing:border-box}      /* one height for every tool, so the image does not shift when the tool changes */
 .og{display:none;flex-wrap:wrap;gap:6px 14px;align-items:center;flex:1;min-width:0}
 .og.on{display:flex}
 .c{display:flex;align-items:center;gap:6px;min-width:0}
@@ -77,15 +77,15 @@ kbd:empty{display:none}
 #panel button,#panel select,#panel input[type=number]{padding-top:3px;padding-bottom:3px}
 .card h3{margin:0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .rst{padding:0 5px;font-size:12px;line-height:18px;color:var(--muted);background:none;border-color:transparent}
-#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) 56px}
+#panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) var(--numw,56px)}
 #panel .c>button{padding-left:4px;padding-right:4px}
 .pop .c input[type=color]{width:100%;min-width:0;height:26px;padding:0 2px}
 #panel .c.two{grid-template-columns:76px minmax(0,1fr)}
-#panel .c.col{grid-template-columns:76px minmax(0,1fr) 56px 34px}
+#panel .c.col{grid-template-columns:76px minmax(0,1fr) var(--numw,56px) 34px}
 #panel .c.col input[type=color]{padding:0 2px;height:26px}
 #clipState:empty{display:none}
 #panel .c input[type=range]{width:100%}
-#panel .c select,#panel .c input[type=color]{width:100%;min-width:0}
+#panel .c select,#panel .c input[type=color]{width:100%;min-width:0} #panel .c select{padding-left:4px;padding-right:0}
 .btns{display:flex;gap:6px}
 .btns button{flex:1;min-width:0;padding:4px 6px}
 
@@ -106,7 +106,7 @@ kbd:empty{display:none}
 #setBody.finding h3{margin-top:0}
 @media (max-width:640px){#popSettings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #setFind{grid-column:1} #setNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
 .pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) 62px}
+.pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) var(--numw,62px)}
 .pop .c.two{grid-template-columns:132px minmax(0,1fr)}
 .pop .c input[type=range],.pop .c input[type=text],.pop .c select{width:100%;min-width:0}
 .pop .c.chk{display:flex;align-items:flex-start}
@@ -199,12 +199,12 @@ body:not(.tags) .tk{display:none !important}
   border-bottom:1px solid var(--line);z-index:1}
 #selBar[hidden],#selGrid[hidden]{display:none}
 #genBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:2} #genBar .grow{flex:1}
-#popGen{width:460px} #popGen textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#popGen{width:460px} #popGen textarea,.xwrap textarea{width:100%;box-sizing:border-box;display:block;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:12px;color:var(--muted);margin-top:2px}
 #inpBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1} #inpBar .grow{flex:1}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #cropBar input{width:58px;padding:3px 5px;text-align:right} #cropCustom input{width:40px}
-#redunList,#popSettings textarea[data-k],#atSkipList,#pmCap textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
+#redunList,#popSettings textarea[data-k],#atSkipList,#pmCap textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical}
 header button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #selBar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #selGrid{position:absolute;inset:40px 0 0 0;z-index:2;overflow:auto;background:#101216;padding:12px;display:grid;gap:10px;align-content:start;z-index:1}
@@ -238,7 +238,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #pmAuto .brow,#pmCap .brow{flex-wrap:wrap} #pmCap .seg{flex-wrap:wrap;flex:0 1 auto} #pmCap .brow select{flex:0 1 auto;min-width:0;max-width:100%}
 #pmCap .brow label{white-space:normal;flex:0 1 auto} #acProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #acProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
-#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details{display:grid;gap:6px}
+#pmCap details>summary{cursor:pointer;color:#c3cad6;font-size:12.5px} #pmCap details>*+*{margin-top:6px}
 #tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
@@ -246,9 +246,10 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px}
+.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0}
+/* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
-#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap code{color:var(--text)}
+#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #onlyChips,#skipChips{max-height:80px} #suggAct .actrow{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
@@ -258,6 +259,9 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #tgripW{position:absolute;left:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
 .tsec{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:none}
 .tsec.rest{flex:1}
+/* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
+   status bar and the part below it keeps a place. */
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden} #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -313,7 +317,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #impMissBox{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);padding:4px 2px 0} #impMissBox[hidden]{display:none}
 #impMissBox button{border:1px dashed #58c4b0;border-radius:10px;padding:0 8px;background:none;font-size:12px;line-height:1.6}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
-#ctx{position:fixed;z-index:9;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
+#ctx{position:fixed;z-index:62;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
 #ctx button{justify-content:flex-start;text-align:left;white-space:normal}
 #tagBar{position:absolute;width:2px;background:#fff;box-shadow:0 0 0 1px #0008;pointer-events:none;z-index:1}
 body.alt #tagBox textarea:not([readonly]){cursor:grab}
@@ -357,7 +361,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .hl textarea{font:inherit;line-height:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;
   resize:vertical;min-height:27px;height:27px;width:100%;display:block}
 .hl.shut textarea:not(:focus){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#setBody .c{grid-template-columns:170px minmax(0,1fr) 62px} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.chk{display:flex}
+#setBody .c{grid-template-columns:170px minmax(0,1fr) var(--numw,62px)} #setBody .c.two{grid-template-columns:170px minmax(0,1fr)} #setBody .c.two.long{grid-template-columns:minmax(0,1fr)} #setBody .c.chk{display:flex}
 #popExport{width:540px;gap:6px}
 #popTr{width:540px}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
@@ -371,3 +375,17 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}
 #ctx hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
+
+/* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:26px} .tbox.haxbtn .tback{padding-right:26px}
+.xbtn{position:absolute;top:3px;right:3px;z-index:1;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
+#bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 40px #000c}
+#bigText[hidden]{display:none}
+#bigBar{display:flex;align-items:center;gap:6px;padding:4px 5px 4px 10px;border-bottom:1px solid var(--line);cursor:move;user-select:none;font-size:12.5px;flex:none} #bigBar .grow{flex:1}
+#bigBody{flex:1;min-height:0;display:flex;padding:8px 8px 14px}
+#bigBody>.bigin{flex:1;min-width:0;min-height:0;height:auto!important;width:auto}
+#bigBody>.xwrap.bigin textarea{height:100%!important;resize:none}
+#acLive{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap} #acLiveNote{font-variant-numeric:tabular-nums}

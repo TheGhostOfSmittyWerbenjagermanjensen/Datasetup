@@ -36,6 +36,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   const goto = async (n) => { await page.locator('#list .row').nth(n - 1).click(); await page.waitForFunction(n => Datasetup.doc && Datasetup.doc.entry.rel.startsWith(n) && Datasetup.doc.bmp, ['01_', '02_', '03_'][n - 1]); await settle(); };
   const cfg = () => JSON.parse(fs.readFileSync(path.join(DATA, 'local_caption.json'), 'utf8'));
   const STAND = 'A stand-in caption. System: ';
+  const ctx = () => page.evaluate(() => { const el = document.getElementById('acCtx'), w = document.getElementById('acCtxWarn'); return { shown: !document.getElementById('acCtxBox').hidden, value: el.value, fixed: el.readOnly, note: document.getElementById('acCtxNote').textContent, warn: w.hidden ? '' : w.textContent }; });
   let r, p;
 
   // ---------------- nothing reachable yet
@@ -58,10 +59,30 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(cfg().key === 'sekret' && r[0] === true && r[1] === false && r[2] === '' && r[3], 'the key is kept beside the server and never sent back to the page', r);
   ok(await page.evaluate(() => !!document.querySelector('#cnModels option[value="stand-in"]')) && await page.evaluate(() => document.getElementById('cnRemote').hidden), 'the server’s models are offered for the Model box');
   await page.keyboard.press('Escape'); await settle(); ok(!(await panel()).open && /stand-in at/.test(await text('acState')), 'the face names the model and where it is', await text('acState'));
+  r = await ctx(); ok(r.shown && r.value === '6144' && r.fixed && /as the server loaded/.test(r.note) && /Max tokens \(8192\) leaves no room in the context \(6144\)/.test(r.warn), 'a server that says what context its model was loaded with has it shown beside Max tokens, to read only, with a warning when Max tokens does not fit in it', r);
+  await page.fill('[data-k=acMax]', '2048'); await settle(); r = await ctx(); ok(r.warn === '', 'the warning goes once Max tokens fits', r); await page.fill('[data-k=acMax]', '8192'); await settle();
 
   // ---------------- one image, straight into the caption
   await run(); r = await capOf('01_');
   ok(calls === 1 && r.startsWith(STAND) && !/think|pondering/.test(r), 'Write a caption puts the model’s words into the caption, without its thinking', r.slice(0, 60));
+  // Stop does not wait for the caption being written
+  await page.evaluate(() => Datasetup.setSetting('acSystem', 'take a minute')); await page.evaluate(() => Datasetup.setSetting('acHave', 'replace')); await settle();
+  const t0 = Date.now(); await page.click('#bAcRun'); await page.waitForTimeout(700); await page.click('#bAcStop');
+  await page.waitForFunction(() => !document.getElementById('bAcRun').hidden, null, { timeout: 8000 }).catch(() => {});
+  ok(Date.now() - t0 < 3000 && /^Stopped\./.test(await text('toast')) && !await page.evaluate(() => document.getElementById('toast').classList.contains('err')), 'Stop ends a caption that is still being written, at once and without an error', [Date.now() - t0, await text('toast')]);
+  await page.evaluate(() => { Datasetup.setSetting('acSystem', Datasetup.FACTORY.acSystem); Datasetup.setSetting('acHave', 'skip'); }); await page.waitForTimeout(6500);      // the stand-in is still busy with what was stopped
+  // what the model is writing is shown as it comes (held for review, so that nothing else changes)
+  await page.evaluate(() => { document.getElementById('acLiveBox').open = true; Datasetup.setSetting('acSystem', 'Write slowly.'); Datasetup.setSetting('acHave', 'replace'); Datasetup.setSetting('acReview', true); }); await settle();
+  await page.click('#bAcLiveClear');
+  await page.click('#bAcRun'); await page.waitForFunction(() => /Write slowly/.test(document.getElementById('acLive').value) && !document.getElementById('bAcStop').hidden, null, { timeout: 5000 }).catch(() => {});
+  let lv = await page.evaluate(() => [document.getElementById('acLive').value, !document.getElementById('bAcStop').hidden]);
+  ok(lv[1] && /Write slowly/.test(lv[0]) && !/pictures: 1$/.test(lv[0]), 'while a caption is being written, the box under the button shows what has come so far', lv[0].slice(0, 80));
+  await done(); await page.waitForTimeout(700); lv = await page.evaluate(() => [document.getElementById('acLive').value, document.getElementById('acLiveNote').textContent]);
+  ok(/^=== 01_jagged\.png ===\nWaiting for the model…\n\n— Thinking —\npondering\n\n— Caption —\nA stand-in caption\. System: Write slowly\./.test(lv[0]) && /pictures: 1\n\nFirst token after [\d.]+ s · About \d+ tokens in [\d.]+ s.* · finished$/.test(lv[0]) && /finished$/.test(lv[1]), 'when it is done the feed has the image’s name, what was waited for, the thinking and the caption apart, and how fast it went', [lv[0].slice(0, 70), lv[0].slice(-80), lv[1]]);
+  await page.evaluate(() => Datasetup.capNew.clear()); await page.click('#bAcRun'); await done(); await page.waitForTimeout(700); lv = await page.evaluate(() => document.getElementById('acLive').value);
+  ok((lv.match(/=== 01_jagged\.png ===/g) || []).length === 2 && (lv.match(/· finished/g) || []).length === 2, 'the next caption is written under it: nothing of the feed is taken away', lv.length);
+  await page.click('#bAcLiveClear'); ok(await page.evaluate(() => document.getElementById('acLive').value) === '', 'until Clear empties it');
+  await page.evaluate(() => { Datasetup.capNew.clear(); Datasetup.setSetting('acSystem', Datasetup.FACTORY.acSystem); Datasetup.setSetting('acHave', 'skip'); Datasetup.setSetting('acReview', false); document.getElementById('acLiveBox').open = false; }); await settle();
   ok(/agrees with them:\nmychar, red dress \| User: Write the caption for this image\. \| pictures: 1$/.test(r), 'the image’s tags stand where {tags} is in the instructions, and the picture is sent', r.slice(-90));
   ok(read('01_jagged.caption') === null && await page.evaluate(() => document.getElementById('capText').value) === r && r === await text('acNow'), 'nothing is written to disk; the caption box and “Caption now” show it');
   await page.keyboard.press('Control+z'); await settle(); ok(await capOf('01_') === '', 'and Undo takes it back');
@@ -74,16 +95,20 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   // ---------------- the advanced settings
   await page.fill('#acSystem', 'echo settings'); await page.evaluate(() => document.getElementById('acSystem').dispatchEvent(new Event('change'))); await settle();
   const sent = async () => { await run(); const t = await capOf('01_'); await page.keyboard.press('Control+z'); await settle(); return [JSON.parse(t.split(' | settings: ')[1].split(' | think: ')[0]), t.split(' | think: ')[1]]; };
-  r = await sent(); ok(JSON.stringify(r[0]) === JSON.stringify({ max_tokens: 400, temperature: 0.6 }), 'with Advanced untouched only the length and variety are sent: the rest is left to the model', r[0]);
+  r = await sent(); ok(JSON.stringify(r[0]) === JSON.stringify({ max_tokens: 8192, temperature: 0.6 }), 'with Advanced untouched only the length and variety are sent: the rest is left to the model', r[0]);
   await page.locator('#acAdv summary').click(); await settle();
   const adv = async (k, v) => { const el = page.locator(`#acAdv [data-k=${k}]`); if (await el.evaluate(e => e.tagName) === 'SELECT') await el.selectOption(v); else { await el.fill(v); await el.dispatchEvent('change'); } await settle(); };
   for (const [k, v] of [['acTopP', '0.9'], ['acTopK', '40'], ['acMinP', '0,05'], ['acTypP', '0.95'], ['acRepeat', '1.1'], ['acPresence', '0.2'], ['acFrequency', '0.1'], ['acSeed', '42'], ['acStop', 'END|\\n\\n']]) await adv(k, v);
   r = await sent();
-  ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 400, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
+  ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 8192, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
   await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
   ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /\(12 set\)/.test(await text('acAdv')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
+  r = await page.evaluate(() => { const d = document.getElementById('acAdv'), was = d.open; d.open = true; const q = s => document.querySelector(s).getBoundingClientRect(); const g = q('#acAdv .agrid'), st = q('[data-k=acStop]'), bt = q('#bAcAdvReset'); d.open = was; return [st.top - g.bottom, bt.top - st.bottom, document.getElementById('bAcSysReset').textContent]; });
+  ok(r[0] >= 4 && r[1] >= 4 && r[2] === 'Default', 'under Advanced, “Stop at” has room above and below it, and the instructions’ button is named Default', r);
+  r = await page.evaluate(() => { const el = document.querySelector('[data-k=acMax]'), fits = () => el.scrollWidth <= el.clientWidth, w = () => el.getBoundingClientRect().width, out = [el.value, fits(), w()]; const was = el.value; el.value = '131072'; el.dispatchEvent(new Event('input')); out.push(fits(), w()); el.value = was; el.dispatchEvent(new Event('input')); out.push(w()); return out; });
+  ok(r[0] === '8192' && r[1] && r[3] && r[4] === r[2], 'Max tokens starts at 8192, and its box is wide enough from the start for the longest number it takes', r);
   await page.click('#bAcSysReset'); await settle(); ok(/\{tags\}$/.test(await page.evaluate(() => document.getElementById('acSystem').value)) && await page.evaluate(() => Datasetup.S.acUser) === 'Write the caption for this image.', 'the usual instructions can be brought back');
 
   // ---------------- an image that already has a caption
@@ -112,8 +137,8 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await page.route('**/api/caption', async (route) => { await new Promise(f => setTimeout(f, 150)); route.continue(); });
   before = calls; await page.click('#bAcRun'); await page.waitForFunction(() => /^[1-9]\d* of /.test(document.getElementById('acProg').textContent));
   ok(await page.evaluate(() => !!document.querySelector('#acProg progress') && document.getElementById('bAcRun').hidden), 'a run shows its progress and a Stop button');
-  await page.click('#bAcStop'); await done(); await settle(); r = await page.evaluate(() => Datasetup.capNew.size);
-  ok(r >= 1 && r < N && /Stopped/.test(await text('toast')), 'Stop ends it after the caption in hand and keeps what was written', r);
+  await page.waitForFunction(() => Datasetup.capNew.size >= 1); await page.click('#bAcStop'); await done(); await settle(); r = await page.evaluate(() => Datasetup.capNew.size);
+  ok(r >= 1 && r < N && /Stopped/.test(await text('toast')), 'Stop ends the run and keeps what was written', r);
   await page.unroute('**/api/caption'); before = calls; await run();
   ok(await page.evaluate(() => Datasetup.capNew.size) === N && calls - before === N - r, 'running again writes only for the images still without one', [calls - before, N - r]);
   ok(await text('bAcAllUse') === `Apply all ${N}` && await capOf('02_') === 'Old caption.', 'they wait until applied', await text('bAcAllUse'));
@@ -142,14 +167,19 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   r = await page.evaluate(() => [...document.getElementById('cnHandler').options].map(o => o.textContent));
   ok(p.ok && /qwen3-vl-test\.gguf/.test(p.state) && r.length === 3 && /^Automatic/.test(r[0]) && r.includes('Qwen3VLChatHandler') && cfg().mode === 'llama' && cfg().ctx === 4096 && cfg().key === 'sekret', 'a Python, a model and its projector make it ready; the chat handlers that Python has are offered', [p.state, r]);
   await page.selectOption('#cnHandler', 'Qwen3VLChatHandler'); await page.click('#bCnUse'); await idle(); await settle(); ok(cfg().handler === 'Qwen3VLChatHandler', 'and one can be chosen by name');
-  await page.locator('#cnAdv summary').click(); await page.fill('#cnBatch', '1024'); await page.fill('#cnThreads', '6'); await page.selectOption('#cnFlash', 'on'); await page.selectOption('#cnMmap', 'off'); await page.selectOption('#cnMlock', 'on');
+  r = await ctx(); ok(r.shown && r.value === '4096' && !r.fixed, 'for a GGUF file the context beside Max tokens is the one from the set-up, and can be changed there', r);
+  await page.evaluate(() => { const el = document.getElementById('acCtx'); el.value = '20480'; el.dispatchEvent(new Event('change')); }); await idle(); await page.waitForTimeout(400);
+  r = await ctx(); ok(cfg().ctx === 20480 && r.value === '20480' && r.warn === '' && await page.evaluate(() => document.getElementById('cnCtx').value) === '20480' && cfg().handler === 'Qwen3VLChatHandler', 'changing it there is kept with the set-up, which shows the same number, and nothing else of the set-up changes', [cfg().ctx, r]);
+  await page.locator('#cnAdv summary').click(); await page.fill('#cnBatch', '1024'); await page.fill('#cnUbatch', '256'); await page.fill('#cnImgTok', '2048'); await page.fill('#cnCkpt', '0'); await page.selectOption('#cnSwa', 'on'); await page.selectOption('#cnVerbose', 'on'); await page.fill('#cnThreads', '6'); await page.selectOption('#cnFlash', 'on'); await page.selectOption('#cnMmap', 'off'); await page.selectOption('#cnMlock', 'on');
   await page.click('#bCnUse'); await idle(); await settle(); r = cfg();
   ok(r.batch === 1024 && r.threads === 6 && r.flash === 'on' && r.mmap === 'off' && r.mlock === true && r.kqv === true, 'how the model is loaded can be set under Advanced', r);
   await page.keyboard.press('Escape'); await settle(); await goto(3); await set('acThink', 'off'); await set('acSystem', 'echo settings'); before = calls; await run(); r = await capOf('03_');
-  ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"flash": "on".*"threads": 6/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
+  ok(calls - before === 1 && r.startsWith(STAND) && / \| think: off \| opts: .*"batch": 1024.*"checkpoints": 0.*"flash": "on".*"image_tokens": 2048.*"log": true.*"swa": "on".*"threads": 6.*"ubatch": 256/.test(r), 'captions then come from the helper that holds the model, started with those choices and with thinking off', r.slice(-160));
   await set('acThink', 'auto'); await page.keyboard.press('Control+z'); await settle(); await page.click('#bAcSysReset'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');
+  r = await page.evaluate(async () => (await (await fetch('/api/caption/live', { headers: { 'X-MS-Token': MS.token } })).json()).lines.length); await page.click('#bCnUse'); await idle(); await settle();
+  ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden) && await page.evaluate(async () => (await (await fetch('/api/caption/live', { headers: { 'X-MS-Token': MS.token } })).json()).lines.length) === r, 'saving the set-up again with nothing changed leaves the model loaded', r);
   await page.click('#bCnUnload'); await page.waitForTimeout(500); ok(await page.evaluate(() => document.getElementById('bCnUnload').hidden) && /unloaded/.test(await text('toast')), 'which stops the helper', await text('toast'));
 
   // Datasetup's own llama-cpp-python
@@ -167,7 +197,7 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   fs.writeFileSync('releases.json', JSON.stringify({ tags: [tagOf(T), tagOf('9.1.0'), tagOf('9.2.0'), tagOf('9.9.0'), 'v9.5.0-cu999-other-20270101', 'v9.6.0-cu128-Basic-win-20270101'], wheels: [whl(T), whl('9.1.0'), whl('9.2.0')] }));
   await page.click('#bCnVersions'); await idle(); await settle();
   r = await page.evaluate(() => [...document.getElementById('cnVersion').options].map(o => o.textContent));
-  ok(r.length === 3 && /tested/.test(r[0]) && r[1] === '9.2.0 (the newest)' && r[2] === '9.1.0' && /newest is 9\.2\.0/.test(await text('toast')), 'Look for newer lists the versions that have a build for this computer and this Python, and no others', r);
+  ok(r.length === 3 && /tested/.test(r[0]) && r[1] === '9.2.0 (the newest)' && r[2] === '9.1.0' && /newest is 9\.2\.0/.test(await text('toast')), 'Check for updates lists the versions that have a build for this computer and this Python, and no others', r);
   await page.selectOption('#cnVersion', '9.2.0'); await settle(); ok(await text('bCnOwn') === `Change from ${T} to 9.2.0`, 'choosing one offers to change to it', await text('bCnOwn'));
   await page.click('#bCnOwn'); r = await yes(); await page.waitForFunction(() => /Done/.test(document.getElementById('cnJob').textContent), null, { timeout: 15000 }); await page.waitForTimeout(500);
   ok(/has not been tried with Datasetup/.test(r) && fs.readFileSync(path.join(DATA, 'cap_env', 'ready.txt'), 'utf8') === '9.2.0' && /in use \(9\.2\.0\)/.test(await text('bCnOwn')), 'which says it is untried, and installs it', await text('bCnOwn'));
@@ -177,13 +207,14 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   p = await use({ cnFolder: prog }); ok(p.ok, 'a program’s folder works as before');
 
   // ---------------- a safetensors model
-  const hfModel = mk('hf', 'my-vlm'); fs.writeFileSync(path.join(hfModel, 'config.json'), '{}');
+  const hfModel = mk('hf', 'my-vlm'); fs.writeFileSync(path.join(hfModel, 'config.json'), '{"text_config":{"max_position_embeddings":32768}}');
   await page.click('#bCnHf'); await settle();
   ok(await page.evaluate(() => document.getElementById('cnLlama').hidden && !document.getElementById('cnHf').hidden) && /trust remote code/.test(await text('cnHf')), 'a third choice is a model kept as safetensors files');
   p = await use({ cnHfFolder: '', cnHfModel: '' }); ok(!p.ok && /PyTorch and transformers/.test(p.problems) && /Give the model’s folder|Give the model's folder/.test(p.problems), 'it says what it needs', p.problems);
   p = await use({ cnHfFolder: prog, cnHfModel: path.join(DATA, 'hf') }); ok(!p.ok && /is not a model's folder/.test(p.problems), 'a folder without config.json is not taken for a model', p.problems);
   await page.selectOption('#cnDevice', 'cpu'); await page.selectOption('#cnDtype', 'float32'); p = await use({ cnHfFolder: prog, cnHfModel: hfModel });
   ok(p.ok && /Ready: my-vlm/.test(p.state) && cfg().mode === 'hf' && cfg().device === 'cpu' && cfg().dtype === 'float32' && cfg().gguf === gguf, 'a Python and a model folder make it ready; the GGUF choices are kept for later', p.state);
+  r = await ctx(); ok(r.shown && r.value === '32768' && r.fixed && /at most/.test(r.note), 'for a safetensors model the most it can take is read from its files and shown, to read only', r);
   await page.keyboard.press('Escape'); await settle(); await run(); ok((await capOf('03_')).startsWith(STAND) && /my-vlm/.test(await text('acState')), 'and captions come from it', await text('acState')); await page.keyboard.press('Control+z'); await settle();
   mk('sam_env', 'bin'); fs.symlinkSync(py, path.join(DATA, 'sam_env', 'bin', 'python')); fs.writeFileSync(path.join(DATA, 'sam_env', 'ready.txt'), '');
   await page.click('#bAcSetup'); await page.waitForTimeout(400); p = await use({ cnHfFolder: '' });

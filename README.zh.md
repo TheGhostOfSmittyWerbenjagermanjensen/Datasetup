@@ -1,6 +1,6 @@
 # Datasetup
 
-![版本](https://img.shields.io/badge/version-2.22.0-8f73d6)
+![版本](https://img.shields.io/badge/version-2.23.0-8f73d6)
 ![许可](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · [Español](README.es.md) · [日本語](README.ja.md) · **简体中文**
@@ -264,7 +264,7 @@ python datasetup_server.py --open
 - **平滑边缘**：抹平锯齿状的轮廓。
 - **填充孔洞**和**去除杂点**：清理小瑕疵。
 - **复制**一张图像的蒙版并粘贴到另一张上。
-- **模糊**、**黑白**、**反相**、**清空**、**全部填充**和**删除文件**。
+- **模糊**、**阈值**、**反相**、**清空**、**全部填充**和**删除文件**。
 
 各工具的选项在[完整指南](docs/guide.zh.md#蒙版工具)中有说明。
 

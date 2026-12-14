@@ -45,6 +45,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import struct
 import subprocess
 import sys
@@ -2848,8 +2849,8 @@ class CapError(SamError):
 
 
 CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
-               "mmproj": "", "handler": "", "ctx": 8192, "gpu": -1, "batch": 0, "threads": 0, "main_gpu": 0,
-               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True,
+               "mmproj": "", "handler": "", "ctx": 16384, "gpu": -1, "batch": 0, "ubatch": 0, "checkpoints": -1, "image_tokens": 0, "threads": 0, "main_gpu": 0,
+               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True, "swa": "auto", "log": False,
                "hf_folder": "", "hf_model": "", "device": "auto", "dtype": "auto"}
 CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
                 "repeat_penalty": (0.0, 10.0), "presence_penalty": (-2.0, 2.0), "frequency_penalty": (-2.0, 2.0),
@@ -2860,6 +2861,8 @@ _cap_size = {"at": 0.0, "gb": 0.0}
 _cap_lock = threading.Lock()
 _cap = {"proc": None, "port": 0, "token": "", "key": None}
 _cap_log = collections.deque(maxlen=30)
+_cap_lines = collections.deque(maxlen=6000)      # the helper's latest lines, each with its number, for the live feed
+_cap_said = [0]
 _cap_probes = {}
 _cap_seen = {"base": "", "models": [], "error": "", "at": 0.0}
 
@@ -2910,8 +2913,127 @@ def cap_is_remote(url):
         return True
 
 
-def cap_http(base, path, body=None, key="", token="", timeout=900):
-    """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason."""
+# A caption can take minutes, and Stop should not have to wait for it. Each caption being written is noted here with
+# the connections made for it, so that Stop can close them: a program's server stops writing when its caller goes.
+_cap_calls = []
+_cap_stopped = []
+_cap_here = threading.local()
+
+
+def _cap_track(sock):
+    call = getattr(_cap_here, "call", None)
+    if call is not None:
+        call["socks"].append(sock)
+        if call["stopped"]:
+            _cap_hang_up(sock)
+
+
+def _cap_hang_up(sock):
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
+class _TrackedHTTP(http.client.HTTPConnection):
+    def connect(self):
+        super().connect()
+        _cap_track(self.sock)
+
+
+class _TrackedHTTPS(http.client.HTTPSConnection):
+    def connect(self):
+        super().connect()
+        _cap_track(self.sock)
+
+
+class _TrackedHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_TrackedHTTP, req)
+
+
+class _TrackedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_TrackedHTTPS, req, context=getattr(self, "_context", None))
+
+
+def cap_caption_stop(run=""):
+    """Stop the captions being written now. -> {"stopped": how many}. The connection is closed: a program's server,
+    and Datasetup's own helper, stop writing when their caller goes. `run` is the name the page gave
+    its run of captions: one of them that is on its way here but has not arrived is stopped when it does."""
+    with _cap_lock:
+        if run:
+            _cap_stopped.append(str(run)[:64])
+            del _cap_stopped[:-20]
+        calls = list(_cap_calls)
+        for call in calls:
+            call["stopped"] = True
+    for call in calls:
+        for sock in list(call["socks"]):
+            _cap_hang_up(sock)
+    return {"stopped": len(calls)}
+
+
+# What the model is writing just now, for the page to show while it waits: the thinking and the caption so far.
+_cap_live = {"n": 0, "began": 0.0, "first": 0.0, "pieces": 0, "thinking": "", "text": "", "done": True, "finish": "",
+             "worker": False, "run": ""}
+
+
+def cap_live(after=0):
+    """-> what the page shows of the caption being written, or of the last one. `after` is the number of the last of
+    the helper's lines the page has: only later ones are sent."""
+    out = {k: _cap_live[k] for k in ("n", "run", "pieces", "thinking", "text", "done", "finish")}
+    now = time.time()
+    out["seconds"] = round((now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["began"], 1) if _cap_live["began"] else 0
+    took = (now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["first"] if _cap_live["first"] else 0
+    out["rate"] = round(_cap_live["pieces"] / took, 1) if took > 0.5 else 0
+    out["wait"] = round(_cap_live["first"] - _cap_live["began"], 1) if _cap_live["first"] else 0
+    out["worker"] = _cap_live["worker"]
+    out["lines"] = [list(x) for x in list(_cap_lines) if x[0] > after][:1500] if _cap_live["worker"] else []      # [number, line]
+    return out
+
+
+def _cap_read_stream(r, on_piece):
+    """Read an answer that comes in pieces (the OpenAI form's "data:" lines), telling `on_piece(thinking, text)` of
+    each. -> the whole answer in the form an answer in one piece has."""
+    text, think, finish, model = [], [], "", ""
+    for raw in r:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            break
+        try:
+            j = json.loads(data)
+        except ValueError:
+            continue
+        if not isinstance(j, dict):
+            continue
+        if j.get("error"):
+            e = j["error"]
+            raise CapError("The model's server answered: " + str(e.get("message") if isinstance(e, dict) else e)[:400])
+        model = str(j.get("model") or model)
+        for ch in j.get("choices") or []:
+            d = ch.get("delta") or {}
+            c, rs = d.get("content"), d.get("reasoning_content") or d.get("reasoning")
+            if isinstance(c, list):
+                c = "".join(str(p.get("text", "")) for p in c if isinstance(p, dict))
+            c, rs = str(c or ""), str(rs or "") if not isinstance(rs, (dict, list)) else ""
+            if c:
+                text.append(c)
+            if rs:
+                think.append(rs)
+            if c or rs:
+                on_piece(rs, c)
+            finish = str(ch.get("finish_reason") or finish)
+    return {"choices": [{"message": {"content": "".join(text), "reasoning_content": "".join(think)}, "finish_reason": finish}],
+            "model": model}
+
+
+def cap_http(base, path, body=None, key="", token="", timeout=900, on_piece=None):
+    """One call to an OpenAI-style server. -> the answer as a dict. Raises CapError with the reason. With `on_piece`,
+    an answer that comes in pieces is read as it comes (see _cap_read_stream)."""
     if urlparse(base).scheme not in ("http", "https"):
         raise CapError("The server's address must start with http:// or https://.")
     headers = {"Accept": "application/json", "User-Agent": "Datasetup"}
@@ -2924,9 +3046,12 @@ def cap_http(base, path, body=None, key="", token="", timeout=900):
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
     # An address on this computer or the local network is called directly, whatever proxy the system is set to use.
-    opener = urllib.request.build_opener() if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    track = (_TrackedHTTPHandler(), _TrackedHTTPSHandler())      # so that Stop can close the connection
+    opener = urllib.request.build_opener(*track) if cap_is_remote(base) else urllib.request.build_opener(urllib.request.ProxyHandler({}), *track)
     try:
         with opener.open(urllib.request.Request(base + path, data=data, headers=headers), timeout=timeout) as r:
+            if on_piece is not None and "event-stream" in str(r.headers.get("Content-Type", "")):
+                return _cap_read_stream(r, on_piece)
             return json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as err:
         text = err.read().decode("utf-8", "replace")[:2000]
@@ -2939,7 +3064,7 @@ def cap_http(base, path, body=None, key="", token="", timeout=900):
         raise CapError(f"The model's server answered {err.code}: {str(text or err.reason).strip()[:400]}")
     except ValueError:
         raise CapError("The model's server gave an answer that is not in the OpenAI form. Check the address.")
-    except OSError as err:
+    except (OSError, http.client.HTTPException) as err:
         why = getattr(err, "reason", err)
         raise CapError(f"The model's server at {base} could not be reached ({why}). Is it running, with its server switched on?")
 
@@ -3042,6 +3167,77 @@ def cap_models(base, key, fresh=False):
     return models, error
 
 
+_cap_ctx = {"for": None, "at": 0.0, "info": {}}
+
+
+def _whole(v):
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        return 0
+    return v if 0 < v < 10**8 else 0
+
+
+def cap_server_context(base, key, model, fresh=False):
+    """How much context a program's server gives the model, where the program says. OpenAI's form has no word for
+    it, so each program is asked in its own way: LM Studio (/api/v1/models), llama.cpp's server (/props) and Ollama
+    (/api/show). -> {"value": tokens, "kind": "loaded" (what the model was loaded with) or "max" (the most the model
+    can take)}, or {} when the server does not say. Remembered for a while."""
+    if not fresh and _cap_ctx["for"] == (base, model) and time.time() - _cap_ctx["at"] < 30:
+        return _cap_ctx["info"]
+    info = {}
+    try:                                                    # LM Studio
+        j = cap_http(base, "/api/v1/models", key=key, timeout=4)
+        found = [m for m in (j.get("models") or j.get("data") or []) if isinstance(m, dict)]
+        loaded = [m for m in found if m.get("loaded_instances")]
+        names = lambda m: [m.get("key"), m.get("id")] + [i.get("id") for i in (m.get("loaded_instances") or []) if isinstance(i, dict)]
+        pick = next((m for m in found if model and model in names(m)), None) or (None if model else next(iter(loaded), None))
+        if pick:
+            inst = next((i for i in (pick.get("loaded_instances") or []) if isinstance(i, dict)), {})
+            n = _whole((inst.get("config") or {}).get("context_length"))
+            if n:
+                info = {"value": n, "kind": "loaded"}
+            elif _whole(pick.get("max_context_length")):
+                info = {"value": _whole(pick.get("max_context_length")), "kind": "max"}
+    except Exception:
+        pass
+    if not info:
+        try:                                                # llama.cpp's server
+            j = cap_http(base, "/props", key=key, timeout=4)
+            n = _whole((j.get("default_generation_settings") or {}).get("n_ctx"))
+            if n:
+                info = {"value": n, "kind": "loaded"}
+        except Exception:
+            pass
+    if not info and model:
+        try:                                                # Ollama
+            j = cap_http(base, "/api/show", body={"model": model}, key=key, timeout=4)
+            n = max([_whole(v) for k, v in (j.get("model_info") or {}).items() if str(k).endswith(".context_length")] or [0])
+            if n:
+                info = {"value": n, "kind": "max"}
+        except Exception:
+            pass
+    _cap_ctx.update({"for": (base, model), "at": time.time(), "info": info})
+    return info
+
+
+def cap_model_context(folder):
+    """The most a safetensors model can hold, as its own files say. -> tokens, or 0 when they do not say."""
+    def read(name):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                j = json.load(f)
+            return j if isinstance(j, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    cfg = read("config.json")
+    for part in [cfg] + [v for k, v in cfg.items() if isinstance(v, dict) and k in ("text_config", "llm_config", "language_config")]:
+        n = _whole(part.get("max_position_embeddings"))
+        if n:
+            return n
+    return _whole(read("tokenizer_config.json").get("model_max_length"))
+
+
 def cap_status(probe=False):
     """Everything the page's "Set up the captioner" panel shows. The key itself is never sent to the page."""
     e = cap_effective()
@@ -3050,14 +3246,17 @@ def cap_status(probe=False):
            "folder": cfg["folder"], "gguf": cfg["gguf"], "mmproj": cfg["mmproj"], "handler": cfg["handler"],
            "hf_folder": cfg["hf_folder"], "hf_model": cfg["hf_model"], "device": cfg["device"], "dtype": cfg["dtype"],
            "sam_env": bool(env_python()),
-           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "threads": cfg["threads"],
+           "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "ubatch": cfg["ubatch"], "checkpoints": cfg["checkpoints"],
+           "image_tokens": cfg["image_tokens"], "threads": cfg["threads"],
            "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
+           "swa": cfg["swa"], "log": cfg["log"],
            "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
            "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
            "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "own_version": cap_own_version(), "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
            "models": [], "handlers": [], "log": list(_cap_log)[-12:]}
     if e["kind"] == "mock":
-        out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model")
+        out.update(fixed="stand-in model", ready=True, problems=[], notes=[], using="a stand-in model",
+                   context={"value": cfg["ctx"], "kind": "set"})
         return out
     if e["kind"] == "server":
         if not e["base"]:
@@ -3071,6 +3270,8 @@ def cap_status(probe=False):
                 notes.append(f"The server does not list a model named {cfg['model']}; it may still load it when asked.")
             elif not models:
                 notes.append("The server is running but lists no model. Load one there.")
+            if not error and not cap_is_remote(cfg["url"]):   # only a program on this computer or network is asked more
+                out["context"] = cap_server_context(e["base"], cfg["key"], cfg["model"], fresh=probe)
         out["using"] = (cfg["model"] or (out["models"][0] if out["models"] else "the server's model")) + " at " + e["base"]
     elif e["kind"] == "hf":
         if cfg["hf_folder"] and not e["folder"]:
@@ -3096,6 +3297,8 @@ def cap_status(probe=False):
         live = cap_info()
         out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""), uses_own=e["own"])
         out["using"] = os.path.basename(os.path.normpath(e["hf"] or cfg["hf_model"] or "no model"))
+        if e["hf"] and cap_model_context(e["hf"]):
+            out["context"] = {"value": cap_model_context(e["hf"]), "kind": "model"}
     else:
         if cfg["folder"] and not e["folder"]:
             problems.append(f"The folder {cfg['folder']} does not exist.")
@@ -3108,6 +3311,9 @@ def cap_status(probe=False):
         elif cfg["folder"] and e["own"]:
             notes.append("No Python was found in that folder, so Datasetup's own is used.")
         out["uses_own"] = e["own"]
+        # the own set-up was made without NVIDIA's libraries though there is an NVIDIA card: it can be put right
+        out["own_needs_nvidia"] = bool(e["own"] and not _state["args"].test_sam and sys.platform != "darwin"
+                                       and not cap_own_has_nvidia() and nvidia_cuda())
         for what, name in (("gguf", "model"), ("mmproj", "projector (mmproj)")):
             if cfg[what] and not e[what]:
                 problems.append(f"The {name} file {cfg[what]} does not exist.")
@@ -3119,12 +3325,19 @@ def cap_status(probe=False):
                 problems.append(f"That Python cannot run the model: {info['error']}")
             else:
                 out.update(handlers=info.get("handlers", []), runtime=info.get("version", ""),
-                           own_template=bool(info.get("own_template")))
+                           own_template=bool(info.get("own_template")), devices=info.get("devices") or [])
+                if info.get("gpu") is False and cfg["gpu"] != 0 and sys.platform != "darwin":
+                    out["warnings"] = ["The graphics card will not be used: this llama-cpp-python can run on the processor only, "
+                                       "which is many times slower."] + [str(x)[:500] for x in (info.get("gpu_why") or [])[:6]]
+                    if out.get("own_needs_nvidia"):
+                        out["warnings"].insert(1, "Datasetup's own set-up was made without NVIDIA's CUDA libraries. Press "
+                                                  "\"Install NVIDIA's CUDA libraries\" below to add them.")
                 if cfg["handler"] and cfg["handler"] not in out["handlers"]:
                     problems.append(f"That llama-cpp-python has no chat handler named {cfg['handler']}.")
         live = cap_info()
         out.update(loaded=bool(live.get("loaded")), how=live.get("how", ""))
         out["using"] = os.path.basename(e["gguf"] or cfg["gguf"] or "no model")
+        out["context"] = {"value": cfg["ctx"], "kind": "set"}
     out.update(ready=e["ready"] and not problems, problems=problems, notes=notes)
     return out
 
@@ -3144,16 +3357,17 @@ def cap_use(body):
     for k in ("folder", "gguf", "mmproj"):
         if k in new:
             cfg[k] = clean_path(new[k])
-    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999), ("batch", 0, 65536), ("threads", 0, 512), ("main_gpu", 0, 64)):
+    for k, lo, hi in (("ctx", 1024, 262144), ("gpu", -1, 999), ("batch", 0, 65536), ("ubatch", 0, 65536),
+                      ("checkpoints", -1, 256), ("image_tokens", 0, 65536), ("threads", 0, 512), ("main_gpu", 0, 64)):
         if k in new:
             try:
                 cfg[k] = max(lo, min(hi, int(new[k] or 0)))
             except (TypeError, ValueError):
                 pass
-    for k in ("flash", "mmap"):
+    for k in ("flash", "mmap", "swa"):
         if new.get(k) in ("auto", "on", "off"):
             cfg[k] = new[k]
-    for k in ("mlock", "kqv"):
+    for k in ("mlock", "kqv", "log"):
         if isinstance(new.get(k), bool):
             cfg[k] = new[k]
     if new.get("clear_key"):
@@ -3170,8 +3384,12 @@ def cap_use(body):
     if cfg["mode"] not in ("server", "llama", "hf"):
         cfg["mode"] = "server"
     save_cap_config(cfg)
-    cap_stop()
-    return cap_status(probe=True)
+    with _cap_lock:
+        held = _cap["key"]
+    now = cap_effective()
+    if held and (now["kind"] in ("server", "mock") or cap_key(now)[1][:-1] != held[:-1]):
+        cap_stop()                                # only when the model would be loaded differently: it stays loaded otherwise
+    return cap_status(probe=not new.get("quick"))
 
 
 # ----- the captioner's helper process (the "llama" way)
@@ -3190,16 +3408,25 @@ def _cap_output(proc):
     for raw in iter(proc.stderr.readline, b""):
         line = raw.decode("utf-8", "replace").rstrip()
         if line:
+            _cap_said[0] += 1
             _cap_log.append(line[:400])
+            _cap_lines.append((_cap_said[0], line[:4000]))
             print("  [captioner] " + line, flush=True)
+
+
+def cap_key(e, think=""):
+    """-> (the loading choices as the helper is given them, what tells one way of starting the helper from another)."""
+    cfg = e["config"]
+    opts = json.dumps({k: cfg[k] for k in ("batch", "ubatch", "checkpoints", "image_tokens", "threads", "main_gpu", "flash", "mmap",
+                                          "mlock", "kqv", "swa", "log")}, sort_keys=True)
+    return opts, (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
+                  cfg["device"], cfg["dtype"], opts, think)
 
 
 def cap_start(e, think=""):
     cfg = e["config"]
     mock = e["kind"] == "mock" or _state["args"].test_sam
-    opts = json.dumps({k: cfg[k] for k in ("batch", "threads", "main_gpu", "flash", "mmap", "mlock", "kqv")}, sort_keys=True)
-    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
-           cfg["device"], cfg["dtype"], opts, think)
+    opts, key = cap_key(e, think)
     with _cap_lock:
         proc = _cap["proc"]
         if proc and proc.poll() is None and _cap["key"] == key:
@@ -3261,14 +3488,46 @@ def cap_info():
 
 
 # ----- Datasetup's own set-up for GGUF models: llama-cpp-python in cap_env. No model is downloaded
+_nvidia_seen = {}
+
+
 def nvidia_cuda():
-    """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card."""
-    try:
-        r = subprocess.run(["nvidia-smi"], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    """The newest CUDA version the NVIDIA driver here supports, as (major, minor), or None without an NVIDIA card.
+    (99, 0) stands for a card whose driver is there but does not say: nvidia-smi is not always where it can be found,
+    and its words change, so the driver's own library counts as a card too. Looked for once."""
+    if "cuda" in _nvidia_seen:
+        return _nvidia_seen["cuda"]
+    found = None
+    system = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+    tools = ["nvidia-smi"] + ([os.path.join(system, "nvidia-smi.exe"),
+                               os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")]
+                              if sys.platform == "win32" else ["/usr/bin/nvidia-smi"])
+    for tool in tools:
+        try:
+            r = subprocess.run([tool], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired):
+            continue
         m = re.search(rb"CUDA Version:\s*(\d+)\.(\d+)", r.stdout)
-        return (int(m.group(1)), int(m.group(2))) if r.returncode == 0 and m else None
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+        if r.returncode == 0:
+            found = (int(m.group(1)), int(m.group(2))) if m else (99, 0)
+            break
+    if not found:
+        if sys.platform == "win32":
+            driver = os.path.isfile(os.path.join(system, "nvcuda.dll"))
+        else:
+            import ctypes.util
+            driver = bool(ctypes.util.find_library("cuda")) or any(os.path.exists(p) for p in (
+                "/usr/lib/x86_64-linux-gnu/libcuda.so.1", "/usr/lib64/libcuda.so.1", "/usr/lib/wsl/lib/libcuda.so.1"))
+        found = (99, 0) if driver else None
+    _nvidia_seen["cuda"] = found
+    return found
+
+
+def cap_own_has_nvidia():
+    """Whether Datasetup's own environment for GGUF models holds NVIDIA's libraries, as pip installs them."""
+    import glob
+    return any(os.path.isdir(p) for p in [os.path.join(CAP_ENV, "Lib", "site-packages", "nvidia")]
+               + glob.glob(os.path.join(CAP_ENV, "lib", "python*", "site-packages", "nvidia")))
 
 
 _llama_seen = {"at": 0.0, "list": [], "error": ""}
@@ -3430,7 +3689,11 @@ def _cap_setup(version=""):
             wheel = llama_wheel("unasked", version)
             py = cap_env_python()
             if py and cap_own_version() == wheel["version"]:
-                pass                                       # already there
+                if wheel["nvidia"] and not cap_own_has_nvidia():      # already there, but without what lets it use the card
+                    cap_stop()
+                    job.update(step="Installing NVIDIA's CUDA libraries", detail="")
+                    _run_step([py, "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off"] + wheel["nvidia"], job)
+                    _cap_probes.clear()
             else:
                 cap_stop()
                 if not py:
@@ -3562,7 +3825,7 @@ def cap_caption(body):
                                                      {"type": "text", "text": str(req.get("user") or "Describe this image.")}]})
     else:
         messages.append({"role": "user", "content": str(req.get("user") or "")})
-    ask = {"messages": messages, "stream": False, "max_tokens": max(16, min(16384, int(req.get("max_tokens") or 400))),
+    ask = {"messages": messages, "stream": True, "max_tokens": max(16, min(131072, int(req.get("max_tokens") or 8192))),
            "temperature": max(0.0, min(2.0, float(req.get("temperature") if req.get("temperature") is not None else 0.6)))}
     for k, (lo, hi) in CAP_SAMPLING.items():
         v = req.get(k)
@@ -3573,24 +3836,57 @@ def cap_caption(body):
         ask["stop"] = stop
     think = req.get("think") if req.get("think") in ("on", "off") else ""
     began = time.time()
-    if e["kind"] == "server":
-        model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
-        if model:
-            ask["model"] = model
-        if think:                                  # llama.cpp's server reads this; others pass over it
-            ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
-        out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"])
-    else:
-        model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
-        for attempt in (0, 1):
-            cap_start(e, think)
-            try:
-                out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800)
-                break
-            except CapError as err:
-                if "could not be reached" not in str(err) or attempt:
-                    raise CapError(str(err).replace("The model's server", "The captioner's helper"))
-                cap_stop()
+    call = {"socks": [], "stopped": False, "worker": e["kind"] != "server"}
+    with _cap_lock:
+        call["stopped"] = bool(req.get("run")) and str(req.get("run")) in _cap_stopped
+        _cap_calls.append(call)
+    _cap_live.update(n=_cap_live["n"] + 1, began=began, first=0.0, pieces=0, thinking="", text="", done=False, finish="",
+                     worker=call["worker"], run=str(req.get("run") or "")[:64])
+    mine = _cap_live["n"]
+
+    def piece(think_part, text_part):
+        if _cap_live["n"] != mine:
+            return
+        if not _cap_live["first"]:
+            _cap_live["first"] = time.time()
+        _cap_live["pieces"] += 1
+        _cap_live["thinking"] += think_part
+        _cap_live["text"] += text_part
+    _cap_here.call = call
+    try:
+        if call["stopped"]:
+            raise CapError("Stopped.")
+        if e["kind"] == "server":
+            model = cfg["model"] or (cap_models(e["base"], cfg["key"])[0] or [""])[0]
+            if model:
+                ask["model"] = model
+            if think:                                  # llama.cpp's server reads this; others pass over it
+                ask["chat_template_kwargs"] = {"enable_thinking": think == "on"}
+            out = cap_http(e["base"], "/v1/chat/completions", ask, key=cfg["key"], on_piece=piece)
+        else:
+            model = os.path.basename(os.path.normpath(e.get("hf") or e.get("gguf") or "stand-in"))
+            for attempt in (0, 1):
+                if call["stopped"]:
+                    raise CapError("Stopped.")
+                cap_start(e, think)
+                try:
+                    out = cap_http(f"http://127.0.0.1:{_cap['port']}", "/v1/chat/completions", ask, token=_cap["token"], timeout=1800,
+                                   on_piece=piece)
+                    break
+                except CapError as err:
+                    if "could not be reached" not in str(err) or attempt or call["stopped"]:
+                        raise CapError(str(err).replace("The model's server", "The captioner's helper"))
+                    cap_stop()
+    except CapError:
+        if call["stopped"]:
+            return {"stopped": True, "text": "", "thinking": "", "model": "", "finish": "stopped", "ms": round((time.time() - began) * 1000)}
+        raise
+    finally:
+        _cap_here.call = None
+        with _cap_lock:
+            _cap_calls.remove(call)
+        if _cap_live["n"] == mine:
+            _cap_live.update(done=True, ended=time.time(), finish="stopped" if call["stopped"] else _cap_live["finish"])
     try:
         choice = out["choices"][0]
         msg = choice.get("message") or {}
@@ -3706,6 +4002,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tag_status(probe=q.get("probe") == "1"))
                 if url.path == "/api/captioner":
                     return self._json(cap_status(probe=q.get("probe") == "1"))
+                if url.path == "/api/caption/live":
+                    return self._json(cap_live(int(q.get("after", "0") or 0) if str(q.get("after", "0")).isdigit() else 0))
                 if url.path == "/api/eraser":
                     return self._json(eraser_status())
                 if url.path == "/api/comfy":
@@ -3907,6 +4205,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     cap_stop()
                     return self._json(cap_status())
+                if url.path == "/api/caption/stop":          # Stop: let go of the caption being written
+                    self._body()
+                    return self._json(cap_caption_stop(q.get("run", "")))
                 if url.path == "/api/caption":               # a picture and its instructions in, a caption out
                     return self._json(cap_caption(self._body()))
                 if url.path == "/api/tag":                   # a picture in, the tagger's tags for it out

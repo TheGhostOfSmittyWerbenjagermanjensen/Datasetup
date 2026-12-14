@@ -65,9 +65,9 @@ const D = 'data/', has = (n) => fs.existsSync(D + n), ls = () => fs.readdirSync(
   await page.locator('#dlgBtns button').first().click(); await idle(); await page.keyboard.press('Escape');
   ok(ls().join() === mid.join() && await page.evaluate(() => Datasetup.S.maskSuffix) === '_mask' && (await st()).masks.split(',').length === 9, 'the folder and the ending are as they were');
   fs.rmdirSync(D + 'j_halfsize-masklabel.png');
-  await typeEnding('-m'); await dlg('Leave them'); await idle(); await page.keyboard.press('Escape');
+  await typeEnding('-m'); await dlg('Keep'); await idle(); await page.keyboard.press('Escape');
   r = await st();
-  ok(r.n === 19 && r.masks === '' && r.names.includes('a_gray8_mask.png') && ls().join() === mid.join(), '“Leave them” renames nothing: the old masks are then images like any other', [r.n, r.masks]);
+  ok(r.n === 19 && r.masks === '' && r.names.includes('a_gray8_mask.png') && ls().join() === mid.join(), '“Keep” renames nothing: the old masks are then images like any other', [r.n, r.masks]);
   await typeEnding('_mask'); await idle(); await page.keyboard.press('Escape');
   r = await st(); ok(r.n === 10 && r.masks.split(',').length === 9, 'going back to the old ending pairs them again, with nothing to rename', [r.n, r.masks]);
   await typeEnding('-masklabel'); await dlg('Move 10 masks'); await idle(); await page.keyboard.press('Escape');
