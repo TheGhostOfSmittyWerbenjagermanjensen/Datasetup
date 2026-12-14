@@ -723,9 +723,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
-      <details id="acLiveBox"><summary>What the model is writing</summary>
-        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="What the model is writing"></textarea>
-        <div id="acLiveNote" class="ph"></div>
+      <details id="acLiveBox"><summary>Live feed</summary>
+        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
+        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveClear">Clear</button></div>
       </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
@@ -972,6 +972,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <label><span>Memory-map the file</span><select id="cnMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
       <label><span>Lock in memory</span><select id="cnMlock"><option value="off">Off</option><option value="on">On</option></select></label>
       <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Full sliding-window cache</span><select id="cnSwa"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>llama.cpp’s own log</span><select id="cnVerbose"><option value="off">Off</option><option value="on">On</option></select></label>
     </div>
   </details>
   <div class="note" style="margin-top:6px">No program with llama-cpp-python? Datasetup can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>
@@ -4843,10 +4845,11 @@ async function acGo() {
   if (!list.length) { toast(total === 1 ? lt('This image already has a caption. Change “If captioned” to replace it or add to it.') : ltf('All {n} images already have a caption. Change “If captioned” to replace them or add to them.', { n: total })); return; }
   let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
   const run = acRun = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
-  drawPanels(); acLivePoll();
+  acRuns.add(run.id); drawPanels(); acLivePoll();
   for (const e of todo) {
     if (run.stop || run.era !== textsEra) break;
     try {
+      acLiveName = e.rel;
       const text = await captionOne(e, run.id); if (run.era !== textsEra) break;
       if (S.acReview) capNew.set(e.rel, text);
       else { capNew.delete(e.rel); acSet(e, acJoin(textState(e).caption.text, text, how), run.items); if (S.acSave) await saveTexts(e); }
@@ -4897,26 +4900,46 @@ function drawCap() {
   $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
   $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
 }
-/* What the model is writing, as it writes: its loading, its thinking and the caption, asked of the server a few times
-   a second while a run is on and the box is open (in the tab, or in the pop-up text box). */
-let acLiveTimer = 0, acLiveSeen = '';
+/* The live feed: what the captioner does and writes, as it happens, asked of the server a few times a second while a
+   run is on and the box is open (in the tab, or in the pop-up text box). Nothing in it is taken away: each image has
+   its heading, then what the helper said while it loaded the model and read the picture, then the thinking, the
+   caption and how fast it went, and the next image follows under it. Clear empties it. */
+let acLiveTimer = 0, acLiveSeen = '', acLiveName = '', acLogSeen = 0, acFeedSkip = 0;
+const acRuns = new Set();               // the runs this page started: only their captions are shown
+const acFeed = { done: [], cur: null };
 function acLiveWanted() { return $('acLiveBox').open || !!(big && big.el.contains($('acLive'))); }
-function acLiveText(j) {
+function acLiveBody(j) {
   const mark = (s) => '— ' + s + ' —\n';
   if (j.thinking) return mark(lt('Thinking')) + j.thinking.trim() + (j.text ? '\n\n' + mark(lt('Caption')) + j.text.replace(/^\s+/, '') : '');
   let t = j.text.replace(/^\s*<think(ing)?>\s*/i, ''); const at = t.search(/<\/think(ing)?>/i);
   if (at >= 0) return mark(lt('Thinking')) + t.slice(0, at).trim() + '\n\n' + mark(lt('Caption')) + t.slice(at).replace(/^<\/think(ing)?>\s*/i, '');
-  return t || (j.done ? '' : (j.stage ? j.stage + '…' : lt('Waiting for the model…')));
+  return t;
+}
+function acLiveSpeed(j) {
+  return (j.wait ? ltf('First token after {s} s', { s: j.wait }) + ' · ' : '') + (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
+    + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '');
+}
+function acFeedBlock(c) { return '=== ' + c.name + ' ===\n' + c.lines.join('\n') + (c.body ? (c.lines.length ? '\n\n' : '') + c.body : '') + (c.foot ? '\n\n' + c.foot : ''); }
+function acLiveShow() {
+  const box = $('acLive'), text = acFeed.done.concat(acFeed.cur ? [acFeedBlock(acFeed.cur)] : []).join('\n\n\n'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
 }
 async function acLivePoll(once) {
   clearTimeout(acLiveTimer); acLiveTimer = 0;
   if (!MS || !acLiveWanted()) return;
   try {
-    const j = await (await api('/api/caption/live')).json(), box = $('acLive'), text = acLiveText(j), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
-    $('acLiveNote').textContent = !j.n ? lt('Nothing has been written yet. Start a caption and its text appears here as the model writes it.')
-      : (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
-        + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '') + (j.log && j.log.length && !j.pieces ? ' · ' + j.log[j.log.length - 1] : '');
+    const j = await (await api('/api/caption/live')).json();
+    if (j.n && j.n !== acFeedSkip && acRuns.has(j.run)) {
+      if (!acFeed.cur || acFeed.cur.n !== j.n) {
+        if (acFeed.cur) { acFeed.done.push(acFeedBlock(acFeed.cur)); if (acFeed.done.length > 80) acFeed.done.shift(); }
+        acFeed.cur = { n: j.n, name: acLiveName || lt('caption'), lines: j.worker ? [] : [lt('Waiting for the model…')], body: '', foot: '' };
+      }
+      const c = acFeed.cur;
+      for (const [k, line] of j.lines || []) if (k > acLogSeen) { acLogSeen = k; c.lines.push(line); }
+      c.body = acLiveBody(j); c.foot = j.done ? acLiveSpeed(j) : '';
+    }
+    acLiveShow();
+    $('acLiveNote').textContent = !acFeed.cur ? lt('Nothing has happened yet. Start a caption and what the captioner does and writes appears here.') : acFeed.cur.n === j.n ? acLiveSpeed(j) : acFeed.cur.foot;
   } catch (e) {}
   if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
 }
@@ -4964,7 +4987,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.log ? 'on' : 'off';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -4998,7 +5021,7 @@ async function cnUse(extra) {
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
     handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
-    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, log: $('cnVerbose').value === 'on' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
@@ -5031,12 +5054,13 @@ async function cnRemove() {
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
-  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
+  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv', 'cnSwa', 'cnVerbose']) $(id).oninput = () => { cnTyped = true; };
   $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS) cnRefresh(!cnInfo); };
   $('acCtx').onchange = acContextSet; $('acCtx').oninput = () => fitNumber($('acCtx')); document.querySelector('[data-k=acMax]').addEventListener('input', acContextShow);
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);
@@ -8100,6 +8124,7 @@ const TIPS = {
   cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',
   cnDevice: 'Where the model runs. Automatic uses the graphics card when PyTorch can.', cnDtype: 'The precision the model is loaded in. Automatic is bfloat16 on a graphics card and float32 on the processor.',
   cnBatch: 'How many tokens are processed at once while the prompt and picture are read. 0 keeps llama-cpp-python’s default (2048 in the version Datasetup installs).',
+  cnSwa: 'For models with sliding-window attention: keep the cache at its full size. Some programs turn this on; it can change the speed and the memory used. Default leaves it to llama.cpp.', cnVerbose: 'On, llama.cpp writes its own account of the loading and of each caption to the terminal and the live feed: how many layers went to the graphics card, the memory taken, and its own timings. Useful when a model is slow.',
   cnUbatch: 'How many of a batch go through the model in one step. 0 keeps the default (512).', cnImgTok: 'The most tokens one picture may take. Fewer are read sooner and leave more of the context free, at some cost in detail. 0 leaves it to the model.',
   cnCkpt: 'How many saved states llama.cpp may keep of the context, for models that need them to go back. Making them takes time and memory; 0 makes none. -1 keeps the default (16).', cnThreads: 'Processor threads to use. 0 lets llama.cpp decide.', cnMainGpu: 'Which graphics card to use, counted from 0, on a computer with several.',
   cnFlash: 'Flash attention: quicker and lighter on memory where the build supports it.', cnMmap: 'Read the model file through the system’s file cache instead of loading it whole.', cnMlock: 'Keep the model in memory so the system cannot swap it out.', cnKqv: 'Keep the attention cache on the graphics card. Turn off only to save its memory.',
@@ -8112,7 +8137,7 @@ const TIPS = {
   acReview: 'Hold each new caption for you to read, edit and apply, instead of putting it straight into the image’s caption.',
   acSave: 'Write each image’s text files to disk as soon as its caption arrives, so that a long run cannot be lost. Any unsaved tags of that image are saved with it.',
   bAcRun: 'Send the chosen images to the model, one at a time.', bAcStop: 'Stop now, without finishing the caption being written. Captions so far are kept.',
-  acLive: 'What the model is writing for the image in hand, as it writes: the loading of the model, its thinking, then the caption. Open it in the pop-up text box to watch a long run. It is only shown, never kept.',
+  acLive: 'What the captioner does and writes, as it happens: for each image, what its helper says while it loads the model and reads the picture, then the model’s thinking, the caption, and how fast it went. Nothing is taken away until you press Clear. Open it in the pop-up text box to watch a long run.', bAcLiveClear: 'Empty the live feed. Nothing else is touched.',
   acNew: 'The caption the model wrote for this image. It is not applied yet, and can be edited here first.',
   bAcUse: 'Make this the image’s caption.', bAcAdd: 'Put this after the caption the image already has.', bAcDrop: 'Throw this new caption away.', bAcAllUse: 'Apply every caption that is waiting, in the chosen images. You are asked first.',
   bCnServer: 'Reach a model through a program that is already running it, at an address.', bCnLlama: 'Run a model you have as GGUF files, with a Python that has llama-cpp-python.',

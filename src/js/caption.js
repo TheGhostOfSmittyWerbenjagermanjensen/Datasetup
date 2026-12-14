@@ -71,10 +71,11 @@ async function acGo() {
   if (!list.length) { toast(total === 1 ? lt('This image already has a caption. Change “If captioned” to replace it or add to it.') : ltf('All {n} images already have a caption. Change “If captioned” to replace them or add to them.', { n: total })); return; }
   let todo = S.acReview ? list.filter(e => !capNew.has(e.rel)) : list; if (!todo.length) todo = list;
   const run = acRun = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n: todo.length, i: 0, stop: false, failed: 0, began: Date.now(), era: textsEra, items: [] }; let fatal = '', last = '';
-  drawPanels(); acLivePoll();
+  acRuns.add(run.id); drawPanels(); acLivePoll();
   for (const e of todo) {
     if (run.stop || run.era !== textsEra) break;
     try {
+      acLiveName = e.rel;
       const text = await captionOne(e, run.id); if (run.era !== textsEra) break;
       if (S.acReview) capNew.set(e.rel, text);
       else { capNew.delete(e.rel); acSet(e, acJoin(textState(e).caption.text, text, how), run.items); if (S.acSave) await saveTexts(e); }
@@ -125,26 +126,46 @@ function drawCap() {
   $('bAcAllUse').hidden = waiting.length < 2; $('bAcAllUse').textContent = ltf('Apply all {n}', { n: waiting.length });
   $('acNow').textContent = now.trim() || (cur ? lt('This image has no caption yet.') : ''); $('acNow').classList.toggle('none', !now.trim());
 }
-/* What the model is writing, as it writes: its loading, its thinking and the caption, asked of the server a few times
-   a second while a run is on and the box is open (in the tab, or in the pop-up text box). */
-let acLiveTimer = 0, acLiveSeen = '';
+/* The live feed: what the captioner does and writes, as it happens, asked of the server a few times a second while a
+   run is on and the box is open (in the tab, or in the pop-up text box). Nothing in it is taken away: each image has
+   its heading, then what the helper said while it loaded the model and read the picture, then the thinking, the
+   caption and how fast it went, and the next image follows under it. Clear empties it. */
+let acLiveTimer = 0, acLiveSeen = '', acLiveName = '', acLogSeen = 0, acFeedSkip = 0;
+const acRuns = new Set();               // the runs this page started: only their captions are shown
+const acFeed = { done: [], cur: null };
 function acLiveWanted() { return $('acLiveBox').open || !!(big && big.el.contains($('acLive'))); }
-function acLiveText(j) {
+function acLiveBody(j) {
   const mark = (s) => '— ' + s + ' —\n';
   if (j.thinking) return mark(lt('Thinking')) + j.thinking.trim() + (j.text ? '\n\n' + mark(lt('Caption')) + j.text.replace(/^\s+/, '') : '');
   let t = j.text.replace(/^\s*<think(ing)?>\s*/i, ''); const at = t.search(/<\/think(ing)?>/i);
   if (at >= 0) return mark(lt('Thinking')) + t.slice(0, at).trim() + '\n\n' + mark(lt('Caption')) + t.slice(at).replace(/^<\/think(ing)?>\s*/i, '');
-  return t || (j.done ? '' : (j.stage ? j.stage + '…' : lt('Waiting for the model…')));
+  return t;
+}
+function acLiveSpeed(j) {
+  return (j.wait ? ltf('First token after {s} s', { s: j.wait }) + ' · ' : '') + (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
+    + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '');
+}
+function acFeedBlock(c) { return '=== ' + c.name + ' ===\n' + c.lines.join('\n') + (c.body ? (c.lines.length ? '\n\n' : '') + c.body : '') + (c.foot ? '\n\n' + c.foot : ''); }
+function acLiveShow() {
+  const box = $('acLive'), text = acFeed.done.concat(acFeed.cur ? [acFeedBlock(acFeed.cur)] : []).join('\n\n\n'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
 }
 async function acLivePoll(once) {
   clearTimeout(acLiveTimer); acLiveTimer = 0;
   if (!MS || !acLiveWanted()) return;
   try {
-    const j = await (await api('/api/caption/live')).json(), box = $('acLive'), text = acLiveText(j), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    if (text !== acLiveSeen) { acLiveSeen = text; box.value = text; if (low) box.scrollTop = box.scrollHeight; }
-    $('acLiveNote').textContent = !j.n ? lt('Nothing has been written yet. Start a caption and its text appears here as the model writes it.')
-      : (j.pieces ? ltf('About {n} tokens in {s} s', { n: j.pieces, s: j.seconds }) + (j.rate ? ' · ' + ltf('{rate} tokens a second', { rate: j.rate }) : '') : ltf('{s} s so far', { s: j.seconds }))
-        + (j.done ? ' · ' + (j.finish === 'stopped' ? lt('stopped') : j.finish === 'length' ? lt('cut off at Max tokens') : lt('finished')) : '') + (j.log && j.log.length && !j.pieces ? ' · ' + j.log[j.log.length - 1] : '');
+    const j = await (await api('/api/caption/live')).json();
+    if (j.n && j.n !== acFeedSkip && acRuns.has(j.run)) {
+      if (!acFeed.cur || acFeed.cur.n !== j.n) {
+        if (acFeed.cur) { acFeed.done.push(acFeedBlock(acFeed.cur)); if (acFeed.done.length > 80) acFeed.done.shift(); }
+        acFeed.cur = { n: j.n, name: acLiveName || lt('caption'), lines: j.worker ? [] : [lt('Waiting for the model…')], body: '', foot: '' };
+      }
+      const c = acFeed.cur;
+      for (const [k, line] of j.lines || []) if (k > acLogSeen) { acLogSeen = k; c.lines.push(line); }
+      c.body = acLiveBody(j); c.foot = j.done ? acLiveSpeed(j) : '';
+    }
+    acLiveShow();
+    $('acLiveNote').textContent = !acFeed.cur ? lt('Nothing has happened yet. Start a caption and what the captioner does and writes appears here.') : acFeed.cur.n === j.n ? acLiveSpeed(j) : acFeed.cur.foot;
   } catch (e) {}
   if (acRun && !once) acLiveTimer = setTimeout(() => acLivePoll(), 400);
 }
@@ -192,7 +213,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.log ? 'on' : 'off';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -226,7 +247,7 @@ async function cnUse(extra) {
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
     handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
-    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off' }, extra || {});
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, log: $('cnVerbose').value === 'on' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
@@ -259,12 +280,13 @@ async function cnRemove() {
 }
 function wireCaption() {
   $('acAdv').addEventListener('toggle', () => { if ($('acAdv').open !== !!S.acAdvOpen) setSetting('acAdvOpen', $('acAdv').open); });
+  $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };
   $('bCnUnload').onclick = async () => { try { cnShow(await samApi('/api/captioner/unload', 'POST')); toast(lt('The model was unloaded. It loads again with the next caption.')); } catch (e) { toast(e.message, true); } };
-  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv']) $(id).oninput = () => { cnTyped = true; };
+  for (const id of ['cnBatch', 'cnUbatch', 'cnImgTok', 'cnCkpt', 'cnThreads', 'cnMainGpu', 'cnFlash', 'cnMmap', 'cnMlock', 'cnKqv', 'cnSwa', 'cnVerbose']) $(id).oninput = () => { cnTyped = true; };
   $('bPmCap').onclick = () => { setPanelMode('caption'); if (MS) cnRefresh(!cnInfo); };
   $('acCtx').onchange = acContextSet; $('acCtx').oninput = () => fitNumber($('acCtx')); document.querySelector('[data-k=acMax]').addEventListener('input', acContextShow);
   for (const [id, k] of [['bAcImage', 'image'], ['bAcSelected', 'selected'], ['bAcFiltered', 'filtered'], ['bAcAll', 'all']]) $(id).onclick = () => setSetting('acScope', k);

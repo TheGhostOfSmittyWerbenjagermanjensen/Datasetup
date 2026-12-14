@@ -599,7 +599,7 @@ tres formas:
   propia del modelo, y a las más antiguas se les da un gestor elegido a partir del nombre de archivo del modelo.
   Si las descripciones salen sin sentido, elegir por su nombre el gestor de la familia del modelo. **Contexto** y
   **Capas en la tarjeta gráfica** se pasan al modelo tal cual. **Avanzado** contiene las demás opciones de carga:
-  tamaño de lote y de microlote, el máximo de tokens por imagen, puntos de control del contexto, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
+  tamaño de lote y de microlote, el máximo de tokens por imagen, puntos de control del contexto, la caché completa de ventana deslizante, el registro propio de llama.cpp, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
   caché de atención se queda en la tarjeta.
 - **¿Ningún programa con llama-cpp-python?** **Instalar dentro de Datasetup** crea un entorno de Python en
   `cap_env`, junto al servidor, e instala en él la compilación ya preparada de llama-cpp-python de JamePeng (MIT
@@ -679,10 +679,10 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   esperan en las imágenes elegidas.
 - Una barra muestra el progreso y **Detener** termina la ejecución al momento, sin acabar la descripción en curso. La primera
   imagen tarda más cuando hay que cargar el modelo.
-- **Lo que escribe el modelo**, bajo el botón, muestra el texto del modelo según llega: la carga de un modelo que
-  ejecuta Datasetup, su razonamiento y luego la descripción, con un recuento aproximado de tokens y de tokens por
-  segundo. El ⤢ de su esquina lo abre en el cuadro de texto emergente, para seguir una ejecución larga. Solo se
-  muestra; no se guarda nada de ello.
+- La **Transmisión en vivo**, bajo el botón, muestra lo que hace y escribe el generador según ocurre: para cada imagen,
+  lo que dice el ayudante mientras carga un modelo que ejecuta Datasetup y lee la imagen, luego el razonamiento, la
+  descripción, la espera hasta el primer token y un recuento aproximado de tokens por segundo. No se quita nada hasta
+  que pulse **Vaciar**. El ⤢ de su esquina la abre en el cuadro de texto emergente, para seguir una ejecución larga.
 
 ## Herramientas de máscara
 

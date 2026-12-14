@@ -573,10 +573,12 @@
   "Reset dismissed pairs": "重置已忽略的配对",
   "Max tokens": "最大 token 数",
   "The model’s context, in tokens": "模型的上下文，以 token 计",
-  "What the model is writing": "模型正在写的内容",
   "Micro-batch (0: default)": "微批次（0：默认）",
   "Picture tokens at most (0: default)": "图片最多 token 数（0：默认）",
-  "Context checkpoints (-1: default)": "上下文检查点（-1：默认）"
+  "Context checkpoints (-1: default)": "上下文检查点（-1：默认）",
+  "Live feed": "实时输出",
+  "Full sliding-window cache": "完整滑动窗口缓存",
+  "llama.cpp’s own log": "llama.cpp 自身的日志"
  },
  "tips": {
   "size": "画笔宽度，以蒙版像素计。",
@@ -974,10 +976,13 @@
   "capInfo": "这张图像的描述文件。右键点击可在文件管理器中显示它。",
   "bAtSkipClear": "询问确认后清空列表，使其中的所有标签重新被建议。",
   "bBigClose": "关闭弹出文本框，并把文本放回原处。（Esc）",
-  "acLive": "模型为当前图像正在写的内容，随写随显：模型的加载、它的思考，然后是描述。要观察较长的运行，可在弹出文本框中打开。它只用于显示，不会保存。",
+  "acLive": "实时显示描述生成器在做什么、写什么：对每张图像，依次是辅助进程在加载模型和读取图片时输出的信息、模型的思考、描述以及速度。在你按下“清空”之前不会删去任何内容。要观察较长的运行，可在弹出文本框中打开。",
   "cnUbatch": "一个批次中每一步送入模型的 token 数。0 保持默认值（512）。",
   "cnImgTok": "一张图片最多可占用的 token 数。越少读取越快，留给上下文的空间越多，但会损失一些细节。0 交由模型决定。",
-  "cnCkpt": "llama.cpp 可保留的上下文保存状态数量，供需要借此回退的模型使用。创建它们需要时间和内存；0 表示不创建。-1 保持默认值（16）。"
+  "cnCkpt": "llama.cpp 可保留的上下文保存状态数量，供需要借此回退的模型使用。创建它们需要时间和内存；0 表示不创建。-1 保持默认值（16）。",
+  "bAcLiveClear": "清空实时输出。其他内容不受影响。",
+  "cnSwa": "用于采用滑动窗口注意力的模型：让缓存保持完整大小。有些程序会开启它；它可能改变速度和内存占用。默认交由 llama.cpp 决定。",
+  "cnVerbose": "开启后，llama.cpp 会把它自己对加载过程和每条描述的记录写到终端和实时输出中：有多少层放到了显卡上、占用的内存以及它自己的计时。模型运行缓慢时很有用。"
  },
  "msgs": {
   "the graphics card": "显卡",
@@ -2076,12 +2081,13 @@
   "This text is open in the pop-up text box. Click to bring it back.": "此文本已在弹出文本框中打开。点击可放回原处。",
   "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "在弹出文本框中打开此文本，文本框可移动并可随意放大。再按一次或按 Esc 放回原处。",
   "Waiting for the model…": "正在等待模型…",
-  "Nothing has been written yet. Start a caption and its text appears here as the model writes it.": "尚未写出任何内容。开始生成描述后，模型写出的文字会实时显示在这里。",
   "About {n} tokens in {s} s": "约 {n} 个 token，用时 {s} 秒",
   "{rate} tokens a second": "每秒 {rate} 个 token",
   "{s} s so far": "已用 {s} 秒",
   "stopped": "已停止",
   "cut off at Max tokens": "在最大 token 数处截断",
-  "finished": "已完成"
+  "finished": "已完成",
+  "First token after {s} s": "{s} 秒后出首个 token",
+  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "尚无任何动静。开始生成描述后，生成器在做什么、写什么都会显示在这里。"
  }
 }

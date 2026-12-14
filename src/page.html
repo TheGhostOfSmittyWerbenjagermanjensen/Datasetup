@@ -334,9 +334,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       </details>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>
       <div class="brow"><span></span><button id="bAcRun" class="primary">Write a caption</button><button id="bAcStop" hidden>Stop</button><span id="acProg" class="note"></span></div>
-      <details id="acLiveBox"><summary>What the model is writing</summary>
-        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="What the model is writing"></textarea>
-        <div id="acLiveNote" class="ph"></div>
+      <details id="acLiveBox"><summary>Live feed</summary>
+        <textarea id="acLive" rows="7" readonly spellcheck="false" aria-label="Live feed from the captioner"></textarea>
+        <div class="brow"><span id="acLiveNote" class="ph"></span><button id="bAcLiveClear">Clear</button></div>
       </details>
     </section>
     <section class="tsec" id="acNewSec" hidden>
@@ -583,6 +583,8 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <label><span>Memory-map the file</span><select id="cnMmap"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
       <label><span>Lock in memory</span><select id="cnMlock"><option value="off">Off</option><option value="on">On</option></select></label>
       <label><span>Attention cache on the card</span><select id="cnKqv"><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>Full sliding-window cache</span><select id="cnSwa"><option value="auto">Default</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><span>llama.cpp’s own log</span><select id="cnVerbose"><option value="off">Off</option><option value="on">On</option></select></label>
     </div>
   </details>
   <div class="note" style="margin-top:6px">No program with llama-cpp-python? Datasetup can install its own: JamePeng's ready-made build of llama-cpp-python (MIT License, from his releases on GitHub, about 220 MB) in a folder beside the server. With an NVIDIA card it also fetches NVIDIA's CUDA runtime libraries (about 700 MB, under NVIDIA's own licence terms). No model is downloaded: the two files above stay yours to choose.</div>

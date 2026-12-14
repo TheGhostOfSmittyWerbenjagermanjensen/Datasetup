@@ -551,7 +551,7 @@ are three ways:
   builds of llama-cpp-python use the model's own template, and older ones are given a handler chosen from the
   model's file name. If the captions come out as nonsense, pick the handler for your model's family by name.
   **Context** and **Layers on the graphics card** are passed to the model as they are. **Advanced** holds the
-  other loading choices: batch and micro-batch size, the most tokens a picture may take, context checkpoints, threads, which graphics card, flash attention, memory-mapping, locking in
+  other loading choices: batch and micro-batch size, the most tokens a picture may take, context checkpoints, the full sliding-window cache, llama.cpp's own log, threads, which graphics card, flash attention, memory-mapping, locking in
   memory, and whether the attention cache stays on the card.
 - **No program with llama-cpp-python?** **Set up inside Datasetup** makes a Python environment in `cap_env`
   beside the server and installs JamePeng's ready-made build of llama-cpp-python into it (MIT License, from his
@@ -625,9 +625,10 @@ so and the first run asks first: each image, its tags and your instructions are 
   act on it, and **Apply all** takes in every caption that is waiting in the chosen images.
 - A bar shows progress and **Stop** ends the run at once, without finishing the caption in hand. The first image takes longer when the
   model has to be loaded.
-- **What the model is writing**, under the button, shows the model's text as it comes: the loading of a model
-  Datasetup runs, its thinking, then the caption, with a rough count of tokens and tokens a second. The ⤢ in its
-  corner opens it in the pop-up text box, to watch a long run. It is only shown; nothing of it is kept.
+- The **Live feed**, under the button, shows what the captioner does and writes as it happens: for each image,
+  what the helper says while it loads a model Datasetup runs and reads the picture, then the thinking, the
+  caption, the wait for the first token and a rough count of tokens a second. Nothing is taken away until you
+  press **Clear**. The ⤢ in its corner opens it in the pop-up text box, to watch a long run.
 
 ## Mask tools
 

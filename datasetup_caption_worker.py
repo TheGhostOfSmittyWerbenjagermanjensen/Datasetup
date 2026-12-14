@@ -138,12 +138,12 @@ def think_args(params, think):
     return {}
 
 
-def make_handler(cls, mmproj, think, image_tokens=0):
+def make_handler(cls, mmproj, think, image_tokens=0, loud=False):
     params = inspect.signature(cls.__init__).parameters
     key = "mmproj_path" if "mmproj_path" in params else "clip_model_path"
     anything = any(p.kind == p.VAR_KEYWORD for p in params.values())
     picture = {"image_max_tokens": image_tokens} if image_tokens > 0 and ("image_max_tokens" in params or anything) else {}
-    return cls(**{key: mmproj}, **({"verbose": False} if "verbose" in params else {}), **think_args(params, think), **picture)
+    return cls(**{key: mmproj}, **({"verbose": bool(loud)} if "verbose" in params else {}), **think_args(params, think), **picture)
 
 
 THINK_MARKS = ("<think>", "</think>")
@@ -198,6 +198,10 @@ def load_options(takes, opts):
             out[name] = opts[key]
     if opts.get("mmap") in ("on", "off") and "use_mmap" in takes:
         out["use_mmap"] = opts["mmap"] == "on"
+    if opts.get("swa") in ("on", "off") and "swa_full" in takes:
+        out["swa_full"] = opts["swa"] == "on"
+    if opts.get("log") is True:                    # llama.cpp's own account of the loading and of each caption
+        out["verbose"] = True
     if opts.get("flash") in ("on", "off"):
         on = opts["flash"] == "on"
         if "flash_attn" in takes:
@@ -388,7 +392,7 @@ def model(fallback=False):
     stage(f"loading the model from {args.model}" + (f" with {name}" if name else ""))
     began = time.time()
     if name:
-        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens), **common)
+        llm = Llama(chat_handler=make_handler(have[name], args.mmproj, args.think, image_tokens, common.get("verbose")), **common)
         _state["how"] = name
     else:
         extra = think_args({"extra_template_arguments": 1}, args.think)

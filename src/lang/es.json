@@ -573,10 +573,12 @@
   "Reset dismissed pairs": "Restablecer pares descartados",
   "Max tokens": "Máx. tokens",
   "The model’s context, in tokens": "El contexto del modelo, en tokens",
-  "What the model is writing": "Lo que escribe el modelo",
   "Micro-batch (0: default)": "Microlote (0: por defecto)",
   "Picture tokens at most (0: default)": "Máx. tokens por imagen (0: por defecto)",
-  "Context checkpoints (-1: default)": "Puntos de control del contexto (-1: por defecto)"
+  "Context checkpoints (-1: default)": "Puntos de control del contexto (-1: por defecto)",
+  "Live feed": "Transmisión en vivo",
+  "Full sliding-window cache": "Caché completa de ventana deslizante",
+  "llama.cpp’s own log": "Registro propio de llama.cpp"
  },
  "tips": {
   "size": "Ancho del pincel, en píxeles de máscara.",
@@ -974,10 +976,13 @@
   "capInfo": "El archivo de descripción de esta imagen. Clic derecho para mostrarlo en el gestor de archivos.",
   "bAtSkipClear": "Vacía la lista, tras preguntar, para que todas sus etiquetas vuelvan a sugerirse.",
   "bBigClose": "Cierra el cuadro de texto emergente y devuelve el texto a su sitio. (Esc)",
-  "acLive": "Lo que el modelo escribe para la imagen en curso, a medida que lo escribe: la carga del modelo, su razonamiento y luego la descripción. Ábralo en el cuadro de texto emergente para seguir una ejecución larga. Solo se muestra, nunca se guarda.",
+  "acLive": "Lo que hace y escribe el generador de descripciones, según ocurre: para cada imagen, lo que dice su ayudante mientras carga el modelo y lee la imagen, luego el razonamiento del modelo, la descripción y la velocidad. No se quita nada hasta que pulse Vaciar. Ábrala en el cuadro de texto emergente para seguir una ejecución larga.",
   "cnUbatch": "Cuántos tokens de un lote pasan por el modelo en un paso. 0 mantiene el valor por defecto (512).",
   "cnImgTok": "El máximo de tokens que puede ocupar una imagen. Menos tokens se leen antes y dejan más contexto libre, a costa de algo de detalle. 0 lo deja al modelo.",
-  "cnCkpt": "Cuántos estados guardados del contexto puede conservar llama.cpp, para los modelos que los necesitan para retroceder. Crearlos cuesta tiempo y memoria; 0 no crea ninguno. -1 mantiene el valor por defecto (16)."
+  "cnCkpt": "Cuántos estados guardados del contexto puede conservar llama.cpp, para los modelos que los necesitan para retroceder. Crearlos cuesta tiempo y memoria; 0 no crea ninguno. -1 mantiene el valor por defecto (16).",
+  "bAcLiveClear": "Vacía la transmisión en vivo. No se toca nada más.",
+  "cnSwa": "Para modelos con atención de ventana deslizante: mantiene la caché a tamaño completo. Algunos programas lo activan; puede cambiar la velocidad y la memoria usada. Por defecto lo deja a llama.cpp.",
+  "cnVerbose": "Activado, llama.cpp escribe en el terminal y en la transmisión en vivo su propio registro de la carga y de cada descripción: cuántas capas fueron a la tarjeta gráfica, la memoria usada y sus propios tiempos. Útil cuando un modelo va lento."
  },
  "msgs": {
   "the graphics card": "la tarjeta gráfica",
@@ -2076,12 +2081,13 @@
   "This text is open in the pop-up text box. Click to bring it back.": "Este texto está abierto en el cuadro de texto emergente. Haga clic para devolverlo aquí.",
   "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "Abre este texto en el cuadro de texto emergente, que se puede mover y agrandar a voluntad. Pulse de nuevo, o Esc, para devolverlo.",
   "Waiting for the model…": "Esperando al modelo…",
-  "Nothing has been written yet. Start a caption and its text appears here as the model writes it.": "Aún no se ha escrito nada. Inicie una descripción y su texto aparecerá aquí a medida que el modelo lo escriba.",
   "About {n} tokens in {s} s": "Unos {n} tokens en {s} s",
   "{rate} tokens a second": "{rate} tokens por segundo",
   "{s} s so far": "{s} s hasta ahora",
   "stopped": "detenido",
   "cut off at Max tokens": "cortado en Máx. tokens",
-  "finished": "terminado"
+  "finished": "terminado",
+  "First token after {s} s": "Primer token tras {s} s",
+  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "Aún no ha ocurrido nada. Inicie una descripción y aquí aparecerá lo que hace y escribe el generador."
  }
 }

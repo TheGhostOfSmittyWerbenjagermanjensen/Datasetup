@@ -2850,7 +2850,7 @@ class CapError(SamError):
 
 CAP_DEFAULT = {"mode": "server", "url": "http://127.0.0.1:1234", "key": "", "model": "", "folder": "", "gguf": "",
                "mmproj": "", "handler": "", "ctx": 16384, "gpu": -1, "batch": 0, "ubatch": 0, "checkpoints": -1, "image_tokens": 0, "threads": 0, "main_gpu": 0,
-               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True,
+               "flash": "auto", "mmap": "auto", "mlock": False, "kqv": True, "swa": "auto", "log": False,
                "hf_folder": "", "hf_model": "", "device": "auto", "dtype": "auto"}
 CAP_SAMPLING = {"top_p": (0.0, 1.0), "top_k": (0, 100000), "min_p": (0.0, 1.0), "typical_p": (0.0, 1.0),
                 "repeat_penalty": (0.0, 10.0), "presence_penalty": (-2.0, 2.0), "frequency_penalty": (-2.0, 2.0),
@@ -2861,6 +2861,8 @@ _cap_size = {"at": 0.0, "gb": 0.0}
 _cap_lock = threading.Lock()
 _cap = {"proc": None, "port": 0, "token": "", "key": None}
 _cap_log = collections.deque(maxlen=30)
+_cap_lines = collections.deque(maxlen=60)       # the helper's latest lines, each with its number, for the live feed
+_cap_said = [0]
 _cap_probes = {}
 _cap_seen = {"base": "", "models": [], "error": "", "at": 0.0}
 
@@ -2974,20 +2976,19 @@ def cap_caption_stop(run=""):
 
 # What the model is writing just now, for the page to show while it waits: the thinking and the caption so far.
 _cap_live = {"n": 0, "began": 0.0, "first": 0.0, "pieces": 0, "thinking": "", "text": "", "done": True, "finish": "",
-             "worker": False}
+             "worker": False, "run": ""}
 
 
 def cap_live():
     """-> what the page shows of the caption being written, or of the last one."""
-    out = {k: _cap_live[k] for k in ("n", "pieces", "thinking", "text", "done", "finish")}
+    out = {k: _cap_live[k] for k in ("n", "run", "pieces", "thinking", "text", "done", "finish")}
     now = time.time()
     out["seconds"] = round((now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["began"], 1) if _cap_live["began"] else 0
     took = (now if not _cap_live["done"] else _cap_live.get("ended", now)) - _cap_live["first"] if _cap_live["first"] else 0
     out["rate"] = round(_cap_live["pieces"] / took, 1) if took > 0.5 else 0
-    out["stage"] = ""
-    if _cap_live["worker"] and not _cap_live["done"] and not _cap_live["pieces"]:
-        out["stage"] = str(cap_info().get("stage") or "")
-    out["log"] = list(_cap_log)[-4:] if _cap_live["worker"] else []
+    out["wait"] = round(_cap_live["first"] - _cap_live["began"], 1) if _cap_live["first"] else 0
+    out["worker"] = _cap_live["worker"]
+    out["lines"] = [list(x) for x in _cap_lines] if _cap_live["worker"] else []      # [number, line]: the page shows the new ones
     return out
 
 
@@ -3247,6 +3248,7 @@ def cap_status(probe=False):
            "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "ubatch": cfg["ubatch"], "checkpoints": cfg["checkpoints"],
            "image_tokens": cfg["image_tokens"], "threads": cfg["threads"],
            "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
+           "swa": cfg["swa"], "log": cfg["log"],
            "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
            "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
            "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "own_version": cap_own_version(), "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
@@ -3352,10 +3354,10 @@ def cap_use(body):
                 cfg[k] = max(lo, min(hi, int(new[k] or 0)))
             except (TypeError, ValueError):
                 pass
-    for k in ("flash", "mmap"):
+    for k in ("flash", "mmap", "swa"):
         if new.get(k) in ("auto", "on", "off"):
             cfg[k] = new[k]
-    for k in ("mlock", "kqv"):
+    for k in ("mlock", "kqv", "log"):
         if isinstance(new.get(k), bool):
             cfg[k] = new[k]
     if new.get("clear_key"):
@@ -3372,7 +3374,11 @@ def cap_use(body):
     if cfg["mode"] not in ("server", "llama", "hf"):
         cfg["mode"] = "server"
     save_cap_config(cfg)
-    cap_stop()
+    with _cap_lock:
+        held = _cap["key"]
+    now = cap_effective()
+    if held and (now["kind"] in ("server", "mock") or cap_key(now)[1][:-1] != held[:-1]):
+        cap_stop()                                # only when the model would be loaded differently: it stays loaded otherwise
     return cap_status(probe=not new.get("quick"))
 
 
@@ -3392,17 +3398,25 @@ def _cap_output(proc):
     for raw in iter(proc.stderr.readline, b""):
         line = raw.decode("utf-8", "replace").rstrip()
         if line:
+            _cap_said[0] += 1
             _cap_log.append(line[:400])
+            _cap_lines.append((_cap_said[0], line[:400]))
             print("  [captioner] " + line, flush=True)
+
+
+def cap_key(e, think=""):
+    """-> (the loading choices as the helper is given them, what tells one way of starting the helper from another)."""
+    cfg = e["config"]
+    opts = json.dumps({k: cfg[k] for k in ("batch", "ubatch", "checkpoints", "image_tokens", "threads", "main_gpu", "flash", "mmap",
+                                          "mlock", "kqv", "swa", "log")}, sort_keys=True)
+    return opts, (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
+                  cfg["device"], cfg["dtype"], opts, think)
 
 
 def cap_start(e, think=""):
     cfg = e["config"]
     mock = e["kind"] == "mock" or _state["args"].test_sam
-    opts = json.dumps({k: cfg[k] for k in ("batch", "ubatch", "checkpoints", "image_tokens", "threads", "main_gpu", "flash", "mmap",
-                                          "mlock", "kqv")}, sort_keys=True)
-    key = (e["kind"], e.get("python"), e.get("gguf"), e.get("mmproj"), e.get("hf"), cfg["handler"], cfg["ctx"], cfg["gpu"],
-           cfg["device"], cfg["dtype"], opts, think)
+    opts, key = cap_key(e, think)
     with _cap_lock:
         proc = _cap["proc"]
         if proc and proc.poll() is None and _cap["key"] == key:
@@ -3781,7 +3795,7 @@ def cap_caption(body):
         call["stopped"] = bool(req.get("run")) and str(req.get("run")) in _cap_stopped
         _cap_calls.append(call)
     _cap_live.update(n=_cap_live["n"] + 1, began=began, first=0.0, pieces=0, thinking="", text="", done=False, finish="",
-                     worker=call["worker"])
+                     worker=call["worker"], run=str(req.get("run") or "")[:64])
     mine = _cap_live["n"]
 
     def piece(think_part, text_part):

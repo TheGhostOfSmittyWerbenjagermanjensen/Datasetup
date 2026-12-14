@@ -573,10 +573,12 @@
   "Reset dismissed pairs": "無視した組をリセット",
   "Max tokens": "最大トークン数",
   "The model’s context, in tokens": "モデルのコンテキスト（トークン単位）",
-  "What the model is writing": "モデルが書いている内容",
   "Micro-batch (0: default)": "マイクロバッチ（0: 既定）",
   "Picture tokens at most (0: default)": "画像の最大トークン数（0: 既定）",
-  "Context checkpoints (-1: default)": "コンテキストのチェックポイント（-1: 既定）"
+  "Context checkpoints (-1: default)": "コンテキストのチェックポイント（-1: 既定）",
+  "Live feed": "ライブ表示",
+  "Full sliding-window cache": "スライディングウィンドウのフルキャッシュ",
+  "llama.cpp’s own log": "llama.cpp 自身のログ"
  },
  "tips": {
   "size": "ブラシの幅（マスクのピクセル単位）です。",
@@ -974,10 +976,13 @@
   "capInfo": "この画像のキャプションファイルです。右クリックすると、ファイルマネージャーで表示できます。",
   "bAtSkipClear": "確認のうえリストを空にし、リストにあったすべてのタグが再び候補に出るようにします。",
   "bBigClose": "ポップアップのテキストボックスを閉じて、テキストを元の場所に戻します。（Esc）",
-  "acLive": "処理中の画像についてモデルが書いている内容を、書くそばから表示します。モデルの読み込み、思考、そしてキャプションの順です。長い実行を見守るには、ポップアップのテキストボックスで開いてください。表示されるだけで、保存はされません。",
+  "acLive": "キャプション生成の動きと出力を、その場で表示します。画像ごとに、モデルの読み込みや画像の読み取りの間にヘルパーが出すメッセージ、モデルの思考、キャプション、速度の順です。「クリア」を押すまで何も消えません。長い実行を見守るには、ポップアップのテキストボックスで開いてください。",
   "cnUbatch": "1 回のステップでモデルに通す、バッチ内のトークン数です。0 は既定値（512）のままにします。",
   "cnImgTok": "1 枚の画像が使えるトークン数の上限です。少ないほど早く読み込め、コンテキストに余裕が残りますが、細部はいくらか失われます。0 はモデルに任せます。",
-  "cnCkpt": "llama.cpp が保持できるコンテキストの保存状態の数です。巻き戻しにそれを必要とするモデル向けです。作成には時間とメモリがかかり、0 では作成しません。-1 は既定値（16）のままにします。"
+  "cnCkpt": "llama.cpp が保持できるコンテキストの保存状態の数です。巻き戻しにそれを必要とするモデル向けです。作成には時間とメモリがかかり、0 では作成しません。-1 は既定値（16）のままにします。",
+  "bAcLiveClear": "ライブ表示を空にします。ほかには何も変わりません。",
+  "cnSwa": "スライディングウィンドウ注意を使うモデル向け: キャッシュをフルサイズで保持します。これをオンにするプログラムもあり、速度や使用メモリが変わることがあります。既定は llama.cpp に任せます。",
+  "cnVerbose": "オンにすると、llama.cpp が読み込みと各キャプションについての自身のログをターミナルとライブ表示に書き出します。GPU に載った層の数、使用メモリ、自身の計測時間などです。モデルが遅いときに役立ちます。"
  },
  "msgs": {
   "the graphics card": "GPU",
@@ -2076,12 +2081,13 @@
   "This text is open in the pop-up text box. Click to bring it back.": "このテキストはポップアップのテキストボックスで開いています。クリックすると元に戻ります。",
   "Open this text in the pop-up text box, which can be moved and made as large as you like. Press again, or Esc, to put it back.": "このテキストをポップアップのテキストボックスで開きます。ボックスは移動でき、好きな大きさにできます。もう一度押すか Esc で元に戻ります。",
   "Waiting for the model…": "モデルを待っています…",
-  "Nothing has been written yet. Start a caption and its text appears here as the model writes it.": "まだ何も書かれていません。キャプションを開始すると、モデルが書くそばからここに表示されます。",
   "About {n} tokens in {s} s": "約 {n} トークン / {s} 秒",
   "{rate} tokens a second": "毎秒 {rate} トークン",
   "{s} s so far": "ここまで {s} 秒",
   "stopped": "停止",
   "cut off at Max tokens": "最大トークン数で打ち切り",
-  "finished": "完了"
+  "finished": "完了",
+  "First token after {s} s": "最初のトークンまで {s} 秒",
+  "Nothing has happened yet. Start a caption and what the captioner does and writes appears here.": "まだ何も起きていません。キャプションを開始すると、生成の動きと出力がここに表示されます。"
  }
 }
