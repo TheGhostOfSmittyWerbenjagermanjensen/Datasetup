@@ -202,6 +202,10 @@ nothing is written until you save, and each action is one step for Undo.
   box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕
   or the button again puts it back. Every box that can hold a lot of text has the button: the instructions for
   the captioner, the lists in Settings and the prompts for ComfyUI among them.
+- **Ctrl+F** with the cursor in one of these text boxes opens a **find bar** joined to the box's lower edge, which
+  searches that box alone (anywhere else, Ctrl+F is still the browser's search of the page). Every match is marked
+  and counted; Enter or F3 goes to the next, Shift+Enter to the one before, **Aa** matches capitals exactly, and Esc
+  closes the bar. With the box open in the pop-up text box, the bar sits under it there.
 - Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
   and its undo history while you look at others.
 - Page Up and Page Down move to the previous and next image without leaving the box.
@@ -297,6 +301,8 @@ there in a third.
 - Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
 - A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
   also colours `Long_Hair`, but `hat` does not colour `hats`.
+- Drag a group by the grip at its left to move it up or down; with the keyboard on the grip, the up and down
+  arrows do the same.
 - The tick box switches a group off without losing its words.
 - Groups are kept with your settings.
 

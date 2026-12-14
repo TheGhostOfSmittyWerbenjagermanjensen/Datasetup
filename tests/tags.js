@@ -103,6 +103,24 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(r[0] === 22 && r[1] === 16 && r[2] && r[3], 'groups are not limited in number: 22 groups, 16 different starting colours, and a long list scrolls inside its own area', r);
   await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await ready();
   ok(await page.evaluate(() => Datasetup.ws === 'tags' && Datasetup.S.hlGroups.length === 22 && Datasetup.S.hlGroups[0].name === 'Hair'), 'the workspace and the highlight groups are remembered after a reload');
+  // rows are moved by their grips, and nothing in a row lies under the list's scroll bar
+  const settle = () => page.waitForTimeout(200);
+  r = await page.evaluate(() => { const l = document.getElementById('hlList'), edge = l.getBoundingClientRect().left + l.clientLeft + l.clientWidth, taken = l.offsetWidth - l.clientWidth > 2; const rows = [...l.querySelectorAll('.hl')]; return { scrolls: l.scrollHeight > l.clientHeight, clear: taken || rows.every(x => x.lastElementChild.getBoundingClientRect().right <= edge - 14), grips: rows.every(x => x.firstElementChild.classList.contains('grip') && x.firstElementChild.title) }; });
+  ok(r.scrolls && r.clear && r.grips, 'in a list long enough to scroll, each row’s ✕ stays clear of the scroll bar, and each row has a grip', r);
+  await page.evaluate(() => Datasetup.setSetting('hlGroups', Datasetup.S.hlGroups.slice(0, 3).map((g, i) => Object.assign(g, { name: ['Hair', 'Two', 'Three'][i] })))); await settle();
+  const names = () => page.evaluate(() => Datasetup.S.hlGroups.map(g => g.name).join());
+  const gripOf = async (n) => { const b = await page.locator('#hlList .hl .grip').nth(n).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  let from = await gripOf(2), to = await gripOf(0);
+  await page.mouse.move(from[0], from[1]); await page.mouse.down(); await page.mouse.move(from[0], from[1] - 10, { steps: 3 }); await page.mouse.move(to[0], to[1] - 8, { steps: 6 });
+  r = await page.evaluate(() => [...document.querySelectorAll('#hlList .hl')].map(x => x.className.replace('hl', '').trim()));
+  await page.mouse.up(); await settle();
+  ok(await names() === 'Three,Hair,Two' && /dropbefore/.test(r[0]) && /moving/.test(r[2]), 'dragging a row by its grip moves it, and a line shows where it will go', [await names(), r]);
+  from = await gripOf(0); to = await gripOf(1);
+  await page.mouse.move(from[0], from[1]); await page.mouse.down(); await page.mouse.move(to[0], to[1] + 9, { steps: 6 }); await page.mouse.up(); await settle();
+  ok(await names() === 'Hair,Three,Two', 'downwards too', await names());
+  await page.locator('#hlList .hl .grip').nth(1).focus(); await page.keyboard.press('ArrowDown'); await settle();
+  ok(await names() === 'Hair,Two,Three' && await page.evaluate(() => document.activeElement === document.querySelectorAll('#hlList .hl .grip')[2]), 'with the keyboard on a grip, the arrows move its row and stay with it', await names());
+  r = await page.evaluate(() => JSON.parse(JSON.stringify(Datasetup.S.hlGroups.map(g => g.name))));
   await page.evaluate(() => Datasetup.setSetting('hlGroups', Datasetup.S.hlGroups.slice(0, 2)));
 
   // ---------------- highlight rows: one line until used, a height of your own, open and shut all

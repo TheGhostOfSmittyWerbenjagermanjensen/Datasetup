@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* ---------------------------------------------------------------- letting go of a model
    The models Datasetup runs itself are each held by a helper: SAM's, the tagger's (which the model that erases
    shares) and the captioner's. A helper keeps its model on the graphics card until it is stopped, so each place a

@@ -580,7 +580,9 @@
   "Red",
   "Green",
   "Blue",
-  "Done"
+  "Done",
+  "Find in this box",
+  "Aa"
  ],
  "tips": {
   "size": "Brush width in mask pixels.",
@@ -847,6 +849,11 @@
   "bErEject": "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
   "bSamEject": "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   "bSamUnload": "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
+  "findQ": "What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.",
+  "findCase": "Match capitals exactly.",
+  "findPrev": "The match before (Shift+Enter).",
+  "findNext": "The next match (Enter or F3).",
+  "findClose": "Close the find bar (Esc).",
   "bAlReset": "Put every choice here back to its default. The model loads again with the next caption.",
   "bCnHf": "Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.",
   "cnHfFolder": "The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.",
@@ -1570,6 +1577,7 @@
   "That spot is already masked, and “Stop at existing mask” is on.",
   "That spot is see-through in the image. Tick “Fill transparent areas” to fill it.",
   "Nothing changed: that area already has this value.",
+  "No matches",
   "That cannot be part of a file name, so “{suffix}” stays in use.",
   "That folder already holds something else, so pick another name.",
   "That cannot be a folder’s name.",
@@ -1968,6 +1976,7 @@
   "no file yet",
   "{name} (removed: it is empty)",
   "Tag files and caption files need different endings.",
+  "Drag to move this group up or down. With the keyboard: the up and down arrows.",
   "Colour this group’s words in the text boxes.",
   "This group’s colour.",
   "Group name",

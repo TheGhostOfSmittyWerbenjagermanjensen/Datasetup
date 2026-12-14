@@ -38,6 +38,8 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   --bg:#16181d; --panel:#1e2128; --panel2:#262a33; --line:#343945; --text:#dfe3ea; --muted:#8b93a3;
   --accent:#5aa9ff; --accent2:#2f6fd0; --warn:#ffb454; --ok:#62d48a; --bad:#ff6b6b;
 }
+/* --sb: the room kept for a scroll bar that the browser draws over the content (see OVSB in bigtext.js) */
+:root{--sb:0px} :root.ovsb{--sb:16px} .ovsb textarea{padding-right:var(--sb)!important}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -125,7 +127,7 @@ kbd:empty{display:none}
 .btns button{flex:1;min-width:0;padding:4px 6px} .btns.apply{margin-top:4px}
 
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
-  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px max(12px,calc(var(--sb) + 2px)) 12px 12px;z-index:6;display:grid;gap:8px}
 .pop[hidden]{display:none}
 /* Settings: a box to find a setting, the sections down the left, the chosen section's settings beside them. */
 #popSettings{width:600px;height:min(600px,calc(100vh - 90px));padding:0;gap:0;overflow:hidden;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -134,7 +136,7 @@ kbd:empty{display:none}
 #setNav{border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:2px;overflow:auto}
 #setNav button{border-color:transparent;background:none;justify-content:flex-start;text-align:left;color:var(--muted);padding:5px 8px;white-space:nowrap}
 #setNav button:hover{background:var(--panel2);color:var(--text)} #setNav button.on{background:var(--accent);color:#fff}
-#setBody{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
+#setBody{padding:10px calc(12px + var(--sb)) 10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
 #setBody section{display:grid;gap:8px;min-width:0} #setBody section[hidden]{display:none} #setBody .sHide{display:none!important}
 #setBody h3{margin-top:6px} #setBody .secName + h3,#setBody section > h3:first-child{margin-top:0}
 #setBody .secName{display:none;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:3px;margin-top:4px} #setBody.finding .secName{display:block}
@@ -254,7 +256,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none !important}
 .tmode{padding:8px 10px;border-bottom:1px solid var(--line)} .tmode .seg{flex-wrap:wrap;flex:0 1 auto} .tmode .seg button{white-space:nowrap}
-.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px;min-height:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px calc(3px + var(--sb)) 3px 3px;min-height:0}
 .chip{height:24px;padding:0 9px;border-radius:12px;font-size:12.5px;gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
 .chip i{font-style:normal;font-size:11px;color:var(--muted)}
 .chip.on{background:#24406e;border-color:var(--accent);color:#fff !important}
@@ -309,7 +311,7 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .tsec.rest{flex:1}
 /* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
    status bar and the part below it keeps a place. */
-#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden} #tpanel>.tsec.rest{min-height:120px}
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:calc(10px + var(--sb))} #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -380,13 +382,14 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .tl button.ic2{padding:2px;background:none;border-color:transparent;color:var(--muted);visibility:hidden}
 .tl:hover button.ic2,.tl:focus-within button.ic2{visibility:visible}
 .tl.drag{opacity:.4} .tl.over-a{box-shadow:inset 0 2px 0 #fff} .tl.over-b{box-shadow:inset 0 -2px 0 #fff}
-#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px}       /* room for the focus outline */
-.hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
+#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px calc(3px + var(--sb)) 3px 3px}       /* room for the focus outline */
+.hl{display:grid;grid-template-columns:auto auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
 .hl input[type=checkbox]{margin-top:6px}
 .swatch{width:30px;height:26px;padding:0;flex:none;border:1px solid var(--line);border-radius:5px}
 .pop .c .swatch{width:100%}
 .hl button.ic2{padding:3px;margin-top:1px;background:none;border-color:transparent;color:var(--muted)}
-.hl button.ic2 svg{transition:transform .12s}
+.hl button.ic2 svg{transition:transform .12s} .hl button.grip{cursor:grab;padding:3px 0;touch-action:none} .hl button.grip svg{fill:currentColor;stroke:none} .hl button.grip:hover,.hl.moving button.grip{color:var(--text)} .hl.moving{opacity:.55} .hl.moving button.grip{cursor:grabbing}
+.hl.dropbefore{box-shadow:0 -4px 0 -1px var(--accent)} .hl.dropafter{box-shadow:0 4px 0 -1px var(--accent)}
 .hl.shut button.tog svg{transform:rotate(-90deg)}
 .thead button.ic{padding:3px 5px}
 .thead button svg{width:15px;height:15px}
@@ -425,8 +428,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 
 /* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
-.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:30px} .tbox.haxbtn .tback{padding-right:30px}
-.xbtn{position:absolute;top:1px;right:3px;z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea,.tbox.haxbtn .tback{padding-right:calc(30px + var(--sb))!important}      /* the text stops short of the button, wherever else the box's padding is set */
+.xbtn{position:absolute;top:1px;right:calc(3px + var(--sb));z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
 .xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
 #bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
@@ -437,6 +440,18 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 #bigBody>.bigin{flex:1;min-width:0;min-height:0;height:auto!important;width:auto}
 #bigBody>.xwrap.bigin textarea{height:100%!important;resize:none}
 #acLive{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap} #acLiveNote{font-variant-numeric:tabular-nums}
+
+/* the find bar of one text box, and the layer that marks its matches */
+#findBar{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:0 0 6px 6px;padding:3px 4px;font-size:12px;position:relative;z-index:2;flex:none;min-width:0}
+#findBar[hidden]{display:none} #findBar.inbig{margin:-8px 8px 8px;border-radius:6px}
+#findQ{flex:1 1 80px;min-width:0;height:24px;padding:2px 6px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+#findN{flex:none;min-width:54px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap} #findN.none{color:var(--warn)}
+#findBar button.ic{width:24px;height:24px;padding:0;flex:none;display:grid;place-items:center;background:transparent;border-color:transparent;font:600 11px system-ui,sans-serif}
+#findBar button.ic:hover{background:var(--panel);border-color:var(--line)} #findBar button.ic.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+#findBar svg{width:14px;height:14px}
+.finding>textarea,.finding.tbox{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.fmarks{position:absolute;box-sizing:border-box;margin:0;border:0 solid transparent;overflow:hidden;pointer-events:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word}
+.fmarks mark{background:#ffc83c55;color:transparent;border-radius:2px} .fmarks mark.now{background:#ffa828b0;box-shadow:0 0 0 1px #ffb454}
 </style>
 </head>
 <body>
@@ -1165,6 +1180,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 </div>
 <div id="ctx" hidden></div>
 <div id="bigText" hidden><div id="bigBar"><b id="bigName"></b><span class="grow"></span><button id="bBigClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bigBody"></div></div>
+<div id="findBar" role="search" hidden><input type="text" id="findQ" spellcheck="false" placeholder="Find in this box" aria-label="Find in this box"><span id="findN" class="note"></span><button id="findCase" class="ic" aria-pressed="false">Aa</button><button id="findPrev" class="ic"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button id="findNext" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button id="findClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="toast"></div>
 
 <script>
@@ -3869,6 +3885,8 @@ function renderHl() {
   const changed = () => { hlCache = null; saveSettings(); renderBacks(); };
   S.hlGroups.forEach((g, i) => {
     const row = document.createElement('div'); row.className = 'hl';
+    const grip = document.createElement('button'); grip.className = 'ic2 grip'; grip.innerHTML = ICON_GRIP; grip.title = lt('Drag to move this group up or down. With the keyboard: the up and down arrows.');
+    grip.addEventListener('pointerdown', (e) => hlDrag(e, i, row)); grip.addEventListener('keydown', (e) => { const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (d) { e.preventDefault(); hlMove(i, i + d, true); } });
     const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = lt('Colour this group’s words in the text boxes.');
     const col = document.createElement('button'); col.className = 'swatch'; col.style.background = g.color; col.title = lt('This group’s colour.');
     const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = lt('Group name'); name.title = lt('A name for this group, for your own reference.');
@@ -3898,9 +3916,30 @@ function renderHl() {
       if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove'), true], ['no', lt('Cancel')]]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
-    row.append(on, col, name, words, tog, del); list.append(row); size();
+    row.append(grip, on, col, name, words, tog, del); list.append(row); size();
   });
   $('hlNone').hidden = S.hlGroups.length > 0;
+}
+const ICON_GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg>';
+/* Put group `from` where group `to` is; `focus` leaves the keyboard on its grip. */
+function hlMove(from, to, focus) {
+  to = clamp(to, 0, S.hlGroups.length - 1); if (to === from) return;
+  const g = S.hlGroups.splice(from, 1)[0]; S.hlGroups.splice(to, 0, g); hlCache = null; saveSettings(); renderHl(); renderBacks();
+  if (focus) { const b = $('hlList').children[to]; if (b) b.querySelector('.grip').focus(); }
+}
+/* Dragging a group by its grip: a line shows where it would go, and letting go puts it there. */
+function hlDrag(e, i, row) {
+  if (e.button) return; e.preventDefault();
+  const list = $('hlList'), grip = e.currentTarget, rows = [...list.children]; let to = i;
+  grip.setPointerCapture(e.pointerId); row.classList.add('moving');
+  const mark = (at) => rows.forEach((r, k) => { r.classList.toggle('dropbefore', k === at && at <= i && at !== i); r.classList.toggle('dropafter', k === at && at > i); });
+  const move = (m) => {
+    const lr = list.getBoundingClientRect(); if (m.clientY < lr.top + 18) list.scrollTop -= 12; else if (m.clientY > lr.bottom - 18) list.scrollTop += 12;      // near an edge, the list scrolls under the pointer
+    to = rows.length - 1; for (let k = 0; k < rows.length; k++) { const r = rows[k].getBoundingClientRect(); if (m.clientY < r.top + r.height / 2) { to = k > i ? k - 1 : k; break; } }
+    mark(to);
+  };
+  const end = (u) => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); row.classList.remove('moving'); mark(-1); if (u.type === 'pointerup') hlMove(i, to); };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
 function hlAll(open) { for (const g of S.hlGroups) { g.open = open; delete g.h; } saveSettings(); renderHl(); }
 function addHlGroup() {
@@ -7596,6 +7635,7 @@ window.addEventListener('keydown', (e) => {
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
+  if (e.key === 'Escape' && find && $('findBar').contains(e.target)) return;      // the find bar closes itself first, and nothing else with it
   if (e.key === 'Escape' && big && $('ctx').hidden && $('tc').hidden && !e.defaultPrevented) { bigClose(); return; }      // a menu or the suggestions close first
   if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
@@ -7843,6 +7883,10 @@ function wireMemory() { $('sMem').onclick = memToggle; }
    panels stay in use beside it. */
 const BIG_FIELDS = ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'acLive', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg', '[data-k="convMine"]', '[data-k="redunScales"]'];
 const BIG_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+/* Some browsers draw their scroll bars over the content instead of beside it (Firefox on Windows 11, everything on
+   macOS): the bar takes no room, and widens under the pointer over whatever is there. Where that is so, the page
+   keeps room for it itself, at the right edge of everything that scrolls (--sb in the style sheet). */
+const OVSB = (() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-999px;width:60px;height:60px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); if (!w) document.documentElement.classList.add('ovsb'); return !w; })();
 let big = null, bigAt = null;            // while open: { el (what was moved), hole, watch }; where the window was last put
 function bigField(el) { return el.classList.contains('tbox') ? el.querySelector('textarea') : el.querySelector('textarea') || el; }
 /* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
@@ -7850,14 +7894,14 @@ function bigPlace(wrap) {
   const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
   const s = getComputedStyle(ta), edges = (parseFloat(s.borderLeftWidth) || 0) + (parseFloat(s.borderRightWidth) || 0);
   const takes = Math.max(0, ta.offsetWidth - ta.clientWidth - edges);                 // a scroll bar that takes room of its own
-  const over = !takes && ta.scrollHeight > ta.clientHeight + 1 ? 14 : 0;               // one drawn over the text while it scrolls
+  const over = !takes && OVSB ? 16 : 0;                                                // one drawn over the text: room is kept for it always
   const right = Math.round(takes + over + 3) + 'px';
   if (b.style.right !== right) b.style.right = right;
 }
 function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
 function bigOpen(wrap) {
   if (big && big.el === wrap) { bigClose(); return; }
-  bigClose();
+  bigClose(); findClose(true);
   const win = $('bigText'), r = wrap.getBoundingClientRect(), hole = document.createElement('div');
   hole.className = 'bighole'; hole.style.height = r.height + 'px'; hole.textContent = lt('This text is open in the pop-up text box. Click to bring it back.'); hole.onclick = bigClose;
   wrap.before(hole); $('bigBody').append(wrap); wrap.classList.add('bigin');
@@ -7878,6 +7922,7 @@ function bigBeside(r) {
 }
 function bigClose() {
   if (!big) return;
+  findClose(true);
   const { el, hole, watch } = big, win = $('bigText'); big = null; clearInterval(watch);
   if (win.offsetWidth) { const w = Math.round(win.offsetWidth), h = Math.round(win.offsetHeight); if (w !== S.bigW) setSetting('bigW', w); if (h !== S.bigH) setSetting('bigH', h); }
   el.classList.remove('bigin'); hole.replaceWith(el); win.hidden = true; bigPlace(el);
@@ -7903,6 +7948,90 @@ function wireBigText() {
   bar.addEventListener('dblclick', (e) => { if (e.target.closest('button') || !big) return; bigAt = null; bigBeside(big.hole.getBoundingClientRect()); });
   $('bBigClose').onclick = bigClose;
   $('bigText').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && $('tc').hidden) { e.preventDefault(); e.stopPropagation(); bigClose(); } });
+}
+/* ============================================================ finding text in one box
+   Ctrl+F with the cursor in one of the larger text boxes (those that have the pop-up button) opens a find bar
+   joined to that box's lower edge, and searches that box alone; anywhere else Ctrl+F stays the browser's own search
+   of the page. Every match is marked in the box by a layer laid over it that holds the same text in the same type,
+   with only the matches painted; the current one is brighter. When the box is in the pop-up text box, the bar sits
+   under it there. One box at a time. */
+let find = null;            // while open: { wrap, ta, marks, hits, at, watch }
+const FIND_MOST = 5000;     // matches marked at most: more than anyone steps through, and a long feed stays quick
+function findWrapOf(el) { return el && el.tagName === 'TEXTAREA' ? el.closest('.haxbtn') : null; }
+function findOpen(wrap) {
+  const ta = bigField(wrap), bar = $('findBar'), q = $('findQ');
+  if (!find || find.wrap !== wrap) {
+    findClose(true);
+    const marks = document.createElement('div'); marks.className = 'fmarks'; ta.after(marks);
+    find = { wrap, ta, marks, hits: [], at: 0, len: 0, watch: 0 };
+    const inBig = !!wrap.closest('#bigText');
+    bar.style.marginTop = ''; bar.hidden = false; bar.classList.toggle('inbig', inBig);
+    if (inBig) $('bigText').append(bar);
+    else { wrap.after(bar); const gap = bar.getBoundingClientRect().top - wrap.getBoundingClientRect().bottom; bar.style.marginTop = (-gap - 1) + 'px'; }   // joined to the box, whatever spacing its place keeps
+    wrap.classList.add('finding');
+    find.onScroll = () => { marks.scrollTop = ta.scrollTop; }; find.onInput = () => findLook(true);
+    ta.addEventListener('scroll', find.onScroll); ta.addEventListener('input', find.onInput);
+    try { find.ro = new ResizeObserver(() => findFit()); find.ro.observe(ta); } catch (e) {}
+    // text the program puts into a box (the live feed, another image's tags) tells nobody; and the box may go out of sight
+    find.watch = setInterval(() => { if (!find) return; if (!ta.offsetParent || !bar.offsetParent) { findClose(true); return; } if (ta.value !== find.text) findLook(true); }, 400);
+  }
+  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !/\n/.test(sel) && sel.length < 200) q.value = sel;
+  q.focus(); q.select(); findLook();
+}
+/* The layer of marks takes the box's own type, padding and width, less a scroll bar that takes room of its own. */
+function findFit() {
+  if (!find) return; const { ta, marks } = find, s = getComputedStyle(ta);
+  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'tabSize', 'textAlign', 'paddingTop', 'paddingLeft', 'paddingBottom', 'borderTopWidth', 'borderLeftWidth', 'borderBottomWidth', 'borderRightWidth', 'wordBreak', 'overflowWrap', 'textIndent', 'wordSpacing']) marks.style[k] = s[k];
+  const bar = ta.offsetWidth - ta.clientWidth - (parseFloat(s.borderLeftWidth) || 0) - (parseFloat(s.borderRightWidth) || 0);
+  marks.style.paddingRight = ((parseFloat(s.paddingRight) || 0) + Math.max(0, bar)) + 'px';
+  marks.style.left = ta.offsetLeft + 'px'; marks.style.top = ta.offsetTop + 'px'; marks.style.width = ta.offsetWidth + 'px'; marks.style.height = ta.offsetHeight + 'px';
+  marks.scrollTop = ta.scrollTop;
+}
+function findLook(keep) {
+  if (!find) return; const { ta } = find, exact = $('findCase').classList.contains('on'), want = exact ? $('findQ').value : $('findQ').value.toLowerCase();
+  const text = find.text = ta.value, hay = exact ? text : text.toLowerCase(); find.hits = []; find.len = want.length;
+  if (want && hay.length === text.length) for (let i = hay.indexOf(want); i >= 0 && find.hits.length < FIND_MOST; i = hay.indexOf(want, i + want.length)) find.hits.push(i);
+  if (!keep) { const from = ta.selectionStart || 0, i = find.hits.findIndex(h => h >= from); find.at = i < 0 ? 0 : i; }
+  find.at = clamp(find.at, 0, Math.max(0, find.hits.length - 1));
+  findPaint(); if (!keep) findShow();
+}
+function findPaint() {
+  if (!find) return; const { marks, hits, text, len } = find; marks.textContent = '';
+  let from = 0; hits.forEach((h, i) => { if (h > from) marks.append(text.slice(from, h)); const m = document.createElement('mark'); if (i === find.at) m.className = 'now'; m.textContent = text.slice(h, h + len); marks.append(m); from = h + len; });
+  marks.append(text.slice(from) + '\n'); findFit();
+  const n = $('findN'), has = !!$('findQ').value;
+  n.textContent = !has ? '' : hits.length ? ltf('{i} of {n}', { i: find.at + 1, n: hits.length >= FIND_MOST ? FIND_MOST + '+' : hits.length }) : lt('No matches');
+  n.classList.toggle('none', has && !hits.length);
+}
+/* Bring the current match into view, a third of the way down the box. */
+function findShow() {
+  if (!find) return; const { ta, marks } = find, m = marks.querySelector('mark.now'); if (!m) return;
+  const top = m.offsetTop, h = ta.clientHeight; if (top < ta.scrollTop + 4 || top + m.offsetHeight > ta.scrollTop + h - 4) ta.scrollTop = Math.max(0, top - h / 3);
+  marks.scrollTop = ta.scrollTop;
+}
+function findStep(d) { if (!find || !find.hits.length) return; find.at = (find.at + d + find.hits.length) % find.hits.length; findPaint(); findShow(); }
+function findClose(quiet) {
+  if (!find) return; const { wrap, ta, marks, hits, at, len, watch, ro } = find, find_s = find.onScroll, find_i = find.onInput; find = null; clearInterval(watch);
+  ta.removeEventListener('scroll', find_s); ta.removeEventListener('input', find_i); if (ro) ro.disconnect(); marks.remove(); wrap.classList.remove('finding');
+  $('findBar').hidden = true; document.body.append($('findBar'));
+  if (!quiet && ta.offsetParent) { ta.focus(); if (hits.length && len) { ta.setSelectionRange(hits[at], hits[at] + len); } }
+}
+function wireFind() {
+  // before the browser's own search, and before anything else that listens for keys
+  window.addEventListener('keydown', (e) => {
+    const f = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f';
+    if (f) { const el = document.activeElement, wrap = el === $('findQ') && find ? find.wrap : findWrapOf(el); if (wrap) { e.preventDefault(); e.stopPropagation(); findOpen(wrap); } return; }
+    if (!find) return;
+    if (e.key === 'F3') { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
+  }, true);
+  $('findQ').addEventListener('input', () => findLook());
+  $('findBar').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); findClose(); }
+    else if (!(e.ctrlKey || e.metaKey)) e.stopPropagation();          // typing here is typing, not the page's keys
+  });
+  $('findCase').onclick = () => { const on = $('findCase').classList.toggle('on'); $('findCase').setAttribute('aria-pressed', on); findLook(true); $('findQ').focus(); };
+  $('findPrev').onclick = () => findStep(-1); $('findNext').onclick = () => findStep(1); $('findClose').onclick = () => findClose();
 }
 /* ---------------------------------------------------------------- letting go of a model
    The models Datasetup runs itself are each held by a helper: SAM's, the tagger's (which the model that erases
@@ -8264,6 +8393,7 @@ const TIPS = {
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
   bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
+  findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
@@ -8402,7 +8532,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireUnload(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

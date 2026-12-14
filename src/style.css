@@ -3,6 +3,8 @@
   --bg:#16181d; --panel:#1e2128; --panel2:#262a33; --line:#343945; --text:#dfe3ea; --muted:#8b93a3;
   --accent:#5aa9ff; --accent2:#2f6fd0; --warn:#ffb454; --ok:#62d48a; --bad:#ff6b6b;
 }
+/* --sb: the room kept for a scroll bar that the browser draws over the content (see OVSB in bigtext.js) */
+:root{--sb:0px} :root.ovsb{--sb:16px} .ovsb textarea{padding-right:var(--sb)!important}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -90,7 +92,7 @@ kbd:empty{display:none}
 .btns button{flex:1;min-width:0;padding:4px 6px} .btns.apply{margin-top:4px}
 
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
-  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px max(12px,calc(var(--sb) + 2px)) 12px 12px;z-index:6;display:grid;gap:8px}
 .pop[hidden]{display:none}
 /* Settings: a box to find a setting, the sections down the left, the chosen section's settings beside them. */
 #popSettings{width:600px;height:min(600px,calc(100vh - 90px));padding:0;gap:0;overflow:hidden;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -99,7 +101,7 @@ kbd:empty{display:none}
 #setNav{border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:2px;overflow:auto}
 #setNav button{border-color:transparent;background:none;justify-content:flex-start;text-align:left;color:var(--muted);padding:5px 8px;white-space:nowrap}
 #setNav button:hover{background:var(--panel2);color:var(--text)} #setNav button.on{background:var(--accent);color:#fff}
-#setBody{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
+#setBody{padding:10px calc(12px + var(--sb)) 10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
 #setBody section{display:grid;gap:8px;min-width:0} #setBody section[hidden]{display:none} #setBody .sHide{display:none!important}
 #setBody h3{margin-top:6px} #setBody .secName + h3,#setBody section > h3:first-child{margin-top:0}
 #setBody .secName{display:none;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:3px;margin-top:4px} #setBody.finding .secName{display:block}
@@ -219,7 +221,7 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none !important}
 .tmode{padding:8px 10px;border-bottom:1px solid var(--line)} .tmode .seg{flex-wrap:wrap;flex:0 1 auto} .tmode .seg button{white-space:nowrap}
-.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px;min-height:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px calc(3px + var(--sb)) 3px 3px;min-height:0}
 .chip{height:24px;padding:0 9px;border-radius:12px;font-size:12.5px;gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
 .chip i{font-style:normal;font-size:11px;color:var(--muted)}
 .chip.on{background:#24406e;border-color:var(--accent);color:#fff !important}
@@ -274,7 +276,7 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .tsec.rest{flex:1}
 /* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
    status bar and the part below it keeps a place. */
-#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden} #tpanel>.tsec.rest{min-height:120px}
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:calc(10px + var(--sb))} #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -345,13 +347,14 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .tl button.ic2{padding:2px;background:none;border-color:transparent;color:var(--muted);visibility:hidden}
 .tl:hover button.ic2,.tl:focus-within button.ic2{visibility:visible}
 .tl.drag{opacity:.4} .tl.over-a{box-shadow:inset 0 2px 0 #fff} .tl.over-b{box-shadow:inset 0 -2px 0 #fff}
-#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px}       /* room for the focus outline */
-.hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
+#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px calc(3px + var(--sb)) 3px 3px}       /* room for the focus outline */
+.hl{display:grid;grid-template-columns:auto auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
 .hl input[type=checkbox]{margin-top:6px}
 .swatch{width:30px;height:26px;padding:0;flex:none;border:1px solid var(--line);border-radius:5px}
 .pop .c .swatch{width:100%}
 .hl button.ic2{padding:3px;margin-top:1px;background:none;border-color:transparent;color:var(--muted)}
-.hl button.ic2 svg{transition:transform .12s}
+.hl button.ic2 svg{transition:transform .12s} .hl button.grip{cursor:grab;padding:3px 0;touch-action:none} .hl button.grip svg{fill:currentColor;stroke:none} .hl button.grip:hover,.hl.moving button.grip{color:var(--text)} .hl.moving{opacity:.55} .hl.moving button.grip{cursor:grabbing}
+.hl.dropbefore{box-shadow:0 -4px 0 -1px var(--accent)} .hl.dropafter{box-shadow:0 4px 0 -1px var(--accent)}
 .hl.shut button.tog svg{transform:rotate(-90deg)}
 .thead button.ic{padding:3px 5px}
 .thead button svg{width:15px;height:15px}
@@ -390,8 +393,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 
 /* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
-.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:30px} .tbox.haxbtn .tback{padding-right:30px}
-.xbtn{position:absolute;top:1px;right:3px;z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea,.tbox.haxbtn .tback{padding-right:calc(30px + var(--sb))!important}      /* the text stops short of the button, wherever else the box's padding is set */
+.xbtn{position:absolute;top:1px;right:calc(3px + var(--sb));z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
 .xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
 #bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
@@ -402,3 +405,15 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 #bigBody>.bigin{flex:1;min-width:0;min-height:0;height:auto!important;width:auto}
 #bigBody>.xwrap.bigin textarea{height:100%!important;resize:none}
 #acLive{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap} #acLiveNote{font-variant-numeric:tabular-nums}
+
+/* the find bar of one text box, and the layer that marks its matches */
+#findBar{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:0 0 6px 6px;padding:3px 4px;font-size:12px;position:relative;z-index:2;flex:none;min-width:0}
+#findBar[hidden]{display:none} #findBar.inbig{margin:-8px 8px 8px;border-radius:6px}
+#findQ{flex:1 1 80px;min-width:0;height:24px;padding:2px 6px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+#findN{flex:none;min-width:54px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap} #findN.none{color:var(--warn)}
+#findBar button.ic{width:24px;height:24px;padding:0;flex:none;display:grid;place-items:center;background:transparent;border-color:transparent;font:600 11px system-ui,sans-serif}
+#findBar button.ic:hover{background:var(--panel);border-color:var(--line)} #findBar button.ic.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+#findBar svg{width:14px;height:14px}
+.finding>textarea,.finding.tbox{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.fmarks{position:absolute;box-sizing:border-box;margin:0;border:0 solid transparent;overflow:hidden;pointer-events:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word}
+.fmarks mark{background:#ffc83c55;color:transparent;border-radius:2px} .fmarks mark.now{background:#ffa828b0;box-shadow:0 0 0 1px #ffb454}

@@ -215,6 +215,11 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
   siguen en uso a su lado. Esc, la ✕ o el mismo botón lo devuelven a su sitio. Todos los cuadros que pueden contener
   mucho texto tienen el botón: entre ellos las instrucciones del generador de descripciones, las listas de Ajustes y
   los prompts para ComfyUI.
+- **Ctrl+F** con el cursor en uno de estos cuadros de texto abre una **barra de búsqueda** unida al borde inferior del
+  cuadro, que busca solo en ese cuadro (en cualquier otro lugar, Ctrl+F sigue siendo la búsqueda del navegador en la
+  página). Cada coincidencia se marca y se cuenta; Enter o F3 va a la siguiente, Mayús+Enter a la anterior, **Aa**
+  distingue mayúsculas y Esc cierra la barra. Con el cuadro abierto en el cuadro de texto emergente, la barra aparece
+  allí debajo de él.
 - Ctrl+Z y Ctrl+Y deshacen y rehacen en la casilla en la que se está escribiendo. Como ocurre con las máscaras,
   cada imagen conserva su texto sin guardar y su historial de deshacer mientras se miran otras.
 - Page Up y Page Down pasan a la imagen anterior y a la siguiente sin salir de la casilla.
@@ -320,6 +325,8 @@ pelo en otro, y en un tercero las palabras que nunca deberían estar.
   grupo se cierra.
 - Una palabra coincide entera, con cualesquiera mayúsculas y minúsculas, y un espacio y un guion bajo cuentan
   como lo mismo: `long hair` también colorea `Long_Hair`, pero `hat` no colorea `hats`.
+- Arrastre un grupo por el asidero de su izquierda para subirlo o bajarlo; con el teclado sobre el asidero, las
+  flechas arriba y abajo hacen lo mismo.
 - La casilla de verificación desactiva un grupo sin perder sus palabras.
 - Los grupos se guardan con los ajustes.
 
