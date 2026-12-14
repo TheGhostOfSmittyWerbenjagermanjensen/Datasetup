@@ -610,6 +610,7 @@ def answer(req, stream=False):
     -> (True, the pieces as they are written, the first already asked for so that what goes wrong at the start is
     raised here); otherwise, or where the model cannot give pieces, -> (False, the whole answer)."""
     llm = model()
+    ready(llm)
     takes = inspect.signature(llm.create_chat_completion).parameters
     anything = any(p.kind == p.VAR_KEYWORD for p in takes.values())
     keep = {k: req[k] for k in SAMPLING if req.get(k) is not None and (k in takes or anything)}
@@ -630,7 +631,23 @@ def answer(req, stream=False):
         if not (own and "media marker" in str(e)):
             raise
         say("The model's own chat template did not place the picture; loading it again with the generic handler.")
-        return ask(model(fallback=True))
+        m = model(fallback=True)
+        ready(m)
+        return ask(m)
+
+
+def ready(llm):
+    """Take back a Stop that was asked for earlier. llama-cpp-python lowers its stop flag only when it starts to
+    write, which comes after the picture is read: left up, the flag breaks off the reading of the next picture
+    and every caption after a Stop fails until the model is loaded again."""
+    flag, event = getattr(llm, "_native_abort_flag", None), getattr(llm, "_abort_event", None)
+    try:
+        if flag is not None:
+            flag.value = False
+        if event is not None:
+            event.clear()
+    except Exception as e:
+        say(f"Could not clear an earlier Stop: {e}")
 
 
 class Handler(BaseHTTPRequestHandler):
