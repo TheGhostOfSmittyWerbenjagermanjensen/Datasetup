@@ -1249,8 +1249,9 @@ languages. The translations were made with the help of AI and have not been revi
 corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
 language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
 
-**Settings → General → Text size** sets how large the text and controls are in each part of the page, in per cent:
-each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
+**Settings → General → Text size** sets the size of the main text in each part of the page, in pixels (15 for the
+tag and caption boxes of This image and Selected, 13 elsewhere, as Datasetup is made); the rest of that part is
+scaled with it. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
 divider above the Highlight section can be dragged in every tab to share the room between the tab and Highlight;
 a double-click puts it back.
 

@@ -95,9 +95,17 @@ function applyTextLayout() {
   $('allBox').style.height = clamp(S.allBoxH, 50, 600) + 'px'; $('someChips').style.height = clamp(S.someH, 60, 900) + 'px'; $('suggChips').style.height = clamp(S.autoH, 60, 900) + 'px';
   for (const [id, key] of [['pmBulk', 'bulkH'], ['pmCap', 'capH']]) $(id).style.height = S[key] ? clamp(S[key], 120, 4000) + 'px' : '';      // 0: as tall as what is in it
 }
-/* The size of the text and controls of each part of the page, in per cent, set under Settings. */
-const SIZES = [['szImage', 'pmImage'], ['szSel', 'pmSel'], ['szBulk', 'pmBulk'], ['szAuto', 'pmAuto'], ['szCap', 'pmCap'], ['szLow', 'lowSec'], ['szFiles', 'files'], ['szMasks', 'panel']];
-function applySizes() { for (const [key, id] of SIZES) { const z = clamp(Number(S[key]) || 100, 80, 200); $(id).style.zoom = z === 100 ? '' : String(z / 100); } }
+/* The text size of each part of the page, set under Settings in pixels: [setting, the part, the size its main text
+   is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
+   in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
+   their proportion to it. (For a short while these were per cent: a value that large is read as one, once.) */
+const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
+function applySizes() {
+  for (const [key, id, base] of SIZES) {
+    let v = Number(S[key]) || base; if (v >= 50) { v = Math.round(base * v / 100 * 2) / 2; S[key] = v; showValue(key); saveSettings(); }
+    v = clamp(v, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+  }
+}
 /* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
    scrolls inside it; the part below takes the rest. Never taller than what the tab holds. Double-click: as tall as that. */
 function dragFace(el, face, key) {

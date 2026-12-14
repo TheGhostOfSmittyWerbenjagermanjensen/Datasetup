@@ -1357,8 +1357,9 @@ con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones 
 las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
 la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
 
-**Ajustes → General → Tamaño del texto** fija el tamaño del texto y los controles de cada parte de la página, en
-porcentaje: cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
+**Ajustes → General → Tamaño del texto** fija el tamaño del texto principal de cada parte de la página, en
+píxeles (15 en los cuadros de etiquetas y de descripción de Esta imagen y Seleccionadas, 13 en lo demás, de origen); el
+resto de esa parte se escala con él. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
 el panel de máscaras. Y el divisor situado sobre la sección de resaltado puede arrastrarse en todas las pestañas para
 repartir el espacio entre la pestaña y el resaltado; un doble clic lo devuelve a su sitio.
 

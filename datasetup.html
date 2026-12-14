@@ -833,15 +833,15 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
   <h3>Text size</h3>
-  <div class="note">The size of the text and controls in each part of the page, in per cent. 100 is the usual size.</div>
-  <label class="c two"><span>This image</span><input type="number" data-k="szImage" min="80" max="200" step="5"></label>
-  <label class="c two"><span>Selected</span><input type="number" data-k="szSel" min="80" max="200" step="5"></label>
-  <label class="c two"><span>Bulk</span><input type="number" data-k="szBulk" min="80" max="200" step="5"></label>
-  <label class="c two"><span>Auto-tag</span><input type="number" data-k="szAuto" min="80" max="200" step="5"></label>
-  <label class="c two"><span>Auto-caption</span><input type="number" data-k="szCap" min="80" max="200" step="5"></label>
-  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="szLow" min="80" max="200" step="5"></label>
-  <label class="c two"><span>File list</span><input type="number" data-k="szFiles" min="80" max="200" step="5"></label>
-  <label class="c two"><span>Masks panel</span><input type="number" data-k="szMasks" min="80" max="200" step="5"></label>
+  <div class="note">The size of the main text in each part of the page, in pixels. The rest of that part, its smaller text and its controls, is scaled with it.</div>
+  <label class="c two"><span>This image</span><input type="number" data-k="szImage" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Selected</span><input type="number" data-k="szSel" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Bulk</span><input type="number" data-k="szBulk" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-tag</span><input type="number" data-k="szAuto" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-caption</span><input type="number" data-k="szCap" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="szLow" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>File list</span><input type="number" data-k="szFiles" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Masks panel</span><input type="number" data-k="szMasks" min="8" max="40" step="0.5"></label>
   <h3>Colours</h3>
   <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   </section>
@@ -1216,7 +1216,7 @@ const FACTORY = {
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
-  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, szImage: 100, szSel: 100, szBulk: 100, szAuto: 100, szCap: 100, szLow: 100, szFiles: 100, szMasks: 100,
+  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, szImage: 15, szSel: 15, szBulk: 13, szAuto: 13, szCap: 13, szLow: 13, szFiles: 13, szMasks: 13,
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acEffort: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
@@ -4055,9 +4055,17 @@ function applyTextLayout() {
   $('allBox').style.height = clamp(S.allBoxH, 50, 600) + 'px'; $('someChips').style.height = clamp(S.someH, 60, 900) + 'px'; $('suggChips').style.height = clamp(S.autoH, 60, 900) + 'px';
   for (const [id, key] of [['pmBulk', 'bulkH'], ['pmCap', 'capH']]) $(id).style.height = S[key] ? clamp(S[key], 120, 4000) + 'px' : '';      // 0: as tall as what is in it
 }
-/* The size of the text and controls of each part of the page, in per cent, set under Settings. */
-const SIZES = [['szImage', 'pmImage'], ['szSel', 'pmSel'], ['szBulk', 'pmBulk'], ['szAuto', 'pmAuto'], ['szCap', 'pmCap'], ['szLow', 'lowSec'], ['szFiles', 'files'], ['szMasks', 'panel']];
-function applySizes() { for (const [key, id] of SIZES) { const z = clamp(Number(S[key]) || 100, 80, 200); $(id).style.zoom = z === 100 ? '' : String(z / 100); } }
+/* The text size of each part of the page, set under Settings in pixels: [setting, the part, the size its main text
+   is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
+   in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
+   their proportion to it. (For a short while these were per cent: a value that large is read as one, once.) */
+const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
+function applySizes() {
+  for (const [key, id, base] of SIZES) {
+    let v = Number(S[key]) || base; if (v >= 50) { v = Math.round(base * v / 100 * 2) / 2; S[key] = v; showValue(key); saveSettings(); }
+    v = clamp(v, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+  }
+}
 /* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
    scrolls inside it; the part below takes the rest. Never taller than what the tab holds. Double-click: as tall as that. */
 function dragFace(el, face, key) {
@@ -8212,7 +8220,7 @@ async function exitApp() {
 
 /* ============================================================ descriptions */
 /* One short description per control, shown when the pointer rests on it or on its name. */
-const SZ_TIP = "How large the text and controls of this part of the page are, in per cent of the usual size. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.";
+const SZ_TIP = "The size of this part's ordinary text, in pixels: 13 as Datasetup is made. Its smaller text and its controls are scaled with it. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.", SZ_TIP_BOX = "The size of the text in the tag and caption boxes of this tab, in pixels: 15 as Datasetup is made. The tab's other text and its controls are scaled with it. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.";
 const TIPS = {
   size: 'Brush width in mask pixels.',
   soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre.',
@@ -8439,7 +8447,7 @@ const TIPS = {
   bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
-  szImage: SZ_TIP, szSel: SZ_TIP, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
+  szImage: SZ_TIP_BOX, szSel: SZ_TIP_BOX, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',

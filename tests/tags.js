@@ -250,11 +250,17 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
 
   // ---------------- text size, part by part
   const tall = () => page.evaluate(() => [document.getElementById('bAcRun').getBoundingClientRect().height, document.getElementById('bHlAdd').getBoundingClientRect().height]);
-  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('szCap', 150)); await page.waitForTimeout(300); r = await tall();
+  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('szCap', 19.5)); await page.waitForTimeout(300); r = await tall();
   const fits = await page.evaluate(() => { const f = document.getElementById('pmCap'); return f.scrollWidth <= f.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
   ok(r[0] / was[0] > 1.4 && r[0] / was[0] < 1.6 && Math.abs(r[1] - was[1]) < 0.5 && fits, 'a part’s text size makes that part larger and no other, and it still fits its column', [was, r, fits]);
-  await page.evaluate(() => Datasetup.setSetting('szCap', 100)); await page.waitForTimeout(200); r = await tall();
-  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=sz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=sz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 100 is the usual size again; Settings has one for each of eight parts', r);
+  await page.evaluate(() => Datasetup.setSetting('szCap', 13)); await page.waitForTimeout(200); r = await tall();
+  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=sz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=sz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 13 is the size it is made at; Settings has one for each of eight parts', r);
+  r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.szImage, S.szSel, S.szBulk, S.szCap, S.szFiles, f('#tagText'), f('#acSystem')]; });
+  ok(r.join() === '15,15,13,13,13,15,13', 'each number is the size its main text is drawn at: 15 for the tag and caption boxes, 13 elsewhere', r);
+  await page.evaluate(() => Datasetup.setSetting('szImage', 18)); await page.waitForTimeout(200);
+  r = await page.evaluate(() => [document.getElementById('pmImage').style.zoom, Datasetup.setSetting('szFiles', 125), Datasetup.S.szFiles]);
+  ok(Math.abs(parseFloat(r[0]) - 1.2) < 0.001 && r[2] === 16.5, 'a part asked for at 18 is drawn 18/15 as large; a value left from when these were per cent is read as one, once', r);
+  await page.evaluate(() => { Datasetup.setSetting('szImage', 15); Datasetup.setSetting('szFiles', 13); }); await page.waitForTimeout(200);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
