@@ -228,7 +228,7 @@ de En lote (para etiquetas, no para descripciones). El filtro se deja como está
 
 - **Nada se rellena por sí solo.** Al seguir escribiendo, la lista acompaña; una etiqueta que no está en ninguna
   lista es válida.
-- **Tab** pone la sugerencia resaltada en lugar de lo escrito, las flechas arriba y abajo eligen otra, un clic
+- **Tab** o **Enter** pone la sugerencia resaltada en lugar de lo escrito, las flechas arriba y abajo eligen otra, un clic
   también sirve, y Esc retira la lista. Tras la última etiqueta de una casilla que admite varias, se añade una
   coma para poder escribir la siguiente.
 - **De dónde proceden las sugerencias.** Primero van las etiquetas que el dataset ya usa, con el número de
@@ -617,7 +617,11 @@ tres formas:
   Un controlador anterior a CUDA 12.4, o un Python fuera de 3.10 a 3.14, se rechaza indicando el motivo. No hace
   falta instalar en el equipo ningún kit de herramientas de CUDA.
 - **Descargar el modelo de memoria** aparece mientras el auxiliar tiene un modelo cargado. Libera la memoria de
-  la tarjeta gráfica, por ejemplo antes de un entrenamiento; la siguiente descripción vuelve a cargar el modelo.
+  la tarjeta gráfica, por ejemplo antes de un entrenamiento; la siguiente descripción vuelve a cargar el modelo. Lo mismo
+  puede hacerse sin abrir este panel, con el botón ⏏ junto a **Configurar** en la pestaña de descripción automática. El
+  etiquetador y SAM tienen los suyos: ⏏ en la pestaña de etiquetado automático y en la barra de la herramienta Retocar
+  (el etiquetador y el modelo que borra comparten un proceso auxiliar), y **Descargar el modelo de memoria** en los
+  paneles de configuración del etiquetador y de SAM y en Ajustes. Un botón aparece atenuado mientras su modelo no está cargado.
 
 - **Un modelo safetensors:** para un modelo guardado como una carpeta de archivos safetensors, tal como se
   publica en Hugging Face. Indicar la carpeta principal de un programa cuyo Python tenga PyTorch y un

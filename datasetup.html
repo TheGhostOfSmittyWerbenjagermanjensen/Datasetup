@@ -293,7 +293,7 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
+.agrid label{display:grid;grid-template-rows:1fr auto;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid label>span{align-self:end} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
 /* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
 #pmCap #acLiveNote{width:auto;flex:1 1 0;min-width:0} #pmCap .isset{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} details.bar>summary .badge{cursor:help}
@@ -537,6 +537,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
+    <button id="bErEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button>
     <button id="bErSetup" style="display:none">Set up</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
@@ -677,7 +678,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmAuto" hidden>
     <section class="tsec">
-      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up</button></div>
+      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAtSetup">Set up</button></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -703,7 +704,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmCap" hidden>
     <section class="tsec">
-      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up</button></div>
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcEject" class="ic eject" data-which="captioner" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAcSetup">Set up</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
       <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button><button id="bAcSysCopy" class="ic cpy" data-of="acSystem"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
@@ -921,7 +922,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Auto-captioning</h3>
   <div class="btns"><button id="bCapSetup">Set up the captioner</button></div>
   <h3>SAM 3.1</h3>
-  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button></div>
+  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button><button id="bSamUnload" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
   </section>
@@ -940,7 +941,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse</button></div>
-  <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
+  <div class="btns apply"><button id="bSamUse" class="primary">Apply</button><button id="bSamEject" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <div id="samProblems" class="note"></div>
   <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
@@ -961,7 +962,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse</button></div>
-  <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
+  <div class="btns apply"><button id="bTgUse" class="primary">Apply</button><button id="bTgUnload" class="eject" data-which="tagger" disabled>Unload the model</button></div>
   <div id="tgProblems" class="note"></div>
   <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
@@ -1182,7 +1183,7 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab|Enter', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
@@ -7903,6 +7904,29 @@ function wireBigText() {
   $('bBigClose').onclick = bigClose;
   $('bigText').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && $('tc').hidden) { e.preventDefault(); e.stopPropagation(); bigClose(); } });
 }
+/* ---------------------------------------------------------------- letting go of a model
+   The models Datasetup runs itself are each held by a helper: SAM's, the tagger's (which the model that erases
+   shares) and the captioner's. A helper keeps its model on the graphics card until it is stopped, so each place a
+   model is used has a button that stops its helper; the model loads again when it is next needed. The buttons are
+   dimmed while their helper is not running, which the server is asked now and then while one of them is in view. */
+let heldModels = {};
+function heldShow(j) {
+  heldModels = j || {};
+  for (const b of document.querySelectorAll('button.eject')) { b.hidden = !MS; b.disabled = !heldModels[b.dataset.which] || (b.dataset.which === 'captioner' && !!acRun); }
+}
+async function heldRefresh() { if (!MS) { heldShow({}); return; } try { heldShow(await samApi('/api/models')); } catch (e) {} }
+async function heldUnload(which) {
+  try {
+    heldShow(await samApi('/api/models/unload?which=' + which, 'POST'));
+    toast(lt('The model was unloaded, and its memory on the graphics card is free. It loads again when it is next needed.'));
+    if (which === 'captioner') cnRefresh();
+  } catch (e) { toast(e.message, true); }
+}
+function wireUnload() {
+  for (const b of document.querySelectorAll('button.eject')) b.onclick = () => heldUnload(b.dataset.which);
+  heldRefresh();
+  if (MS) setInterval(() => { if (!document.hidden && [...document.querySelectorAll('button.eject')].some(b => b.offsetParent)) heldRefresh(); }, 4000);
+}
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 /* What Undo and Redo would do just now, as their descriptions: it depends on the workspace, the tab and the last action. */
@@ -8238,6 +8262,8 @@ const TIPS = {
   acEffort: 'How hard the model thinks, for models that have levels of it (Qwen4 is one): Low is quicker, Extra high is for the hardest images. Default leaves it to the model, and models without levels pass over it. Thinking set to Off outranks this. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
+  bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
+  bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
@@ -8376,7 +8402,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireUnload(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

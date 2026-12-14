@@ -3407,6 +3407,25 @@ def cap_use(body):
 
 
 # ----- the captioner's helper process (the "llama" way)
+def models_held():
+    """Which of the helpers are running, each holding its model: {"sam", "tagger", "captioner"}. The tagger's helper
+    also runs the model that erases."""
+    return {name: bool(held["proc"] and held["proc"].poll() is None)
+            for name, held in (("sam", _worker), ("tagger", _tag), ("captioner", _cap))}
+
+
+def models_unload(which):
+    """Stop the helper that holds `which` model ("all" for every one), which frees its memory on the graphics card.
+    It starts again, and loads the model again, when it is next needed. -> models_held()."""
+    stops = {"sam": worker_stop, "tagger": tag_stop, "captioner": cap_stop}
+    if which != "all" and which not in stops:
+        raise ValueError("Which model to unload was not said.")
+    for name, stop in stops.items():
+        if which in ("all", name):
+            stop()
+    return models_held()
+
+
 def cap_stop():
     with _cap_lock:
         proc, _cap["proc"], _cap["key"] = _cap["proc"], None, None
@@ -4027,6 +4046,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(cap_live(int(q.get("after", "0") or 0) if str(q.get("after", "0")).isdigit() else 0))
                 if url.path == "/api/eraser":
                     return self._json(eraser_status())
+                if url.path == "/api/models":
+                    return self._json(models_held())
                 if url.path == "/api/comfy":
                     if q.get("progress") == "1":
                         return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],
@@ -4226,6 +4247,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._body()
                     cap_stop()
                     return self._json(cap_status())
+                if url.path == "/api/models/unload":         # let go of one helper's model, or of them all
+                    self._body()
+                    return self._json(models_unload(q.get("which", "")))
                 if url.path == "/api/caption/stop":          # Stop: let go of the caption being written
                     self._body()
                     return self._json(cap_caption_stop(q.get("run", "")))

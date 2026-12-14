@@ -193,6 +193,17 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   await set('acThink', 'off'); await run(); r = await capOf('03_');
   ok(/ \| think: off \| /.test(r) && / \| effort: auto$/.test(r), 'with Thinking off the effort is not passed on: off outranks it', r.slice(-30));
   await set('acEffort', 'auto');
+  // letting go of the model without closing Datasetup
+  await page.evaluate(() => heldRefresh()); await page.waitForTimeout(300);
+  r = await page.evaluate(async () => ({ held: await (await fetch('/api/models', { headers: { 'X-MS-Token': MS_SERVER.token } })).json(), dim: document.getElementById('bAcEject').disabled, shown: !document.getElementById('bAcEject').hidden, tip: !!document.getElementById('bAcEject').title }));
+  ok(r.held.captioner === true && !r.dim && r.shown && r.tip, 'while the helper holds the model, the tab’s unload button is lit', r);
+  await page.click('#bAcEject'); await page.waitForTimeout(600);
+  r = await page.evaluate(async () => ({ held: await (await fetch('/api/models', { headers: { 'X-MS-Token': MS_SERVER.token } })).json(), dim: document.getElementById('bAcEject').disabled, toast: document.getElementById('toast').textContent }));
+  ok(r.held.captioner === false && r.dim && /unloaded/.test(r.toast), 'pressing it stops the helper, which frees the model, and the button dims', r);
+  before = calls; await run(); r = await capOf('03_');
+  ok(calls - before === 1 && r.startsWith(STAND) && await page.evaluate(async () => (await (await fetch('/api/models', { headers: { 'X-MS-Token': MS_SERVER.token } })).json()).captioner), 'the next caption loads the model again');
+  r = await page.evaluate(async () => { const q = await fetch('/api/models/unload?which=nonsense', { method: 'POST', headers: { 'X-MS-Token': MS_SERVER.token } }); return q.status; });
+  ok(r >= 400, 'a model that does not exist cannot be unloaded', r);
   await set('acThink', 'auto'); await page.keyboard.press('Control+z'); await settle(); await page.click('#bAcSysReset'); await settle();
   await page.click('#bAcSetup'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !document.getElementById('bCnUnload').hidden), 'while the helper holds the model the panel offers to unload it');
@@ -205,6 +216,8 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(r.shown && r.llama && r.hf && r.batch === '1024' && r.flash === 'on' && r.handler === 'Qwen3VLChatHandler' && r.ckpt === '0' && r.log === 'on' && r.tip, 'for a GGUF file the tab has the loading choices too, showing what the set-up holds', r);
   await page.evaluate(() => { document.getElementById('acLoad').open = true; }); await page.fill('#alBatch', '512'); await page.keyboard.press('Tab'); await page.selectOption('#alFlash', 'off'); await idle(); await page.waitForTimeout(400);
   ok(cfg().batch === 512 && cfg().flash === 'off' && cfg().handler === 'Qwen3VLChatHandler' && await page.evaluate(() => document.getElementById('cnBatch').value === '512' && document.getElementById('cnFlash').value === 'off'), 'a change in the tab is kept with the set-up, whose own boxes follow', [cfg().batch, cfg().flash]);
+  r = await page.evaluate(() => { const h = (q) => [...new Set([...document.querySelectorAll('#acLoadLlama .agrid ' + q)].map(e => e.offsetHeight))]; const b = [...document.querySelectorAll('#acLoadLlama .agrid label')].map(l => [Math.round(l.getBoundingClientRect().top), Math.round(l.lastElementChild.getBoundingClientRect().bottom)]); return { sel: h('select'), num: h('input'), level: b.every(x => b.filter(y => y[0] === x[0]).every(y => y[1] === x[1])) }; });
+  ok(r.sel.length === 1 && r.num.length === 1 && r.sel[0] < 30 && r.level, 'the boxes under Model loading are all one height and sit level across a row, however long the name above one is', r);
   r = await page.evaluate(() => ({ n: document.getElementById('acLoadN').textContent, tip: document.getElementById('acLoadN').title, marked: [...document.querySelectorAll('#acLoad .isset')].map(e => e.id).sort().join(), tipped: !!document.getElementById('bAlReset').title }));
   ok(/^\d+ set$/.test(r.n) && parseInt(r.n, 10) === r.marked.split(',').length && /alBatch/.test(r.marked) && /alFlash/.test(r.marked) && /alHandler/.test(r.marked) && /Batch size(,|$)/.test(r.tip) && /Chat handler/.test(r.tip) && r.tipped, 'Model loading counts what is off its default, names it in the count’s tooltip and outlines each', r);
   const loadWas = { ...cfg() };

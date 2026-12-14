@@ -214,7 +214,7 @@ While you type a tag, a short list of tags that begin with it appears under it. 
 alone: nothing is suggested there.
 
 - **Nothing is filled in by itself.** Keep typing and the list follows; a tag that is in no list is fine.
-- **Tab** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
+- **Tab** or **Enter** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
   click works too, and Esc puts the list away. After the last tag in a box that takes several, a comma is added so
   you can type the next.
 - **Where suggestions come from.** Tags your dataset already uses come first, with the number of images they are
@@ -567,7 +567,10 @@ are three ways:
   same series installed beside it. A driver older than CUDA 12.4, or a Python outside 3.10 to 3.14, is refused
   with the reason. No CUDA toolkit needs to be installed on the computer.
 - **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
-  before a training run; the next caption loads the model again.
+  before a training run; the next caption loads the model again. The same can be done without opening this
+  panel, with the ⏏ button beside **Set up** in the Auto-caption tab. The tagger and SAM have theirs too: ⏏ in the
+  Auto-tag tab and on the Inpaint tool's bar (the tagger and the model that erases share a helper), and **Unload the
+  model** in the tagger's and SAM's set-up panels and under Settings. A button is dimmed while its model is not loaded.
 
 - **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
   the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and

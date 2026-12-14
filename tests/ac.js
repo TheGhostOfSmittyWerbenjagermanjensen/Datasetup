@@ -26,7 +26,7 @@ const own = path.join(__dirname, 'taglists', 'mine.txt'); fs.writeFileSync(own, 
   await page.evaluate(() => Datasetup.setWorkspace('tags')); await settle(); await page.evaluate(() => Datasetup.loadAllTexts()); await settle();
 
   // ---------------- the dataset's own tags, with no list yet
-  ok(await page.evaluate(() => Datasetup.S.tcList === 'danbooru' && Datasetup.S.tcKey === 'Tab' && Datasetup.S.tcOn === true), 'autocomplete is on, wants Danbooru’s list and takes suggestions with Tab');
+  ok(await page.evaluate(() => Datasetup.S.tcList === 'danbooru' && Datasetup.S.tcKey === 'Tab|Enter' && Datasetup.S.tcOn === true), 'autocomplete is on, wants Danbooru’s list and takes suggestions with Tab or Enter');
   await tagsEnd(', l'); ok(await rows() === null, 'one letter is not enough to suggest anything');
   await page.keyboard.type('o', { delay: 15 }); await settle(); r = await rows();
   ok(r && r.length === 2 && r[0] === 'long coatin 2 here' && r[1] === 'lonely roadin 1 here', 'from two letters on, the tags the dataset already uses are suggested, the most used first', r);
