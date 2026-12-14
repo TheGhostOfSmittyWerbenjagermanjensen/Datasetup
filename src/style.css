@@ -30,7 +30,7 @@ kbd:empty{display:none}
 
 /* the options bar: only the active tool's settings */
 #opts{grid-column:1/4;display:flex;gap:8px 14px;align-items:center;padding:5px 10px;background:#1a1d23;
-  border-bottom:1px solid var(--line);min-height:38px}
+  border-bottom:1px solid var(--line);min-height:40px;box-sizing:border-box}      /* one height for every tool, so the image does not shift when the tool changes */
 .og{display:none;flex-wrap:wrap;gap:6px 14px;align-items:center;flex:1;min-width:0}
 .og.on{display:flex}
 .c{display:flex;align-items:center;gap:6px;min-width:0}
