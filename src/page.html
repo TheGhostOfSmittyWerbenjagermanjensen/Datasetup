@@ -332,7 +332,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
         <div class="brow"><span>Stop at</span><input type="text" data-k="acStop" spellcheck="false" placeholder="words that end the caption, separated by | " aria-label="Stop sequences"></div>
         <div class="btns"><button id="bAcAdvReset">Reset all</button></div>
       </details>
-      <details id="acLoad" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Model loading</b><span class="hint">how Datasetup runs the model</span></summary>
+      <details id="acLoad" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Model loading</b><span class="hint">how Datasetup runs the model</span><span class="badge" id="acLoadN" hidden></span></summary>
         <div class="ph">The same choices as in Set up, kept in step with it. Changing one loads the model again with the next caption.</div>
         <div id="acLoadLlama">
           <div class="brow"><span>Chat handler</span><select id="alHandler" aria-label="Chat handler"></select></div>
@@ -356,6 +356,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
           <label><span>Run on</span><select id="alDevice"><option value="auto">Automatic</option><option value="cuda">The graphics card (CUDA)</option><option value="mps">Apple silicon (MPS)</option><option value="cpu">The processor</option></select></label>
           <label><span>Number type</span><select id="alDtype"><option value="auto">Automatic</option><option value="bfloat16">bfloat16</option><option value="float16">float16</option><option value="float32">float32</option></select></label>
         </div>
+        <div class="btns"><button id="bAlReset">Reset all</button></div>
       </details>
       <div class="brow"><span>Caption</span><label><input type="checkbox" data-k="acOneLine">On one line</label></div>
       <div class="brow"><span>Then</span><label><input type="checkbox" data-k="acReview">Review before applying</label><label id="acSaveBox"><input type="checkbox" data-k="acSave">Save each as it is written</label></div>

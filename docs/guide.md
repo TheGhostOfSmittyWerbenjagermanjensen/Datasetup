@@ -609,14 +609,16 @@ so and the first run asks first: each image, its tags and your instructions are 
 - **Model loading** holds, for a model that Datasetup runs itself, the same loading choices as **Set up**: the
   chat handler, the layers on the graphics card and the rest for a GGUF file, or the device and number type for a
   safetensors model. The two are kept in step, and a change loads the model again with the next caption. Where the
-  model's files are is set in **Set up** only.
+  model's files are is set in **Set up** only. The heading counts and names the choices that are off their defaults,
+  each is outlined, and **Reset all** puts them back.
 - **On one line** (on to begin with) joins what the model writes into a single line: line breaks and blank lines
   between paragraphs become single spaces. Most trainers read a caption file as one line.
 - **Picture** is the size the image is sent at. Smaller is quicker and uses less of the model's context.
 - **Advanced** holds the rest of what llama.cpp lets you set for each caption: Top P, Top K, Min P, Typical P,
   the repeat, presence and frequency penalties, a seed, Mirostat with its tau and eta, stop sequences, and
   **Thinking** (as the model decides, off, or on). A box left empty is not sent at all, so the model or its server
-  uses its own default; the heading says how many are set. A server that does not know a setting ignores it or
+  uses its own default; the heading says how many are set and, under the pointer, which; each of those is outlined, and **Reset all**
+  empties them. A server that does not know a setting ignores it or
   says so. With a GGUF file, changing Thinking loads the model again, and whether a model obeys it depends on
   the model and the build of llama-cpp-python.
 

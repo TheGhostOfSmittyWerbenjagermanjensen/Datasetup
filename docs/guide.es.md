@@ -660,7 +660,9 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
 - **Carga del modelo** contiene, para un modelo que ejecuta Datasetup, las mismas opciones de carga que **Configurar**:
   el gestor de chat, las capas en la tarjeta gráfica y lo demás para un archivo GGUF, o el dispositivo y el tipo numérico
   para un modelo safetensors. Ambos se mantienen sincronizados, y un cambio vuelve a cargar el modelo con la próxima
-  descripción. La ubicación de los archivos del modelo se fija solo en **Configurar**.
+  descripción. La ubicación de los archivos del modelo se fija solo en **Configurar**. El encabezado cuenta y
+  nombra las opciones que no están en su valor predeterminado, cada una aparece con un contorno, y **Restablecer todo**
+  las devuelve a él.
 - **En una sola línea** (activado al empezar) une lo que escribe el modelo en una sola línea: los saltos de línea y las
   líneas en blanco entre párrafos pasan a ser espacios simples. La mayoría de los entrenadores leen un archivo de
   descripción como una sola línea.
@@ -670,7 +672,8 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   Typical P, las penalizaciones por repetición, presencia y frecuencia, una semilla, Mirostat con su tau y su
   eta, secuencias de parada, y **Razonamiento** (como decida el modelo, desactivado o activado). Una casilla que
   se deja vacía no se envía en absoluto, así que el modelo o su servidor usa su propio valor por defecto; el
-  encabezado indica cuántos están definidos. Un servidor que no conoce un ajuste lo ignora o lo indica. Con un
+  encabezado indica cuántos están definidos y, bajo el puntero, cuáles; cada uno aparece resaltado con un contorno, y
+  **Restablecer todo** los vacía. Un servidor que no conoce un ajuste lo ignora o lo indica. Con un
   archivo GGUF, cambiar Razonamiento vuelve a cargar el modelo, y que un modelo lo obedezca depende del modelo y
   de la compilación de llama-cpp-python.
 

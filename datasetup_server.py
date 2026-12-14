@@ -3083,7 +3083,8 @@ def cap_http(base, path, body=None, key="", token="", timeout=900, on_piece=None
 def cap_probe(python, fresh=False):
     """Ask `python` what llama-cpp-python it has. -> {"version", "handlers", "own_template", "error"}."""
     if _state["args"].test_sam:
-        return {"version": "test", "handlers": ["Llava15ChatHandler", "Qwen3VLChatHandler"], "own_template": True, "error": ""}
+        _cap_probes[python] = {"version": "test", "handlers": ["Llava15ChatHandler", "Qwen3VLChatHandler"], "own_template": True, "error": ""}
+        return _cap_probes[python]
     if not fresh and python in _cap_probes:
         return _cap_probes[python]
     out = {"error": ""}
@@ -3260,7 +3261,7 @@ def cap_status(probe=False):
            "ctx": cfg["ctx"], "gpu": cfg["gpu"], "batch": cfg["batch"], "ubatch": cfg["ubatch"], "checkpoints": cfg["checkpoints"],
            "image_tokens": cfg["image_tokens"], "threads": cfg["threads"],
            "main_gpu": cfg["main_gpu"], "flash": cfg["flash"], "mmap": cfg["mmap"], "mlock": cfg["mlock"], "kqv": cfg["kqv"],
-           "swa": cfg["swa"], "log": cfg["log"],
+           "swa": cfg["swa"], "verbose": cfg["log"],     # "log" below is the helper's last lines
            "job": {k: _cap_job[k] for k in ("running", "step", "detail", "percent", "error", "done")},
            "own_exists": os.path.isdir(CAP_ENV), "own_ready": bool(cap_env_python()),
            "own_gb": cap_own_gb(fresh=probe) if os.path.isdir(CAP_ENV) else 0, "llama_version": LLAMA_VERSION, "own_version": cap_own_version(), "remote": cfg["mode"] == "server" and cap_is_remote(cfg["url"]),
@@ -3381,6 +3382,8 @@ def cap_use(body):
     for k in ("mlock", "kqv", "log"):
         if isinstance(new.get(k), bool):
             cfg[k] = new[k]
+    if isinstance(new.get("verbose"), bool):
+        cfg["log"] = new["verbose"]
     if new.get("clear_key"):
         cfg["key"] = ""
     elif new.get("key"):

@@ -223,6 +223,7 @@ const TIPS = {
   acThink: 'For models that can think before answering. Off asks for a direct answer, which is quicker; whether a model obeys depends on the model and what runs it. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
+  bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
   cnHfModel: 'The folder that holds the model’s config.json, its safetensors files and its tokenizer files.', bCnHfModel: 'Choose the model’s folder in a window.',

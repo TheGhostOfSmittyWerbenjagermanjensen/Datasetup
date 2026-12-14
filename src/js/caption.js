@@ -30,6 +30,21 @@ async function acPicture(e) {
 }
 /* The settings under Advanced that have been given a value; an empty box is left to the model. */
 const AC_ADV = [['acTopP', 'top_p'], ['acTopK', 'top_k'], ['acMinP', 'min_p'], ['acTypP', 'typical_p'], ['acRepeat', 'repeat_penalty'], ['acPresence', 'presence_penalty'], ['acFrequency', 'frequency_penalty'], ['acSeed', 'seed'], ['acMiroTau', 'mirostat_tau'], ['acMiroEta', 'mirostat_eta']];
+/* Which of them are set, as [the control, its name]: a box with anything in it, a list moved off its first choice. */
+function acAdvSet() {
+  const out = [];
+  for (const k of AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])) { const el = document.querySelector(`#acAdv [data-k=${k}]`);
+    if (String(S[k]).trim() !== (k === 'acMiro' ? '0' : k === 'acThink' ? 'auto' : '')) out.push([el, acNameOf(el)]); }
+  return out;
+}
+function acNameOf(el) { const s = el.closest('label, .brow').querySelector('span'); return s.textContent.replace(/\s*[(（][^()（）]*[)）]\s*$/, ''); }
+/* A section's count of what is set: the chip in its heading, whose tooltip names them, and an outline on each. */
+function acBadge(id, set) {
+  const b = $(id), sec = b.closest('details');
+  b.hidden = !set.length; b.textContent = set.length ? ltf('{n} set', { n: set.length }) : '';
+  b.title = set.length ? ltf('Set here: {list}', { list: set.map(x => x[1]).join(', ') }) : '';
+  const on = new Set(set.map(x => x[0])); for (const el of sec.querySelectorAll('input, select')) el.classList.toggle('isset', on.has(el));
+}
 function acSampling() {
   const out = {};
   for (const [k, name] of AC_ADV) { const v = parseFloat(String(S[k]).replace(',', '.')); if (String(S[k]).trim() !== '' && isFinite(v)) out[name] = v; }
@@ -110,7 +125,7 @@ function drawCap() {
   $('acSaveBox').hidden = !!S.acReview;
   if ($('acAdv').open !== !!S.acAdvOpen) $('acAdv').open = !!S.acAdvOpen;
   if ($('acLiveBox').open !== !!S.acLiveOpen) $('acLiveBox').open = !!S.acLiveOpen;
-  const set = Object.keys(acSampling()).length; $('acAdvN').hidden = !set; $('acAdvN').textContent = set ? ltf('{n} set', { n: set }) : '';
+  acBadge('acAdvN', acAdvSet());
   const targets = acTargets(), waiting = targets.filter(e => capNew.has(e.rel));
   $('bAcRun').hidden = !!acRun; $('bAcStop').hidden = !acRun; $('bAcStop').disabled = !!(acRun && acRun.stop); $('bAcRun').disabled = !MS || !targets.length;
   $('bAcRun').textContent = targets.length > 1 ? ltf('Write captions ({n})', { n: S.acReview && waiting.length && waiting.length < targets.length ? targets.length - waiting.length : targets.length }) : lt('Write a caption');
@@ -175,7 +190,9 @@ async function acLivePoll(once) {
    follow, as these follow the set-up. */
 const AC_LOAD = [['alHandler', 'handler', 'cnHandler'], ['alGpu', 'gpu', 'cnGpu', 'n'], ['alBatch', 'batch', 'cnBatch', 'n'], ['alUbatch', 'ubatch', 'cnUbatch', 'n'], ['alImgTok', 'image_tokens', 'cnImgTok', 'n'],
   ['alCkpt', 'checkpoints', 'cnCkpt', 'n'], ['alThreads', 'threads', 'cnThreads', 'n'], ['alMainGpu', 'main_gpu', 'cnMainGpu', 'n'], ['alFlash', 'flash', 'cnFlash'], ['alMmap', 'mmap', 'cnMmap'],
-  ['alMlock', 'mlock', 'cnMlock', 'b'], ['alKqv', 'kqv', 'cnKqv', 'b'], ['alSwa', 'swa', 'cnSwa'], ['alVerbose', 'log', 'cnVerbose', 'b'], ['alDevice', 'device', 'cnDevice'], ['alDtype', 'dtype', 'cnDtype']];
+  ['alMlock', 'mlock', 'cnMlock', 'b'], ['alKqv', 'kqv', 'cnKqv', 'b'], ['alSwa', 'swa', 'cnSwa'], ['alVerbose', 'verbose', 'cnVerbose', 'b'], ['alDevice', 'device', 'cnDevice'], ['alDtype', 'dtype', 'cnDtype']];
+const AC_LOAD_DEF = { handler: '', gpu: -1, batch: 0, ubatch: 0, image_tokens: 0, checkpoints: -1, threads: 0, main_gpu: 0, flash: 'auto', mmap: 'auto', mlock: false, kqv: true, swa: 'auto', verbose: false, device: 'auto', dtype: 'auto' };
+const acLoadKeys = (mode) => AC_LOAD.filter(a => (a[1] === 'device' || a[1] === 'dtype') === (mode === 'hf'));
 function acLoadShow() {
   const j = cnInfo || {}, own = !j.fixed && (j.mode === 'llama' || j.mode === 'hf');
   $('acLoad').hidden = !own; if (!own) return;
@@ -183,8 +200,19 @@ function acLoadShow() {
   if ($('acLoad').open !== !!S.acLoadOpen) $('acLoad').open = !!S.acLoadOpen;
   const hs = $('alHandler'), from = $('cnHandler');
   if (hs.options.length !== from.options.length || [...hs.options].some((o, i) => o.value !== from.options[i].value || o.textContent !== from.options[i].textContent)) { hs.textContent = ''; for (const o of from.options) hs.append(new Option(o.textContent, o.value)); }
-  for (const [id, key, cn, how] of AC_LOAD) { const el = $(id), v = j[key]; el.title = $(cn).title;
-    if (document.activeElement !== el) { el.value = how === 'b' ? (v === false || v == null && key !== 'kqv' ? 'off' : v ? 'on' : 'off') : v == null ? (how === 'n' ? (key === 'checkpoints' || key === 'gpu' ? -1 : 0) : key === 'handler' ? '' : 'auto') : v; fitNumber(el); } }
+  const shown = (v, how) => how === 'b' ? (v ? 'on' : 'off') : String(v);
+  for (const [id, key, cn, how] of AC_LOAD) { const el = $(id), v = j[key] == null ? AC_LOAD_DEF[key] : j[key]; el.title = $(cn).title;
+    if (document.activeElement !== el) { el.value = shown(v, how); fitNumber(el); } }
+  acBadge('acLoadN', acLoadKeys(j.mode).filter(([, key, , how]) => shown(j[key] == null ? AC_LOAD_DEF[key] : j[key], how) !== shown(AC_LOAD_DEF[key], how)).map(([id]) => [$(id), acNameOf($(id))]));
+}
+/* Every loading choice back to its default, saved in one go. */
+function acLoadReset() {
+  const body = { quick: true }; for (const [, key] of acLoadKeys((cnInfo || {}).mode)) body[key] = AC_LOAD_DEF[key];
+  acLoadQueue = acLoadQueue.then(async () => {
+    try { cnTyped = false; cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); toast(lt('Every loading choice is back to its default.')); }
+    catch (e) { toast(e.message, true); acLoadShow(); }
+  });
+  return acLoadQueue;
 }
 let acLoadQueue = Promise.resolve();
 function acLoadSet(id, key, how) {
@@ -239,7 +267,7 @@ function cnShow(j) {
     $('cnUrl').value = j.url || ''; $('cnModel').value = j.model || ''; $('cnKey').value = ''; $('cnKey').placeholder = j.has_key ? lt('a key is saved; type a new one to replace it') : lt('only if the server asks for one');
     $('cnFolder').value = j.folder || ''; $('cnGguf').value = j.gguf || ''; $('cnMmproj').value = j.mmproj || ''; $('cnCtx').value = j.ctx; $('cnGpu').value = j.gpu;
     $('cnHfFolder').value = j.hf_folder || ''; $('cnHfModel').value = j.hf_model || ''; $('cnDevice').value = j.device || 'auto'; $('cnDtype').value = j.dtype || 'auto';
-    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.log ? 'on' : 'off';
+    $('cnBatch').value = j.batch || 0; $('cnUbatch').value = j.ubatch || 0; $('cnImgTok').value = j.image_tokens || 0; $('cnCkpt').value = j.checkpoints == null ? -1 : j.checkpoints; $('cnThreads').value = j.threads || 0; $('cnMainGpu').value = j.main_gpu || 0; $('cnFlash').value = j.flash || 'auto'; $('cnMmap').value = j.mmap || 'auto'; $('cnMlock').value = j.mlock ? 'on' : 'off'; $('cnKqv').value = j.kqv === false ? 'off' : 'on'; $('cnSwa').value = j.swa || 'auto'; $('cnVerbose').value = j.verbose ? 'on' : 'off';
   }
   $('bCnKeyClear').hidden = !j.has_key;
   const dl = $('cnModels'); dl.textContent = ''; for (const m of (j.models || [])) dl.append(new Option(m, m));
@@ -275,7 +303,7 @@ async function cnUse(extra) {
   const body = Object.assign({ mode: cnMode(), url: $('cnUrl').value, model: $('cnModel').value, key: $('cnKey').value, folder: $('cnFolder').value, gguf: $('cnGguf').value, mmproj: $('cnMmproj').value,
     handler: $('cnHandler').value, ctx: $('cnCtx').value, gpu: $('cnGpu').value, batch: $('cnBatch').value, ubatch: $('cnUbatch').value, image_tokens: $('cnImgTok').value, checkpoints: $('cnCkpt').value, threads: $('cnThreads').value, main_gpu: $('cnMainGpu').value,
     hf_folder: $('cnHfFolder').value, hf_model: $('cnHfModel').value, device: $('cnDevice').value, dtype: $('cnDtype').value,
-    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, log: $('cnVerbose').value === 'on' }, extra || {});
+    flash: $('cnFlash').value, mmap: $('cnMmap').value, mlock: $('cnMlock').value === 'on', kqv: $('cnKqv').value !== 'off', swa: $('cnSwa').value, verbose: $('cnVerbose').value === 'on' }, extra || {});
   if (document.activeElement && $('popCap').contains(document.activeElement)) document.activeElement.blur();
   await withBusy(lt('Checking…'), async () => { cnShow(await (await api('/api/captioner/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()); });
   if (cnInfo && cnInfo.ready) toast(lt('The captioner is ready.'));
@@ -320,6 +348,7 @@ function wireCaption() {
   $('acLoad').addEventListener('toggle', () => { if ($('acLoad').open !== !!S.acLoadOpen) setSetting('acLoadOpen', $('acLoad').open); });
   $('bAcLiveClear').onclick = () => { acFeed.done.length = 0; if (acFeed.cur && !acRun) { acFeedSkip = acFeed.cur.n; acFeed.cur = null; } acLiveShow(); };
   $('acLiveBox').addEventListener('toggle', () => { if ($('acLiveBox').open !== !!S.acLiveOpen) setSetting('acLiveOpen', $('acLiveBox').open); acLivePoll(!acRun); });
+  $('bAlReset').onclick = acLoadReset;
   $('bAcAdvReset').onclick = () => { resetKeys(AC_ADV.map(a => a[0]).concat(['acMiro', 'acThink', 'acStop'])); toast(lt('All of them are left to the model again.')); };
   $('cnVersion').onchange = cnOwnShow; $('bCnVersions').onclick = cnLook;
   $('bCnOwn').onclick = cnOwn; $('bCnRemove').onclick = cnRemove; $('bCnCancel').onclick = async () => { try { cnShow(await samApi('/api/captioner/cancel', 'POST')); } catch (e) {} };

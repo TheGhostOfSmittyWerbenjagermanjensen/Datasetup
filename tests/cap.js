@@ -103,7 +103,10 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(JSON.stringify(r[0]) === JSON.stringify({ frequency_penalty: 0.1, max_tokens: 8192, min_p: 0.05, presence_penalty: 0.2, repeat_penalty: 1.1, seed: 42, stop: ['END', '\n\n'], temperature: 0.6, top_k: 40, top_p: 0.9, typical_p: 0.95 }), 'every sampling setting that is filled in reaches the model', r[0]);
   await adv('acMiro', '2'); await adv('acMiroTau', '4'); await adv('acMiroEta', '0.2'); r = await sent();
   ok(r[0].mirostat_mode === 2 && r[0].mirostat_tau === 4 && r[0].mirostat_eta === 0.2 && /12 set/.test(await text('acAdvN')), 'Mirostat and its two values too; the heading counts what is set', await page.evaluate(() => document.querySelector('#acAdv summary').textContent));
+  r = await page.evaluate(() => ({ tip: document.getElementById('acAdvN').title, marked: [...document.querySelectorAll('#acAdv .isset')].map(e => e.dataset.k).sort().join() }));
+  ok(/^Set here: Top P, Top K, /.test(r.tip) && /Mirostat tau/.test(r.tip) && /Stop at/.test(r.tip) && r.marked.split(',').length === 12 && /acMiro,/.test(r.marked) && /acStop/.test(r.marked) && !/acThink/.test(r.marked), 'the count’s tooltip names them, and each one that is set is outlined', r);
   await page.click('#bAcAdvReset'); await settle(); r = await sent();
+  ok(await page.evaluate(() => document.getElementById('acAdvN').hidden && !document.querySelector('#acAdv .isset')), 'with none set there is no count and no outline');
   ok(Object.keys(r[0]).length === 2 && await page.evaluate(() => Datasetup.S.acAdvOpen === true && document.querySelector('#acAdv [data-k=acTopP]').value === ''), 'one button leaves them all to the model again', r[0]);
   const haveWas = await page.evaluate(() => Datasetup.S.acHave), sysWas = await page.evaluate(() => Datasetup.S.acSystem), capWas = await capOf('01_');
   await page.evaluate(() => { Datasetup.setSetting('acHave', 'replace'); Datasetup.setSetting('acSystem', 'Write lines\n\nand more'); }); await settle(); await run(); r = await capOf('01_');
@@ -193,6 +196,13 @@ const gguf = path.join(mk('llm'), 'qwen3-vl-test.gguf'), mmproj = path.join(DATA
   ok(r.shown && r.llama && r.hf && r.batch === '1024' && r.flash === 'on' && r.handler === 'Qwen3VLChatHandler' && r.ckpt === '0' && r.log === 'on' && r.tip, 'for a GGUF file the tab has the loading choices too, showing what the set-up holds', r);
   await page.evaluate(() => { document.getElementById('acLoad').open = true; }); await page.fill('#alBatch', '512'); await page.keyboard.press('Tab'); await page.selectOption('#alFlash', 'off'); await idle(); await page.waitForTimeout(400);
   ok(cfg().batch === 512 && cfg().flash === 'off' && cfg().handler === 'Qwen3VLChatHandler' && await page.evaluate(() => document.getElementById('cnBatch').value === '512' && document.getElementById('cnFlash').value === 'off'), 'a change in the tab is kept with the set-up, whose own boxes follow', [cfg().batch, cfg().flash]);
+  r = await page.evaluate(() => ({ n: document.getElementById('acLoadN').textContent, tip: document.getElementById('acLoadN').title, marked: [...document.querySelectorAll('#acLoad .isset')].map(e => e.id).sort().join(), tipped: !!document.getElementById('bAlReset').title }));
+  ok(/^\d+ set$/.test(r.n) && parseInt(r.n, 10) === r.marked.split(',').length && /alBatch/.test(r.marked) && /alFlash/.test(r.marked) && /alHandler/.test(r.marked) && /Batch size(,|$)/.test(r.tip) && /Chat handler/.test(r.tip) && r.tipped, 'Model loading counts what is off its default, names it in the count’s tooltip and outlines each', r);
+  const loadWas = { ...cfg() };
+  await page.click('#bAlReset'); await idle(); await page.waitForTimeout(400);
+  r = await page.evaluate(() => ({ hidden: document.getElementById('acLoadN').hidden, marked: document.querySelectorAll('#acLoad .isset').length, which: document.getElementById('acLoadN').title, batch: document.getElementById('alBatch').value, cn: document.getElementById('cnBatch').value, handler: document.getElementById('alHandler').value }));
+  ok(r.hidden && !r.marked && r.batch === '0' && r.cn === '0' && r.handler === '' && cfg().batch === 0 && cfg().flash === 'auto' && cfg().handler === '' && cfg().checkpoints === -1 && cfg().log === false && cfg().gguf === loadWas.gguf && cfg().ctx === loadWas.ctx, 'its Reset all puts every loading choice back, in the set-up too, and leaves the model and the context alone', [r, cfg().batch]);
+  await page.selectOption('#alHandler', 'Qwen3VLChatHandler'); await page.fill('#alBatch', '512'); await page.keyboard.press('Tab'); await page.selectOption('#alFlash', 'off'); await idle(); await page.waitForTimeout(400);
   await page.click('#bAcSetup'); await page.waitForTimeout(400);
 
   // Datasetup's own llama-cpp-python
