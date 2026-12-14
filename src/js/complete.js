@@ -68,12 +68,26 @@ function tcFind(typed, most) {
   }
   return out.slice(0, most);
 }
-/* The tag being typed in `el`: from the last comma or line break to the caret, when nothing but space follows in it. */
+/* What has just been typed in one go, without the caret being put elsewhere in between: { el, start, end }. It tells a
+   tag being typed in front of another from a change made inside a tag that was already there. */
+let tcRun = null;
+function tcTyped(el, e) {
+  const c = el.selectionStart, n = e && e.inputType === 'insertText' && e.data ? e.data.length : 0;
+  if (n) { if (tcRun && tcRun.el === el && tcRun.end === c - n) tcRun.end = c; else tcRun = { el, start: c - n, end: c }; }
+  else if (e && /^deleteContent/.test(e.inputType || '') && tcRun && tcRun.el === el && c >= tcRun.start && c <= tcRun.end) tcRun.end = c;
+  else tcRun = null;
+}
+/* The tag being typed in `el`: from the last comma or line break to the caret. Usually nothing but space may follow
+   it before the next comma. In a box that takes several tags, a tag typed from its first letter straight in front of
+   another one counts too (`mid`): "tag1, ha|tag2" is the tag "ha" being added before tag2. */
 function tcToken(el) {
   const v = el.value, c = el.selectionStart; if (c !== el.selectionEnd || el.readOnly) return null;
   let a = Math.max(v.lastIndexOf(',', c - 1), v.lastIndexOf('\n', c - 1)) + 1; while (a < c && v[a] === ' ') a++;
   let b = c; while (b < v.length && v[b] !== ',' && v[b] !== '\n') b++;
-  if (v.slice(c, b).trim()) return null;
+  if (v.slice(c, b).trim()) {
+    if (!(TC_BOXES[el.id] && tcRun && tcRun.el === el && tcRun.end === c && a >= tcRun.start && c > a)) return null;
+    return { start: a, end: c, tail: c, text: v.slice(a, c), mid: true };
+  }
   return { start: a, end: c, tail: b, text: v.slice(a, c) };
 }
 function tcClose() { clearTimeout(tcTimer); if (tcOpen) { tcOpen = null; $('tc').hidden = true; } }
@@ -114,7 +128,8 @@ function tcDraw(t) {
 function tcAccept() {
   const o = tcOpen; if (!o) return; const el = o.el, t = tcToken(el), it = o.items[o.sel]; tcClose(); if (!t || !it) return;
   const v = el.value, more = TC_BOXES[el.id] && !v.slice(t.end).trim();        // several tags may go here, and this is the last: be ready for the next
-  const put = it.write + (more ? ', ' : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length;
+  const put = it.write + (more ? ', ' : t.mid ? (v[t.end] === ' ' ? ',' : ', ') : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length + (t.mid && v[t.end] === ' ' ? 1 : 0);      // in front of another tag: a comma sets them apart
+  tcRun = null;
   if (el.id === 'tagText') setTagText(text, caret);
   else { el.value = text; el.setSelectionRange(caret, caret); el.dispatchEvent(new Event('input', { bubbles: true })); }
 }
@@ -151,7 +166,7 @@ async function tcGet() {
   toast(lt('The tag list is ready.'));
 }
 function wireComplete() {
-  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
+  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', (e) => { tcTyped(el, e); tcLook(el); }); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
   $('bTcGet').onclick = tcGet;
   $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
   $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; const text = await f.text(); tcLists.set('file', parseTagList(text, 'file')); memNote('tc:file', text.length, () => !!tcLists.get('file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };

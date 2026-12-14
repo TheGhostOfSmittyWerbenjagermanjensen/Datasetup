@@ -7,7 +7,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

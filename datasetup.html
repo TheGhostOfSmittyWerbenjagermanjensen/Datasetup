@@ -38,9 +38,16 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   --bg:#16181d; --panel:#1e2128; --panel2:#262a33; --line:#343945; --text:#dfe3ea; --muted:#8b93a3;
   --accent:#5aa9ff; --accent2:#2f6fd0; --warn:#ffb454; --ok:#62d48a; --bad:#ff6b6b;
 }
+/* --sb: the room kept for a scroll bar that the browser draws over the content (see OVSB in bigtext.js) */
+/* Every size of text in the page is one of these five. --fs-s: counts, badges, key hints. --fs-n: notes, hints,
+   lesser labels, text in fixed-width type. --fs: ordinary text and controls. --fs-box: the text that is read and
+   edited, in the tag and caption boxes. --fs-big: the few large figures and the full-screen messages.
+   tests/fit.js fails on text drawn at any other size. */
+:root{--fs-s:11px;--fs-n:12px;--fs:13px;--fs-box:15px;--fs-big:20px}
+:root{--sb:0px} :root.ovsb{--sb:16px} .ovsb textarea{padding-right:var(--sb)!important}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
-  font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  font:var(--fs)/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{display:grid;height:100vh;grid-template-columns:var(--fw,230px) minmax(0,1fr) 262px;
   grid-template-rows:auto auto minmax(0,1fr) auto}
 header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 6px;
@@ -56,7 +63,7 @@ button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
 button.tool.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 button.ic{padding:4px 6px}
 button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-kbd{font:11px ui-monospace,Consolas,monospace;background:#0f1115;border:1px solid var(--line);
+kbd{font:var(--fs-s) ui-monospace,Consolas,monospace;background:#0f1115;border:1px solid var(--line);
   border-radius:3px;padding:0 4px;color:var(--muted)}
 kbd:empty{display:none}
 #bEye span{display:inline-flex}
@@ -86,7 +93,7 @@ kbd:empty{display:none}
 .row canvas{width:40px;height:40px;flex:none;background:#0f1115;border-radius:3px}
 .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .tags{display:flex;gap:4px;flex:none}
-.tag{font-size:10px;padding:1px 5px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
+.tag{font-size:var(--fs-s);padding:1px 5px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
 .tag.mask{color:var(--ok);border-color:#2f6b45}
 .tag.dirty{color:var(--warn);border-color:#7a5a20}
 #stage{position:relative;min-width:0;min-height:0;background:#101216;overflow:hidden}
@@ -94,24 +101,24 @@ kbd:empty{display:none}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
   color:var(--muted);padding:30px;pointer-events:none}
 #empty div{max-width:520px}
-#empty h1{color:var(--text);font-size:20px;margin:0 0 8px}
+#empty h1{color:var(--text);font-size:var(--fs-big);margin:0 0 8px}
 #busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);
   padding:6px 14px;border-radius:16px;display:none}
 
 /* the right panel: actions on the whole mask, short enough not to scroll */
 #panel{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
 .card{padding:5px 10px 7px;border-bottom:1px solid var(--line);display:grid;gap:4px}
-#scope{padding:5px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+#scope{padding:5px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:var(--fs-n)}
 #scope.on{color:#7fe3ff;background:#12303a}
 /* a short window: tighter rows, so the panel still fits without scrolling */
 @media (max-height:860px){
-  .card{padding:3px 10px 5px;gap:3px} .card h3{font-size:11.5px} #scope{padding:3px 10px}
+  .card{padding:3px 10px 5px;gap:3px} .card h3{font-size:var(--fs-n)} #scope{padding:3px 10px}
   #panel button,#panel select,#panel input[type=number]{padding-top:1px;padding-bottom:1px}
   #panel .c{min-height:22px} #panel .c.col input[type=color]{height:22px}
 }
 #panel button,#panel select,#panel input[type=number]{padding-top:3px;padding-bottom:3px}
-.card h3{margin:0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
-.rst{padding:0 5px;font-size:12px;line-height:18px;color:var(--muted);background:none;border-color:transparent}
+.card h3{margin:0;font-size:var(--fs-n);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.rst{padding:0 5px;font-size:var(--fs-n);line-height:18px;color:var(--muted);background:none;border-color:transparent}
 #panel .c{display:grid;grid-template-columns:76px minmax(0,1fr) var(--numw,56px)}
 #panel .c>button{padding-left:4px;padding-right:4px}
 .pop .c input[type=color]{width:100%;min-width:0;height:26px;padding:0 2px}
@@ -125,7 +132,7 @@ kbd:empty{display:none}
 .btns button{flex:1;min-width:0;padding:4px 6px} .btns.apply{margin-top:4px}
 
 .pop{position:fixed;top:46px;right:8px;width:400px;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);
-  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px;z-index:6;display:grid;gap:8px}
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b;padding:12px max(12px,calc(var(--sb) + 2px)) 12px 12px;z-index:6;display:grid;gap:8px}
 .pop[hidden]{display:none}
 /* Settings: a box to find a setting, the sections down the left, the chosen section's settings beside them. */
 #popSettings{width:600px;height:min(600px,calc(100vh - 90px));padding:0;gap:0;overflow:hidden;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -134,13 +141,13 @@ kbd:empty{display:none}
 #setNav{border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:2px;overflow:auto}
 #setNav button{border-color:transparent;background:none;justify-content:flex-start;text-align:left;color:var(--muted);padding:5px 8px;white-space:nowrap}
 #setNav button:hover{background:var(--panel2);color:var(--text)} #setNav button.on{background:var(--accent);color:#fff}
-#setBody{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
+#setBody{padding:10px calc(12px + var(--sb)) 10px 12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-width:0}
 #setBody section{display:grid;gap:8px;min-width:0} #setBody section[hidden]{display:none} #setBody .sHide{display:none!important}
 #setBody h3{margin-top:6px} #setBody .secName + h3,#setBody section > h3:first-child{margin-top:0}
 #setBody .secName{display:none;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:3px;margin-top:4px} #setBody.finding .secName{display:block}
 #setBody.finding h3{margin-top:0}
 @media (max-width:640px){#popSettings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #setFind{grid-column:1} #setNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
-.pop h3{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pop h3{margin:4px 0 0;font-size:var(--fs-n);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .pop .c{display:grid;grid-template-columns:132px minmax(0,1fr) var(--numw,62px)}
 .pop .c.two{grid-template-columns:132px minmax(0,1fr)}
 .pop .c input[type=range],.pop .c input[type=text],.pop .c select{width:100%;min-width:0}
@@ -150,32 +157,32 @@ kbd:empty{display:none}
 .pop .note,.pop .keyrow span{overflow-wrap:anywhere;min-width:0}
 .pop .btns button{white-space:normal}
 .keyrow{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;align-items:center}
-.keyrow button{font:12px ui-monospace,Consolas,monospace;padding:3px 6px}
+.keyrow button{font:var(--fs-n) ui-monospace,Consolas,monospace;padding:3px 6px}
 .keyrow small{color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:5px}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
 #wheel{position:fixed;inset:0;z-index:7;display:none;background:#0a0c1066}
 #wheel.on{display:block}
 #wheelRing{position:absolute;width:356px;height:356px;margin:-178px 0 0 -178px;border-radius:50%;background:#1e2128ee;border:1px solid var(--line);box-shadow:0 10px 34px #000b}
-.wslot{position:absolute;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;line-height:1.1;padding:4px;text-align:center}
+.wslot{position:absolute;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:var(--fs-n);line-height:1.1;padding:4px;text-align:center}
 .wslot svg{width:20px;height:20px}
 .wslot.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 .wslot.empty{opacity:.3}
-#wheelMid{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);padding:6px;line-height:1.25}
-#wheelMid b{font-size:19px;color:#fff;font-weight:600}
-#wheelHint{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);max-width:92vw;padding:5px 12px;border-radius:6px;background:#000c;font-size:12px;color:#c3cad6;pointer-events:none;text-align:center}
+#wheelMid{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:var(--fs-s);color:var(--muted);padding:6px;line-height:1.25}
+#wheelMid b{font-size:var(--fs-big);color:#fff;font-weight:600}
+#wheelHint{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);max-width:92vw;padding:5px 12px;border-radius:6px;background:#000c;font-size:var(--fs-n);color:#c3cad6;pointer-events:none;text-align:center}
 #popWheel{width:470px}
 .wlayer{border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:6px}
 .wlayer .head{display:flex;align-items:center;justify-content:space-between;font-weight:600}
 .wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .wgrid select{width:100%;min-width:0}
-.wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.wgrid .mid{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-n)}
 #dlgText{white-space:pre-line}
 #dlgText a,#popSam a,#popTag a,#popCap a{color:var(--accent)}
 #popSam,#popTag,#popCap{width:440px}
 #popSam .row,#popTag .row,#popCap .row{display:flex;gap:6px;align-items:center}
 #popSam .row input,#popTag .row input,#popCap .row input,#popCap .row select{flex:1;min-width:0}
-#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:12px;color:var(--muted);margin-top:4px;margin-bottom:-3px}
+#popSam .lbl,#popTag .lbl,#popCap .lbl{font-size:var(--fs-n);color:var(--muted);margin-top:4px;margin-bottom:-3px}
 /* What a pop-up holds inside a wrapper is spaced as what it holds directly is: nothing touches its neighbour. */
 #samSetupBody:not([hidden]),#tgBody:not([hidden]),#cnBody:not([hidden]),#cnServer:not([hidden]),#cnLlama:not([hidden]),#cnHf:not([hidden]),#gnBody:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 #gnBody .lbl{margin-top:4px;margin-bottom:-3px}
@@ -188,9 +195,9 @@ footer .grow{flex:1;overflow:hidden;text-overflow:ellipsis}
 footer b{color:var(--text);font-weight:500}
 #dlg,#closed{position:fixed;inset:0;background:#000b;z-index:8;display:flex;align-items:center;justify-content:center}
 #dlg[hidden],#closed[hidden]{display:none}
-#dlgInput{width:100%;padding:6px 8px;font-size:14px}
+#dlgInput{width:100%;padding:6px 8px;font-size:var(--fs)}
 #dlgBox{min-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;max-width:440px;display:grid;gap:14px;box-shadow:0 10px 34px #000b}
-#closed{background:var(--bg);text-align:center;color:var(--muted)} #closed h1{color:var(--text);font-size:20px}
+#closed{background:var(--bg);text-align:center;color:var(--muted)} #closed h1{color:var(--text);font-size:var(--fs-big)}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
   padding:8px 16px;border-radius:6px;display:none;max-width:70vw;z-index:7}
 #toast.err{border-color:var(--bad);color:#ffd0d0}
@@ -223,12 +230,12 @@ body:not(.tags) .tk{display:none !important}
 .seg button{border:0;border-radius:0;color:#c3cad6}
 .seg button.on{background:var(--accent2);color:#fff}
 #gridSize{flex:1;min-width:0}
-#tfCount{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tfCount{color:var(--muted);font-size:var(--fs-n);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #files .bar select{min-width:0}
 #list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,96px),1fr));gap:6px;padding:6px;align-content:start;grid-auto-rows:max-content}
 #list.grid .row{display:block;position:relative;padding:0;border:0;border-radius:5px;overflow:hidden;aspect-ratio:1;background:#0f1115;box-shadow:none}
 #list.grid .row canvas{width:100%;height:100%;display:block;border-radius:0}
-#list.grid .row .nm{position:absolute;left:4px;bottom:3px;max-width:calc(100% - 8px);font-size:11px;background:#101216cc;padding:1px 4px;border-radius:3px}
+#list.grid .row .nm{position:absolute;left:4px;bottom:3px;max-width:calc(100% - 8px);font-size:var(--fs-s);background:#101216cc;padding:1px 4px;border-radius:3px}
 #list.grid .row .tags{position:absolute;left:4px;top:4px;right:4px;flex-wrap:wrap}
 #list.grid .row .tag{background:#101216e0}
 #list.grid .row.sel{outline:3px solid var(--accent);outline-offset:-3px}
@@ -237,7 +244,7 @@ body:not(.tags) .tk{display:none !important}
   border-bottom:1px solid var(--line);z-index:1}
 #selBar[hidden],#selGrid[hidden]{display:none}
 #genBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:2} #genBar .grow{flex:1}
-#popGen{width:460px} #popGen textarea,.xwrap textarea{width:100%;box-sizing:border-box;display:block;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+#popGen{width:460px} #popGen textarea,.xwrap textarea{width:100%;box-sizing:border-box;display:block;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:var(--fs-n);color:var(--muted);margin-top:2px}
 #inpBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1} #inpBar .grow{flex:1}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
@@ -250,13 +257,13 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #selGrid .tile:hover{border-color:var(--accent)}
 #selGrid .tile.cur{border-color:#fff}
 #selGrid .tile canvas{width:100%;height:100%;display:block}
-#selGrid .tile span{position:absolute;left:6px;bottom:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;
+#selGrid .tile span{position:absolute;left:6px;bottom:5px;max-width:calc(100% - 12px);font-size:var(--fs-n);background:#101216cc;padding:1px 6px;border-radius:3px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none !important}
 .tmode{padding:8px 10px;border-bottom:1px solid var(--line)} .tmode .seg{flex-wrap:wrap;flex:0 1 auto} .tmode .seg button{white-space:nowrap}
-.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px;min-height:0}
-.chip{height:24px;padding:0 9px;border-radius:12px;font-size:12.5px;gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
-.chip i{font-style:normal;font-size:11px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:auto;padding:3px calc(3px + var(--sb)) 3px 3px;min-height:0}
+.chip{height:24px;padding:0 9px;border-radius:12px;font-size:var(--fs);gap:6px;white-space:nowrap;max-width:100%;flex:none;overflow:hidden;text-overflow:ellipsis}
+.chip i{font-style:normal;font-size:var(--fs-s);color:var(--muted)}
 .chip.on{background:#24406e;border-color:var(--accent);color:#fff !important}
 .chip.on i{color:#c3cad6}
 .chipact{display:grid;gap:6px;padding:6px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);flex:none}
@@ -264,8 +271,8 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 .acthead b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .acthead .note{margin-right:auto;white-space:nowrap}
 .acthead button.ic2{padding:1px;background:none;border-color:transparent;color:var(--muted)}
 .actrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
-.actrow button{padding:3px 6px;font-size:12px;white-space:nowrap;min-width:0}
-.thead input[type=text]{width:110px;padding:2px 6px;flex:none} .thead select{padding:2px 4px;font-size:12px;flex:none}
+.actrow button{padding:3px 6px;font-size:var(--fs-n);white-space:nowrap;min-width:0}
+.thead input[type=text]{width:110px;padding:2px 6px;flex:none} .thead select{padding:2px 4px;font-size:var(--fs-n);flex:none}
 .brow{display:flex;align-items:center;gap:6px;min-width:0}
 .brow>span:first-child{width:58px;flex:none;color:#c3cad6}
 .brow input[type=text]{flex:1;min-width:0}
@@ -278,26 +285,26 @@ header button.on{background:var(--accent2);border-color:var(--accent);color:#fff
 #acNow:focus-visible{outline:1px solid var(--accent)} #acNow{white-space:pre-wrap;overflow:auto;max-height:110px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--bg)} #acNow.none{color:var(--muted)}
 /* A section that opens and closes: a bar across its panel with an arrow, its name, a few words on what is in it and,
    where it counts something, a count. Open, it frames what it holds, so that it is plain where the section ends. */
-details.bar>summary{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;list-style:none;min-width:0;color:var(--text);font-size:13px}
+details.bar>summary{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;list-style:none;min-width:0;color:var(--text);font-size:var(--fs)}
 details.bar>summary::-webkit-details-marker{display:none} details.bar>summary:hover{border-color:var(--accent2)} details.bar>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-details.bar>summary b{font-weight:600;flex:none} details.bar>summary .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
-details.bar>summary .badge{flex:none;font-size:11px;border-radius:9px;padding:0 7px;background:#27456f;color:#cfe3ff}
+details.bar>summary b{font-weight:600;flex:none} details.bar>summary .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-n)}
+details.bar>summary .badge{flex:none;font-size:var(--fs-s);border-radius:9px;padding:0 7px;background:#27456f;color:#cfe3ff}
 details.bar>summary .chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}
 details.bar[open]>summary .chev{transform:rotate(90deg)} @media (prefers-reduced-motion:reduce){details.bar>summary .chev{transition:none}}
 details.bar[open]{border:1px solid var(--line);border-radius:6px;padding-bottom:8px} details.bar[open]>summary{border-width:0 0 1px;border-radius:6px 6px 0 0;background:#2b303b}
 details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*+*{margin-top:6px} details.bar[hidden]{display:none}
-#tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:12.5px}
+#tc{position:fixed;z-index:60;min-width:220px;max-width:420px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 22px #0009;padding:3px;font-size:var(--fs)}
 .tcrow{display:flex;align-items:baseline;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .tcrow.on{background:#24406e} .tcrow:hover{background:#2a3140} .tcrow.on:hover{background:#24406e}
-.tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:11.5px}
-.tcrow i{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto;padding-left:12px}
+.tcrow .tcname{overflow:hidden;text-overflow:ellipsis} .tcrow .tcvia{color:var(--muted);font-size:var(--fs-n)}
+.tcrow i{font-style:normal;font-size:var(--fs-s);color:var(--muted);margin-left:auto;padding-left:12px}
 .tcrow.k-here .tcname{color:#8fc1ff} .tcrow.k-character .tcname{color:#7fd08a} .tcrow.k-copyright .tcname{color:#c79cf5} .tcrow.k-artist .tcname{color:#f0a868} .tcrow.k-meta .tcname{color:#e2cc6a} .tcrow.k-species .tcname{color:#ef9a7a} .tcrow.k-lore .tcname{color:#6cc5c0}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:5px 8px}
-.agrid label{display:grid;gap:2px;font-size:11.5px;color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
+.agrid label{display:grid;grid-template-rows:1fr auto;gap:2px;font-size:var(--fs-n);color:var(--muted);min-width:0} .agrid input,.agrid select{width:100%;min-width:0;padding:2px 6px} .agrid select{padding-right:0} .agrid label>span{align-self:end} .agrid.two{grid-template-columns:repeat(2,minmax(0,1fr))} #acLoad .brow select{flex:1 1 auto;min-width:0}
 /* (#setBody .c.two.long: a row whose drop-down has long choices has its name above and the drop-down the whole width.) */
 #cnJob progress{width:100%;height:10px}
 #pmCap #acLiveNote{width:auto;flex:1 1 0;min-width:0} #pmCap .isset{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} details.bar>summary .badge{cursor:help}
-#pmCap .ph{font-size:11.5px;color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
+#pmCap .ph{font-size:var(--fs-n);color:var(--muted)} #pmCap #acCtxWarn{color:var(--warn)} #acCtxBox[hidden]{display:none} #acCtx[readonly]{color:var(--muted);background:transparent} #pmCap code{color:var(--text)}
 #pmAuto .brow{flex-wrap:wrap} #pmAuto .seg{flex-wrap:wrap;flex:0 1 auto} #pmAuto .brow input[type=text]{flex:1 1 120px}
 #atProg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #atProg progress{width:80px;height:8px;vertical-align:middle;margin-right:6px}
 #onlyChips,#skipChips{max-height:80px} #suggAct .actrow{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
@@ -309,15 +316,15 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .tsec.rest{flex:1}
 /* A face of the panel that is taller than the room it has scrolls by itself, so that nothing runs out under the
    status bar and the part below it keeps a place. */
-#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden} #tpanel>.tsec.rest{min-height:120px}
+#tpanel>div[id^=pm]{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:var(--sb)} #tpanel>div[id^=pm]>.hgrip{position:sticky;bottom:0;z-index:1}      /* the divider stays in reach when the tab scrolls */ #tpanel>.tsec.rest{min-height:120px}
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-.thead button{padding:2px 8px;font-size:12px;flex:none}
+.thead button{padding:2px 8px;font-size:var(--fs-n);flex:none}
 .tbox{position:relative;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .tbox:focus-within{border-color:var(--accent)}
 .tbox textarea,.tback{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:7px 9px;border:0;border-radius:6px;
-  font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;
+  font:var(--fs-box)/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;
   word-break:normal;scrollbar-gutter:stable;tab-size:4;text-align:left}
 .tbox textarea{resize:none;background:transparent;color:transparent;caret-color:var(--text);outline:0;overflow-y:auto}
 .tbox textarea::selection{background:#2f6fd0aa;color:transparent}
@@ -327,13 +334,13 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
   display:flex;align-items:center;justify-content:center}
 .hgrip::after{content:'';width:34px;height:3px;border-radius:2px;background:#5a6373}
 #dupBars .bar{align-items:center} #dupLevel{display:flex;flex:1} #dupLevel button{flex:1;padding:4px 2px;white-space:nowrap} .dupFlip{display:flex;gap:6px;align-items:center;margin:0}
-#list .dgrp{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);cursor:pointer;grid-column:1/-1}
+#list .dgrp{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:var(--fs-n);color:var(--muted);cursor:pointer;grid-column:1/-1}
 #list .dgrp b{color:var(--text)} #list .dgrp:hover{background:#2b3140} #list .dgrp.cur{box-shadow:inset 3px 0 0 var(--accent)}
-.pill{border:1px solid var(--line);border-radius:9px;padding:0 6px;font-size:11px;white-space:nowrap} .pill.file{color:#6fcf97;border-color:#6fcf97} .pill.picture{color:#ffb454;border-color:#ffb454} .pill.similar{color:#c9a0ff;border-color:#c9a0ff}
+.pill{border:1px solid var(--line);border-radius:9px;padding:0 6px;font-size:var(--fs-s);white-space:nowrap} .pill.file{color:#6fcf97;border-color:#6fcf97} .pill.picture{color:#ffb454;border-color:#ffb454} .pill.similar{color:#c9a0ff;border-color:#c9a0ff}
 #list .row .tag.keep{color:#6fcf97;border-color:#6fcf97;background:none}
 #dupBar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center} #dupBar .note{min-width:0}
-#selGrid .tile .facts{position:absolute;left:6px;top:5px;max-width:calc(100% - 12px);font-size:12px;background:#101216cc;padding:1px 6px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
-#selGrid .tile .keepBtn{position:absolute;right:6px;bottom:5px;font-size:12px;padding:2px 8px;background:#101216e0} #selGrid .tile .keepBtn.on{color:#6fcf97;border-color:#6fcf97}
+#selGrid .tile .facts{position:absolute;left:6px;top:5px;max-width:calc(100% - 12px);font-size:var(--fs-n);background:#101216cc;padding:1px 6px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+#selGrid .tile .keepBtn{position:absolute;right:6px;bottom:5px;font-size:var(--fs-n);padding:2px 8px;background:#101216e0} #selGrid .tile .keepBtn.on{color:#6fcf97;border-color:#6fcf97}
 #selGrid .tile:has(.keepBtn) span{max-width:calc(100% - 130px)}
 #saveSplit{display:inline-flex;position:relative} #saveSplit>#bSaveAll{border-radius:5px 0 0 5px} #saveSplit>#bSaveMore{border-radius:0 5px 5px 0;border-left:0;padding:4px 1px} #bSaveMore svg{width:13px;height:13px} #bSaveMore.on{background:#2f3645}
 #saveMenu{position:absolute;left:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column} #saveMenu[hidden]{display:none}
@@ -342,28 +349,28 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 #sortMenu{position:absolute;right:0;top:calc(100% + 3px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column;min-width:150px} #sortMenu[hidden]{display:none}
 #sortMenu button{border-color:transparent;background:none;white-space:nowrap;justify-content:flex-start;text-align:left;padding:5px 8px 5px 24px;position:relative} #sortMenu button:hover{background:#2f3645}
 #sortMenu button.on::before{content:"✓";position:absolute;left:8px;color:var(--accent)} #sortSep{border-top:1px solid var(--line);margin:3px 0}
-#renList{border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:5px 8px;font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere} #renList b{color:var(--text);font-weight:400}
+#renList{border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:5px 8px;font:var(--fs-n)/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere} #renList b{color:var(--text);font-weight:400}
 #fChips{align-items:center;gap:3px;flex-wrap:wrap} #fChips .fc.ov.on{background:#7a5a20;border-color:#ffb454;color:#fff} #fChips .fc{padding:3px 3px} #fChips .fc svg{width:15px;height:15px} #fChips .fc.on{background:var(--accent2);border-color:var(--accent);color:#fff} #fChips .fc.mode.on{background:#5b3fa8;border-color:#7d5fd0}
 #fChips .fgap{width:1px;height:18px;background:var(--line);flex:none} #fChips [hidden]{display:none}
 #tfCount{min-width:0;flex-shrink:1}
-#fSumRow{display:flex;align-items:center;gap:6px;padding:2px 6px 3px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)} #fSumRow[hidden]{display:none}
+#fSumRow{display:flex;align-items:center;gap:6px;padding:2px 6px 3px 8px;border-bottom:1px solid var(--line);font-size:var(--fs-n);color:var(--muted)} #fSumRow[hidden]{display:none}
 #fSum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #fSum b{color:var(--text);font-weight:500} #fSum b.mode{color:#b9a3ee}
 #fcClear{padding:1px 3px;flex:none} #fcClear svg{width:12px;height:12px}
-#popOverview{width:680px} .ovhead{display:flex;gap:10px;align-items:baseline;margin-bottom:8px} .ovhead b{font-size:15px} .ovhead button{align-self:center;padding:2px 4px}
+#popOverview{width:680px} .ovhead{display:flex;gap:10px;align-items:baseline;margin-bottom:8px} .ovhead b{font-size:var(--fs-box)} .ovhead button{align-self:center;padding:2px 4px}
 .ovsize{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-bottom:6px} .ovsize .c{margin:2px 0}
 #ovBody{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px} #ovBody .full{grid-column:1/3} #ovBody h3{margin:0 0 7px}
 .ovtiles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px} .ovtile{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;text-align:left;display:block;min-width:0}
-.ovtile b{display:block;font-size:17px;font-variant-numeric:tabular-nums} .ovtile span{color:var(--muted);font-size:12px} button.ovtile.link b{color:#9cc1ff} .ovtile.warn b{color:#ffb454} button.ovtile:hover{border-color:var(--accent)}
+.ovtile b{display:block;font-size:var(--fs-big);font-variant-numeric:tabular-nums} .ovtile span{color:var(--muted);font-size:var(--fs-n)} button.ovtile.link b{color:#9cc1ff} .ovtile.warn b{color:#ffb454} button.ovtile:hover{border-color:var(--accent)}
 .ovrows{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-variant-numeric:tabular-nums} .ovrows .l{white-space:nowrap} .ovrows .n{color:var(--muted);text-align:right}
 .ovrows .track{height:10px;background:var(--bg);border-radius:3px;overflow:hidden} .ovrows .fill{height:100%;background:#4f86d9;border-radius:3px} .ovrows .fill.warn{background:#ffb454} .ovrows .fill.bad{background:#e0705f}
 .ovlink{background:none;border:0;padding:0;color:#9cc1ff;text-decoration:underline dotted;cursor:pointer;font:inherit} #ovBody .note{margin-top:6px}
-.ovtag{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px;white-space:nowrap} .ovtag i{font-style:normal;color:var(--muted)} .ovtag.more{color:var(--muted)}
+.ovtag{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:2px 3px 2px 0;font-size:var(--fs-n);white-space:nowrap} .ovtag i{font-style:normal;color:var(--muted)} .ovtag.more{color:var(--muted)}
 @media (max-width:760px){#ovBody{grid-template-columns:1fr} #ovBody .full{grid-column:1} .ovtiles{grid-template-columns:repeat(3,1fr)} .ovsize{grid-template-columns:1fr}}
 .tok.over{color:#ffb454} .tag.over{color:#ffb454;border-color:#7a5a20} .trun{display:inline-block;width:0;height:1.05em;border-left:2px solid #ffb454;margin:0 -1px;vertical-align:text-bottom;pointer-events:none}
 .rd.sure{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:3px}
 .rd.implied{text-decoration:underline dotted #58c4b0;text-decoration-thickness:2px;text-decoration-skip-ink:none;text-underline-offset:3px}
-#impMissBox{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);padding:4px 2px 0} #impMissBox[hidden]{display:none}
-#impMissBox button{border:1px dashed #58c4b0;border-radius:10px;padding:0 8px;background:none;font-size:12px;line-height:1.6}
+#impMissBox{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:var(--fs-n);color:var(--muted);padding:4px 2px 0} #impMissBox[hidden]{display:none}
+#impMissBox button{border:1px dashed #58c4b0;border-radius:10px;padding:0 8px;background:none;font-size:var(--fs-n);line-height:1.6}
 .rd.maybe{text-decoration:underline wavy #ffb454;text-decoration-skip-ink:none;text-underline-offset:3px}
 #ctx{position:fixed;z-index:62;display:grid;gap:4px;padding:8px;min-width:220px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 34px #000b}
 #ctx button{justify-content:flex-start;text-align:left;white-space:normal}
@@ -373,20 +380,21 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .thead button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #tagLines{position:absolute;inset:0;overflow:auto;padding:5px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px 10px;align-content:start}
 .tl{display:flex;align-items:center;gap:3px;border-radius:4px;min-width:0}
-.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px 4px;font-size:14px} .tl input.rd{text-underline-offset:2px}
+.tl input{flex:1;min-width:0;border-color:transparent;background:transparent;padding:2px 5px 4px;font-size:var(--fs-box)} .tl input.rd{text-underline-offset:2px}
 .tl input:hover{border-color:var(--line)} .tl input:focus{border-color:var(--accent);background:var(--panel2);outline:0}
-.tl .grip{cursor:grab;color:#5a6373;user-select:none;padding:0 2px;touch-action:none;font-size:12px;letter-spacing:-2px;width:14px;text-align:center;flex:none}
+.tl .grip{cursor:grab;color:#5a6373;user-select:none;padding:0 2px;touch-action:none;font-size:var(--fs-n);letter-spacing:-2px;width:14px;text-align:center;flex:none}
 .tl.add .grip{cursor:default;letter-spacing:0}
 .tl button.ic2{padding:2px;background:none;border-color:transparent;color:var(--muted);visibility:hidden}
 .tl:hover button.ic2,.tl:focus-within button.ic2{visibility:visible}
 .tl.drag{opacity:.4} .tl.over-a{box-shadow:inset 0 2px 0 #fff} .tl.over-b{box-shadow:inset 0 -2px 0 #fff}
-#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px}       /* room for the focus outline */
-.hl{display:grid;grid-template-columns:auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
+#hlList{overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;padding:3px calc(3px + var(--sb)) 3px 3px}       /* room for the focus outline */
+.hl{display:grid;grid-template-columns:auto auto 30px minmax(0,110px) minmax(0,1fr) auto auto;gap:6px;align-items:start}
 .hl input[type=checkbox]{margin-top:6px}
 .swatch{width:30px;height:26px;padding:0;flex:none;border:1px solid var(--line);border-radius:5px}
 .pop .c .swatch{width:100%}
 .hl button.ic2{padding:3px;margin-top:1px;background:none;border-color:transparent;color:var(--muted)}
-.hl button.ic2 svg{transition:transform .12s}
+.hl button.ic2 svg{transition:transform .12s} .hl button.grip{cursor:grab;padding:3px 0;touch-action:none} .hl button.grip svg{fill:currentColor;stroke:none} .hl button.grip:hover,.hl.moving button.grip{color:var(--text)} .hl.moving{opacity:.55} .hl.moving button.grip{cursor:grabbing}
+.hl.dropbefore{box-shadow:0 -4px 0 -1px var(--accent)} .hl.dropafter{box-shadow:0 4px 0 -1px var(--accent)}
 .hl.shut button.tog svg{transform:rotate(-90deg)}
 .thead button.ic{padding:3px 5px}
 .thead button svg{width:15px;height:15px}
@@ -401,7 +409,7 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 .cpRow{display:flex;gap:5px;align-items:center}
 .cpRow input{width:0;flex:1;min-width:0;padding:3px 2px;text-align:center}
 .cpRow input#cpHex{flex:2.6;font-family:ui-monospace,Consolas,monospace}
-.cpRow span{color:var(--muted);font-size:11px}
+.cpRow span{color:var(--muted);font-size:var(--fs-s)}
 .cpRow button.ic{padding:4px 5px}
 #cpSw{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
 #cpSw button{height:18px;padding:0;border-radius:3px}
@@ -413,30 +421,42 @@ body.alt #tagBox textarea:not([readonly]){cursor:grab}
 #popExport{width:540px;gap:6px}
 #popTr{width:540px}
 #popConvert{width:540px} #convTable{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
-#convTable table{border-collapse:collapse;width:100%;font-size:13px} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}
+#convTable table{border-collapse:collapse;width:100%;font-size:var(--fs)} #convTable th,#convTable td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere} #convTable th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600} #convTable .n{text-align:right;color:var(--muted);white-space:nowrap} #convTable td:first-child{width:22px}
 #dataSort{flex:0 1 auto;min-width:56px;max-width:150px} #dataFind{flex:0 1 110px;min-width:50px}
 
 /* the memory figure in the status bar is a button, and its panel opens above it */
 footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -6px;color:var(--muted)} footer #sMem:hover,footer #sMem:focus-visible{background:#2b3140;color:var(--text)} footer #sMem[hidden]{display:none}
 #popMem{top:auto;bottom:34px;right:8px;width:400px} #popMem .ovhead{margin-bottom:0;justify-content:space-between} #memBody{display:grid;gap:8px}
-#popMem .ovrows .memsub{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-2px;white-space:normal} #popMem .memsub a{color:#8ab4f8}
+#popMem .ovrows .memsub{grid-column:1/-1;color:var(--muted);font-size:var(--fs-n);margin-top:-2px;white-space:normal} #popMem .memsub a{color:#8ab4f8}
 .memplain{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums} .memplain .n{color:var(--muted);text-align:right}
 #ctx hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 .pop .skipbtns{display:flex;justify-content:space-between;align-items:center}
 
 /* The pop-up text box: a small button in the top right corner of a long text field moves the field into a window. */
-.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea{padding-right:30px} .tbox.haxbtn .tback{padding-right:30px}
-.xbtn{position:absolute;top:1px;right:3px;z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
+.xwrap{position:relative;display:block;min-width:0} .haxbtn textarea,.tbox.haxbtn .tback{padding-right:calc(30px + var(--sb))!important}      /* the text stops short of the button, wherever else the box's padding is set */
+.xbtn{position:absolute;top:1px;right:calc(3px + var(--sb));z-index:1;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);display:grid;place-items:center;opacity:.75}
 .xbtn:hover{opacity:1;color:var(--text);background:var(--panel2)} .xbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:12px;padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
+.bighole{border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:var(--fs-n);padding:6px 8px;cursor:pointer;overflow:hidden;box-sizing:border-box;flex:none}
 #bigText{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:260px;min-height:160px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;
   background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 40px #000c}
 #bigText[hidden]{display:none}
-#bigBar{display:flex;align-items:center;gap:6px;padding:4px 5px 4px 10px;border-bottom:1px solid var(--line);cursor:move;user-select:none;font-size:12.5px;flex:none} #bigBar .grow{flex:1}
+#bigBar{display:flex;align-items:center;gap:6px;padding:4px 5px 4px 10px;border-bottom:1px solid var(--line);cursor:move;user-select:none;font-size:var(--fs);flex:none} #bigBar .grow{flex:1}
 #bigBody{flex:1;min-height:0;display:flex;padding:8px 8px 14px}
 #bigBody>.bigin{flex:1;min-width:0;min-height:0;height:auto!important;width:auto}
 #bigBody>.xwrap.bigin textarea{height:100%!important;resize:none}
-#acLive{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap} #acLiveNote{font-variant-numeric:tabular-nums}
+#acLive{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-n);line-height:1.45;white-space:pre-wrap} #acLiveNote{font-variant-numeric:tabular-nums}
+
+/* the find bar of one text box, and the layer that marks its matches */
+#findBar{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:0 0 6px 6px;padding:3px 4px;font-size:var(--fs-n);position:relative;z-index:2;flex:none;min-width:0}
+#findBar[hidden]{display:none} #findBar.inbig{margin:-8px 8px 8px;border-radius:6px}
+#findQ{flex:1 1 80px;min-width:0;height:24px;padding:2px 6px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+#findN{flex:none;min-width:54px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap} #findN.none{color:var(--warn)}
+#findBar button.ic{width:24px;height:24px;padding:0;flex:none;display:grid;place-items:center;background:transparent;border-color:transparent;font:600 var(--fs-s) system-ui,sans-serif}
+#findBar button.ic:hover{background:var(--panel);border-color:var(--line)} #findBar button.ic.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+#findBar svg{width:14px;height:14px}
+.finding>textarea,.finding.tbox{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.fmarks{position:absolute;box-sizing:border-box;margin:0;border:0 solid transparent;overflow:hidden;pointer-events:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word}
+.fmarks mark{background:#ffc83c55;color:transparent;border-radius:2px} .fmarks mark.now{background:#ffa828b0;box-shadow:0 0 0 1px #ffb454}
 </style>
 </head>
 <body>
@@ -537,6 +557,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
     <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
+    <button id="bErEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button>
     <button id="bErSetup" style="display:none">Set up</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
@@ -673,11 +694,11 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="brow"><span>Language</span><button id="bBulkTr">Translate</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
-    <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
+    <div class="hgrip" id="tgripBulk"></div>
   </div>
   <div id="pmAuto" hidden>
     <section class="tsec">
-      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up</button></div>
+      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAtSetup">Set up</button></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -703,7 +724,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div id="pmCap" hidden>
     <section class="tsec">
-      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up</button></div>
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcEject" class="ic eject" data-which="captioner" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAcSetup">Set up</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
       <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button><button id="bAcSysCopy" class="ic cpy" data-of="acSystem"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
@@ -778,9 +799,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
       <div class="thead"><b>Caption now</b><span class="note"></span><button id="bAcNowCopy" class="ic cpy" data-of="acNow"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <div id="acNow" tabindex="0"></div>
     </section>
-    <div class="hgrip" style="cursor:default"></div>
+    <div class="hgrip" id="tgripCapTab"></div>
   </div>
-  <section class="tsec rest">
+  <section class="tsec rest" id="lowSec">
     <div class="thead"><span class="seg"><button id="bLowHl" class="on">Highlight</button><button id="bLowTags">Dataset tags</button></span><span id="dataInfo" class="note"></span>
       <span class="lowHlOnly" style="display:inline-flex;gap:6px"><button id="bHlOpen" class="ic"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/> <path d="m7 9 5-5 5 5"/></svg></button><button id="bHlShut" class="ic"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/> <path d="m7 4 5 5 5-5"/></svg></button><button id="bHlAdd" class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></svg></button></span>
       <input type="text" id="dataFind" class="lowTagsOnly" placeholder="Search" spellcheck="false" aria-label="Search the dataset’s tags"><select id="dataSort" class="lowTagsOnly" aria-label="Order"><option value="count">Most used first</option><option value="name">A to Z</option></select></div>
@@ -816,6 +837,16 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  <h3>Text size</h3>
+  <div class="note">The size of the main text in each part of the page, in pixels. The rest of that part, its smaller text and its controls, is scaled with it.</div>
+  <label class="c two"><span>This image</span><input type="number" data-k="szImage" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Selected</span><input type="number" data-k="szSel" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Bulk</span><input type="number" data-k="szBulk" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-tag</span><input type="number" data-k="szAuto" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-caption</span><input type="number" data-k="szCap" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="szLow" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>File list</span><input type="number" data-k="szFiles" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Masks panel</span><input type="number" data-k="szMasks" min="8" max="40" step="0.5"></label>
   <h3>Colours</h3>
   <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   </section>
@@ -897,7 +928,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
   <h3>Translations</h3>
-  <label class="c two"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
+  <label class="c two long"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
   <label class="c two" id="trLangRow"><span>In the language</span><input type="text" data-k="trLang" spellcheck="false"></label>
   <div id="trState" class="note"></div>
   <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
@@ -921,7 +952,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Auto-captioning</h3>
   <div class="btns"><button id="bCapSetup">Set up the captioner</button></div>
   <h3>SAM 3.1</h3>
-  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button></div>
+  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button><button id="bSamUnload" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
   </section>
@@ -940,9 +971,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse</button></div>
-  <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
+  <div class="btns apply"><button id="bSamUse" class="primary">Apply</button><button id="bSamEject" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <div id="samProblems" class="note"></div>
-  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
   <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
@@ -961,9 +992,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse</button></div>
-  <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
+  <div class="btns apply"><button id="bTgUse" class="primary">Apply</button><button id="bTgUnload" class="eject" data-which="tagger" disabled>Unload the model</button></div>
   <div id="tgProblems" class="note"></div>
-  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
   <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
@@ -1035,7 +1066,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   </div>
   <div class="btns apply"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
-  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="popMem" class="pop" hidden>
@@ -1164,6 +1195,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 </div>
 <div id="ctx" hidden></div>
 <div id="bigText" hidden><div id="bigBar"><b id="bigName"></b><span class="grow"></span><button id="bBigClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bigBody"></div></div>
+<div id="findBar" role="search" hidden><input type="text" id="findQ" spellcheck="false" placeholder="Find in this box" aria-label="Find in this box"><span id="findN" class="note"></span><button id="findCase" class="ic" aria-pressed="false">Aa</button><button id="findPrev" class="ic"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button id="findNext" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button id="findClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="toast"></div>
 
 <script>
@@ -1182,14 +1214,14 @@ const FACTORY = {
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
   maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnBlend: true, gnRemoteOk: '',
-  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
+  tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab|Enter', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
-  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150,
+  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, szImage: 15, szSel: 15, szBulk: 13, szAuto: 13, szCap: 13, szLow: 13, szFiles: 13, szMasks: 13,
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acEffort: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
@@ -1308,7 +1340,8 @@ function onSetting(k) {
   if (k.startsWith('tok')) { tokShow(); kindOptions(); applyFilter(); renderBacks(); if (tokKind()) tokFetch(tokKind()); textInfo('tags'); textInfo('caption'); }
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
-  if (k === 'allBoxH' || k === 'someH' || k === 'autoH') applyTextLayout();
+  if (k === 'allBoxH' || k === 'someH' || k === 'autoH' || k === 'bulkH' || k === 'capH') applyTextLayout();
+  if (k.startsWith('sz')) applySizes();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
   if (k.startsWith('ac')) showPanels();
   if (k === 'listMode') applyListMode(true);
@@ -3868,6 +3901,8 @@ function renderHl() {
   const changed = () => { hlCache = null; saveSettings(); renderBacks(); };
   S.hlGroups.forEach((g, i) => {
     const row = document.createElement('div'); row.className = 'hl';
+    const grip = document.createElement('button'); grip.className = 'ic2 grip'; grip.innerHTML = ICON_GRIP; grip.title = lt('Drag to move this group up or down. With the keyboard: the up and down arrows.');
+    grip.addEventListener('pointerdown', (e) => hlDrag(e, i, row)); grip.addEventListener('keydown', (e) => { const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (d) { e.preventDefault(); hlMove(i, i + d, true); } });
     const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = lt('Colour this group’s words in the text boxes.');
     const col = document.createElement('button'); col.className = 'swatch'; col.style.background = g.color; col.title = lt('This group’s colour.');
     const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = lt('Group name'); name.title = lt('A name for this group, for your own reference.');
@@ -3897,9 +3932,30 @@ function renderHl() {
       if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove'), true], ['no', lt('Cancel')]]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
-    row.append(on, col, name, words, tog, del); list.append(row); size();
+    row.append(grip, on, col, name, words, tog, del); list.append(row); size();
   });
   $('hlNone').hidden = S.hlGroups.length > 0;
+}
+const ICON_GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg>';
+/* Put group `from` where group `to` is; `focus` leaves the keyboard on its grip. */
+function hlMove(from, to, focus) {
+  to = clamp(to, 0, S.hlGroups.length - 1); if (to === from) return;
+  const g = S.hlGroups.splice(from, 1)[0]; S.hlGroups.splice(to, 0, g); hlCache = null; saveSettings(); renderHl(); renderBacks();
+  if (focus) { const b = $('hlList').children[to]; if (b) b.querySelector('.grip').focus(); }
+}
+/* Dragging a group by its grip: a line shows where it would go, and letting go puts it there. */
+function hlDrag(e, i, row) {
+  if (e.button) return; e.preventDefault();
+  const list = $('hlList'), grip = e.currentTarget, rows = [...list.children]; let to = i;
+  grip.setPointerCapture(e.pointerId); row.classList.add('moving');
+  const mark = (at) => rows.forEach((r, k) => { r.classList.toggle('dropbefore', k === at && at <= i && at !== i); r.classList.toggle('dropafter', k === at && at > i); });
+  const move = (m) => {
+    const lr = list.getBoundingClientRect(); if (m.clientY < lr.top + 18) list.scrollTop -= 12; else if (m.clientY > lr.bottom - 18) list.scrollTop += 12;      // near an edge, the list scrolls under the pointer
+    to = rows.length - 1; for (let k = 0; k < rows.length; k++) { const r = rows[k].getBoundingClientRect(); if (m.clientY < r.top + r.height / 2) { to = k > i ? k - 1 : k; break; } }
+    mark(to);
+  };
+  const end = (u) => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); row.classList.remove('moving'); mark(-1); if (u.type === 'pointerup') hlMove(i, to); };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
 function hlAll(open) { for (const g of S.hlGroups) { g.open = open; delete g.h; } saveSettings(); renderHl(); }
 function addHlGroup() {
@@ -4002,6 +4058,30 @@ function applyTextLayout() {
   $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px'); $('app').style.setProperty('--fw', clamp(S.filesW, 170, 900) + 'px');
   $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
   $('allBox').style.height = clamp(S.allBoxH, 50, 600) + 'px'; $('someChips').style.height = clamp(S.someH, 60, 900) + 'px'; $('suggChips').style.height = clamp(S.autoH, 60, 900) + 'px';
+  for (const [id, key] of [['pmBulk', 'bulkH'], ['pmCap', 'capH']]) $(id).style.height = S[key] ? clamp(S[key], 120, 4000) + 'px' : '';      // 0: as tall as what is in it
+}
+/* The text size of each part of the page, set under Settings in pixels: [setting, the part, the size its main text
+   is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
+   in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
+   their proportion to it. */
+const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
+function applySizes() {
+  for (const [key, id, base] of SIZES) {
+    const v = clamp(Number(S[key]) || base, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+  }
+}
+/* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
+   scrolls inside it; the part below takes the rest. Never taller than what the tab holds. Double-click: as tall as that. */
+function dragFace(el, face, key) {
+  el.title = lt('Drag to resize. Double-click to put it back to its usual size.'); el.style.cursor = '';
+  el.addEventListener('dblclick', () => { setSetting(key, 0); });
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const z = parseFloat(face.style.zoom) || 1, from = e.clientY, was = face.offsetHeight, kept = face.style.height; face.style.height = ''; const most = face.scrollHeight; face.style.height = kept;
+    const move = (m) => { const h = clamp(Math.round(was + (m.clientY - from) / z), 120, most); S[key] = h >= most ? 0 : h; applyTextLayout(); };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); saveSettings(); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
 function dragSize(el, key, axis, sign, lo, hi) {
@@ -4032,6 +4112,7 @@ function wireTexts() {
   $('bHlAdd').onclick = addHlGroup; $('bHlOpen').onclick = () => hlAll(true); $('bHlShut').onclick = () => hlAll(false);
   $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
   dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
+  dragFace($('tgripBulk'), $('pmBulk'), 'bulkH'); dragFace($('tgripCapTab'), $('pmCap'), 'capH'); applySizes();
   dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
   applyTextLayout(); renderHl(); kindOptions(); wireColorPicker();
 }
@@ -5258,12 +5339,26 @@ function tcFind(typed, most) {
   }
   return out.slice(0, most);
 }
-/* The tag being typed in `el`: from the last comma or line break to the caret, when nothing but space follows in it. */
+/* What has just been typed in one go, without the caret being put elsewhere in between: { el, start, end }. It tells a
+   tag being typed in front of another from a change made inside a tag that was already there. */
+let tcRun = null;
+function tcTyped(el, e) {
+  const c = el.selectionStart, n = e && e.inputType === 'insertText' && e.data ? e.data.length : 0;
+  if (n) { if (tcRun && tcRun.el === el && tcRun.end === c - n) tcRun.end = c; else tcRun = { el, start: c - n, end: c }; }
+  else if (e && /^deleteContent/.test(e.inputType || '') && tcRun && tcRun.el === el && c >= tcRun.start && c <= tcRun.end) tcRun.end = c;
+  else tcRun = null;
+}
+/* The tag being typed in `el`: from the last comma or line break to the caret. Usually nothing but space may follow
+   it before the next comma. In a box that takes several tags, a tag typed from its first letter straight in front of
+   another one counts too (`mid`): "tag1, ha|tag2" is the tag "ha" being added before tag2. */
 function tcToken(el) {
   const v = el.value, c = el.selectionStart; if (c !== el.selectionEnd || el.readOnly) return null;
   let a = Math.max(v.lastIndexOf(',', c - 1), v.lastIndexOf('\n', c - 1)) + 1; while (a < c && v[a] === ' ') a++;
   let b = c; while (b < v.length && v[b] !== ',' && v[b] !== '\n') b++;
-  if (v.slice(c, b).trim()) return null;
+  if (v.slice(c, b).trim()) {
+    if (!(TC_BOXES[el.id] && tcRun && tcRun.el === el && tcRun.end === c && a >= tcRun.start && c > a)) return null;
+    return { start: a, end: c, tail: c, text: v.slice(a, c), mid: true };
+  }
   return { start: a, end: c, tail: b, text: v.slice(a, c) };
 }
 function tcClose() { clearTimeout(tcTimer); if (tcOpen) { tcOpen = null; $('tc').hidden = true; } }
@@ -5304,7 +5399,8 @@ function tcDraw(t) {
 function tcAccept() {
   const o = tcOpen; if (!o) return; const el = o.el, t = tcToken(el), it = o.items[o.sel]; tcClose(); if (!t || !it) return;
   const v = el.value, more = TC_BOXES[el.id] && !v.slice(t.end).trim();        // several tags may go here, and this is the last: be ready for the next
-  const put = it.write + (more ? ', ' : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length;
+  const put = it.write + (more ? ', ' : t.mid ? (v[t.end] === ' ' ? ',' : ', ') : ''), text = v.slice(0, t.start) + put + v.slice(more ? t.tail : t.end), caret = t.start + put.length + (t.mid && v[t.end] === ' ' ? 1 : 0);      // in front of another tag: a comma sets them apart
+  tcRun = null;
   if (el.id === 'tagText') setTagText(text, caret);
   else { el.value = text; el.setSelectionRange(caret, caret); el.dispatchEvent(new Event('input', { bubbles: true })); }
 }
@@ -5341,7 +5437,7 @@ async function tcGet() {
   toast(lt('The tag list is ready.'));
 }
 function wireComplete() {
-  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', () => tcLook(el)); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
+  for (const id in TC_BOXES) { const el = $(id); el.addEventListener('input', (e) => { tcTyped(el, e); tcLook(el); }); el.addEventListener('keydown', tcKeyDown, true); el.addEventListener('blur', () => setTimeout(() => { if (tcOpen && tcOpen.el === el) tcClose(); }, 120)); el.addEventListener('click', tcClose); }
   $('bTcGet').onclick = tcGet;
   $('bTcFile').onclick = async () => { try { const j = await samApi('/api/pick?what=taglist&start=', 'POST'); if (j.path) setSetting('tcFile', j.path); else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
   $('tcFilePick').onchange = async () => { const f = $('tcFilePick').files[0]; if (!f) return; const text = await f.text(); tcLists.set('file', parseTagList(text, 'file')); memNote('tc:file', text.length, () => !!tcLists.get('file')); tcMemo = null; tcShowSettings(); toast(lt('Your list is in use until this page is closed.')); };
@@ -7595,6 +7691,7 @@ window.addEventListener('keydown', (e) => {
   if (wheelRebind) { wheelRebindKey(e); return; }
   if (wheel) { wheelKey(e); return; }
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
+  if (e.key === 'Escape' && find && $('findBar').contains(e.target)) return;      // the find bar closes itself first, and nothing else with it
   if (e.key === 'Escape' && big && $('ctx').hidden && $('tc').hidden && !e.defaultPrevented) { bigClose(); return; }      // a menu or the suggestions close first
   if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
@@ -7842,6 +7939,10 @@ function wireMemory() { $('sMem').onclick = memToggle; }
    panels stay in use beside it. */
 const BIG_FIELDS = ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'acLive', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg', '[data-k="convMine"]', '[data-k="redunScales"]'];
 const BIG_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+/* Some browsers draw their scroll bars over the content instead of beside it (Firefox on Windows 11, everything on
+   macOS): the bar takes no room, and widens under the pointer over whatever is there. Where that is so, the page
+   keeps room for it itself, at the right edge of everything that scrolls (--sb in the style sheet). */
+const OVSB = (() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-999px;width:60px;height:60px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); if (!w) document.documentElement.classList.add('ovsb'); return !w; })();
 let big = null, bigAt = null;            // while open: { el (what was moved), hole, watch }; where the window was last put
 function bigField(el) { return el.classList.contains('tbox') ? el.querySelector('textarea') : el.querySelector('textarea') || el; }
 /* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
@@ -7849,14 +7950,14 @@ function bigPlace(wrap) {
   const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
   const s = getComputedStyle(ta), edges = (parseFloat(s.borderLeftWidth) || 0) + (parseFloat(s.borderRightWidth) || 0);
   const takes = Math.max(0, ta.offsetWidth - ta.clientWidth - edges);                 // a scroll bar that takes room of its own
-  const over = !takes && ta.scrollHeight > ta.clientHeight + 1 ? 14 : 0;               // one drawn over the text while it scrolls
+  const over = !takes && OVSB ? 16 : 0;                                                // one drawn over the text: room is kept for it always
   const right = Math.round(takes + over + 3) + 'px';
   if (b.style.right !== right) b.style.right = right;
 }
 function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
 function bigOpen(wrap) {
   if (big && big.el === wrap) { bigClose(); return; }
-  bigClose();
+  bigClose(); findClose(true);
   const win = $('bigText'), r = wrap.getBoundingClientRect(), hole = document.createElement('div');
   hole.className = 'bighole'; hole.style.height = r.height + 'px'; hole.textContent = lt('This text is open in the pop-up text box. Click to bring it back.'); hole.onclick = bigClose;
   wrap.before(hole); $('bigBody').append(wrap); wrap.classList.add('bigin');
@@ -7877,6 +7978,7 @@ function bigBeside(r) {
 }
 function bigClose() {
   if (!big) return;
+  findClose(true);
   const { el, hole, watch } = big, win = $('bigText'); big = null; clearInterval(watch);
   if (win.offsetWidth) { const w = Math.round(win.offsetWidth), h = Math.round(win.offsetHeight); if (w !== S.bigW) setSetting('bigW', w); if (h !== S.bigH) setSetting('bigH', h); }
   el.classList.remove('bigin'); hole.replaceWith(el); win.hidden = true; bigPlace(el);
@@ -7902,6 +8004,113 @@ function wireBigText() {
   bar.addEventListener('dblclick', (e) => { if (e.target.closest('button') || !big) return; bigAt = null; bigBeside(big.hole.getBoundingClientRect()); });
   $('bBigClose').onclick = bigClose;
   $('bigText').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && $('tc').hidden) { e.preventDefault(); e.stopPropagation(); bigClose(); } });
+}
+/* ============================================================ finding text in one box
+   Ctrl+F with the cursor in one of the larger text boxes (those that have the pop-up button) opens a find bar
+   joined to that box's lower edge, and searches that box alone; anywhere else Ctrl+F stays the browser's own search
+   of the page. Every match is marked in the box by a layer laid over it that holds the same text in the same type,
+   with only the matches painted; the current one is brighter. When the box is in the pop-up text box, the bar sits
+   under it there. One box at a time. */
+let find = null;            // while open: { wrap, ta, marks, hits, at, watch }
+const FIND_MOST = 5000;     // matches marked at most: more than anyone steps through, and a long feed stays quick
+function findWrapOf(el) { return el && el.tagName === 'TEXTAREA' ? el.closest('.haxbtn') : null; }
+function findOpen(wrap) {
+  const ta = bigField(wrap), bar = $('findBar'), q = $('findQ');
+  if (!find || find.wrap !== wrap) {
+    findClose(true);
+    const marks = document.createElement('div'); marks.className = 'fmarks'; ta.after(marks);
+    find = { wrap, ta, marks, hits: [], at: 0, len: 0, watch: 0 };
+    const inBig = !!wrap.closest('#bigText');
+    bar.style.marginTop = ''; bar.hidden = false; bar.classList.toggle('inbig', inBig);
+    if (inBig) $('bigText').append(bar);
+    else { wrap.after(bar); const gap = bar.getBoundingClientRect().top - wrap.getBoundingClientRect().bottom; bar.style.marginTop = (-gap - 1) + 'px'; }   // joined to the box, whatever spacing its place keeps
+    wrap.classList.add('finding');
+    find.onScroll = () => { marks.scrollTop = ta.scrollTop; }; find.onInput = () => findLook(true);
+    ta.addEventListener('scroll', find.onScroll); ta.addEventListener('input', find.onInput);
+    try { find.ro = new ResizeObserver(() => findFit()); find.ro.observe(ta); } catch (e) {}
+    // text the program puts into a box (the live feed, another image's tags) tells nobody; and the box may go out of sight
+    find.watch = setInterval(() => { if (!find) return; if (!ta.offsetParent || !bar.offsetParent) { findClose(true); return; } if (ta.value !== find.text) findLook(true); }, 400);
+  }
+  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !/\n/.test(sel) && sel.length < 200) q.value = sel;
+  q.focus(); q.select(); findLook();
+}
+/* The layer of marks takes the box's own type, padding and width, less a scroll bar that takes room of its own. */
+function findFit() {
+  if (!find) return; const { ta, marks } = find, s = getComputedStyle(ta);
+  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'tabSize', 'textAlign', 'paddingTop', 'paddingLeft', 'paddingBottom', 'borderTopWidth', 'borderLeftWidth', 'borderBottomWidth', 'borderRightWidth', 'wordBreak', 'overflowWrap', 'textIndent', 'wordSpacing']) marks.style[k] = s[k];
+  const bar = ta.offsetWidth - ta.clientWidth - (parseFloat(s.borderLeftWidth) || 0) - (parseFloat(s.borderRightWidth) || 0);
+  marks.style.paddingRight = ((parseFloat(s.paddingRight) || 0) + Math.max(0, bar)) + 'px';
+  marks.style.left = ta.offsetLeft + 'px'; marks.style.top = ta.offsetTop + 'px'; marks.style.width = ta.offsetWidth + 'px'; marks.style.height = ta.offsetHeight + 'px';
+  marks.scrollTop = ta.scrollTop;
+}
+function findLook(keep) {
+  if (!find) return; const { ta } = find, exact = $('findCase').classList.contains('on'), want = exact ? $('findQ').value : $('findQ').value.toLowerCase();
+  const text = find.text = ta.value, hay = exact ? text : text.toLowerCase(); find.hits = []; find.len = want.length;
+  if (want && hay.length === text.length) for (let i = hay.indexOf(want); i >= 0 && find.hits.length < FIND_MOST; i = hay.indexOf(want, i + want.length)) find.hits.push(i);
+  if (!keep) { const from = ta.selectionStart || 0, i = find.hits.findIndex(h => h >= from); find.at = i < 0 ? 0 : i; }
+  find.at = clamp(find.at, 0, Math.max(0, find.hits.length - 1));
+  findPaint(); if (!keep) findShow();
+}
+function findPaint() {
+  if (!find) return; const { marks, hits, text, len } = find; marks.textContent = '';
+  let from = 0; hits.forEach((h, i) => { if (h > from) marks.append(text.slice(from, h)); const m = document.createElement('mark'); if (i === find.at) m.className = 'now'; m.textContent = text.slice(h, h + len); marks.append(m); from = h + len; });
+  marks.append(text.slice(from) + '\n'); findFit();
+  const n = $('findN'), has = !!$('findQ').value;
+  n.textContent = !has ? '' : hits.length ? ltf('{i} of {n}', { i: find.at + 1, n: hits.length >= FIND_MOST ? FIND_MOST + '+' : hits.length }) : lt('No matches');
+  n.classList.toggle('none', has && !hits.length);
+}
+/* Bring the current match into view, a third of the way down the box. */
+function findShow() {
+  if (!find) return; const { ta, marks } = find, m = marks.querySelector('mark.now'); if (!m) return;
+  const top = m.offsetTop, h = ta.clientHeight; if (top < ta.scrollTop + 4 || top + m.offsetHeight > ta.scrollTop + h - 4) ta.scrollTop = Math.max(0, top - h / 3);
+  marks.scrollTop = ta.scrollTop;
+}
+function findStep(d) { if (!find || !find.hits.length) return; find.at = (find.at + d + find.hits.length) % find.hits.length; findPaint(); findShow(); }
+function findClose(quiet) {
+  if (!find) return; const { wrap, ta, marks, hits, at, len, watch, ro } = find, find_s = find.onScroll, find_i = find.onInput; find = null; clearInterval(watch);
+  ta.removeEventListener('scroll', find_s); ta.removeEventListener('input', find_i); if (ro) ro.disconnect(); marks.remove(); wrap.classList.remove('finding');
+  $('findBar').hidden = true; document.body.append($('findBar'));
+  if (!quiet && ta.offsetParent) { ta.focus(); if (hits.length && len) { ta.setSelectionRange(hits[at], hits[at] + len); } }
+}
+function wireFind() {
+  // before the browser's own search, and before anything else that listens for keys
+  window.addEventListener('keydown', (e) => {
+    const f = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f';
+    if (f) { const el = document.activeElement, wrap = el === $('findQ') && find ? find.wrap : findWrapOf(el); if (wrap) { e.preventDefault(); e.stopPropagation(); findOpen(wrap); } return; }
+    if (!find) return;
+    if (e.key === 'F3') { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
+  }, true);
+  $('findQ').addEventListener('input', () => findLook());
+  $('findBar').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); findClose(); }
+    else if (!(e.ctrlKey || e.metaKey)) e.stopPropagation();          // typing here is typing, not the page's keys
+  });
+  $('findCase').onclick = () => { const on = $('findCase').classList.toggle('on'); $('findCase').setAttribute('aria-pressed', on); findLook(true); $('findQ').focus(); };
+  $('findPrev').onclick = () => findStep(-1); $('findNext').onclick = () => findStep(1); $('findClose').onclick = () => findClose();
+}
+/* ---------------------------------------------------------------- letting go of a model
+   The models Datasetup runs itself are each held by a helper: SAM's, the tagger's (which the model that erases
+   shares) and the captioner's. A helper keeps its model on the graphics card until it is stopped, so each place a
+   model is used has a button that stops its helper; the model loads again when it is next needed. The buttons are
+   dimmed while their helper is not running, which the server is asked now and then while one of them is in view. */
+let heldModels = {};
+function heldShow(j) {
+  heldModels = j || {};
+  for (const b of document.querySelectorAll('button.eject')) { b.hidden = !MS; b.disabled = !heldModels[b.dataset.which] || (b.dataset.which === 'captioner' && !!acRun); }
+}
+async function heldRefresh() { if (!MS) { heldShow({}); return; } try { heldShow(await samApi('/api/models')); } catch (e) {} }
+async function heldUnload(which) {
+  try {
+    heldShow(await samApi('/api/models/unload?which=' + which, 'POST'));
+    toast(lt('The model was unloaded, and its memory on the graphics card is free. It loads again when it is next needed.'));
+    if (which === 'captioner') cnRefresh();
+  } catch (e) { toast(e.message, true); }
+}
+function wireUnload() {
+  for (const b of document.querySelectorAll('button.eject')) b.onclick = () => heldUnload(b.dataset.which);
+  heldRefresh();
+  if (MS) setInterval(() => { if (!document.hidden && [...document.querySelectorAll('button.eject')].some(b => b.offsetParent)) heldRefresh(); }, 4000);
 }
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
@@ -8015,6 +8224,7 @@ async function exitApp() {
 
 /* ============================================================ descriptions */
 /* One short description per control, shown when the pointer rests on it or on its name. */
+const SZ_TIP = "The size of this part's ordinary text, in pixels: 13 as Datasetup is made. Its smaller text and its controls are scaled with it. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.", SZ_TIP_BOX = "The size of the text in the tag and caption boxes of this tab, in pixels: 15 as Datasetup is made. The tab's other text and its controls are scaled with it. It needs a browser that knows the CSS zoom property: any recent Chrome, Edge or Firefox.";
 const TIPS = {
   size: 'Brush width in mask pixels.',
   soft: 'How much of the brush fades out toward its rim. 0 is a hard edge, 100 fades from the centre.',
@@ -8238,6 +8448,10 @@ const TIPS = {
   acEffort: 'How hard the model thinks, for models that have levels of it (Qwen4 is one): Low is quicker, Extra high is for the hardest images. Default leaves it to the model, and models without levels pass over it. Thinking set to Off outranks this. With a GGUF file, changing this loads the model again.',
   acStop: 'The caption ends as soon as the model writes one of these. Separate several with | and write \\n for a line break.',
   bAcAdvReset: 'Empty every box here and put the lists back, so that the model or its server decides.',
+  bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
+  bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
+  findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
+  szImage: SZ_TIP_BOX, szSel: SZ_TIP_BOX, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
@@ -8376,7 +8590,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

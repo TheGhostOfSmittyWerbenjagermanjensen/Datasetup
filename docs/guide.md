@@ -202,6 +202,10 @@ nothing is written until you save, and each action is one step for Undo.
   box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕
   or the button again puts it back. Every box that can hold a lot of text has the button: the instructions for
   the captioner, the lists in Settings and the prompts for ComfyUI among them.
+- **Ctrl+F** with the cursor in one of these text boxes opens a **find bar** joined to the box's lower edge, which
+  searches that box alone (anywhere else, Ctrl+F is still the browser's search of the page). Every match is marked
+  and counted; Enter or F3 goes to the next, Shift+Enter to the one before, **Aa** matches capitals exactly, and Esc
+  closes the bar. With the box open in the pop-up text box, the bar sits under it there.
 - Ctrl+Z and Ctrl+Y undo and redo in the box you are typing in. Like masks, each image keeps its unsaved text
   and its undo history while you look at others.
 - Page Up and Page Down move to the previous and next image without leaving the box.
@@ -214,9 +218,11 @@ While you type a tag, a short list of tags that begin with it appears under it. 
 alone: nothing is suggested there.
 
 - **Nothing is filled in by itself.** Keep typing and the list follows; a tag that is in no list is fine.
-- **Tab** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
+- **Tab** or **Enter** puts the highlighted suggestion in place of what you typed, the up and down arrows choose another, a
   click works too, and Esc puts the list away. After the last tag in a box that takes several, a comma is added so
-  you can type the next.
+  you can type the next. A tag typed from its first letter straight in front of another one (`tag1, |tag2`) gets
+  suggestions too, and is set apart with a comma when you take one; typing inside a tag that is already there
+  suggests nothing.
 - **Where suggestions come from.** Tags your dataset already uses come first, with the number of images they are
   on. After them come the tags of a general list, the most common first, coloured by kind (character, copyright,
   artist, meta, species). A tag is also found by its other names: typing `longhair` suggests `long hair`.
@@ -297,6 +303,8 @@ there in a third.
 - Drag the corner of a word box to give it a height of your own. It keeps that height until the group is shut.
 - A word is matched whole, in any letter case, with a space and an underscore counting as the same: `long hair`
   also colours `Long_Hair`, but `hat` does not colour `hats`.
+- Drag a group by the grip at its left to move it up or down; with the keyboard on the grip, the up and down
+  arrows do the same.
 - The tick box switches a group off without losing its words.
 - Groups are kept with your settings.
 
@@ -567,7 +575,10 @@ are three ways:
   same series installed beside it. A driver older than CUDA 12.4, or a Python outside 3.10 to 3.14, is refused
   with the reason. No CUDA toolkit needs to be installed on the computer.
 - **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
-  before a training run; the next caption loads the model again.
+  before a training run; the next caption loads the model again. The same can be done without opening this
+  panel, with the ⏏ button beside **Set up** in the Auto-caption tab. The tagger and SAM have theirs too: ⏏ in the
+  Auto-tag tab and on the Inpaint tool's bar (the tagger and the model that erases share a helper), and **Unload the
+  model** in the tagger's and SAM's set-up panels and under Settings. A button is dimmed while its model is not loaded.
 
 - **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
   the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and
@@ -1237,6 +1248,12 @@ a language model or another program answers. This guide, the SAM guide and the R
 languages. The translations were made with the help of AI and have not been reviewed by native speakers:
 corrections are welcome. Your tags, captions and file names are never changed by the choice of language. Each
 language is a file in the `lang` folder beside `datasetup.html`; keep that folder with the page.
+
+**Settings → General → Text size** sets the size of the main text in each part of the page, in pixels (15 for the
+tag and caption boxes of This image and Selected, 13 elsewhere, as Datasetup is made); the rest of that part is
+scaled with it. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
+divider above the Highlight section can be dragged in every tab to share the room between the tab and Highlight;
+a double-click puts it back.
 
 Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
 current values as your own defaults and reset everything to them, or to the original values. To reset less:

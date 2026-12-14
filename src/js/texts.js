@@ -193,6 +193,8 @@ function renderHl() {
   const changed = () => { hlCache = null; saveSettings(); renderBacks(); };
   S.hlGroups.forEach((g, i) => {
     const row = document.createElement('div'); row.className = 'hl';
+    const grip = document.createElement('button'); grip.className = 'ic2 grip'; grip.innerHTML = ICON_GRIP; grip.title = lt('Drag to move this group up or down. With the keyboard: the up and down arrows.');
+    grip.addEventListener('pointerdown', (e) => hlDrag(e, i, row)); grip.addEventListener('keydown', (e) => { const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (d) { e.preventDefault(); hlMove(i, i + d, true); } });
     const on = document.createElement('input'); on.type = 'checkbox'; on.checked = g.on !== false; on.title = lt('Colour this group’s words in the text boxes.');
     const col = document.createElement('button'); col.className = 'swatch'; col.style.background = g.color; col.title = lt('This group’s colour.');
     const name = document.createElement('input'); name.type = 'text'; name.value = g.name || ''; name.placeholder = lt('Group name'); name.title = lt('A name for this group, for your own reference.');
@@ -222,9 +224,30 @@ function renderHl() {
       if (String(g.words || '').trim() && await ask(ltf('Remove the highlight group “{name}” and its words?', { name: g.name || lt('unnamed') }), [['yes', lt('Remove'), true], ['no', lt('Cancel')]]) !== 'yes') return;
       S.hlGroups.splice(i, 1); changed(); renderHl();
     };
-    row.append(on, col, name, words, tog, del); list.append(row); size();
+    row.append(grip, on, col, name, words, tog, del); list.append(row); size();
   });
   $('hlNone').hidden = S.hlGroups.length > 0;
+}
+const ICON_GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg>';
+/* Put group `from` where group `to` is; `focus` leaves the keyboard on its grip. */
+function hlMove(from, to, focus) {
+  to = clamp(to, 0, S.hlGroups.length - 1); if (to === from) return;
+  const g = S.hlGroups.splice(from, 1)[0]; S.hlGroups.splice(to, 0, g); hlCache = null; saveSettings(); renderHl(); renderBacks();
+  if (focus) { const b = $('hlList').children[to]; if (b) b.querySelector('.grip').focus(); }
+}
+/* Dragging a group by its grip: a line shows where it would go, and letting go puts it there. */
+function hlDrag(e, i, row) {
+  if (e.button) return; e.preventDefault();
+  const list = $('hlList'), grip = e.currentTarget, rows = [...list.children]; let to = i;
+  grip.setPointerCapture(e.pointerId); row.classList.add('moving');
+  const mark = (at) => rows.forEach((r, k) => { r.classList.toggle('dropbefore', k === at && at <= i && at !== i); r.classList.toggle('dropafter', k === at && at > i); });
+  const move = (m) => {
+    const lr = list.getBoundingClientRect(); if (m.clientY < lr.top + 18) list.scrollTop -= 12; else if (m.clientY > lr.bottom - 18) list.scrollTop += 12;      // near an edge, the list scrolls under the pointer
+    to = rows.length - 1; for (let k = 0; k < rows.length; k++) { const r = rows[k].getBoundingClientRect(); if (m.clientY < r.top + r.height / 2) { to = k > i ? k - 1 : k; break; } }
+    mark(to);
+  };
+  const end = (u) => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); row.classList.remove('moving'); mark(-1); if (u.type === 'pointerup') hlMove(i, to); };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
 function hlAll(open) { for (const g of S.hlGroups) { g.open = open; delete g.h; } saveSettings(); renderHl(); }
 function addHlGroup() {

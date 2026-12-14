@@ -19,6 +19,14 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   r = await page.evaluate(() => { const box = document.getElementById('tagBox'), b = box.querySelector('.xbtn').getBoundingClientRect(), q = box.getBoundingClientRect(), ta = document.getElementById('tagText'), s = getComputedStyle(ta); return [Math.round(b.top - q.top), Math.round(q.right - b.right), parseFloat(s.paddingRight) >= b.width + 4, getComputedStyle(box.querySelector('.tback')).paddingRight === s.paddingRight]; });
   ok(r[0] <= 6 && r[1] <= 24 && r[2] && r[3], 'it sits in the top right corner, and the text and its colours stop short of it', r);
 
+  r = await page.evaluate(() => { const out = []; const show = []; for (let e = null, i = 0; i < 1; i++) for (const h of document.querySelectorAll('.haxbtn')) for (let a = h; a; a = a.parentElement) { if (a.hidden) { a.hidden = false; show.push([a, 'hidden']); } if (a.tagName === 'DETAILS' && !a.open) { a.open = true; show.push([a, 'open']); } if (a.style && a.style.display === 'none') { a.style.display = ''; show.push([a, 'display']); } }
+    for (const w of document.querySelectorAll('.haxbtn')) { if (!w.offsetParent) { out.push(['not shown', w.id || w.className]); continue; } const ta = w.classList.contains('tbox') ? w.querySelector('textarea') : w.querySelector('textarea'), b = w.querySelector(':scope > .xbtn'), s = getComputedStyle(ta), pr = parseFloat(s.paddingRight), right = parseFloat(getComputedStyle(b).right) || 0;
+      const bar = ta.offsetWidth - ta.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth), needs = right - Math.max(0, bar) + 24;      // from the edge of the text's room to the button's left side
+      const back = w.querySelector('.tback'); if (pr < needs || (back && parseFloat(getComputedStyle(back).paddingRight) !== pr)) out.push([ta.id || ta.dataset.k, pr, needs]); }
+    for (const [a, how] of show.reverse()) { if (how === 'hidden') a.hidden = true; else if (how === 'open') a.open = false; else a.style.display = 'none'; }
+    return [out, document.querySelectorAll('.haxbtn').length]; });
+  ok(r[0].length === 0 && r[1] >= 12, 'in every one of those boxes, whatever else sets its padding, the text stops short of the button', r);
+
   // ---------------- the Tags field in the window is the field itself
   await page.click('#tagBox > .xbtn'); await page.waitForTimeout(300); r = await st();
   ok(r.open && r.name === 'Tags' && r.holds === 'tagBox' && r.hole === 1 && r.w >= 500 && r.h >= 300, 'the button opens the field in a window, and a note keeps its place', r);

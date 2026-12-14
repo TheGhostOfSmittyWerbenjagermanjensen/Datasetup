@@ -43,6 +43,10 @@ Working agreements for Claude in this repository. For how the project is built, 
 - Settings are in sections; a test must reveal a setting's section before using its control.
 - No button, menu entry or drop-down choice ends in "…" (or "..."), whatever a platform's guidelines say about
   commands that open a dialog. Messages that say something is under way ("Saving…") keep theirs.
+- Text has five sizes and no others, named at the top of `src/style.css`: `--fs-s` (11 px: counts, badges, key
+  hints), `--fs-n` (12: notes, hints, lesser labels, fixed-width text), `--fs` (13: ordinary text and controls),
+  `--fs-box` (15: the tag and caption boxes) and `--fs-big` (20: large figures, full-screen messages). Use the
+  names, never a literal size. `tests/fit.js` checks this.
 - No control touches its neighbour: buttons, boxes and the texts beside them keep at least 4 px between them.
   Buttons joined into one control are the exception. The top bar has to keep this from 1920 wide up, not below;
   the masks panel may set its rows 3 px apart in a low window. `tests/fit.js` checks this, along with nothing

@@ -7,6 +7,10 @@
    panels stay in use beside it. */
 const BIG_FIELDS = ['tagBox', 'capBox', 'allBox', 'acSystem', 'acUser', 'acNew', 'acLive', 'atSkipList', 'redunList', 'gnPrompt', 'gnNeg', '[data-k="convMine"]', '[data-k="redunScales"]'];
 const BIG_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+/* Some browsers draw their scroll bars over the content instead of beside it (Firefox on Windows 11, everything on
+   macOS): the bar takes no room, and widens under the pointer over whatever is there. Where that is so, the page
+   keeps room for it itself, at the right edge of everything that scrolls (--sb in the style sheet). */
+const OVSB = (() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-999px;width:60px;height:60px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); if (!w) document.documentElement.classList.add('ovsb'); return !w; })();
 let big = null, bigAt = null;            // while open: { el (what was moved), hole, watch }; where the window was last put
 function bigField(el) { return el.classList.contains('tbox') ? el.querySelector('textarea') : el.querySelector('textarea') || el; }
 /* The button keeps clear of a scroll bar that takes room, and the text keeps clear of the button. */
@@ -14,14 +18,14 @@ function bigPlace(wrap) {
   const ta = bigField(wrap), b = wrap.querySelector(':scope > .xbtn'); if (!b || !ta.offsetWidth) return;
   const s = getComputedStyle(ta), edges = (parseFloat(s.borderLeftWidth) || 0) + (parseFloat(s.borderRightWidth) || 0);
   const takes = Math.max(0, ta.offsetWidth - ta.clientWidth - edges);                 // a scroll bar that takes room of its own
-  const over = !takes && ta.scrollHeight > ta.clientHeight + 1 ? 14 : 0;               // one drawn over the text while it scrolls
+  const over = !takes && OVSB ? 16 : 0;                                                // one drawn over the text: room is kept for it always
   const right = Math.round(takes + over + 3) + 'px';
   if (b.style.right !== right) b.style.right = right;
 }
 function bigName(wrap) { return bigField(wrap).getAttribute('aria-label') || ''; }
 function bigOpen(wrap) {
   if (big && big.el === wrap) { bigClose(); return; }
-  bigClose();
+  bigClose(); findClose(true);
   const win = $('bigText'), r = wrap.getBoundingClientRect(), hole = document.createElement('div');
   hole.className = 'bighole'; hole.style.height = r.height + 'px'; hole.textContent = lt('This text is open in the pop-up text box. Click to bring it back.'); hole.onclick = bigClose;
   wrap.before(hole); $('bigBody').append(wrap); wrap.classList.add('bigin');
@@ -42,6 +46,7 @@ function bigBeside(r) {
 }
 function bigClose() {
   if (!big) return;
+  findClose(true);
   const { el, hole, watch } = big, win = $('bigText'); big = null; clearInterval(watch);
   if (win.offsetWidth) { const w = Math.round(win.offsetWidth), h = Math.round(win.offsetHeight); if (w !== S.bigW) setSetting('bigW', w); if (h !== S.bigH) setSetting('bigH', h); }
   el.classList.remove('bigin'); hole.replaceWith(el); win.hidden = true; bigPlace(el);

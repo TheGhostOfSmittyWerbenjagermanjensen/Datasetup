@@ -135,6 +135,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
     <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
+    <button id="bErEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button>
     <button id="bErSetup" style="display:none">Set up</button><button id="bErCancel" style="display:none">Cancel</button><button id="bErRemove" class="ic" style="display:none"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="og" data-for="pan"><span class="note">Drag to move the image. Space-drag or middle-drag pans with any tool; the wheel zooms.</span></div>
@@ -271,11 +272,11 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="brow"><span>Language</span><button id="bBulkTr">Translate</button></div>
       <div class="note">Nothing is written until you save. Each action is one step for Undo.</div>
     </section>
-    <div class="hgrip" id="tgripBulk" style="cursor:default"></div>
+    <div class="hgrip" id="tgripBulk"></div>
   </div>
   <div id="pmAuto" hidden>
     <section class="tsec">
-      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtSetup">Set up</button></div>
+      <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAtSetup">Set up</button></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -301,7 +302,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </div>
   <div id="pmCap" hidden>
     <section class="tsec">
-      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcSetup">Set up</button></div>
+      <div class="thead"><span id="acState" class="note"><span class="dot"></span>Checking the captioner…</span><button id="bAcEject" class="ic eject" data-which="captioner" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAcSetup">Set up</button></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAcImage" class="on">This image</button><button id="bAcSelected">Selected</button><button id="bAcFiltered">Filtered</button><button id="bAcAll">All</button></span></div>
       <div class="brow"><span>If captioned</span><select data-k="acHave" aria-label="What to do with an image that already has a caption"><option value="skip">Leave images that have a caption</option><option value="replace">Replace the caption</option><option value="append">Add after the caption</option></select></div>
       <div class="thead"><b>Instructions</b><span class="note">the system prompt</span><button id="bAcSysReset">Default</button><button id="bAcSysCopy" class="ic cpy" data-of="acSystem"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
@@ -376,9 +377,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
       <div class="thead"><b>Caption now</b><span class="note"></span><button id="bAcNowCopy" class="ic cpy" data-of="acNow"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <div id="acNow" tabindex="0"></div>
     </section>
-    <div class="hgrip" style="cursor:default"></div>
+    <div class="hgrip" id="tgripCapTab"></div>
   </div>
-  <section class="tsec rest">
+  <section class="tsec rest" id="lowSec">
     <div class="thead"><span class="seg"><button id="bLowHl" class="on">Highlight</button><button id="bLowTags">Dataset tags</button></span><span id="dataInfo" class="note"></span>
       <span class="lowHlOnly" style="display:inline-flex;gap:6px"><button id="bHlOpen" class="ic"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/> <path d="m7 9 5-5 5 5"/></svg></button><button id="bHlShut" class="ic"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/> <path d="m7 4 5 5 5-5"/></svg></button><button id="bHlAdd" class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></svg></button></span>
       <input type="text" id="dataFind" class="lowTagsOnly" placeholder="Search" spellcheck="false" aria-label="Search the dataset’s tags"><select id="dataSort" class="lowTagsOnly" aria-label="Order"><option value="count">Most used first</option><option value="name">A to Z</option></select></div>
@@ -414,6 +415,16 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <label class="c chk"><input type="checkbox" data-k="warnUnsaved"><span>Ask about unsaved changes before closing</span></label>
   <label class="c chk"><input type="checkbox" data-k="recover"><span>Keep unsaved work for recovery</span></label>
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
+  <h3>Text size</h3>
+  <div class="note">The size of the main text in each part of the page, in pixels. The rest of that part, its smaller text and its controls, is scaled with it.</div>
+  <label class="c two"><span>This image</span><input type="number" data-k="szImage" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Selected</span><input type="number" data-k="szSel" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Bulk</span><input type="number" data-k="szBulk" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-tag</span><input type="number" data-k="szAuto" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-caption</span><input type="number" data-k="szCap" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="szLow" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>File list</span><input type="number" data-k="szFiles" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Masks panel</span><input type="number" data-k="szMasks" min="8" max="40" step="0.5"></label>
   <h3>Colours</h3>
   <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   </section>
@@ -495,7 +506,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="btns"><button id="bImpGet" style="display:none">Download the list</button></div>
   <label class="c chk"><input type="checkbox" data-k="impMiss"><span>Under the Tags box, list implied tags the image does not have</span></label>
   <h3>Translations</h3>
-  <label class="c two"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
+  <label class="c two long"><span>Show what tags mean</span><select data-k="trFrom"><option value="off">Do not</option><option value="ja">From the Japanese dictionary</option><option value="llm">From my own language model</option></select></label>
   <label class="c two" id="trLangRow"><span>In the language</span><input type="text" data-k="trLang" spellcheck="false"></label>
   <div id="trState" class="note"></div>
   <div class="btns"><button id="bTrGet" style="display:none">Download the dictionary</button><button id="bTrKnown" style="display:none">Translate this folder’s tags now</button></div>
@@ -519,7 +530,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <h3>Auto-captioning</h3>
   <div class="btns"><button id="bCapSetup">Set up the captioner</button></div>
   <h3>SAM 3.1</h3>
-  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button></div>
+  <div class="btns"><button id="bSamSetup">Set up SAM</button><button id="bSamCheck">Check connection</button><button id="bSamUnload" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <label class="c two"><span>Server address</span><input type="text" data-k="samUrl"></label>
   <div id="samState" class="note"><span class="dot"></span>Not checked</div>
   </section>
@@ -538,9 +549,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="samFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bSamBrowse">Browse</button></div>
   <div class="lbl">Model file (only needed when it is not inside that folder)</div>
   <div class="row"><input type="text" id="samModel" spellcheck="false" placeholder="sam3.1_multiplex_fp16.safetensors"><button id="bSamModelBrowse">Browse</button></div>
-  <div class="btns"><button id="bSamUse" class="primary">Apply</button></div>
+  <div class="btns apply"><button id="bSamUse" class="primary">Apply</button><button id="bSamEject" class="eject" data-which="sam" disabled>Unload the model</button></div>
   <div id="samProblems" class="note"></div>
-  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="samLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What SAM's helper last said</b><span class="hint"></span></summary><pre id="samLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup set it up</h3>
   <div class="note">For a computer with no such program. Datasetup makes its own Python environment and downloads the model into its own folder, and fetches only what is still missing. With an NVIDIA card that is about 5 GB (PyTorch about 3 GB, the model 1.75 GB); it needs an internet connection and takes several minutes. The model comes from Comfy-Org on Hugging Face and is Meta's, under Meta's <a href="https://github.com/facebookresearch/sam3/blob/main/LICENSE" target="_blank" rel="noopener">SAM License</a>, which is not an open-source licence and restricts some uses.</div>
   <div class="btns"><button id="bSamOwn">Set up inside Datasetup</button><button id="bSamCancel" style="display:none">Cancel</button></div>
@@ -559,9 +570,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="row"><input type="text" id="tgFolder" spellcheck="false" placeholder="for example D:\ComfyUI"><button id="bTgBrowse">Browse</button></div>
   <div class="lbl">Model: the folder that holds the .onnx file and its list of tags, or the .onnx file</div>
   <div class="row"><input type="text" id="tgModel" spellcheck="false" placeholder="for example D:\models\wd-eva02-large-tagger-v3"><button id="bTgModelBrowse">Browse</button></div>
-  <div class="btns"><button id="bTgUse" class="primary">Apply</button></div>
+  <div class="btns apply"><button id="bTgUse" class="primary">Apply</button><button id="bTgUnload" class="eject" data-which="tagger" disabled>Unload the model</button></div>
   <div id="tgProblems" class="note"></div>
-  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="tgLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the tagger's helper last said</b><span class="hint"></span></summary><pre id="tgLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   <h3>Or let Datasetup fetch them</h3>
   <div class="note">Choose a model. Datasetup downloads it from Hugging Face into its own folder and, when no Python is named above, makes its own Python environment with onnxruntime (Microsoft's, MIT License). With an NVIDIA card it installs the graphics-card build, which brings NVIDIA's CUDA and cuDNN libraries (about 1 GB more, under NVIDIA's own licence terms); without one the tagger runs on the processor. Only what is still missing is fetched.</div>
   <div class="row"><select id="tgPick" aria-label="The model to download or use"></select></div>
@@ -633,7 +644,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </div>
   <div class="btns apply"><button id="bCnUse" class="primary">Apply</button><button id="bCnUnload" hidden>Unload the model</button></div>
   <div id="cnProblems" class="note"></div>
-  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--muted);max-height:160px;overflow:auto"></pre></details>
+  <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
 <div id="popMem" class="pop" hidden>
@@ -762,6 +773,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
 </div>
 <div id="ctx" hidden></div>
 <div id="bigText" hidden><div id="bigBar"><b id="bigName"></b><span class="grow"></span><button id="bBigClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bigBody"></div></div>
+<div id="findBar" role="search" hidden><input type="text" id="findQ" spellcheck="false" placeholder="Find in this box" aria-label="Find in this box"><span id="findN" class="note"></span><button id="findCase" class="ic" aria-pressed="false">Aa</button><button id="findPrev" class="ic"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button id="findNext" class="ic"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button id="findClose" class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="toast"></div>
 
 <script>

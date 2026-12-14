@@ -89,11 +89,42 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
         const free = inner(par) - row.reduce((a, q) => a + q.width, 0) - (parseFloat(ps.columnGap) || 0) * (row.length - 1);
         if (free > 24) out.push(`“${el.textContent.trim().slice(0, 28)}” (${el.id || el.className || el.tagName}) wraps onto ${lines} lines with ${Math.round(free)}px unused beside it`); }
       return out; }, root);
+    // where the browser draws scroll bars over the content (as it does in these checks, in Firefox on Windows 11 and
+    // on macOS), nothing lies in the strip a bar widens into: no control, no text, and no text box's own text
+    const under = (root) => p.evaluate((root) => { const out = [], scope = document.querySelector(root), BAND = 14; if (!scope) return out;
+      const scrolls = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY);
+      for (const E of [scope, ...scope.querySelectorAll('*')]) { if (!E.offsetWidth || !scrolls(E)) continue; const s = getComputedStyle(E);
+        if (E.offsetWidth - E.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth) > 1) continue;      // this bar has room of its own
+        const name = E.id || E.dataset.k || E.getAttribute('aria-label') || E.tagName + '.' + String(E.className).split(' ')[0];
+        if (E.tagName === 'TEXTAREA') { if (parseFloat(s.paddingRight) < BAND) out.push(`${name}: its text can run under its scroll bar (only ${s.paddingRight} kept clear)`); continue; }
+        if (E.scrollHeight <= E.clientHeight + 1) continue;
+        const r = E.getBoundingClientRect(), right = r.left + E.clientLeft + E.clientWidth, x0 = right - BAND; let n = 0;
+        for (const k of E.querySelectorAll('*')) { if (n >= 3) break; if (!k.offsetParent) continue; let a = k.parentElement; while (a && a !== E && !scrolls(a)) a = a.parentElement; if (a !== E) continue;
+          const box = k.matches('button, input, select, textarea, .chip, .swatch, img, canvas, progress'); let rects = [];
+          if (box) rects = [k.getBoundingClientRect()]; else for (const t of k.childNodes) if (t.nodeType === 3 && t.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(t); rects.push(...g.getClientRects()); }
+          let cut = Infinity; for (let c = box ? k.parentElement : k; c && c !== E; c = c.parentElement) if (getComputedStyle(c).overflowX !== 'visible') cut = Math.min(cut, c.getBoundingClientRect().right);      // what an ellipsis or a clipped box hides is not there
+          rects = rects.map(q => ({ left: q.left, top: q.top, bottom: q.bottom, right: Math.min(q.right, cut), width: Math.min(q.right, cut) - q.left, height: q.height }));
+          const hit = rects.find(q => q.width > 1 && q.height > 1 && q.bottom > r.top + 1 && q.top < r.bottom - 1 && q.right > x0 + 1 && q.left < right);
+          if (hit) { n++; out.push(`${name}: ${k.id || k.dataset.k || (k.textContent || '').trim().slice(0, 20) || k.tagName} lies ${Math.round(hit.right - x0)}px under its scroll bar`); } } }
+      return out; }, root);
+    // every text is drawn at one of the page's five sizes (--fs-s, --fs-n, --fs, --fs-box, --fs-big in the style sheet)
+    const sized = (root) => p.evaluate((root) => { const out = [], scope = document.querySelector(root); if (!scope) return out;
+      const cs = getComputedStyle(document.documentElement), allowed = ['--fs-s', '--fs-n', '--fs', '--fs-box', '--fs-big'].map(v => parseFloat(cs.getPropertyValue(v)));
+      const seen = new Set(), note = (el, what) => { const f = parseFloat(getComputedStyle(el).fontSize); if (allowed.some(a => Math.abs(a - f) < 0.01)) return; const k = f + ' ' + (el.id || el.dataset.k || el.tagName + '.' + String(el.className).split(' ')[0]); if (!seen.has(k)) { seen.add(k); out.push(`${f}px: ${el.id || el.dataset.k || el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).split(' ')[0] : '')} “${what.trim().slice(0, 18)}”`); } };
+      const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.textContent.trim() || !el.offsetParent || el.closest('svg, script, style')) continue; note(el, n.textContent); }
+      for (const c of scope.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select')) if (c.offsetParent) note(c, c.value || c.placeholder || '');
+      return out; }, root);
+    const found5 = [], seen5 = new Set();
+    const found4 = [], seen4 = new Set();
     const found3 = [], seen3 = new Set();
     const seen2 = new Set(), say2 = async (what, root) => { const r = (await tight(root)).filter(x => !seen2.has(x)); r.forEach(x => seen2.add(x)); if (r.length) found.push(what + ': ' + r.join(' | '));
-      const n = (await narrow(root)).filter(x => !seen3.has(x)); n.forEach(x => seen3.add(x)); if (n.length) found3.push(what + ': ' + n.join(' | ')); };
+      const n = (await narrow(root)).filter(x => !seen3.has(x)); n.forEach(x => seen3.add(x)); if (n.length) found3.push(what + ': ' + n.join(' | '));
+      const z = (await sized(root)).filter(x => !seen5.has(x)); z.forEach(x => seen5.add(x)); if (z.length) found5.push(what + ': ' + z.join(' | '));
+      const u = (await under(root)).filter(x => !seen4.has(x)); u.forEach(x => seen4.add(x)); if (u.length) found4.push(what + ': ' + u.join(' | ')); };
     const openAll = () => p.evaluate(() => document.querySelectorAll('details').forEach(d => { if (d.offsetParent) d.open = true; }));
-    await go('tags'); if (W >= 1920) await say2('top bar', 'header'); await say2('files column', '#files');
+    await go('tags'); await p.evaluate(() => Datasetup.setSetting('hlGroups', Array.from({ length: 14 }, (_, i) => ({ name: 'Group ' + i, color: '#5aa9ff', words: 'one, two, three', on: true })))); await p.waitForTimeout(200);
+    if (W >= 1920) await say2('top bar', 'header'); await say2('files column', '#files');
+    for (const [what, root] of [['top bar', 'header'], ['status bar', 'footer'], ['image area', '#stage']]) { const z = (await sized(root)).filter(x => !seen5.has(x)); z.forEach(x => seen5.add(x)); if (z.length) found5.push(what + ': ' + z.join(' | ')); }
     for (const m of ['bPmImage', 'bPmBulk', 'bPmAuto', 'bPmCap']) { await p.click('#' + m); await p.waitForTimeout(300); await openAll(); await p.waitForTimeout(100); await say2('tab ' + m, '#tpanel'); }
     await p.keyboard.down('Control'); await p.click('#list .row:nth-child(2)').catch(() => {}); await p.keyboard.up('Control'); await p.waitForTimeout(300); await say2('tab Selected', '#tpanel');
     await go('masks'); await p.evaluate(() => document.querySelectorAll('#panel details').forEach(d => { d.open = true; })); await say2('masks panel', '#panel');
@@ -104,6 +135,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
       else if (id === 'popCap') for (const m of ['bCnServer', 'bCnLlama', 'bCnHf']) { await p.evaluate((m) => document.getElementById(m).click(), m); await p.waitForTimeout(80); await openAll(); await say2(id + ' ' + m, '#' + id); }
       else await say2(id, '#' + id); }
     ok(found.length === 0, `at ${W}×${H}, no control touches its neighbour: buttons, boxes and the texts beside them keep a gap (buttons joined into one aside; the top bar at 1920 wide and more)`, found);
+    ok(found5.length === 0, `at ${W}×${H}, every text is drawn at one of the page's five sizes`, found5);
+    ok(found4.length === 0, `at ${W}×${H}, nothing lies where a scroll bar drawn over the content would cover it`, found4);
     ok(found3.length === 0, `at ${W}×${H}, no text is squeezed into a narrow column beside unused room, and no text box is narrower than its place`, found3);
     await p.context().close();
   }

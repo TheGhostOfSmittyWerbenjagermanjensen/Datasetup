@@ -215,6 +215,11 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
   siguen en uso a su lado. Esc, la ✕ o el mismo botón lo devuelven a su sitio. Todos los cuadros que pueden contener
   mucho texto tienen el botón: entre ellos las instrucciones del generador de descripciones, las listas de Ajustes y
   los prompts para ComfyUI.
+- **Ctrl+F** con el cursor en uno de estos cuadros de texto abre una **barra de búsqueda** unida al borde inferior del
+  cuadro, que busca solo en ese cuadro (en cualquier otro lugar, Ctrl+F sigue siendo la búsqueda del navegador en la
+  página). Cada coincidencia se marca y se cuenta; Enter o F3 va a la siguiente, Mayús+Enter a la anterior, **Aa**
+  distingue mayúsculas y Esc cierra la barra. Con el cuadro abierto en el cuadro de texto emergente, la barra aparece
+  allí debajo de él.
 - Ctrl+Z y Ctrl+Y deshacen y rehacen en la casilla en la que se está escribiendo. Como ocurre con las máscaras,
   cada imagen conserva su texto sin guardar y su historial de deshacer mientras se miran otras.
 - Page Up y Page Down pasan a la imagen anterior y a la siguiente sin salir de la casilla.
@@ -228,9 +233,11 @@ de En lote (para etiquetas, no para descripciones). El filtro se deja como está
 
 - **Nada se rellena por sí solo.** Al seguir escribiendo, la lista acompaña; una etiqueta que no está en ninguna
   lista es válida.
-- **Tab** pone la sugerencia resaltada en lugar de lo escrito, las flechas arriba y abajo eligen otra, un clic
+- **Tab** o **Enter** pone la sugerencia resaltada en lugar de lo escrito, las flechas arriba y abajo eligen otra, un clic
   también sirve, y Esc retira la lista. Tras la última etiqueta de una casilla que admite varias, se añade una
-  coma para poder escribir la siguiente.
+  coma para poder escribir la siguiente. Una etiqueta escrita desde su primera letra justo delante de otra
+  (`tag1, |tag2`) también recibe sugerencias, y al aceptar una queda separada con una coma; escribir dentro de una
+  etiqueta que ya existe no sugiere nada.
 - **De dónde proceden las sugerencias.** Primero van las etiquetas que el dataset ya usa, con el número de
   imágenes en que están. Después van las etiquetas de una lista general, primero las más comunes, coloreadas por
   tipo (personaje, copyright, artista, meta, especie). Una etiqueta también se encuentra por sus otros nombres:
@@ -320,6 +327,8 @@ pelo en otro, y en un tercero las palabras que nunca deberían estar.
   grupo se cierra.
 - Una palabra coincide entera, con cualesquiera mayúsculas y minúsculas, y un espacio y un guion bajo cuentan
   como lo mismo: `long hair` también colorea `Long_Hair`, pero `hat` no colorea `hats`.
+- Arrastre un grupo por el asidero de su izquierda para subirlo o bajarlo; con el teclado sobre el asidero, las
+  flechas arriba y abajo hacen lo mismo.
 - La casilla de verificación desactiva un grupo sin perder sus palabras.
 - Los grupos se guardan con los ajustes.
 
@@ -617,7 +626,11 @@ tres formas:
   Un controlador anterior a CUDA 12.4, o un Python fuera de 3.10 a 3.14, se rechaza indicando el motivo. No hace
   falta instalar en el equipo ningún kit de herramientas de CUDA.
 - **Descargar el modelo de memoria** aparece mientras el auxiliar tiene un modelo cargado. Libera la memoria de
-  la tarjeta gráfica, por ejemplo antes de un entrenamiento; la siguiente descripción vuelve a cargar el modelo.
+  la tarjeta gráfica, por ejemplo antes de un entrenamiento; la siguiente descripción vuelve a cargar el modelo. Lo mismo
+  puede hacerse sin abrir este panel, con el botón ⏏ junto a **Configurar** en la pestaña de descripción automática. El
+  etiquetador y SAM tienen los suyos: ⏏ en la pestaña de etiquetado automático y en la barra de la herramienta Retocar
+  (el etiquetador y el modelo que borra comparten un proceso auxiliar), y **Descargar el modelo de memoria** en los
+  paneles de configuración del etiquetador y de SAM y en Ajustes. Un botón aparece atenuado mientras su modelo no está cargado.
 
 - **Un modelo safetensors:** para un modelo guardado como una carpeta de archivos safetensors, tal como se
   publica en Hugging Face. Indicar la carpeta principal de un programa cuyo Python tenga PyTorch y un
@@ -1343,6 +1356,12 @@ programa. Esta guía, la guía de SAM y el README también están en los tres id
 con ayuda de IA y no han sido revisadas por hablantes nativos: las correcciones son bienvenidas. Las etiquetas,
 las descripciones y los nombres de archivo nunca cambian por la elección del idioma. Cada idioma es un archivo de
 la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la página.
+
+**Ajustes → General → Tamaño del texto** fija el tamaño del texto principal de cada parte de la página, en
+píxeles (15 en los cuadros de etiquetas y de descripción de Esta imagen y Seleccionadas, 13 en lo demás, de origen); el
+resto de esa parte se escala con él. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
+el panel de máscaras. Y el divisor situado sobre la sección de resaltado puede arrastrarse en todas las pestañas para
+repartir el espacio entre la pestaña y el resaltado; un doble clic lo devuelve a su sitio.
 
 Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
 valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para

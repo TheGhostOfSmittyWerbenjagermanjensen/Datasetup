@@ -93,6 +93,30 @@ function applyTextLayout() {
   $('app').style.setProperty('--tw', clamp(S.tpanelW, 320, 1000) + 'px'); $('app').style.setProperty('--fw', clamp(S.filesW, 170, 900) + 'px');
   $('tagBox').style.height = clamp(S.tagBoxH, 60, 900) + 'px'; $('capBox').style.height = clamp(S.capBoxH, 60, 900) + 'px';
   $('allBox').style.height = clamp(S.allBoxH, 50, 600) + 'px'; $('someChips').style.height = clamp(S.someH, 60, 900) + 'px'; $('suggChips').style.height = clamp(S.autoH, 60, 900) + 'px';
+  for (const [id, key] of [['pmBulk', 'bulkH'], ['pmCap', 'capH']]) $(id).style.height = S[key] ? clamp(S[key], 120, 4000) + 'px' : '';      // 0: as tall as what is in it
+}
+/* The text size of each part of the page, set under Settings in pixels: [setting, the part, the size its main text
+   is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
+   in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
+   their proportion to it. */
+const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
+function applySizes() {
+  for (const [key, id, base] of SIZES) {
+    const v = clamp(Number(S[key]) || base, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+  }
+}
+/* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
+   scrolls inside it; the part below takes the rest. Never taller than what the tab holds. Double-click: as tall as that. */
+function dragFace(el, face, key) {
+  el.title = lt('Drag to resize. Double-click to put it back to its usual size.'); el.style.cursor = '';
+  el.addEventListener('dblclick', () => { setSetting(key, 0); });
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const z = parseFloat(face.style.zoom) || 1, from = e.clientY, was = face.offsetHeight, kept = face.style.height; face.style.height = ''; const most = face.scrollHeight; face.style.height = kept;
+    const move = (m) => { const h = clamp(Math.round(was + (m.clientY - from) / z), 120, most); S[key] = h >= most ? 0 : h; applyTextLayout(); };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); saveSettings(); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
 }
 /* Drag a divider: `key` is the setting it changes, `sign` which way the pointer makes it larger. */
 function dragSize(el, key, axis, sign, lo, hi) {
@@ -123,6 +147,7 @@ function wireTexts() {
   $('bHlAdd').onclick = addHlGroup; $('bHlOpen').onclick = () => hlAll(true); $('bHlShut').onclick = () => hlAll(false);
   $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
   dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
+  dragFace($('tgripBulk'), $('pmBulk'), 'bulkH'); dragFace($('tgripCapTab'), $('pmCap'), 'capH'); applySizes();
   dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
   applyTextLayout(); renderHl(); kindOptions(); wireColorPicker();
 }

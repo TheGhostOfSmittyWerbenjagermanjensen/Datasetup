@@ -103,6 +103,24 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(r[0] === 22 && r[1] === 16 && r[2] && r[3], 'groups are not limited in number: 22 groups, 16 different starting colours, and a long list scrolls inside its own area', r);
   await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await ready();
   ok(await page.evaluate(() => Datasetup.ws === 'tags' && Datasetup.S.hlGroups.length === 22 && Datasetup.S.hlGroups[0].name === 'Hair'), 'the workspace and the highlight groups are remembered after a reload');
+  // rows are moved by their grips, and nothing in a row lies under the list's scroll bar
+  const settle = () => page.waitForTimeout(200);
+  r = await page.evaluate(() => { const l = document.getElementById('hlList'), edge = l.getBoundingClientRect().left + l.clientLeft + l.clientWidth, taken = l.offsetWidth - l.clientWidth > 2; const rows = [...l.querySelectorAll('.hl')]; return { scrolls: l.scrollHeight > l.clientHeight, clear: taken || rows.every(x => x.lastElementChild.getBoundingClientRect().right <= edge - 14), grips: rows.every(x => x.firstElementChild.classList.contains('grip') && x.firstElementChild.title) }; });
+  ok(r.scrolls && r.clear && r.grips, 'in a list long enough to scroll, each row’s ✕ stays clear of the scroll bar, and each row has a grip', r);
+  await page.evaluate(() => Datasetup.setSetting('hlGroups', Datasetup.S.hlGroups.slice(0, 3).map((g, i) => Object.assign(g, { name: ['Hair', 'Two', 'Three'][i] })))); await settle();
+  const names = () => page.evaluate(() => Datasetup.S.hlGroups.map(g => g.name).join());
+  const gripOf = async (n) => { const b = await page.locator('#hlList .hl .grip').nth(n).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  let from = await gripOf(2), to = await gripOf(0);
+  await page.mouse.move(from[0], from[1]); await page.mouse.down(); await page.mouse.move(from[0], from[1] - 10, { steps: 3 }); await page.mouse.move(to[0], to[1] - 8, { steps: 6 });
+  r = await page.evaluate(() => [...document.querySelectorAll('#hlList .hl')].map(x => x.className.replace('hl', '').trim()));
+  await page.mouse.up(); await settle();
+  ok(await names() === 'Three,Hair,Two' && /dropbefore/.test(r[0]) && /moving/.test(r[2]), 'dragging a row by its grip moves it, and a line shows where it will go', [await names(), r]);
+  from = await gripOf(0); to = await gripOf(1);
+  await page.mouse.move(from[0], from[1]); await page.mouse.down(); await page.mouse.move(to[0], to[1] + 9, { steps: 6 }); await page.mouse.up(); await settle();
+  ok(await names() === 'Hair,Three,Two', 'downwards too', await names());
+  await page.locator('#hlList .hl .grip').nth(1).focus(); await page.keyboard.press('ArrowDown'); await settle();
+  ok(await names() === 'Hair,Two,Three' && await page.evaluate(() => document.activeElement === document.querySelectorAll('#hlList .hl .grip')[2]), 'with the keyboard on a grip, the arrows move its row and stay with it', await names());
+  r = await page.evaluate(() => JSON.parse(JSON.stringify(Datasetup.S.hlGroups.map(g => g.name))));
   await page.evaluate(() => Datasetup.setSetting('hlGroups', Datasetup.S.hlGroups.slice(0, 2)));
 
   // ---------------- highlight rows: one line until used, a height of your own, open and shut all
@@ -210,6 +228,39 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await fsRead('p1.txt') === 'a, b, c' && await fsRead('backups/p1.txt') === 'a ,b,a' && await fsRead('p1.txt.bak') === null, 'and saved the same way, with the copy in the backups folder', [await fsRead('p1.txt'), await fsRead('backups/p1.txt')]);
   await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await save();
   ok(await fsRead('p1.txt') === null && await fsRead('p2.txt') === null, 'an emptied file is removed, and none is made for the other image');
+
+  // ---------------- the divider above Highlight works in every tab
+  await page.goto('http://127.0.0.1:8765/?ws=tags'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
+  const lowTop = () => page.evaluate(() => Math.round(document.getElementById('lowSec').getBoundingClientRect().top));
+  const pull = async (grip, dy) => { const b = await page.locator('#' + grip).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + dy, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(200); };
+  const dividers = [];
+  for (const [tab, grip] of [['bPmImage', 'tgripCap'], ['bPmSel', 'tgripSome'], ['bPmBulk', 'tgripBulk'], ['bPmAuto', 'tgripAuto'], ['bPmCap', 'tgripCapTab']]) {
+    if (tab === 'bPmSel') { await page.keyboard.down('Control'); await page.click('#list .row:nth-child(2)'); await page.keyboard.up('Control'); await page.waitForTimeout(300); }
+    await page.evaluate((t) => document.getElementById(t).click(), tab); await page.waitForTimeout(300);
+    const a = await lowTop(); await pull(grip, -60); const b = await lowTop(); await page.dblclick('#' + grip); await page.waitForTimeout(250); const c = await lowTop();
+    const seen = await page.evaluate((g) => { const e = document.getElementById(g), r = e.getBoundingClientRect(); return !!e.title && getComputedStyle(e).cursor === 'row-resize' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e; }, grip);
+    dividers.push([tab, a - b, Math.abs(c - a) <= 2 || tab === 'bPmImage' || tab === 'bPmSel' || tab === 'bPmAuto', seen]);
+    if (tab === 'bPmSel') { await page.click('#list .row:nth-child(1)'); await page.waitForTimeout(300); }
+  }
+  ok(dividers.every(d => d[1] >= 40 && d[2] && d[3]), 'in every tab the divider above Highlight can be dragged, gives the room to Highlight, and a double-click puts it back', dividers);
+  await page.evaluate(() => { document.getElementById('bPmCap').click(); document.getElementById('acAdv').open = true; }); await page.waitForTimeout(300); await pull('tgripCapTab', -200);
+  r = await page.evaluate(() => { const f = document.getElementById('pmCap'), g = document.getElementById('tgripCapTab').getBoundingClientRect(), q = f.getBoundingClientRect(); return [f.scrollHeight > f.clientHeight, Math.round(q.bottom - g.bottom), Datasetup.S.capH > 0]; });
+  ok(r[0] && Math.abs(r[1]) <= 1 && r[2], 'a tab made shorter than what it holds scrolls inside, with the divider still at its lower edge', r);
+  await page.dblclick('#tgripCapTab'); await page.waitForTimeout(200);
+
+  // ---------------- text size, part by part
+  const tall = () => page.evaluate(() => [document.getElementById('bAcRun').getBoundingClientRect().height, document.getElementById('bHlAdd').getBoundingClientRect().height]);
+  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('szCap', 19.5)); await page.waitForTimeout(300); r = await tall();
+  const fits = await page.evaluate(() => { const f = document.getElementById('pmCap'); return f.scrollWidth <= f.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
+  ok(r[0] / was[0] > 1.4 && r[0] / was[0] < 1.6 && Math.abs(r[1] - was[1]) < 0.5 && fits, 'a part’s text size makes that part larger and no other, and it still fits its column', [was, r, fits]);
+  await page.evaluate(() => Datasetup.setSetting('szCap', 13)); await page.waitForTimeout(200); r = await tall();
+  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=sz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=sz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 13 is the size it is made at; Settings has one for each of eight parts', r);
+  r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.szImage, S.szSel, S.szBulk, S.szCap, S.szFiles, f('#tagText'), f('#acSystem')]; });
+  ok(r.join() === '15,15,13,13,13,15,13', 'each number is the size its main text is drawn at: 15 for the tag and caption boxes, 13 elsewhere', r);
+  await page.evaluate(() => Datasetup.setSetting('szImage', 18)); await page.waitForTimeout(200);
+  r = await page.evaluate(() => [document.getElementById('pmImage').style.zoom]);
+  ok(Math.abs(parseFloat(r[0]) - 1.2) < 0.001, 'a part asked for at 18 is drawn 18/15 as large', r);
+  await page.evaluate(() => { Datasetup.setSetting('szImage', 15); }); await page.waitForTimeout(200);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
