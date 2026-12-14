@@ -24,7 +24,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
     const m = await page.evaluate(() => { const p = document.getElementById('panel'), o = document.getElementById('opts'); return { panel: p.scrollHeight - p.clientHeight, optsH: o.offsetHeight, pageScroll: document.documentElement.scrollHeight - innerHeight }; });
     ok(m.panel <= 0 && m.pageScroll <= 0, `at ${w}×${h} the right panel fits without scrolling`, m);
   }
-  await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(250);     // the image is re-seated when the window changes size
+  await page.setViewportSize({ width: 1920, height: 1080 });     // the image is re-seated when the window changes size: wait until it rests
+  for (let was = '', n = 0; n < 40; n++) { await page.waitForTimeout(120); const now = JSON.stringify([await scr(0, 0), await scr(300, 250)]); if (now === was) break; was = now; }
 
   // ---------------- SAM inside a selection (this replaced the separate SAM box)
   await page.evaluate(() => { Datasetup.doc.mask.fill(0); Datasetup.setSetting('grey', 255); Datasetup.setSetting('samMode', 'add'); });
