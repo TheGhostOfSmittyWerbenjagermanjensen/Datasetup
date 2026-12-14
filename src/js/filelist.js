@@ -12,7 +12,9 @@ function buildList() {
     const c = document.createElement('canvas'); c.width = c.height = thumbPx();
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
     const tags = document.createElement('div'); tags.className = 'tags';
-    row.append(c, nm, tags); e.row = row; e.thumb = c;
+    const pk = document.createElement('input'); pk.type = 'checkbox'; pk.className = 'pk tk'; pk.title = lt('Select this image along with the others that are ticked, or take it out of the selection.'); pk.setAttribute('aria-label', e.rel);
+    pk.addEventListener('click', (ev) => { ev.stopPropagation(); rowClick(state.entries.indexOf(e), { ctrlKey: true }); paintPicked(); });
+    row.append(c, pk, nm, tags); e.row = row; e.thumb = c; e.pk = pk;
     row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
     row.addEventListener('contextmenu', (ev) => revealMenu(ev, e));
     list.append(row); thumbObserver.observe(row); updateRow(e);

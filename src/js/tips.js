@@ -229,6 +229,7 @@ const TIPS = {
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
   szImage: SZ_TIP_BOX, szSel: SZ_TIP_BOX, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
+  bPickAll: 'Select every image in the list, as filtered (Ctrl+A).', bPickNone: 'Go back to the one image that is open (Esc).',
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',

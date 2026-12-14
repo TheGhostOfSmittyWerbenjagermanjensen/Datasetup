@@ -66,7 +66,22 @@ function findClose(quiet) {
   $('findBar').hidden = true; document.body.append($('findBar'));
   if (!quiet && ta.offsetParent) { ta.focus(); if (hits.length && len) { ta.setSelectionRange(hits[at], hits[at] + len); } }
 }
+const ICON_FIND = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>';
+/* A button for the find bar above each box, beside its Copy button where it has one: in the row of buttons over the
+   box, or under it (the live feed), or else at the end of the line of words that stands over it. */
+function findButtons() {
+  for (const wrap of document.querySelectorAll('.haxbtn')) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ic findbtn'; b.innerHTML = ICON_FIND; b.title = lt('Find in this box (Ctrl+F).');
+    b.onclick = () => { if (find && find.wrap === wrap) { findClose(); return; } bigField(wrap).focus(); findOpen(wrap); };
+    const over = wrap.previousElementSibling, under = wrap.nextElementSibling;
+    if (over && over.classList.contains('thead')) { const c = over.querySelector('.cpy, #bTagCopy, #bCapCopy'); if (c) c.before(b); else over.append(b); }
+    else if (under && under.classList.contains('brow') && under.querySelector('.cpy')) under.querySelector('.cpy').before(b);
+    else if (over && (over.classList.contains('lbl') || over.classList.contains('note'))) { b.classList.add('afloat'); over.prepend(b); }
+    else { const row = document.createElement('div'); row.className = 'thead'; const g = document.createElement('span'); g.className = 'note'; row.append(g, b); wrap.before(row); }
+  }
+}
 function wireFind() {
+  findButtons();
   // before the browser's own search, and before anything else that listens for keys
   window.addEventListener('keydown', (e) => {
     const f = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f';

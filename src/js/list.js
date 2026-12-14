@@ -28,7 +28,8 @@ function pickAll() {
 function pickOnly() { const c = curEntry(); picked.clear(); if (c) picked.add(c.rel); showAll = false; paintPicked(); }
 function paintPicked() {
   const many = manyPicked();
-  for (const e of state.entries) if (e.row) { e.row.classList.toggle('sel', many && picked.has(e.rel)); e.row.classList.toggle('cur', e === curEntry()); }
+  for (const e of state.entries) if (e.row) { e.row.classList.toggle('sel', many && picked.has(e.rel)); e.row.classList.toggle('cur', e === curEntry()); if (e.pk) e.pk.checked = picked.has(e.rel); }
+  $('bPickNone').disabled = !many;
   const bar = $('selBar'); bar.hidden = !many;
   if (many) {
     const list = pickedEntries(), at = list.indexOf(curEntry());

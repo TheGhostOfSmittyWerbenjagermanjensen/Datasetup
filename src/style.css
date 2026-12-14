@@ -422,3 +422,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .finding>textarea,.finding.tbox{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .fmarks{position:absolute;box-sizing:border-box;margin:0;border:0 solid transparent;overflow:hidden;pointer-events:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word}
 .fmarks mark{background:#ffc83c55;color:transparent;border-radius:2px} .fmarks mark.now{background:#ffa828b0;box-shadow:0 0 0 1px #ffb454}
+/* the tick box on a file row: over the corner of its thumbnail, in the list and in the grid */
+#list .row{position:relative} .row .pk{position:absolute;left:3px;top:3px;margin:0;width:15px;height:15px;z-index:1;opacity:.55;cursor:pointer;accent-color:var(--accent)}
+.row:hover .pk,.row .pk:checked,.row .pk:focus-visible{opacity:1}
+.findbtn.afloat{float:right;margin:0 0 2px 8px;padding:3px 5px}

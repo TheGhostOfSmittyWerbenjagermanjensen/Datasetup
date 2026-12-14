@@ -90,7 +90,8 @@ whole folder is slow, as on a network drive, switch this off under Settings → 
 
 In Tags & captions, several images can be chosen together:
 
-- **Ctrl-click** adds an image to the selection or takes it out. **Shift-click** selects a range. **Ctrl+A**
+- The **tick box** on an image's thumbnail, or **Ctrl-click**, adds it to the selection or takes it out. Two buttons
+  above the list select every image and go back to one. **Shift-click** selects a range. **Ctrl+A**
   selects every image the list is showing. A plain click, or Esc, goes back to one image.
 - The image on screen is always one of the selected. A bar above it says which, and its arrows and the arrow
   keys step through the selected images only.
@@ -202,7 +203,7 @@ nothing is written until you save, and each action is one step for Undo.
   box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕
   or the button again puts it back. Every box that can hold a lot of text has the button: the instructions for
   the captioner, the lists in Settings and the prompts for ComfyUI among them.
-- **Ctrl+F** with the cursor in one of these text boxes opens a **find bar** joined to the box's lower edge, which
+- **Ctrl+F** with the cursor in one of these text boxes, or the magnifier button above the box, opens a **find bar** joined to the box's lower edge, which
   searches that box alone (anywhere else, Ctrl+F is still the browser's search of the page). Every match is marked
   and counted; Enter or F3 goes to the next, Shift+Enter to the one before, **Aa** matches capitals exactly, and Esc
   closes the bar. With the box open in the pop-up text box, the bar sits under it there.
@@ -313,7 +314,7 @@ there in a third.
 - **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
   to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
 - **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
-  chip only chooses it, and Ctrl-click chooses several. A bar then appears with buttons: add to the images that
+  chip only chooses it, and clicking others chooses them too (a second click lets one go, and the ✕ on the bar all). A bar then appears with buttons: add to the images that
   lack them, remove from those that have them, rename (one tag only), or filter the list by them. Each button
   says how many images it would change; the cross chooses none.
 
@@ -523,7 +524,7 @@ and each can be yours or one Datasetup fetches:
   percentage where it has one. These are either things only you know (a trigger word, a name) or possible
   mistakes.
 
-A click chooses a chip and Ctrl-click chooses several. Buttons then act on the chosen tags:
+A click chooses a chip, and clicks on others choose them too. Buttons then act on the chosen tags:
 
 - **Add to this image**, or **Remove from this image** for tags of the file.
 - **Not for this image** leaves a suggestion out of this image only. Add new tags and Replace tags skip it here.

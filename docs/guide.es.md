@@ -94,7 +94,8 @@ Ajustes → Visualización.
 
 En Etiquetas & descripciones se pueden elegir varias imágenes a la vez:
 
-- **Ctrl + clic** añade una imagen a la selección o la saca de ella. **Shift + clic** selecciona un intervalo.
+- La **casilla** sobre la miniatura de una imagen, o **Ctrl + clic**, la añade a la selección o la saca de ella. Dos
+  botones sobre la lista seleccionan todas las imágenes y vuelven a una sola. **Shift + clic** selecciona un intervalo.
   **Ctrl+A** selecciona todas las imágenes que muestra la lista. Un clic normal, o Esc, vuelve a una sola imagen.
 - La imagen en pantalla es siempre una de las seleccionadas. Una barra sobre ella indica cuál, y sus flechas y
   las teclas de flecha recorren solo las imágenes seleccionadas.
@@ -215,7 +216,7 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
   siguen en uso a su lado. Esc, la ✕ o el mismo botón lo devuelven a su sitio. Todos los cuadros que pueden contener
   mucho texto tienen el botón: entre ellos las instrucciones del generador de descripciones, las listas de Ajustes y
   los prompts para ComfyUI.
-- **Ctrl+F** con el cursor en uno de estos cuadros de texto abre una **barra de búsqueda** unida al borde inferior del
+- **Ctrl+F** con el cursor en uno de estos cuadros de texto, o el botón de la lupa sobre el cuadro, abre una **barra de búsqueda** unida al borde inferior del
   cuadro, que busca solo en ese cuadro (en cualquier otro lugar, Ctrl+F sigue siendo la búsqueda del navegador en la
   página). Cada coincidencia se marca y se cuenta; Enter o F3 va a la siguiente, Mayús+Enter a la anterior, **Aa**
   distingue mayúsculas y Esc cierra la barra. Con el cuadro abierto en el cuadro de texto emergente, la barra aparece
@@ -338,7 +339,8 @@ pelo en otro, y en un tercero las palabras que nunca deberían estar.
   seleccionadas. Escribir una etiqueta y pulsar Enter para añadirla a todas; eliminar una para quitarla de todas;
   cambiar una para renombrarla en su sitio. Esc abandona la edición.
 - **Etiquetas en algunas** muestra el resto como fichas, cada una con el número de imágenes seleccionadas que la
-  tienen. Un clic en una ficha solo la elige, y Ctrl + clic elige varias. Aparece entonces una barra con botones:
+  tienen. Un clic en una ficha solo la elige, y un clic en otras las elige también (un segundo clic suelta una, y la ✕ de la
+  barra, todas). Aparece entonces una barra con botones:
   añadir a las imágenes que no las tienen, quitar de las que las tienen, renombrar (una sola etiqueta) o filtrar
   la lista por ellas. Cada botón indica cuántas imágenes cambiaría; la cruz no elige ninguna.
 
@@ -569,7 +571,7 @@ y cada una puede ser propia o una que Datasetup descargue:
   porcentaje donde lo tiene. Son o bien cosas que solo sabe el usuario (una palabra de activación, un nombre) o
   bien posibles errores.
 
-Un clic elige una ficha y Ctrl + clic elige varias. Los botones actúan entonces sobre las etiquetas elegidas:
+Un clic elige una ficha, y los clics en otras las eligen también. Los botones actúan entonces sobre las etiquetas elegidas:
 
 - **Añadir a esta imagen**, o **Quitar de esta imagen** para las etiquetas del archivo.
 - **No para esta imagen** excluye una sugerencia solo de esta imagen. Añadir las nuevas y Sustituir etiquetas la

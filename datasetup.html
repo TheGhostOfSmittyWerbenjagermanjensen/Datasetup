@@ -457,6 +457,10 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .finding>textarea,.finding.tbox{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .fmarks{position:absolute;box-sizing:border-box;margin:0;border:0 solid transparent;overflow:hidden;pointer-events:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word}
 .fmarks mark{background:#ffc83c55;color:transparent;border-radius:2px} .fmarks mark.now{background:#ffa828b0;box-shadow:0 0 0 1px #ffb454}
+/* the tick box on a file row: over the corner of its thumbnail, in the list and in the grid */
+#list .row{position:relative} .row .pk{position:absolute;left:3px;top:3px;margin:0;width:15px;height:15px;z-index:1;opacity:.55;cursor:pointer;accent-color:var(--accent)}
+.row:hover .pk,.row .pk:checked,.row .pk:focus-visible{opacity:1}
+.findbtn.afloat{float:right;margin:0 0 2px 8px;padding:3px 5px}
 </style>
 </head>
 <body>
@@ -569,7 +573,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="bar">
     <span class="seg"><button id="bList" class="ic on"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bGrid" class="ic"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/> <rect width="7" height="7" x="14" y="3" rx="1"/> <rect width="7" height="7" x="14" y="14" rx="1"/> <rect width="7" height="7" x="3" y="14" rx="1"/></svg></button></span>
     <input type="range" id="gridSize" data-k="gridSize" min="56" max="320" step="4" aria-label="Thumbnail size">
-    <span class="grow"></span><span id="sortSplit"><button id="bSort" class="ic"><svg viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/> <path d="M7 20V4"/> <path d="m21 8-4-4-4 4"/> <path d="M17 4v16"/></svg></button><span id="sortMenu" hidden><span id="sortSep"></span><button id="bSortRev">Reversed</button></span></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
+    <span class="grow"></span><button id="bPickAll" class="ic tk"><svg viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/> <path d="m3 7 2 2 4-4"/> <path d="M13 6h8"/> <path d="M13 12h8"/> <path d="M13 18h8"/></svg></button><button id="bPickNone" class="ic tk" disabled><svg viewBox="0 0 24 24"><rect x="3" y="5" width="6" height="6" rx="1"/> <path d="m3 17 2 2 4-4"/> <path d="M13 6h8"/> <path d="M13 12h8"/> <path d="M13 18h8"/> <path d="M2 22 22 2"/></svg></button><span id="sortSplit"><button id="bSort" class="ic"><svg viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/> <path d="M7 20V4"/> <path d="m21 8-4-4-4 4"/> <path d="M17 4v16"/></svg></button><span id="sortMenu" hidden><span id="sortSep"></span><button id="bSortRev">Reversed</button></span></span><button id="bOverview" class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg></button>
   </div>
   <div class="bar">
     <input id="fText" type="text" placeholder="Filter by name">
@@ -1781,7 +1785,9 @@ function buildList() {
     const c = document.createElement('canvas'); c.width = c.height = thumbPx();
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = e.rel; nm.title = e.rel;
     const tags = document.createElement('div'); tags.className = 'tags';
-    row.append(c, nm, tags); e.row = row; e.thumb = c;
+    const pk = document.createElement('input'); pk.type = 'checkbox'; pk.className = 'pk tk'; pk.title = lt('Select this image along with the others that are ticked, or take it out of the selection.'); pk.setAttribute('aria-label', e.rel);
+    pk.addEventListener('click', (ev) => { ev.stopPropagation(); rowClick(state.entries.indexOf(e), { ctrlKey: true }); paintPicked(); });
+    row.append(c, pk, nm, tags); e.row = row; e.thumb = c; e.pk = pk;
     row.addEventListener('click', (ev) => rowClick(state.entries.indexOf(e), ev));
     row.addEventListener('contextmenu', (ev) => revealMenu(ev, e));
     list.append(row); thumbObserver.observe(row); updateRow(e);
@@ -4151,7 +4157,8 @@ function pickAll() {
 function pickOnly() { const c = curEntry(); picked.clear(); if (c) picked.add(c.rel); showAll = false; paintPicked(); }
 function paintPicked() {
   const many = manyPicked();
-  for (const e of state.entries) if (e.row) { e.row.classList.toggle('sel', many && picked.has(e.rel)); e.row.classList.toggle('cur', e === curEntry()); }
+  for (const e of state.entries) if (e.row) { e.row.classList.toggle('sel', many && picked.has(e.rel)); e.row.classList.toggle('cur', e === curEntry()); if (e.pk) e.pk.checked = picked.has(e.rel); }
+  $('bPickNone').disabled = !many;
   const bar = $('selBar'); bar.hidden = !many;
   if (many) {
     const list = pickedEntries(), at = list.indexOf(curEntry());
@@ -4478,11 +4485,10 @@ function renderChips(box, list, total, which, find, sort, none) {
     const b = document.createElement('button'); b.className = 'chip' + (pick.has(o.key) ? ' on' : ''); b.dataset.key = o.key;
     const c = chipColor(o.label); if (c) b.style.color = c;
     b.append(o.label); const i = document.createElement('i'); i.textContent = o.badge || (which === 'some' ? `${o.n}/${total}` : o.n); b.append(i);
-    b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, Ctrl-click to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, Ctrl-click to choose several, then use a button below.', { label: o.label, count: o.n });
+    b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, click others to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, click others to choose several, then use a button below.', { label: o.label, count: o.n });
     if (which === 'some' || which === 'data') b.addEventListener('contextmenu', (e) => chipMenu(e, o.label));
     b.onclick = (e) => {
-      if (e.ctrlKey || e.metaKey) { if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key); }
-      else { const only = pick.size === 1 && pick.has(o.key); pick.clear(); if (!only) pick.add(o.key); }
+      if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key);      // each click adds a chip to the choice or takes it out; the ✕ beside the buttons chooses none
       showPanels();
     };
     box.append(b);
@@ -4499,7 +4505,9 @@ function actBar(el, chosen, note, buttons) {
   const x = document.createElement('button'); x.className = 'ic2'; x.innerHTML = ICON_X; x.title = lt('Choose none.'); x.onclick = () => { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); };
   head.append(b, n, x); el.append(head);
   const row = document.createElement('div'); row.className = 'actrow';
-  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const btn = document.createElement('button'); btn.textContent = label; btn.title = tip; if (primary) btn.className = 'primary'; btn.onclick = fn; row.append(btn); }
+  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const btn = document.createElement('button'); btn.textContent = label; btn.title = tip; if (primary) btn.className = 'primary';
+    btn.onclick = async () => { try { await fn(); } finally { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); } };      // what was chosen has been used: the next click starts a new choice
+    row.append(btn); }
   el.append(row);
 }
 function filterBy(labels) {
@@ -4703,7 +4711,7 @@ function drawAuto() {
   const fresh = list ? list.filter(o => !have.has(o.key)) : [], keys = new Set((list || []).map(o => o.key));
   const score = new Map(((cur && sugg.get(cur.rel)) || []).map(([name, p]) => [normText(fmtTag(name)), p]));
   const only = list ? [...have].filter(([k]) => !keys.has(k)).map(([k, label]) => ({ label, key: k, n: score.get(k) || 0 })) : [];
-  for (const o of fresh) { o.badge = pct(o.n); o.tip = o.kind === 'c' ? ltf('The tagger is {sure} sure of “{tag}” (a character), and it is not in the tag file. Click to choose it, Ctrl-click to choose several, then use a button below.', { sure: pct(o.n), tag: o.label }) : o.kind !== 'g' && o.kind !== 'r' ? ltf('The tagger is {sure} sure of “{tag}” ({kind}), and it is not in the tag file. Click to choose it, Ctrl-click to choose several, then use a button below.', { sure: pct(o.n), tag: o.label, kind: o.kind }) : ltf('The tagger is {sure} sure of “{tag}”, and it is not in the tag file. Click to choose it, Ctrl-click to choose several, then use a button below.', { sure: pct(o.n), tag: o.label }); }
+  for (const o of fresh) { o.badge = pct(o.n); o.tip = o.kind === 'c' ? ltf('The tagger is {sure} sure of “{tag}” (a character), and it is not in the tag file. Click to choose it, click others to choose several, then use a button below.', { sure: pct(o.n), tag: o.label }) : o.kind !== 'g' && o.kind !== 'r' ? ltf('The tagger is {sure} sure of “{tag}” ({kind}), and it is not in the tag file. Click to choose it, click others to choose several, then use a button below.', { sure: pct(o.n), tag: o.label, kind: o.kind }) : ltf('The tagger is {sure} sure of “{tag}”, and it is not in the tag file. Click to choose it, click others to choose several, then use a button below.', { sure: pct(o.n), tag: o.label }); }
   for (const o of only) { o.badge = o.n ? pct(o.n) : '–'; o.tip = o.n ? ltf('“{tag}” is in the tag file, but the tagger is only {sure} sure of it. Click to choose it, then use a button below.', { tag: o.label, sure: pct(o.n) }) : ltf('“{tag}” is in the tag file, but the tagger does not suggest it. Click to choose it, then use a button below.', { tag: o.label }); }
   $('suggInfo').textContent = list ? ltf('{fresh} new · {have} already in the file', { fresh: fresh.length, have: list.length - fresh.length }) : '';
   $('onlyInfo').textContent = list ? String(only.length) : '';
@@ -8072,7 +8080,22 @@ function findClose(quiet) {
   $('findBar').hidden = true; document.body.append($('findBar'));
   if (!quiet && ta.offsetParent) { ta.focus(); if (hits.length && len) { ta.setSelectionRange(hits[at], hits[at] + len); } }
 }
+const ICON_FIND = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>';
+/* A button for the find bar above each box, beside its Copy button where it has one: in the row of buttons over the
+   box, or under it (the live feed), or else at the end of the line of words that stands over it. */
+function findButtons() {
+  for (const wrap of document.querySelectorAll('.haxbtn')) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ic findbtn'; b.innerHTML = ICON_FIND; b.title = lt('Find in this box (Ctrl+F).');
+    b.onclick = () => { if (find && find.wrap === wrap) { findClose(); return; } bigField(wrap).focus(); findOpen(wrap); };
+    const over = wrap.previousElementSibling, under = wrap.nextElementSibling;
+    if (over && over.classList.contains('thead')) { const c = over.querySelector('.cpy, #bTagCopy, #bCapCopy'); if (c) c.before(b); else over.append(b); }
+    else if (under && under.classList.contains('brow') && under.querySelector('.cpy')) under.querySelector('.cpy').before(b);
+    else if (over && (over.classList.contains('lbl') || over.classList.contains('note'))) { b.classList.add('afloat'); over.prepend(b); }
+    else { const row = document.createElement('div'); row.className = 'thead'; const g = document.createElement('span'); g.className = 'note'; row.append(g, b); wrap.before(row); }
+  }
+}
 function wireFind() {
+  findButtons();
   // before the browser's own search, and before anything else that listens for keys
   window.addEventListener('keydown', (e) => {
     const f = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f';
@@ -8452,6 +8475,7 @@ const TIPS = {
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
   szImage: SZ_TIP_BOX, szSel: SZ_TIP_BOX, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
+  bPickAll: 'Select every image in the list, as filtered (Ctrl+A).', bPickNone: 'Go back to the one image that is open (Esc).',
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
@@ -8590,7 +8614,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

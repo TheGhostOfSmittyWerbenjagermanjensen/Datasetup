@@ -100,11 +100,10 @@ function renderChips(box, list, total, which, find, sort, none) {
     const b = document.createElement('button'); b.className = 'chip' + (pick.has(o.key) ? ' on' : ''); b.dataset.key = o.key;
     const c = chipColor(o.label); if (c) b.style.color = c;
     b.append(o.label); const i = document.createElement('i'); i.textContent = o.badge || (which === 'some' ? `${o.n}/${total}` : o.n); b.append(i);
-    b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, Ctrl-click to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, Ctrl-click to choose several, then use a button below.', { label: o.label, count: o.n });
+    b.title = o.tip || ltn(total, '“{label}” is on {count} of {n} image. Click to choose it, click others to choose several, then use a button below.', '“{label}” is on {count} of {n} images. Click to choose it, click others to choose several, then use a button below.', { label: o.label, count: o.n });
     if (which === 'some' || which === 'data') b.addEventListener('contextmenu', (e) => chipMenu(e, o.label));
     b.onclick = (e) => {
-      if (e.ctrlKey || e.metaKey) { if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key); }
-      else { const only = pick.size === 1 && pick.has(o.key); pick.clear(); if (!only) pick.add(o.key); }
+      if (pick.has(o.key)) pick.delete(o.key); else pick.add(o.key);      // each click adds a chip to the choice or takes it out; the ✕ beside the buttons chooses none
       showPanels();
     };
     box.append(b);
@@ -121,7 +120,9 @@ function actBar(el, chosen, note, buttons) {
   const x = document.createElement('button'); x.className = 'ic2'; x.innerHTML = ICON_X; x.title = lt('Choose none.'); x.onclick = () => { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); };
   head.append(b, n, x); el.append(head);
   const row = document.createElement('div'); row.className = 'actrow';
-  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const btn = document.createElement('button'); btn.textContent = label; btn.title = tip; if (primary) btn.className = 'primary'; btn.onclick = fn; row.append(btn); }
+  for (const [label, tip, fn, primary] of buttons) { if (!label) continue; const btn = document.createElement('button'); btn.textContent = label; btn.title = tip; if (primary) btn.className = 'primary';
+    btn.onclick = async () => { try { await fn(); } finally { for (const k in chipPick) if (el.id.startsWith(k)) chipPick[k].clear(); showPanels(); } };      // what was chosen has been used: the next click starts a new choice
+    row.append(btn); }
   el.append(row);
 }
 function filterBy(labels) {
