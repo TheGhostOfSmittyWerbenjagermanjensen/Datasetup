@@ -42,6 +42,21 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(await val() === START, 'without Alt, dragging selects text as in any text box');
   ok(read('01_jagged.txt') === START, 'nothing is written by moving tags');
 
+  // ---------------- selected tags dragged with no key held
+  const pick = (from, to) => page.evaluate(([f, t]) => { const ta = document.getElementById('tagText'), tags = Datasetup.tagRects(), a = tags.find(x => x.text === f), b = tags.find(x => x.text === t); ta.focus(); ta.setSelectionRange(a.start, b.end); }, [from, to]);
+  const plainDrag = async (from, to, side, mid) => { const p0 = await at(from), p1 = await at(to, side); await page.mouse.move(p0[0], p0[1]); await page.mouse.down(); await page.mouse.move(p0[0] + 6, p0[1] + 2, { steps: 2 }); await page.mouse.move((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, { steps: 4 }); await page.mouse.move(p1[0], p1[1], { steps: 4 }); if (mid) await mid(); await page.mouse.up(); await page.waitForTimeout(200); };
+  const before = await list(), names = [before[5], before[6], before[1]];
+  u = await undoN(); await pick(names[0], names[1]);
+  let barSeen = null;
+  await plainDrag(names[0], names[2], 0.1, async () => { barSeen = await page.evaluate(() => !document.getElementById('tagBar').hidden); });
+  r = await list();
+  ok(barSeen && r.length === before.length && r[1] === names[0] && r[2] === names[1] && r[3] === names[2] && !/,,|, ,|  /.test(await val()), 'selected tags dragged with no key held move as whole tags, with a bar showing where, and the commas come out right', [r.slice(0, 5), barSeen]);
+  ok(await undoN() === u + 1, 'as one step for Undo');
+  await page.keyboard.press('Control+z'); ok((await list()).join() === before.join(), 'which Undo takes back');
+  await page.evaluate(() => { const ta = document.getElementById('tagText'), t = Datasetup.tagRects()[5]; ta.focus(); ta.setSelectionRange(t.start + 1, t.end - 1); });
+  ok(await page.evaluate(() => { const ta = document.getElementById('tagText'); const ev = new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }); ta.dispatchEvent(ev); const mine = document.getElementById('tagBox').classList.contains('moving'); ta.dispatchEvent(new DragEvent('dragend', { bubbles: true })); return !mine; }), 'a selection inside one tag is left to the browser, to move part of a tag’s wording');
+  await page.evaluate(() => { const ta = document.getElementById('tagText'); ta.setSelectionRange(0, 0); });
+
   // ---------------- one per line
   await page.evaluate(() => Datasetup.setSetting('tagBoxH', 420)); await page.click('#bTagLines');
   const rows = () => page.evaluate(() => [...document.querySelectorAll('#tagLines .tl:not(.add) input')].map(i => i.value));

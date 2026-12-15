@@ -68,7 +68,7 @@ const TIPS = {
   bTagCopy: 'Copy this image’s tags.',
   bAllCopy: 'Copy the tags that all the selected images have.', bAcSysCopy: 'Copy the instructions.', bAcUserCopy: 'Copy the request.', bAcNewCopy: 'Copy the caption the model wrote.', bAcNowCopy: 'Copy the caption this image has now.', bAcLiveCopy: 'Copy everything in the live feed.',
   acOneLine: 'Join what the model writes into one line: line breaks and blank lines between paragraphs become single spaces. Most trainers read a caption file as one line, and some take each line as a caption of its own.',
-  bTagLines: 'Show the tags one per line, each with a grip to drag it by, or back as one box of text. In the box, hold Alt and drag a tag to move it; with text selected, every tag the selection touches moves.', bCapCopy: 'Copy this image’s caption.',
+  bTagLines: 'Show the tags one per line, each with a grip to drag it by, or back as one box of text. In the box, hold Alt and drag a tag to move it, or select whole tags and drag the selection; every tag the selection touches moves.', bCapCopy: 'Copy this image’s caption.',
   bHlAdd: 'Add a group of words to colour in the tags and the caption.',
   sysPicker: 'Choose colours in the operating system’s own colour picker instead of Datasetup’s. It is also used by itself if Datasetup’s picker cannot be shown.',
   bHlOpen: 'Open every group’s words in full.', bHlShut: 'Shut every group’s words to one line. A group still opens while you type in it.',

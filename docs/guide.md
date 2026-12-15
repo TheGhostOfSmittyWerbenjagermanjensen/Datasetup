@@ -266,6 +266,9 @@ later. It can be combined with the other filters. The switch is there only while
 - **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
   you are over its first half, after it over its second. With text selected, every tag the selection touches
   moves together. Esc cancels. The tags are then written with one separator between them.
+- **Without a key:** select one or more whole tags and drag the selection, as you would drag text anywhere. It
+  lands between tags in the same way, with the commas put right. A selection inside one tag is still moved as plain
+  text, for rewording a tag.
 - **One per line:** the button beside the copy button shows the same tags as a list, one line each. Drag a line
   by its grip to move it; held at the top or bottom edge, the list scrolls. Type in a line to change the tag, press Enter for a new line after it, and empty a line
   to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.

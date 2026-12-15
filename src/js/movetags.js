@@ -26,6 +26,20 @@ function setTagText(text, caret) {
   onTextInput('tags'); T.at = 0;
 }
 let tagDrag = null, altUsed = false;
+/* Selected text dragged the usual way, with no key held. The browser would move just those characters, leaving the
+   commas and spaces wherever they fall. When the selection holds at least one whole tag, the drag is taken as a move
+   of the tags it touches, and lands as Alt-drag does: between tags, with the commas put right. A selection inside
+   one tag is left to the browser, to move part of a tag's wording. */
+let tagDrop = null;
+function tagDropStart(e) {
+  const ta = $('tagText'), s0 = ta.selectionStart, s1 = ta.selectionEnd; tagDrop = null;
+  if (ta.readOnly || s1 <= s0) return;
+  const tags = tagRects(); if (!tags.some(t => t.start >= s0 && t.end <= s1)) return;
+  const a = tags.findIndex(t => t.end > s0), b = tags.length - 1 - [...tags].reverse().findIndex(t => t.start < s1);
+  tagDrop = { tags, a, b, at: -1 }; $('tagBox').classList.add('moving');
+  try { e.dataTransfer.effectAllowed = 'copyMove'; } catch (err) {}
+}
+function tagDropEnd() { if (!tagDrop) return; tagDrop = null; $('tagBar').hidden = true; $('tagBox').classList.remove('moving'); }
 /* Hold Alt and drag a tag to another place in the box. With text selected, every tag the selection touches moves. */
 function tagDragStart(e) {
   const ta = $('tagText'); if (!e.altKey || e.button !== 0 || ta.readOnly) return;
@@ -38,15 +52,15 @@ function tagDragStart(e) {
   ta.setPointerCapture(e.pointerId); $('tagBox').classList.add('moving'); tagDragMove(e);
 }
 function tagDragMove(e) {
-  if (!tagDrag) return;
-  const { tags } = tagDrag, bar = $('tagBar'), box = $('tagBox').getBoundingClientRect();
+  const drag = tagDrag || tagDrop; if (!drag) return;
+  const { tags } = drag, bar = $('tagBar'), box = $('tagBox').getBoundingClientRect();
   let best = null;
   for (let i = 0; i < tags.length; i++) for (const q of tags[i].rects) {
     const dy = e.clientY < q.top ? q.top - e.clientY : e.clientY > q.bottom ? e.clientY - q.bottom : 0, dx = e.clientX < q.left ? q.left - e.clientX : e.clientX > q.right ? e.clientX - q.right : 0, d = dy * 1000 + dx;
     if (!best || d < best.d) best = { d, i, q, after: e.clientX > (q.left + q.right) / 2 };
   }
   if (!best) return;
-  tagDrag.at = best.i + (best.after ? 1 : 0);
+  drag.at = best.i + (best.after ? 1 : 0);
   const q = best.q; bar.hidden = false;
   bar.style.left = Math.round((best.after ? q.right + 2 : q.left - 3) - box.left) + 'px'; bar.style.top = Math.round(q.top - box.top) + 'px'; bar.style.height = Math.round(q.height) + 'px';
 }
@@ -55,7 +69,13 @@ function tagDragEnd(e, cancel) {
   const { tags, a, b, at } = tagDrag, ta = $('tagText');
   tagDrag = null; $('tagBar').hidden = true; $('tagBox').classList.remove('moving');
   try { ta.releasePointerCapture(e.pointerId); } catch (err) {}
-  if (cancel || at < 0 || (at >= a && at <= b + 1)) return;            // dropped on itself: nothing moves
+  if (cancel) return;
+  tagMoved(tags, a, b, at);
+}
+/* Tags a to b of `tags` put before tag `at`, as one step for Undo. */
+function tagMoved(tags, a, b, at) {
+  const ta = $('tagText');
+  if (at < 0 || (at >= a && at <= b + 1)) return;            // dropped on itself: nothing moves
   const names = tags.map(t => t.text), moved = names.slice(a, b + 1), rest = names.slice(0, a).concat(names.slice(b + 1)), to = at > b ? at - moved.length : at;
   rest.splice(to, 0, ...moved);
   const text = joinTags(rest), caret = joinTags(rest.slice(0, to + moved.length)).length;
@@ -142,6 +162,11 @@ function lineDrag(e, r) {
 }
 function wireMoves() {
   const ta = $('tagText');
+  ta.addEventListener('dragstart', tagDropStart);
+  ta.addEventListener('dragover', (e) => { if (!tagDrop) return; e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (err) {} tagDragMove(e); });
+  ta.addEventListener('drop', (e) => { if (!tagDrop) return; e.preventDefault(); const { tags, a, b, at } = tagDrop; tagDropEnd(); tagMoved(tags, a, b, at); });
+  ta.addEventListener('dragend', tagDropEnd);
+  ta.addEventListener('beforeinput', (e) => { if (tagDrop && (e.inputType === 'deleteByDrag' || e.inputType === 'insertFromDrop')) e.preventDefault(); });      // the browser's own move of the characters
   ta.addEventListener('pointerdown', tagDragStart); ta.addEventListener('pointermove', tagDragMove);
   ta.addEventListener('pointerup', (e) => tagDragEnd(e, false)); ta.addEventListener('pointercancel', (e) => tagDragEnd(e, true));
   window.addEventListener('keydown', (e) => { if (e.key === 'Alt') document.body.classList.add('alt'); if (e.key === 'Escape' && tagDrag) { e.stopPropagation(); tagDragEnd({ pointerId: tagDrag.id }, true); } }, true);

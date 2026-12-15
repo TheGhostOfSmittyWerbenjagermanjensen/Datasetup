@@ -285,6 +285,9 @@ interruptor solo está ahí mientras se cuentan los tokens.
   una etiqueta cuando se está sobre su primera mitad, después de ella sobre la segunda. Con texto seleccionado,
   todas las etiquetas que toca la selección se mueven juntas. Esc cancela. Las etiquetas se escriben entonces con
   un solo separador entre ellas.
+- **Sin tecla:** seleccione una o varias etiquetas enteras y arrastre la selección, como se arrastra texto en
+  cualquier parte. Cae entre etiquetas del mismo modo, con las comas en su sitio. Una selección dentro de una sola
+  etiqueta se sigue moviendo como texto normal, para reescribir una etiqueta.
 - **Una por línea:** el botón que hay junto al de copiar muestra las mismas etiquetas como lista, una por línea.
   Arrastrar una línea por su asa para moverla; mantenida en el borde superior o inferior, la lista se desplaza. Escribir en una línea para cambiar la etiqueta, pulsar Enter para una nueva línea después de ella, y vaciar una línea
   para quitarla. La última línea añade etiquetas; una coma divide lo escrito en varias. El botón vuelve a la vista

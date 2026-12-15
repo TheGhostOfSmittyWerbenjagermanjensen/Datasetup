@@ -668,7 +668,7 @@
   "bWsMasks": "Trabajar con las máscaras de las imágenes de esta carpeta.",
   "bWsTags": "Trabajar con las etiquetas y descripciones de las imágenes de esta carpeta: un archivo de texto con etiquetas y otro con una descripción junto a cada imagen.",
   "bTagCopy": "Copia las etiquetas de esta imagen.",
-  "bTagLines": "Muestra las etiquetas una por línea, cada una con un asa para arrastrarla, o de nuevo como una sola casilla de texto. En la casilla, mantener Alt y arrastrar una etiqueta para moverla; con texto seleccionado, se mueven todas las etiquetas que toca la selección.",
+  "bTagLines": "Muestra las etiquetas una por línea, cada una con un asa para arrastrarla, o de nuevo como una sola casilla de texto. En la casilla, mantener Alt y arrastrar una etiqueta para moverla, o seleccionar etiquetas enteras y arrastrar la selección; se mueven todas las etiquetas que toca la selección.",
   "bCapCopy": "Copia la descripción de esta imagen.",
   "bHlAdd": "Añade un grupo de palabras que colorear en las etiquetas y en la descripción.",
   "sysPicker": "Elegir los colores en el selector de color del sistema operativo en lugar del de Datasetup. También se usa por sí solo si el selector de Datasetup no puede mostrarse.",
