@@ -852,14 +852,15 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <label class="c chk"><input type="checkbox" data-k="stopServer"><span>Stop the server when Datasetup closes</span></label>
   <h3>Text size</h3>
   <div class="note">The size of the main text in each part of the page, in pixels. The rest of that part, its smaller text and its controls, is scaled with it.</div>
-  <label class="c two"><span>This image</span><input type="number" data-k="szImage" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>Selected</span><input type="number" data-k="szSel" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>Bulk</span><input type="number" data-k="szBulk" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>Auto-tag</span><input type="number" data-k="szAuto" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>Auto-caption</span><input type="number" data-k="szCap" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="szLow" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>File list</span><input type="number" data-k="szFiles" min="8" max="40" step="0.5"></label>
-  <label class="c two"><span>Masks panel</span><input type="number" data-k="szMasks" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>This image</span><input type="number" data-k="tszImage" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Selected</span><input type="number" data-k="tszSel" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Bulk</span><input type="number" data-k="tszBulk" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-tag</span><input type="number" data-k="tszAuto" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Auto-caption</span><input type="number" data-k="tszCap" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Highlight and dataset tags</span><input type="number" data-k="tszLow" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>File list</span><input type="number" data-k="tszFiles" min="8" max="40" step="0.5"></label>
+  <label class="c two"><span>Masks panel</span><input type="number" data-k="tszMasks" min="8" max="40" step="0.5"></label>
+  <div class="btns"><button id="bTszReset">Reset text sizes</button></div>
   <h3>Colours</h3>
   <label class="c chk"><input type="checkbox" data-k="sysPicker"><span>Use the operating system’s colour picker</span></label>
   </section>
@@ -1234,7 +1235,7 @@ const FACTORY = {
   pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
-  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, szImage: 15, szSel: 15, szBulk: 13, szAuto: 13, szCap: 13, szLow: 13, szFiles: 13, szMasks: 13,
+  atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, tszImage: 15, tszSel: 15, tszBulk: 13, tszAuto: 13, tszCap: 13, tszLow: 13, tszFiles: 13, tszMasks: 13,
   acScope: 'image', acHave: 'skip', acReview: false, acSave: false, acTopP: '', acTopK: '', acMinP: '', acTypP: '', acRepeat: '', acPresence: '', acFrequency: '', acSeed: '', acStop: '', acMiro: '0', acMiroTau: '', acMiroEta: '', acThink: 'auto', acEffort: 'auto', acAdvOpen: false, acLoadOpen: false, acOneLine: true, acLiveOpen: false, acMax: 8192, acTemp: 0.6, acSide: 1024, acRemoteOk: '',
   acSystem: 'You are writing the caption for an image that will be used to train an image model. Describe what can be seen, in clear and natural sentences: the subject, what they wear and do, the setting, the composition and the style. Do not open with phrases such as “This image shows”. Do not mention anything that cannot be seen. Write one paragraph and nothing else.\n\nThese tags were given for the image. Treat them as reliable facts about it, and make sure the caption agrees with them:\n{tags}',
   acUser: 'Write the caption for this image.',
@@ -1354,7 +1355,7 @@ function onSetting(k) {
   if (k === 'redunScales' || k === 'redunColours' || k === 'redunColourOf') { readScales(); renderBack('tags'); }
   if (k === 'redunMark' || k === 'redunOk' || k === 'redunHere') { renderBack('tags'); showRedunList(); }
   if (k === 'allBoxH' || k === 'someH' || k === 'autoH' || k === 'bulkH' || k === 'capH') applyTextLayout();
-  if (k.startsWith('sz')) applySizes();
+  if (k.startsWith('tsz')) applySizes();
   if (k.startsWith('at')) { showPanels(); showSkipList(); }
   if (k.startsWith('ac')) showPanels();
   if (k === 'listMode') applyListMode(true);
@@ -4081,10 +4082,13 @@ function applyTextLayout() {
    is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
    in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
    their proportion to it. */
-const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
+/* (The settings are named tsz…: under an earlier name they held per cent, and a value kept from then would be read
+   as pixels.) */
+const SIZES = [['tszImage', 'pmImage', 15], ['tszSel', 'pmSel', 15], ['tszBulk', 'pmBulk', 13], ['tszAuto', 'pmAuto', 13], ['tszCap', 'pmCap', 13], ['tszLow', 'lowSec', 13], ['tszFiles', 'files', 13], ['tszMasks', 'panel', 13]];
 function applySizes() {
   for (const [key, id, base] of SIZES) {
-    const v = clamp(Number(S[key]) || base, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+    let v = Number(S[key]); if (!(v >= 8 && v <= 40)) { v = base; S[key] = base; showValue(key); }      // a value that is no size: the one it is made at
+    $(id).style.zoom = v === base ? '' : String(v / base);
   }
 }
 /* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
@@ -4129,6 +4133,7 @@ function wireTexts() {
   $('bHlAdd').onclick = addHlGroup; $('bHlOpen').onclick = () => hlAll(true); $('bHlShut').onclick = () => hlAll(false);
   $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
   dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
+  $('bTszReset').onclick = () => { for (const [key, , base] of SIZES) setSetting(key, base); toast(lt('The text sizes are as Datasetup is made again.')); };
   dragFace($('tgripBulk'), $('pmBulk'), 'bulkH'); dragFace($('tgripCapTab'), $('pmCap'), 'capH'); applySizes();
   dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
   applyTextLayout(); renderHl(); kindOptions(); wireColorPicker();
@@ -8575,9 +8580,10 @@ const TIPS = {
   bAcEject: "Unload the captioning model, to free the graphics card’s memory without closing Datasetup. The next caption loads it again. Dimmed while no model is loaded.", bAtEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bTgUnload: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.", bErEject: "Unload the tagging model and the model that erases, which share a helper, to free the graphics card’s memory without closing Datasetup. They load again when next used. Dimmed while neither is loaded.",
   bSamEject: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.", bSamUnload: "Unload SAM, to free the graphics card’s memory without closing Datasetup. The next detection loads it again. Dimmed while it is not loaded.",
   findQ: 'What to look for in this text box. Enter goes to the next match, Shift+Enter to the one before, and Esc closes the bar.', findCase: 'Match capitals exactly.', findPrev: 'The match before (Shift+Enter).', findNext: 'The next match (Enter or F3).', findClose: 'Close the find bar (Esc).',
-  szImage: SZ_TIP_BOX, szSel: SZ_TIP_BOX, szBulk: SZ_TIP, szAuto: SZ_TIP, szCap: SZ_TIP, szLow: SZ_TIP, szFiles: SZ_TIP, szMasks: SZ_TIP,
+  tszImage: SZ_TIP_BOX, tszSel: SZ_TIP_BOX, tszBulk: SZ_TIP, tszAuto: SZ_TIP, tszCap: SZ_TIP, tszLow: SZ_TIP, tszFiles: SZ_TIP, tszMasks: SZ_TIP,
   bPickAll: 'Select every image in the list, as filtered (Ctrl+A).', bPickNone: 'Go back to the one image that is open (Esc).',
   bSelNew: "A shape you draw becomes the selection, in place of what was selected. Hold Shift to add instead.", bSelAdd: "A shape you draw is added to the selection. With “Clicking mask areas”, each click adds an area or takes it out. Hold Shift for a new selection instead.", bStraight: "Straight lines: each click joins to where the last stroke ended with a straight line. Shift-click does this for one click.", bInpStraight: "Straight lines: each click joins to where the last stroke ended with a straight line. Shift-click does this for one click.", bSamCollect: "Collect points: clicks place points and SAM waits. A left click says “this”, a right click “not this”. Then press Run.", bSamRun: "Ask SAM for the object the collected points describe.", bSamPendClear: "Take the collected points away.", bselClose: "Close the shape and select it (Enter or double-click).", blassoClose: "Close the shape and fill it (Enter or double-click).", bselUndo: "Take back the last point (Backspace).", blassoUndo: "Take back the last point (Backspace).", bselCancel: "Give up this shape (Esc).", blassoCancel: "Give up this shape (Esc).",
+  bTszReset: 'Put every text size here back to the size Datasetup is made with: 15 for the tag and caption boxes, 13 for the rest.',
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',

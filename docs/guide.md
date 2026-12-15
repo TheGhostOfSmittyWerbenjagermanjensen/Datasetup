@@ -1259,7 +1259,7 @@ language is a file in the `lang` folder beside `datasetup.html`; keep that folde
 
 **Settings → General → Text size** sets the size of the main text in each part of the page, in pixels (15 for the
 tag and caption boxes of This image and Selected, 13 elsewhere, as Datasetup is made); the rest of that part is
-scaled with it. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
+scaled with it. **Reset text sizes** under them puts every one back. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
 divider above the Highlight section can be dragged in every tab to share the room between the tab and Highlight;
 a double-click puts it back.
 

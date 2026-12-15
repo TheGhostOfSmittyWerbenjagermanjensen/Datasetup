@@ -1369,7 +1369,7 @@ la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la págin
 
 **Ajustes → General → Tamaño del texto** fija el tamaño del texto principal de cada parte de la página, en
 píxeles (15 en los cuadros de etiquetas y de descripción de Esta imagen y Seleccionadas, 13 en lo demás, de origen); el
-resto de esa parte se escala con él. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
+resto de esa parte se escala con él. **Restablecer tamaños de texto**, debajo, los devuelve todos a su valor de origen. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
 el panel de máscaras. Y el divisor situado sobre la sección de resaltado puede arrastrarse en todas las pestañas para
 repartir el espacio entre la pestaña y el resaltado; un doble clic lo devuelve a su sitio.
 

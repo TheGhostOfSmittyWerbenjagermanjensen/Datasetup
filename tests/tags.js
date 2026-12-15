@@ -263,17 +263,24 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
 
   // ---------------- text size, part by part
   const tall = () => page.evaluate(() => [document.getElementById('bAcRun').getBoundingClientRect().height, document.getElementById('bHlAdd').getBoundingClientRect().height]);
-  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('szCap', 19.5)); await page.waitForTimeout(300); r = await tall();
+  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('tszCap', 19.5)); await page.waitForTimeout(300); r = await tall();
   const fits = await page.evaluate(() => { const f = document.getElementById('pmCap'); return f.scrollWidth <= f.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
   ok(r[0] / was[0] > 1.4 && r[0] / was[0] < 1.6 && Math.abs(r[1] - was[1]) < 0.5 && fits, 'a part’s text size makes that part larger and no other, and it still fits its column', [was, r, fits]);
-  await page.evaluate(() => Datasetup.setSetting('szCap', 13)); await page.waitForTimeout(200); r = await tall();
-  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=sz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=sz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 13 is the size it is made at; Settings has one for each of eight parts', r);
-  r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.szImage, S.szSel, S.szBulk, S.szCap, S.szFiles, f('#tagText'), f('#acSystem')]; });
+  await page.evaluate(() => Datasetup.setSetting('tszCap', 13)); await page.waitForTimeout(200); r = await tall();
+  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=tsz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=tsz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 13 is the size it is made at; Settings has one for each of eight parts', r);
+  r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.tszImage, S.tszSel, S.tszBulk, S.tszCap, S.tszFiles, f('#tagText'), f('#acSystem')]; });
   ok(r.join() === '15,15,13,13,13,15,13', 'each number is the size its main text is drawn at: 15 for the tag and caption boxes, 13 elsewhere', r);
-  await page.evaluate(() => Datasetup.setSetting('szImage', 18)); await page.waitForTimeout(200);
+  await page.evaluate(() => Datasetup.setSetting('tszImage', 18)); await page.waitForTimeout(200);
   r = await page.evaluate(() => [document.getElementById('pmImage').style.zoom]);
   ok(Math.abs(parseFloat(r[0]) - 1.2) < 0.001, 'a part asked for at 18 is drawn 18/15 as large', r);
-  await page.evaluate(() => { Datasetup.setSetting('szImage', 15); }); await page.waitForTimeout(200);
+  await page.evaluate(() => { Datasetup.setSetting('tszCap', 22); }); await page.waitForTimeout(150);
+  await page.evaluate(() => document.getElementById('bTszReset').click()); await page.waitForTimeout(250);
+  r = await page.evaluate(() => [Datasetup.S.tszImage, Datasetup.S.tszCap, document.getElementById('pmImage').style.zoom, document.getElementById('pmCap').style.zoom, !!document.getElementById('bTszReset').title]);
+  ok(r[0] === 15 && r[1] === 13 && r[2] === '' && r[3] === '' && r[4], 'Reset text sizes puts every part back to the size it is made at', r);
+  // a value that is no size (one kept from before these were pixels, or damaged) is not used: the part is its own size
+  await page.evaluate(() => { Datasetup.S.tszFiles = 100; Datasetup.S.tszLow = 'x'; Datasetup.setSetting('tszBulk', 13); }); await page.waitForTimeout(200);
+  r = await page.evaluate(() => [Datasetup.S.tszFiles, Datasetup.S.tszLow, document.getElementById('files').style.zoom, document.getElementById('lowSec').style.zoom]);
+  ok(r[0] === 13 && r[1] === 13 && r[2] === '' && r[3] === '', 'a stored value that is not between 8 and 40 is put back to the size the part is made at, and nothing is drawn enlarged', r);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
