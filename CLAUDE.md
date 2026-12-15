@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Working agreements for Claude in this repository. For how the project is built, tested and released, read
-`DEVELOPMENT.md` first; this file holds only what is not obvious from the code.
+`DEVELOPMENT.md` first; this file holds only what is not obvious from the code. `GUIDELINES.md` holds the general
+lessons behind these agreements, written so that they can be carried to other projects.
 
 ## Branches, pull requests and releases
 
