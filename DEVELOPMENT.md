@@ -601,6 +601,9 @@ Toolkit (installed outside the repository; `scancode-results.json` is git-ignore
 
 ## Conventions
 
+The general lessons behind these, as rules that do not depend on this project's history, are in
+[`GUIDELINES.md`](GUIDELINES.md).
+
 - Edit the page in `src/`, run `python build.py`, and commit the built `datasetup.html` with the parts.
 - Keep the documentation in step with every feature change. The README is the short version: what it is, how to
   start, and one short entry per feature. Options, edge cases and explanations go in `docs/guide.md` or

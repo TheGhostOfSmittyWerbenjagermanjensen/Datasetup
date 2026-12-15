@@ -114,17 +114,29 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
       const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.textContent.trim() || !el.offsetParent || el.closest('svg, script, style')) continue; note(el, n.textContent); }
       for (const c of scope.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select')) if (c.offsetParent) note(c, c.value || c.placeholder || '');
       return out; }, root);
+    // buttons that stand together in one row of one group are one height
+    const even = (root) => p.evaluate((root) => { const out = [], scope = document.querySelector(root); if (!scope) return out;
+      const GROUP = '.og, .btns, .thead, .brow, .bar, .actrow, .acthead, header, footer, #findBar, .keyrow, #selBar, #bigBar, .ovhead, .hl, .tl, .cpRow, #dlgBtns, #fSumRow';
+      const JOINED = '.seg, #wsSwitch, #saveSplit, #sortSplit';            // buttons joined into one control count as that control
+      const groups = new Map();
+      for (const b of scope.querySelectorAll('button, ' + JOINED)) { if (!b.offsetParent || (b.tagName === 'BUTTON' && b.closest(JOINED)) || b.classList.contains('xbtn') || b.classList.contains('chip') || b.classList.contains('swatch') || b.closest('#list, #wheelGrid, #ctx, #tc, #setNav, summary')) continue; const g = b.closest(GROUP); if (!g) continue; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(b); }
+      for (const [g, bs] of groups) { const rows = [];
+        for (const b of bs) { const r = b.getBoundingClientRect(), mid = r.top + r.height / 2; let row = rows.find(x => Math.abs(x.mid - mid) < 9); if (!row) rows.push(row = { mid, items: [] }); row.items.push([b, r.height]); }
+        for (const row of rows) { const hs = row.items.map(x => Math.round(x[1] * 2) / 2), lo = Math.min(...hs), hi = Math.max(...hs); if (hi - lo > 0.5) { const name = (e) => e.id || e.dataset.k || e.dataset.tool || (e.textContent || '').trim().slice(0, 14) || e.className; out.push(`${g.id || g.className || g.tagName}: ` + row.items.map(x => `${name(x[0])} ${Math.round(x[1] * 10) / 10}`).join(', ')); } } }
+      return out; }, root);
+    const found6 = [], seen6 = new Set();
     const found5 = [], seen5 = new Set();
     const found4 = [], seen4 = new Set();
     const found3 = [], seen3 = new Set();
     const seen2 = new Set(), say2 = async (what, root) => { const r = (await tight(root)).filter(x => !seen2.has(x)); r.forEach(x => seen2.add(x)); if (r.length) found.push(what + ': ' + r.join(' | '));
       const n = (await narrow(root)).filter(x => !seen3.has(x)); n.forEach(x => seen3.add(x)); if (n.length) found3.push(what + ': ' + n.join(' | '));
+      const v = (await even(root)).filter(x => !seen6.has(x)); v.forEach(x => seen6.add(x)); if (v.length) found6.push(what + ': ' + v.join(' | '));
       const z = (await sized(root)).filter(x => !seen5.has(x)); z.forEach(x => seen5.add(x)); if (z.length) found5.push(what + ': ' + z.join(' | '));
       const u = (await under(root)).filter(x => !seen4.has(x)); u.forEach(x => seen4.add(x)); if (u.length) found4.push(what + ': ' + u.join(' | ')); };
     const openAll = () => p.evaluate(() => document.querySelectorAll('details').forEach(d => { if (d.offsetParent) d.open = true; }));
     await go('tags'); await p.evaluate(() => Datasetup.setSetting('hlGroups', Array.from({ length: 14 }, (_, i) => ({ name: 'Group ' + i, color: '#5aa9ff', words: 'one, two, three', on: true })))); await p.waitForTimeout(200);
     if (W >= 1920) await say2('top bar', 'header'); await say2('files column', '#files');
-    for (const [what, root] of [['top bar', 'header'], ['status bar', 'footer'], ['image area', '#stage']]) { const z = (await sized(root)).filter(x => !seen5.has(x)); z.forEach(x => seen5.add(x)); if (z.length) found5.push(what + ': ' + z.join(' | ')); }
+    for (const [what, root] of [['top bar', 'header'], ['status bar', 'footer'], ['image area', '#stage']]) { const v = (await even(root)).filter(x => !seen6.has(x)); v.forEach(x => seen6.add(x)); if (v.length) found6.push(what + ': ' + v.join(' | ')); const z = (await sized(root)).filter(x => !seen5.has(x)); z.forEach(x => seen5.add(x)); if (z.length) found5.push(what + ': ' + z.join(' | ')); }
     for (const m of ['bPmImage', 'bPmBulk', 'bPmAuto', 'bPmCap']) { await p.click('#' + m); await p.waitForTimeout(300); await openAll(); await p.waitForTimeout(100); await say2('tab ' + m, '#tpanel'); }
     await p.keyboard.down('Control'); await p.click('#list .row:nth-child(2)').catch(() => {}); await p.keyboard.up('Control'); await p.waitForTimeout(300); await say2('tab Selected', '#tpanel');
     await go('masks'); await p.evaluate(() => document.querySelectorAll('#panel details').forEach(d => { d.open = true; })); await say2('masks panel', '#panel');
@@ -135,6 +147,7 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
       else if (id === 'popCap') for (const m of ['bCnServer', 'bCnLlama', 'bCnHf']) { await p.evaluate((m) => document.getElementById(m).click(), m); await p.waitForTimeout(80); await openAll(); await say2(id + ' ' + m, '#' + id); }
       else await say2(id, '#' + id); }
     ok(found.length === 0, `at ${W}×${H}, no control touches its neighbour: buttons, boxes and the texts beside them keep a gap (buttons joined into one aside; the top bar at 1920 wide and more)`, found);
+    ok(found6.length === 0, `at ${W}×${H}, buttons that stand together in a row are one height`, found6);
     ok(found5.length === 0, `at ${W}×${H}, every text is drawn at one of the page's five sizes`, found5);
     ok(found4.length === 0, `at ${W}×${H}, nothing lies where a scroll bar drawn over the content would cover it`, found4);
     ok(found3.length === 0, `at ${W}×${H}, no text is squeezed into a narrow column beside unused room, and no text box is narrower than its place`, found3);

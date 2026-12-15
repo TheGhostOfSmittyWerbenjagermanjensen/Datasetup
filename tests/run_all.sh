@@ -19,6 +19,7 @@ run data2 sel.js         "selection, clean-up, SAM area"    --keep-running
 run data2 wand.js        "multi-point, walls, fuzzy fill"   --keep-running
 run data2 new.js         "lasso, connected, exit"           ""
 run data2 wheel.js       "action wheel"                      --keep-running
+run data2 nokeys.js      "Masks without the keyboard"        --keep-running
 run data2 sam.js         "SAM set-up"                        --keep-running
 run data2 tags.js        "tags and captions"                 --keep-running
 run data2 pick.js        "list, grid, selection, filter"     --keep-running

@@ -43,6 +43,14 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   ok(r === 'red', 'text that is selected in the box is what the bar looks for when it opens', r);
   await page.click('#findClose'); r = await st(); ok(!r.open, 'the bar’s own button closes it too');
 
+  // ---------------- without the keyboard: a button above each box
+  r = await page.evaluate(() => { const need = [...document.querySelectorAll('.haxbtn')].length, have = document.querySelectorAll('button.findbtn').length, t = document.querySelector('#bTagCopy').previousElementSibling; return [need, have, t.classList.contains('findbtn') && !!t.title, [...document.querySelectorAll('button.findbtn')].every(b => !b.closest('.haxbtn'))]; });
+  ok(r[0] === r[1] && r[0] >= 12 && r[2] && r[3], 'every larger text box has a find button above it, beside its Copy button where it has one, and none inside the box', r);
+  await page.locator('#bTagCopy').locator('xpath=preceding-sibling::button[1]').click(); await page.waitForTimeout(150); r = await st();
+  ok(r.open && r.focus === 'findQ', 'pressing it opens the find bar for that box', r);
+  await page.locator('#bTagCopy').locator('xpath=preceding-sibling::button[1]').click(); await page.waitForTimeout(150); r = await st();
+  ok(!r.open, 'and pressing it again closes it', r);
+
   // ---------------- in the pop-up text box
   await page.locator('#tagBox .xbtn').click(); await page.waitForTimeout(300); await page.keyboard.press('Control+f'); await page.keyboard.type('dress'); await page.waitForTimeout(150); r = await st();
   const where = await page.evaluate(() => { const b = document.getElementById('findBar').getBoundingClientRect(), w = document.getElementById('bigText').getBoundingClientRect(), t = document.getElementById('tagBox').getBoundingClientRect(); return [b.top >= t.bottom - 1, b.bottom <= w.bottom, b.left >= w.left]; });

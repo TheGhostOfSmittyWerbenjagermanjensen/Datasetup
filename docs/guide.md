@@ -90,7 +90,8 @@ whole folder is slow, as on a network drive, switch this off under Settings → 
 
 In Tags & captions, several images can be chosen together:
 
-- **Ctrl-click** adds an image to the selection or takes it out. **Shift-click** selects a range. **Ctrl+A**
+- The **tick box** on an image's thumbnail, or **Ctrl-click**, adds it to the selection or takes it out. Two buttons
+  above the list select every image and go back to one. **Shift-click** selects a range. **Ctrl+A**
   selects every image the list is showing. A plain click, or Esc, goes back to one image.
 - The image on screen is always one of the selected. A bar above it says which, and its arrows and the arrow
   keys step through the selected images only.
@@ -197,12 +198,15 @@ nothing is written until you save, and each action is one step for Undo.
 ### Editing
 
 - Each file has its own plain text box. Type, paste and select as in any text box.
+- The Caption box has the browser's own spelling check, with red lines under words the browser does not know. It
+  cannot be taught your tags: right-click a word to add it to the browser's dictionary, or switch the check off
+  under Settings → Tags and captions → **Check spelling in the Caption box**. The Tags box is never checked.
 - The small **⤢** button in the top right corner of a text box opens it in the **pop-up text box**: a window that
   floats over the page, to be dragged by its bar and sized by its corner (the size is remembered). It is the same
   box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕
   or the button again puts it back. Every box that can hold a lot of text has the button: the instructions for
   the captioner, the lists in Settings and the prompts for ComfyUI among them.
-- **Ctrl+F** with the cursor in one of these text boxes opens a **find bar** joined to the box's lower edge, which
+- **Ctrl+F** with the cursor in one of these text boxes, or the magnifier button above the box, opens a **find bar** joined to the box's lower edge, which
   searches that box alone (anywhere else, Ctrl+F is still the browser's search of the page). Every match is marked
   and counted; Enter or F3 goes to the next, Shift+Enter to the one before, **Aa** matches capitals exactly, and Esc
   closes the bar. With the box open in the pop-up text box, the bar sits under it there.
@@ -265,6 +269,9 @@ later. It can be combined with the other filters. The switch is there only while
 - **In the box:** hold Alt and drag a tag to another place. A bar shows where it will land: before a tag when
   you are over its first half, after it over its second. With text selected, every tag the selection touches
   moves together. Esc cancels. The tags are then written with one separator between them.
+- **Without a key:** select one or more whole tags and drag the selection, as you would drag text anywhere. It
+  lands between tags in the same way, with the commas put right. A selection inside one tag is still moved as plain
+  text, for rewording a tag.
 - **One per line:** the button beside the copy button shows the same tags as a list, one line each. Drag a line
   by its grip to move it; held at the top or bottom edge, the list scrolls. Type in a line to change the tag, press Enter for a new line after it, and empty a line
   to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
@@ -313,7 +320,7 @@ there in a third.
 - **Tags in all** is a text box listing the tags every selected image has. Type a tag and press Enter to add it
   to all of them; delete one to remove it from all; change one to rename it in place. Esc abandons the edit.
 - **Tags in some** shows the rest as chips, each with the number of selected images that have it. Clicking a
-  chip only chooses it, and Ctrl-click chooses several. A bar then appears with buttons: add to the images that
+  chip only chooses it, and clicking others chooses them too (a second click lets one go, and the ✕ on the bar all). A bar then appears with buttons: add to the images that
   lack them, remove from those that have them, rename (one tag only), or filter the list by them. Each button
   says how many images it would change; the cross chooses none.
 
@@ -523,7 +530,7 @@ and each can be yours or one Datasetup fetches:
   percentage where it has one. These are either things only you know (a trigger word, a name) or possible
   mistakes.
 
-A click chooses a chip and Ctrl-click chooses several. Buttons then act on the chosen tags:
+A click chooses a chip, and clicks on others choose them too. Buttons then act on the chosen tags:
 
 - **Add to this image**, or **Remove from this image** for tags of the file.
 - **Not for this image** leaves a suggestion out of this image only. Add new tags and Replace tags skip it here.
@@ -1218,6 +1225,13 @@ bar lists them all and lets you change any of them.
 | Shift-click | Straight line from the last brush point |
 | Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
 
+What a held key does in the Masks workspace has a control on the tool's bar too: **New / Add** on the Select tool
+(what a new shape does to the selection; Shift flips it while held), a right-click on a point of a selection's
+outline to remove it, **Straight lines** on the brush, eraser and inpaint brush, **Collect points** on SAM click
+(clicks place points, and **Run** beside it asks SAM once with all of them), and **Close shape**, **Undo
+point** and **Cancel** while an outline is being placed. And a question that a click brings up, such as whether to
+remove a Highlight group, opens beside the click instead of in the middle of the window.
+
 The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
 L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 
@@ -1251,7 +1265,7 @@ language is a file in the `lang` folder beside `datasetup.html`; keep that folde
 
 **Settings → General → Text size** sets the size of the main text in each part of the page, in pixels (15 for the
 tag and caption boxes of This image and Selected, 13 elsewhere, as Datasetup is made); the rest of that part is
-scaled with it. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
+scaled with it. **Reset text sizes** under them puts every one back. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
 divider above the Highlight section can be dragged in every tab to share the room between the tab and Highlight;
 a double-click puts it back.
 

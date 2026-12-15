@@ -84,9 +84,9 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok([await tagsOf('01'), await tagsOf('02'), await tagsOf('03')].join('|') === before.join('|') && await page.evaluate(() => !document.getElementById('someAct').hidden), 'clicking a chip only chooses it: nothing changes, and its buttons appear');
   r = await page.evaluate(() => { const bs = [...document.querySelectorAll('#someAct .actrow button')], q = bs.map(b => b.getBoundingClientRect()); return { labels: bs.map(b => b.textContent).join('|'), oneRow: new Set(q.map(x => Math.round(x.top))).size === 1, equal: Math.max(...q.map(x => x.width)) - Math.min(...q.map(x => x.width)) < 2, fill: Math.abs(q[q.length - 1].right - document.querySelector('#someAct .actrow').getBoundingClientRect().right) < 2 }; });
   ok(r.labels === 'Add to 2|Remove from 1|Rename|Filter by' && r.oneRow && r.equal && r.fill, 'its buttons say how many images each would change, in one even row across the bar', r);
-  await page.keyboard.down('Control'); await chip('someChips', 'long hair').click(); await page.keyboard.up('Control'); await settle();
+  await chip('someChips', 'long hair').click(); await settle();
   r = await page.evaluate(() => ({ head: document.querySelector('#someAct .acthead b').textContent, labels: [...document.querySelectorAll('#someAct .actrow button')].map(b => b.textContent).join('|'), on: document.querySelectorAll('#someChips .chip.on').length }));
-  ok(r.head === '2 tags' && r.labels === 'Add to 2|Remove from 1|Filter by' && r.on === 2, 'Ctrl-click chooses a second chip: the buttons then act on both, and Rename is not offered', r);
+  ok(r.head === '2 tags' && r.labels === 'Add to 2|Remove from 1|Filter by' && r.on === 2, 'a click on a second chip chooses it too: the buttons then act on both, and Rename is not offered', r);
   await act('someAct', 'Add to 2').click(); await settle();
   ok(await tagsOf('02') === 'mychar, red_dress, short hair, long hair, hat' && await tagsOf('03') === 'mychar, Blue Dress, that thing, long hair, hat' && await tagsOf('01') === before[0], 'adding several tags gives each image the ones it lacks, as one action', [await tagsOf('02'), await tagsOf('03')]);
   await page.click('#bUndo'); await settle(); ok([await tagsOf('01'), await tagsOf('02'), await tagsOf('03')].join('|') === before.join('|'), 'which Undo takes back whole');

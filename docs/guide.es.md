@@ -94,7 +94,8 @@ Ajustes → Visualización.
 
 En Etiquetas & descripciones se pueden elegir varias imágenes a la vez:
 
-- **Ctrl + clic** añade una imagen a la selección o la saca de ella. **Shift + clic** selecciona un intervalo.
+- La **casilla** sobre la miniatura de una imagen, o **Ctrl + clic**, la añade a la selección o la saca de ella. Dos
+  botones sobre la lista seleccionan todas las imágenes y vuelven a una sola. **Shift + clic** selecciona un intervalo.
   **Ctrl+A** selecciona todas las imágenes que muestra la lista. Un clic normal, o Esc, vuelve a una sola imagen.
 - La imagen en pantalla es siempre una de las seleccionadas. Una barra sobre ella indica cuál, y sus flechas y
   las teclas de flecha recorren solo las imágenes seleccionadas.
@@ -209,13 +210,17 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
 
 - Cada archivo tiene su propia casilla de texto sin formato. Escribir, pegar y seleccionar como en cualquier
   casilla de texto.
+- El cuadro de descripción usa la revisión ortográfica del propio navegador, con líneas rojas bajo las palabras que el
+  navegador no conoce. No se le pueden enseñar sus etiquetas: haga clic derecho en una palabra para añadirla al
+  diccionario del navegador, o desactive la revisión en Ajustes → Etiquetas y descripciones → **Revisar la ortografía
+  en el cuadro de descripción**. El cuadro de etiquetas nunca se revisa.
 - El pequeño botón **⤢** en la esquina superior derecha de un cuadro de texto lo abre en el **cuadro de texto
   emergente**: una ventana que flota sobre la página, que se arrastra por su barra y se redimensiona por su esquina
   (el tamaño se recuerda). Es el mismo cuadro, con sus colores, sugerencias, menú y Deshacer, y la imagen y los paneles
   siguen en uso a su lado. Esc, la ✕ o el mismo botón lo devuelven a su sitio. Todos los cuadros que pueden contener
   mucho texto tienen el botón: entre ellos las instrucciones del generador de descripciones, las listas de Ajustes y
   los prompts para ComfyUI.
-- **Ctrl+F** con el cursor en uno de estos cuadros de texto abre una **barra de búsqueda** unida al borde inferior del
+- **Ctrl+F** con el cursor en uno de estos cuadros de texto, o el botón de la lupa sobre el cuadro, abre una **barra de búsqueda** unida al borde inferior del
   cuadro, que busca solo en ese cuadro (en cualquier otro lugar, Ctrl+F sigue siendo la búsqueda del navegador en la
   página). Cada coincidencia se marca y se cuenta; Enter o F3 va a la siguiente, Mayús+Enter a la anterior, **Aa**
   distingue mayúsculas y Esc cierra la barra. Con el cuadro abierto en el cuadro de texto emergente, la barra aparece
@@ -284,6 +289,9 @@ interruptor solo está ahí mientras se cuentan los tokens.
   una etiqueta cuando se está sobre su primera mitad, después de ella sobre la segunda. Con texto seleccionado,
   todas las etiquetas que toca la selección se mueven juntas. Esc cancela. Las etiquetas se escriben entonces con
   un solo separador entre ellas.
+- **Sin tecla:** seleccione una o varias etiquetas enteras y arrastre la selección, como se arrastra texto en
+  cualquier parte. Cae entre etiquetas del mismo modo, con las comas en su sitio. Una selección dentro de una sola
+  etiqueta se sigue moviendo como texto normal, para reescribir una etiqueta.
 - **Una por línea:** el botón que hay junto al de copiar muestra las mismas etiquetas como lista, una por línea.
   Arrastrar una línea por su asa para moverla; mantenida en el borde superior o inferior, la lista se desplaza. Escribir en una línea para cambiar la etiqueta, pulsar Enter para una nueva línea después de ella, y vaciar una línea
   para quitarla. La última línea añade etiquetas; una coma divide lo escrito en varias. El botón vuelve a la vista
@@ -338,7 +346,8 @@ pelo en otro, y en un tercero las palabras que nunca deberían estar.
   seleccionadas. Escribir una etiqueta y pulsar Enter para añadirla a todas; eliminar una para quitarla de todas;
   cambiar una para renombrarla en su sitio. Esc abandona la edición.
 - **Etiquetas en algunas** muestra el resto como fichas, cada una con el número de imágenes seleccionadas que la
-  tienen. Un clic en una ficha solo la elige, y Ctrl + clic elige varias. Aparece entonces una barra con botones:
+  tienen. Un clic en una ficha solo la elige, y un clic en otras las elige también (un segundo clic suelta una, y la ✕ de la
+  barra, todas). Aparece entonces una barra con botones:
   añadir a las imágenes que no las tienen, quitar de las que las tienen, renombrar (una sola etiqueta) o filtrar
   la lista por ellas. Cada botón indica cuántas imágenes cambiaría; la cruz no elige ninguna.
 
@@ -569,7 +578,7 @@ y cada una puede ser propia o una que Datasetup descargue:
   porcentaje donde lo tiene. Son o bien cosas que solo sabe el usuario (una palabra de activación, un nombre) o
   bien posibles errores.
 
-Un clic elige una ficha y Ctrl + clic elige varias. Los botones actúan entonces sobre las etiquetas elegidas:
+Un clic elige una ficha, y los clics en otras las eligen también. Los botones actúan entonces sobre las etiquetas elegidas:
 
 - **Añadir a esta imagen**, o **Quitar de esta imagen** para las etiquetas del archivo.
 - **No para esta imagen** excluye una sugerencia solo de esta imagen. Añadir las nuevas y Sustituir etiquetas la
@@ -1324,6 +1333,14 @@ ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cual
 | Shift + clic | Línea recta desde el último punto del pincel |
 | Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
 
+Lo que hace una tecla mantenida en el espacio de máscaras tiene también un control en la barra de la herramienta:
+**Nueva / Añadir** en Seleccionar (qué hace una forma nueva con la selección; Mayús lo invierte mientras se mantiene),
+un clic derecho sobre un punto del contorno de una selección para quitarlo, **Líneas rectas** en el pincel, la goma y
+el pincel de retoque, **Reunir puntos** en el clic de SAM (los clics colocan puntos y **Ejecutar**, junto a él,
+pregunta a SAM una vez con todos), y **Cerrar forma**, **Deshacer punto** y **Cancelar** mientras se coloca un
+contorno. Y una pregunta que surge de un clic, como la de quitar un grupo de resaltado, se abre junto al clic en
+lugar de en el centro de la ventana.
+
 Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
 `]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
 
@@ -1359,7 +1376,7 @@ la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la págin
 
 **Ajustes → General → Tamaño del texto** fija el tamaño del texto principal de cada parte de la página, en
 píxeles (15 en los cuadros de etiquetas y de descripción de Esta imagen y Seleccionadas, 13 en lo demás, de origen); el
-resto de esa parte se escala con él. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
+resto de esa parte se escala con él. **Restablecer tamaños de texto**, debajo, los devuelve todos a su valor de origen. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
 el panel de máscaras. Y el divisor situado sobre la sección de resaltado puede arrastrarse en todas las pestañas para
 repartir el espacio entre la pestaña y el resaltado; un doble clic lo devuelve a su sitio.
 

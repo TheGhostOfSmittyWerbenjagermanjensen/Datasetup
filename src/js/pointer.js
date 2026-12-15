@@ -27,10 +27,11 @@ canvas.addEventListener('pointerdown', async (e) => {
   if (e.button !== 0 && e.button !== 2) return;
   const right = e.button === 2 || (tool === 'sam' && e.button === 0 && e.shiftKey && (e.ctrlKey || e.altKey));   // Firefox always opens its menu on Shift+right-click
   if (tool === 'inpaint') inpDown(p, right, e);
-  else if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey);
+  else if (tool === 'brush' || tool === 'eraser') beginStroke(p.x, p.y, (tool === 'eraser') !== right, e.shiftKey || straight);
   else if (tool === 'sam' && !right && grabSelection(doc, p, true)) { /* adjusting the selection by a handle */ }
   else if (tool === 'select') selectDown(p, right, e);
   else if (tool === 'lasso') lassoDown(p, right, e);
+  else if (tool === 'sam' && samCollect) samPoint(p.x, p.y, right);
   else if (!busyClick) {
     busyClick = true;
     try { if (tool === 'fill') await doFill(p.x, p.y, right); else if (tool === 'sam') await samClick(p.x, p.y, right, e.shiftKey); }

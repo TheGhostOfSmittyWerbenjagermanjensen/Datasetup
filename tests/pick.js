@@ -187,6 +187,25 @@ const D = 'data2/';
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.evaluate(() => { Datasetup.setSetting('gridSize', 96); Datasetup.setSetting('listMode', 'list'); }); await page.waitForTimeout(400);
 
+  // ---------------- selecting without the keyboard: a tick box on each row, and buttons for all and none
+  await page.goto('http://127.0.0.1:8765/?ws=tags'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
+  const ticks = () => page.evaluate(() => ({ picked: Datasetup.picked.size, ticked: document.querySelectorAll('#list .row .pk:checked').length, boxes: [...document.querySelectorAll('#list .row .pk')].filter(x => x.offsetParent).length, none: document.getElementById('bPickNone').disabled, bar: !document.getElementById('selBar').hidden }));
+  let k = await ticks();
+  ok(k.boxes >= 3 && k.picked === 1 && k.ticked === 1 && k.none, 'every file row has a tick box, and the open image’s is ticked', k);
+  await page.locator('#list .row .pk').nth(2).click(); await page.waitForTimeout(300); k = await ticks();
+  ok(k.picked === 2 && k.ticked === 2 && k.bar && !k.none, 'ticking another row selects it along with the open one', k);
+  await page.locator('#list .row .pk').nth(2).click(); await page.waitForTimeout(300); k = await ticks();
+  ok(k.picked === 1 && k.ticked === 1, 'and unticking it takes it out again', k);
+  await page.click('#bPickAll'); await page.waitForTimeout(300); k = await ticks();
+  ok(k.picked === k.boxes && k.ticked === k.boxes && !!(await page.getAttribute('#bPickAll', 'title')), 'a button selects every image in the list', k);
+  await page.click('#bPickNone'); await page.waitForTimeout(300); k = await ticks();
+  ok(k.picked === 1 && k.ticked === 1 && k.none, 'and another goes back to the one that is open', k);
+  await page.click('#bGrid'); await page.waitForTimeout(300); await page.locator('#list .row .pk').nth(1).click(); await page.waitForTimeout(300); k = await ticks();
+  ok(k.picked === 2 && k.ticked === 2, 'the tick boxes are on the thumbnails of the grid too', k);
+  await page.click('#bPickNone'); await page.click('#bList'); await page.waitForTimeout(200);
+  await page.evaluate(() => Datasetup.setWorkspace('masks')); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => [...document.querySelectorAll('#list .row .pk, #bPickAll, #bPickNone')].every(x => !x.offsetParent)), 'in the Masks workspace, where one image is worked on at a time, they are not shown');
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

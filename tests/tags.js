@@ -229,6 +229,19 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await save();
   ok(await fsRead('p1.txt') === null && await fsRead('p2.txt') === null, 'an emptied file is removed, and none is made for the other image');
 
+  // ---------------- a question a click brings up is put beside the click
+  await page.evaluate(() => Datasetup.setSetting('hlGroups', [{ name: 'A', color: '#5aa9ff', words: 'one', on: true }, { name: 'B', color: '#5aa9ff', words: 'two', on: true }])); await page.waitForTimeout(250);
+  const xb = await page.locator('#hlList .hl').first().locator('button').last().boundingBox(), px = xb.x + xb.width / 2, py = xb.y + xb.height / 2;
+  await page.mouse.click(px, py); await page.waitForFunction(() => !document.getElementById('dlg').hidden);
+  r = await page.evaluate(([px, py]) => { const f = document.querySelector('#dlgBtns .primary').getBoundingClientRect(), b = document.getElementById('dlgBox').getBoundingClientRect(); return { dx: Math.round(Math.abs(f.left + f.width / 2 - px)), dy: Math.round(f.top - py), under: px >= f.left && px <= f.right && py >= f.top && py <= f.bottom, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight }; }, [px, py]);
+  ok(r.dy > 0 && r.dy < 60 && r.dx < 250 && !r.under && r.inside, 'the question about removing a Highlight row opens with its first button just under the pointer, inside the window, and not under it', r);
+  await page.click('#dlgBtns .primary'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => Datasetup.S.hlGroups.length === 1 && Datasetup.S.hlGroups[0].name === 'B'), 'answering it removes the row');
+  await page.waitForTimeout(1600); await page.locator('#hlList .hl').first().locator('button').last().focus(); await page.keyboard.press('Enter'); await page.waitForFunction(() => !document.getElementById('dlg').hidden);
+  r = await page.evaluate(() => { const b = document.getElementById('dlgBox').getBoundingClientRect(); return [Math.round(Math.abs(b.left + b.width / 2 - innerWidth / 2)), Math.round(Math.abs(b.top + b.height / 2 - innerHeight / 2))]; });
+  ok(r[0] < 4 && r[1] < 4, 'asked from the keyboard, it is in the middle of the window as before', r);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+
   // ---------------- the divider above Highlight works in every tab
   await page.goto('http://127.0.0.1:8765/?ws=tags'); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(400);
   const lowTop = () => page.evaluate(() => Math.round(document.getElementById('lowSec').getBoundingClientRect().top));
@@ -248,19 +261,33 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(r[0] && Math.abs(r[1]) <= 1 && r[2], 'a tab made shorter than what it holds scrolls inside, with the divider still at its lower edge', r);
   await page.dblclick('#tgripCapTab'); await page.waitForTimeout(200);
 
+  // ---------------- the browser's spelling check in the Caption box can be switched off
+  r = await page.evaluate(() => [Datasetup.S.capSpell, document.getElementById('capText').spellcheck, document.getElementById('tagText').spellcheck, !!document.querySelector('#setBody [data-k=capSpell]')]);
+  ok(r[0] === true && r[1] === true && r[2] === false && r[3], 'spelling is checked in the Caption box to begin with, and never in the Tags box; Settings has a tick box for it', r);
+  await page.evaluate(() => Datasetup.setSetting('capSpell', false)); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => document.getElementById('capText').spellcheck === false && document.getElementById('acNew').spellcheck === false), 'unticked, the Caption box and the box for a new caption are no longer checked');
+  await page.evaluate(() => Datasetup.setSetting('capSpell', true)); await page.waitForTimeout(100);
+
   // ---------------- text size, part by part
   const tall = () => page.evaluate(() => [document.getElementById('bAcRun').getBoundingClientRect().height, document.getElementById('bHlAdd').getBoundingClientRect().height]);
-  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('szCap', 19.5)); await page.waitForTimeout(300); r = await tall();
+  const was = await tall(); await page.evaluate(() => Datasetup.setSetting('tszCap', 19.5)); await page.waitForTimeout(300); r = await tall();
   const fits = await page.evaluate(() => { const f = document.getElementById('pmCap'); return f.scrollWidth <= f.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
   ok(r[0] / was[0] > 1.4 && r[0] / was[0] < 1.6 && Math.abs(r[1] - was[1]) < 0.5 && fits, 'a part’s text size makes that part larger and no other, and it still fits its column', [was, r, fits]);
-  await page.evaluate(() => Datasetup.setSetting('szCap', 13)); await page.waitForTimeout(200); r = await tall();
-  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=sz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=sz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 13 is the size it is made at; Settings has one for each of eight parts', r);
-  r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.szImage, S.szSel, S.szBulk, S.szCap, S.szFiles, f('#tagText'), f('#acSystem')]; });
+  await page.evaluate(() => Datasetup.setSetting('tszCap', 13)); await page.waitForTimeout(200); r = await tall();
+  ok(Math.abs(r[0] - was[0]) < 0.5 && await page.evaluate(() => document.querySelectorAll('#setBody [data-k^=tsz]').length === 8 && [...document.querySelectorAll('#setBody [data-k^=tsz]')].every(e => e.title || e.closest('label').title || e.closest('label').querySelector('[title]'))), 'and 13 is the size it is made at; Settings has one for each of eight parts', r);
+  r = await page.evaluate(() => { const S = Datasetup.S, f = (id) => parseFloat(getComputedStyle(document.querySelector(id)).fontSize) * (parseFloat(document.querySelector(id).closest('#pmImage, #pmCap, #files').style.zoom) || 1); return [S.tszImage, S.tszSel, S.tszBulk, S.tszCap, S.tszFiles, f('#tagText'), f('#acSystem')]; });
   ok(r.join() === '15,15,13,13,13,15,13', 'each number is the size its main text is drawn at: 15 for the tag and caption boxes, 13 elsewhere', r);
-  await page.evaluate(() => Datasetup.setSetting('szImage', 18)); await page.waitForTimeout(200);
+  await page.evaluate(() => Datasetup.setSetting('tszImage', 18)); await page.waitForTimeout(200);
   r = await page.evaluate(() => [document.getElementById('pmImage').style.zoom]);
   ok(Math.abs(parseFloat(r[0]) - 1.2) < 0.001, 'a part asked for at 18 is drawn 18/15 as large', r);
-  await page.evaluate(() => { Datasetup.setSetting('szImage', 15); }); await page.waitForTimeout(200);
+  await page.evaluate(() => { Datasetup.setSetting('tszCap', 22); }); await page.waitForTimeout(150);
+  await page.evaluate(() => document.getElementById('bTszReset').click()); await page.waitForTimeout(250);
+  r = await page.evaluate(() => [Datasetup.S.tszImage, Datasetup.S.tszCap, document.getElementById('pmImage').style.zoom, document.getElementById('pmCap').style.zoom, !!document.getElementById('bTszReset').title]);
+  ok(r[0] === 15 && r[1] === 13 && r[2] === '' && r[3] === '' && r[4], 'Reset text sizes puts every part back to the size it is made at', r);
+  // a value that is no size (one kept from before these were pixels, or damaged) is not used: the part is its own size
+  await page.evaluate(() => { Datasetup.S.tszFiles = 100; Datasetup.S.tszLow = 'x'; Datasetup.setSetting('tszBulk', 13); }); await page.waitForTimeout(200);
+  r = await page.evaluate(() => [Datasetup.S.tszFiles, Datasetup.S.tszLow, document.getElementById('files').style.zoom, document.getElementById('lowSec').style.zoom]);
+  ok(r[0] === 13 && r[1] === 13 && r[2] === '' && r[3] === '', 'a stored value that is not between 8 and 40 is put back to the size the part is made at, and nothing is drawn enlarged', r);
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

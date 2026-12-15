@@ -99,10 +99,13 @@ function applyTextLayout() {
    is drawn at as the page is made]. The main text is the tag and caption boxes in the first two and ordinary text
    in the rest. The whole part is scaled by what was asked over that size, so its other text and its controls keep
    their proportion to it. */
-const SIZES = [['szImage', 'pmImage', 15], ['szSel', 'pmSel', 15], ['szBulk', 'pmBulk', 13], ['szAuto', 'pmAuto', 13], ['szCap', 'pmCap', 13], ['szLow', 'lowSec', 13], ['szFiles', 'files', 13], ['szMasks', 'panel', 13]];
+/* (The settings are named tsz…: under an earlier name they held per cent, and a value kept from then would be read
+   as pixels.) */
+const SIZES = [['tszImage', 'pmImage', 15], ['tszSel', 'pmSel', 15], ['tszBulk', 'pmBulk', 13], ['tszAuto', 'pmAuto', 13], ['tszCap', 'pmCap', 13], ['tszLow', 'lowSec', 13], ['tszFiles', 'files', 13], ['tszMasks', 'panel', 13]];
 function applySizes() {
   for (const [key, id, base] of SIZES) {
-    const v = clamp(Number(S[key]) || base, 8, 40); $(id).style.zoom = v === base ? '' : String(v / base);
+    let v = Number(S[key]); if (!(v >= 8 && v <= 40)) { v = base; S[key] = base; showValue(key); }      // a value that is no size: the one it is made at
+    $(id).style.zoom = v === base ? '' : String(v / base);
   }
 }
 /* The divider under a tab that has no box of its own to size: it sets how tall the tab is, and what is in the tab
@@ -147,6 +150,7 @@ function wireTexts() {
   $('bHlAdd').onclick = addHlGroup; $('bHlOpen').onclick = () => hlAll(true); $('bHlShut').onclick = () => hlAll(false);
   $('bWsMasks').onclick = () => setWorkspace('masks'); $('bWsTags').onclick = () => setWorkspace('tags');
   dragSize($('tgripW'), 'tpanelW', 'x', -1, 320, 1000);
+  $('bTszReset').onclick = () => { for (const [key, , base] of SIZES) setSetting(key, base); toast(lt('The text sizes are as Datasetup is made again.')); };
   dragFace($('tgripBulk'), $('pmBulk'), 'bulkH'); dragFace($('tgripCapTab'), $('pmCap'), 'capH'); applySizes();
   dragSize($('tgripTags'), 'tagBoxH', 'y', 1, 60, 900); dragSize($('tgripCap'), 'capBoxH', 'y', 1, 60, 900);
   applyTextLayout(); renderHl(); kindOptions(); wireColorPicker();

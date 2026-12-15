@@ -125,11 +125,12 @@ function grabSelection(d, p, handlesOnly, alt) {
 function selectDown(p, right, e) {
   const d = doc;
   if (lasso) { lassoDown(p, false, e, S.selMode, 'select', lasso.add); return; }       // a lines / curve outline being placed
-  if (right) { selectNone(); return; }
-  if (S.selMode === 'objects') { pickObject(d, p, e.shiftKey); return; }
-  if (!e.shiftKey && grabSelection(d, p, false, e.altKey)) return;
-  if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey };
-  else lassoDown(p, false, e, S.selMode, 'select', e.shiftKey);
+  if (right) { if (!selPointMenu(d, p, e)) selectNone(); return; }
+  const add = !!e.shiftKey !== selAdd;                  // the New / Add switch on the bar; Shift flips it while held
+  if (S.selMode === 'objects') { pickObject(d, p, add); return; }
+  if (!e.shiftKey && grabSelection(d, p, selAdd, e.altKey && !selAdd)) return;      // with Add on, only the handles grab: a click inside a shape starts another
+  if (S.selMode === 'rect') selDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add };
+  else lassoDown(p, false, e, S.selMode, 'select', add);
 }
 /* Apply an action to the mask, limited to the selection. `pure(mask, W, H)` returns the changed mask.
    Region: the result is used inside the region only. Mask areas: actions that spread (grow, smooth, ...) run on
