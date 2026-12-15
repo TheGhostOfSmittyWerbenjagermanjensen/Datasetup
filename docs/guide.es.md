@@ -210,6 +210,10 @@ no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
 
 - Cada archivo tiene su propia casilla de texto sin formato. Escribir, pegar y seleccionar como en cualquier
   casilla de texto.
+- El cuadro de descripción usa la revisión ortográfica del propio navegador, con líneas rojas bajo las palabras que el
+  navegador no conoce. No se le pueden enseñar sus etiquetas: haga clic derecho en una palabra para añadirla al
+  diccionario del navegador, o desactive la revisión en Ajustes → Etiquetas y descripciones → **Revisar la ortografía
+  en el cuadro de descripción**. El cuadro de etiquetas nunca se revisa.
 - El pequeño botón **⤢** en la esquina superior derecha de un cuadro de texto lo abre en el **cuadro de texto
   emergente**: una ventana que flota sobre la página, que se arrastra por su barra y se redimensiona por su esquina
   (el tamaño se recuerda). Es el mismo cuadro, con sus colores, sugerencias, menú y Deshacer, y la imagen y los paneles

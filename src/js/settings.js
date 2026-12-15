@@ -17,7 +17,7 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, capSpell: true, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, tszImage: 15, tszSel: 15, tszBulk: 13, tszAuto: 13, tszCap: 13, tszLow: 13, tszFiles: 13, tszMasks: 13,
@@ -132,6 +132,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'capSpell') capSpellShow();
   if (k === 'ovUnit' || k === 'ovSide' || k === 'ovMP' || k === 'ovThinTags' || k === 'ovThinWords') { ovShowSize(); ovMemo = null; ovRender(); if (ovFilterOn()) applyFilter(); kindOptions(); }
   if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();

@@ -198,6 +198,9 @@ nothing is written until you save, and each action is one step for Undo.
 ### Editing
 
 - Each file has its own plain text box. Type, paste and select as in any text box.
+- The Caption box has the browser's own spelling check, with red lines under words the browser does not know. It
+  cannot be taught your tags: right-click a word to add it to the browser's dictionary, or switch the check off
+  under Settings → Tags and captions → **Check spelling in the Caption box**. The Tags box is never checked.
 - The small **⤢** button in the top right corner of a text box opens it in the **pop-up text box**: a window that
   floats over the page, to be dragged by its bar and sized by its corner (the size is remembered). It is the same
   box, with its colours, suggestions, menu and Undo, and the image and panels stay in use beside it. Esc, the ✕

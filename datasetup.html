@@ -909,6 +909,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <h3>Files</h3>
   <label class="c two"><span>Tag files end in</span><input type="text" data-k="tagExt" spellcheck="false"></label>
   <label class="c two"><span>Caption files end in</span><input type="text" data-k="capExt" spellcheck="false"></label>
+  <h3>Spelling</h3>
+  <label class="c chk"><input type="checkbox" data-k="capSpell"><span>Check spelling in the Caption box</span></label>
   <h3>On save</h3>
   <label class="c chk"><input type="checkbox" data-k="txtTidy"><span>On save, tidy the spacing between tags</span></label>
   <label class="c two"><span>Between tags</span><input type="text" data-k="txtSep" spellcheck="false"></label>
@@ -1232,7 +1234,7 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, capSpell: true, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, tszImage: 15, tszSel: 15, tszBulk: 13, tszAuto: 13, tszCap: 13, tszLow: 13, tszFiles: 13, tszMasks: 13,
@@ -1347,6 +1349,7 @@ function onSetting(k) {
   if (k === 'tagBoxH' || k === 'capBoxH' || k === 'tpanelW' || k === 'filesW') applyTextLayout();
   if (k === 'lowTab' || k === 'txtSep') showPanels();
   if (k === 'tagLines') showLines();
+  if (k === 'capSpell') capSpellShow();
   if (k === 'ovUnit' || k === 'ovSide' || k === 'ovMP' || k === 'ovThinTags' || k === 'ovThinWords') { ovShowSize(); ovMemo = null; ovRender(); if (ovFilterOn()) applyFilter(); kindOptions(); }
   if (k === 'subfolders') subfoldersChanged();
   if (k === 'maskSuffix' || k === 'maskWhere' || k === 'maskDir' || k === 'maskOut') maskPlaceChanged();
@@ -3975,6 +3978,9 @@ function hlDrag(e, i, row) {
   const end = (u) => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); row.classList.remove('moving'); mark(-1); if (u.type === 'pointerup') hlMove(i, to); };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
+/* The browser's own spelling check in the boxes that hold a caption, which a page can switch on or off and no more:
+   the words it knows are the browser's. */
+function capSpellShow() { for (const id of ['capText', 'acNew']) $(id).spellcheck = !!S.capSpell; }
 function hlAll(open) { for (const g of S.hlGroups) { g.open = open; delete g.h; } saveSettings(); renderHl(); }
 function addHlGroup() {
   S.hlGroups.push({ name: '', color: HL_COLORS[S.hlGroups.length % HL_COLORS.length], words: '', on: true });
@@ -8453,6 +8459,7 @@ const TIPS = {
   tagExt: 'The ending of the file that holds an image’s tags, such as .txt. The file has the image’s name with this ending.',
   capExt: 'The ending of the file that holds an image’s caption, such as .caption.',
   txtTidy: 'When a tag file is saved: one separator between tags, no spaces at the ends of a tag, and no empty tags. A line break counts as a comma.',
+  capSpell: 'The browser’s own spelling check, with its red lines under words it does not know, in the Caption box and where a new caption is reviewed. It cannot be taught your tags: to keep one word from being marked, right-click it and add it to the browser’s dictionary. Unticked, nothing is marked.',
   txtSep: 'What is written between two tags when the spacing is tidied. It must contain a comma.',
   txtDedupe: 'When a tag file is saved, a tag that appears more than once is kept only where it first appears.',
   txtExact: 'Write the text files exactly as they are in the boxes, with no tidying at all. This overrides the two options above.',
@@ -8747,7 +8754,7 @@ function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); wireBigText(); wireFind(); wireUnload(); wireNoKeys(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); capSpellShow(); wireBigText(); wireFind(); wireUnload(); wireNoKeys(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

@@ -249,6 +249,9 @@ function hlDrag(e, i, row) {
   const end = (u) => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); row.classList.remove('moving'); mark(-1); if (u.type === 'pointerup') hlMove(i, to); };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
+/* The browser's own spelling check in the boxes that hold a caption, which a page can switch on or off and no more:
+   the words it knows are the browser's. */
+function capSpellShow() { for (const id of ['capText', 'acNew']) $(id).spellcheck = !!S.capSpell; }
 function hlAll(open) { for (const g of S.hlGroups) { g.open = open; delete g.h; } saveSettings(); renderHl(); }
 function addHlGroup() {
   S.hlGroups.push({ name: '', color: HL_COLORS[S.hlGroups.length % HL_COLORS.length], words: '', on: true });

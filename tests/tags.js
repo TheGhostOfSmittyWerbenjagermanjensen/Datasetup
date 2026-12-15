@@ -261,6 +261,13 @@ const D = 'data2/', read = (n) => fs.existsSync(D + n) ? fs.readFileSync(D + n, 
   ok(r[0] && Math.abs(r[1]) <= 1 && r[2], 'a tab made shorter than what it holds scrolls inside, with the divider still at its lower edge', r);
   await page.dblclick('#tgripCapTab'); await page.waitForTimeout(200);
 
+  // ---------------- the browser's spelling check in the Caption box can be switched off
+  r = await page.evaluate(() => [Datasetup.S.capSpell, document.getElementById('capText').spellcheck, document.getElementById('tagText').spellcheck, !!document.querySelector('#setBody [data-k=capSpell]')]);
+  ok(r[0] === true && r[1] === true && r[2] === false && r[3], 'spelling is checked in the Caption box to begin with, and never in the Tags box; Settings has a tick box for it', r);
+  await page.evaluate(() => Datasetup.setSetting('capSpell', false)); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => document.getElementById('capText').spellcheck === false && document.getElementById('acNew').spellcheck === false), 'unticked, the Caption box and the box for a new caption are no longer checked');
+  await page.evaluate(() => Datasetup.setSetting('capSpell', true)); await page.waitForTimeout(100);
+
   // ---------------- text size, part by part
   const tall = () => page.evaluate(() => [document.getElementById('bAcRun').getBoundingClientRect().height, document.getElementById('bHlAdd').getBoundingClientRect().height]);
   const was = await tall(); await page.evaluate(() => Datasetup.setSetting('tszCap', 19.5)); await page.waitForTimeout(300); r = await tall();
