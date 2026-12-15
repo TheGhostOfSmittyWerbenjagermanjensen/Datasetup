@@ -60,6 +60,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await tool('lasso'); await set({ lassoMode: 'poly' }); await reset();
   for (const q of [[100, 100], [300, 100], [300, 300]]) await click(...q);
   ok(await page.evaluate(() => !document.getElementById('lassoPlacing').hidden && document.getElementById('lassoHint').hidden) && await rows() === 40, 'the lasso’s bar shows the same three buttons while points are placed, still on one row');
+  r = await page.evaluate(() => [...document.querySelectorAll('#lassoPlacing button')].map(b => b.getBoundingClientRect().height).concat([document.querySelector('.og.on select').getBoundingClientRect().height]));
+  ok(new Set(r.slice(0, 3)).size === 1 && Math.abs(r[0] - r[3]) <= 2, 'the three buttons are one height, that of the bar’s other controls', r);
   await page.click('#blassoClose'); await idle(); await page.waitForTimeout(100);
   ok(await at(250, 150) === 255 && await at(150, 250) === 0 && await page.evaluate(() => document.getElementById('lassoPlacing').hidden), 'Close shape fills what was outlined');
 
@@ -78,6 +80,8 @@ const ok = (c, msg, extra) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAI
   await page.click('#bSamCollect'); await click(200.5, 300.5); await click(380.5, 300.5);
   r = await page.evaluate(() => ({ pend: Datasetup.doc.samPend.length, pill: !document.getElementById('bSamRun').hidden && !document.getElementById('bSamPendClear').hidden, n: document.getElementById('bSamRun').textContent, tips: !!document.getElementById('bSamRun').title && !!document.getElementById('bSamCollect').title }));
   ok(r.pend === 2 && r.pill && r.n === 'Run (2)' && r.tips && await count() === 0 && await rows() === 40, 'with Collect points on, clicks place points and nothing is asked of SAM; Run comes up beside the toggle, and the bar keeps one row', r);
+  r = await page.evaluate(() => ['bSamText', 'bSamCollect', 'bSamRun', 'bSamPendClear'].map(i => document.getElementById(i).getBoundingClientRect().height));
+  ok(new Set(r).size === 1, 'Run and its neighbours on the bar are one height', r);
   await page.click('#bSamRun'); await idle(); await page.waitForTimeout(100);
   r = { left: await at(120, 300), right: await at(460, 300), pend: await page.evaluate(() => Datasetup.doc.samPend.length), pill: await page.evaluate(() => document.getElementById('bSamRun').hidden) };
   ok(r.left === 255 && r.right === 255 && r.pend === 0 && r.pill, 'Run asks once with every point: the result covers both, and the points are used up', r);

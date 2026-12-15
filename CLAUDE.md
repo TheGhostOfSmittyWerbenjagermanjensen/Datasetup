@@ -47,6 +47,8 @@ Working agreements for Claude in this repository. For how the project is built, 
   hints), `--fs-n` (12: notes, hints, lesser labels, fixed-width text), `--fs` (13: ordinary text and controls),
   `--fs-box` (15: the tag and caption boxes) and `--fs-big` (20: large figures, full-screen messages). Use the
   names, never a literal size. `tests/fit.js` checks this.
+- Buttons that stand together in a row are one height, whether they hold words or an icon (26 px on the bars;
+  buttons joined into one control count as that control). `tests/fit.js` checks this.
 - No control touches its neighbour: buttons, boxes and the texts beside them keep at least 4 px between them.
   Buttons joined into one control are the exception. The top bar has to keep this from 1920 wide up, not below;
   the masks panel may set its rows 3 px apart in a low window. `tests/fit.js` checks this, along with nothing

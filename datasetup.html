@@ -56,7 +56,7 @@ header{grid-column:1/4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;pa
 .grow{flex:1}
 button,select,input[type=text],input[type=password],input[type=number]{font:inherit;color:var(--text);background:var(--panel2);
   border:1px solid var(--line);border-radius:5px;padding:4px 8px}
-button{cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center}
+button{cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center;line-height:16px}      /* a line as tall as an icon: a button of words and one of an icon are one height (tests/fit.js checks rows of them) */
 button:hover:not(:disabled){border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
@@ -320,7 +320,7 @@ details.bar[open]>*:not(summary){margin-left:8px;margin-right:8px} details.bar>*
 .thead{display:flex;align-items:center;gap:8px;min-width:0}
 .thead b{font-weight:600;flex:none}
 .thead .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-.thead button{padding:2px 8px;font-size:var(--fs-n);flex:none}
+.thead button{padding:2px 8px;font-size:var(--fs-n);flex:none;height:24px}
 .tbox{position:relative;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .tbox:focus-within{border-color:var(--accent)}
 .tbox textarea,.tback{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:7px 9px;border:0;border-radius:6px;
@@ -463,8 +463,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .findbtn.afloat{float:right;margin:0 0 2px 8px;padding:3px 5px}
 
 /* the mouse ways of the Masks bars */
-.og .seg button{padding:2px 9px} .og .placing{display:inline-flex;gap:6px;align-items:center} .og .placing[hidden]{display:none} .og .placing button{padding:2px 9px}
-#samCollectGrp{display:inline-flex;gap:4px;align-items:center} #bSamRun[hidden],#bSamPendClear[hidden]{display:none} #bSamRun{padding:2px 8px}
+.og .seg button{padding:4px 9px} .og .placing{display:inline-flex;gap:6px;align-items:center} .og .placing[hidden]{display:none}
+#samCollectGrp{display:inline-flex;gap:4px;align-items:center} #bSamRun[hidden],#bSamPendClear[hidden]{display:none} #bSamRun{padding:4px 8px}
 .og[data-for=sam] .c input[type=text]{width:128px}      /* room for Run beside the Collect points toggle, with the bar still on one row at 1920 wide */
 </style>
 </head>
