@@ -44,7 +44,7 @@ async function tcLoad() {
       else { const text = await r.text(); tcLists.set(id, parseTagList(text, id)); memNote('tc:' + id, text.length, () => !!tcLists.get(id)); }
     } catch (e) { tcLists.set(id, null); }
   }
-  tcShowSettings();
+  tcShowSettings(); optHints();
 }
 /* A tag as it is written into the box: with spaces unless underscores are kept; faces such as ^_^ keep theirs. */
 function tcWrite(name) { return S.tcSpaces && name.length > 3 && /[a-z0-9]{2}/i.test(name) ? name.replace(/_/g, ' ') : name; }
@@ -96,7 +96,8 @@ function tcLook(el) {
   if (!S.tcOn || (el.id.startsWith('bulk') && bulkIn !== 'tags')) return tcClose();
   tcTimer = setTimeout(() => {
     if (document.activeElement !== el) return tcClose();
-    const t = tcToken(el); if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
+    const t = tcToken(el); if (t && t.text.trim().length >= 2 && !optTyped) { optTyped = true; optHints(); }
+    if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
     const items = tcFind(t.text, 8); if (!items.length) return tcClose();
     tcOpen = { el, items, sel: 0 }; tcDraw(t);
   }, 70);

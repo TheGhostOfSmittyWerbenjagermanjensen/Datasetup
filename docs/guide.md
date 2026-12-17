@@ -29,6 +29,7 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
   - [Saving](#saving)
 - [Auto-tagging](#auto-tagging)
 - [Auto-captioning](#auto-captioning)
+- [Freeing the graphics card](#freeing-the-graphics-card)
 - [Mask tools](#mask-tools)
   - [Brush and eraser](#brush-and-eraser)
   - [Fill](#fill)
@@ -66,6 +67,7 @@ Everything the [README](../README.md) leaves out. For SAM, see [sam.md](sam.md).
 - [Reference](#reference)
   - [Keyboard shortcuts](#keyboard-shortcuts)
   - [Settings](#settings)
+  - [Optional features and hints](#optional-features-and-hints)
   - [Choosing a colour](#choosing-a-colour)
   - [Server mode, exiting and privacy](#server-mode-exiting-and-privacy)
 
@@ -193,7 +195,8 @@ Everything in Selected, Bulk, Auto-tag and Auto-caption changes the text in memo
 nothing is written until you save, and each action is one step for Undo.
 
 - Drag the bars between the sections to resize them, and the panel's left edge to make it wider. Double-click
-  a bar or an edge to put it back to its usual size.
+  a bar or an edge to put it back to its usual size. The bar above the Highlight section works in every tab: it
+  shares the room between the tab and Highlight.
 
 ### Editing
 
@@ -234,10 +237,11 @@ alone: nothing is suggested there.
   file of your own, or your dataset's tags only); the key that takes a suggestion (Tab, Enter, either, or the
   right arrow); and whether tags from a list are written with spaces or underscores. Tags from your own dataset
   are always written as your dataset has them.
-- **The Danbooru and e621 lists are not part of Datasetup.** The first time, Settings offers to download the
-  one you chose (5.6 MB and 3.8 MB) from DraconicDragon's archive on GitHub, which is released into the public
-  domain. They are kept in `tag_lists` beside the server. Until then, and when Datasetup runs without its
-  server, suggestions come from your dataset's tags.
+- **The Danbooru and e621 lists are not part of Datasetup.** Download the one you chose (5.6 MB and 3.8 MB) with
+  the button under Settings → Tag help, from the [Optional features](#optional-features-and-hints) list, or from
+  the hint that appears under the Tags box when you first type a tag without one. They come from DraconicDragon's
+  archive on GitHub, which is released into the public domain, and are kept in `tag_lists` beside the server. Until
+  then, and when Datasetup runs without its server, suggestions come from your dataset's tags only.
 - **A list of your own** is a `.csv` or `.txt` file: one tag a line, or lines of
   `tag,category,count,"other names"` as Danbooru-style autocomplete lists have.
 
@@ -246,8 +250,8 @@ alone: nothing is suggested there.
 Beside the number of tags and the number of words, each box shows how many **tokens** its text is to the text
 encoder of the model you train. Choose which in Settings, under Tags and captions:
 
-- **CLIP**, for Stable Diffusion 1.5, SDXL and the models built on them (Illustrious, Pony, NoobAI). It works
-  straight away. CLIP reads 75 tokens at a time, and many trainers join up to three such runs (225 tokens). Past
+- **CLIP**, for Stable Diffusion 1.5, SDXL and the models built on them (Illustrious, Pony, NoobAI). With the
+  server it needs no download. CLIP reads 75 tokens at a time, and many trainers join up to three such runs (225 tokens). Past
   75 the count says how many runs the text takes, such as `119 tokens · 2 of 3 runs`, and a thin orange mark in
   the text shows where each new run begins: a tag cut by a mark is split between two runs.
 - **T5**, for Flux, SD3, Chroma and others. Its vocabulary is one file of 0.8 MB that Settings offers to download
@@ -276,7 +280,7 @@ later. It can be combined with the other filters. The switch is there only while
   by its grip to move it; held at the top or bottom edge, the list scrolls. Type in a line to change the tag, press Enter for a new line after it, and empty a line
   to remove it. The last line adds tags; a comma splits what you type into several. The button switches back.
 
-Both are one step for Undo.
+Each is one step for Undo.
 
 ### A tag's menu
 
@@ -292,7 +296,7 @@ Right-click a tag, in the Tags box or in the one-per-line view, for what can be 
 - On an underlined tag, the choices for the pair come first (see [Redundant tags](#redundant-tags)), then these.
 - The chips on the **Selected** and **Dataset tags** tabs open the same menu, without "this image".
 - The list itself is under Settings → Tag help → **Tags never suggested**: add to it, edit it, or **Clear the
-  list…**. It is the tagger's **Leave out** list.
+  list**. It is the tagger's **Leave out** list.
 - **Cut**, **Copy** and **Paste** act on the text selected in the box, as in the browser's own menu. With nothing
   selected, Cut and Copy take the tag you clicked.
 - Hold Shift while right-clicking for the browser's own menu.
@@ -568,7 +572,18 @@ are three ways:
   **Context** and **Layers on the graphics card** are passed to the model as they are. **Advanced** holds the
   other loading choices: batch and micro-batch size, the most tokens a picture may take, context checkpoints, the full sliding-window cache, llama.cpp's own log, threads, which graphics card, flash attention, memory-mapping, locking in
   memory, and whether the attention cache stays on the card.
-- **No program with llama-cpp-python?** **Set up inside Datasetup** makes a Python environment in `cap_env`
+- **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
+  the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and
+  the model's folder, the one that holds `config.json`. If Datasetup's own SAM set-up exists, the program
+  folder may be left empty: that environment has both. **Run on** and **Number type** can be left on Automatic
+  (the graphics card when PyTorch can use it, in bfloat16; otherwise the processor, in float32). Models that only
+  work with code of their own ("trust remote code") are not supported: Datasetup never runs code that a model's
+  folder brings along. Of the Advanced settings, this way uses Top P, Top K, Typical P, the repeat penalty, the
+  seed, stop sequences and Thinking; the others belong to llama.cpp and are ignored.
+
+**Datasetup's own llama-cpp-python**, for the GGUF way when no program on the computer has it:
+
+- **Set up inside Datasetup** makes a Python environment in `cap_env`
   beside the server and installs JamePeng's ready-made build of llama-cpp-python into it (MIT License, from his
   releases on GitHub, about 220 MB). With an NVIDIA card it also installs NVIDIA's CUDA runtime libraries (about
   700 MB, under NVIDIA's own licence terms); without one the model runs on the processor. It needs Datasetup to
@@ -581,20 +596,6 @@ are three ways:
   graphics driver supports that and the 12.4 variant when it is older, with NVIDIA's runtime libraries of the
   same series installed beside it. A driver older than CUDA 12.4, or a Python outside 3.10 to 3.14, is refused
   with the reason. No CUDA toolkit needs to be installed on the computer.
-- **Unload the model** appears while the helper holds a model. It frees the graphics card's memory, for example
-  before a training run; the next caption loads the model again. The same can be done without opening this
-  panel, with the ⏏ button beside **Set up** in the Auto-caption tab. The tagger and SAM have theirs too: ⏏ in the
-  Auto-tag tab and on the Inpaint tool's bar (the tagger and the model that erases share a helper), and **Unload the
-  model** in the tagger's and SAM's set-up panels and under Settings. A button is dimmed while its model is not loaded.
-
-- **A safetensors model:** for a model kept as a folder of safetensors files, as published on Hugging Face. Give
-  the top folder of a program whose Python has PyTorch and a recent `transformers` (a ComfyUI, for example) and
-  the model's folder, the one that holds `config.json`. If Datasetup's own SAM set-up exists, the program
-  folder may be left empty: that environment has both. **Run on** and **Number type** can be left on Automatic
-  (the graphics card when PyTorch can use it, in bfloat16; otherwise the processor, in float32). Models that only
-  work with code of their own ("trust remote code") are not supported: Datasetup never runs code that a model's
-  folder brings along. Of the Advanced settings, this way uses Top P, Top K, Typical P, the repeat penalty, the
-  seed, stop sequences and Thinking; the others belong to llama.cpp and are ignored.
 
 An address that is not this computer or your local network is allowed, for online services, but the panel says
 so and the first run asks first: each image, its tags and your instructions are sent there.
@@ -659,12 +660,26 @@ so and the first run asks first: each image, its tags and your instructions are 
   caption, the wait for the first token and a rough count of tokens a second. Nothing is taken away until you
   press **Clear**. The ⤢ in its corner opens it in the pop-up text box, to watch a long run.
 
+## Freeing the graphics card
+
+A model stays on the graphics card once it has been used, until its helper is stopped. Each model Datasetup runs
+itself can be let go of without closing Datasetup, for example before a training run:
+
+- **The captioner:** ⏏ beside **Set up** in the Auto-caption tab, or **Unload the model** in its set-up panel.
+- **The tagger and the model that erases**, which share a helper: ⏏ beside **Set up** in the Auto-tag tab or on
+  the Inpaint tool's bar, or **Unload the model** in the tagger's set-up panel.
+- **SAM:** **Unload the model** in SAM's set-up panel and under Settings → AI tools.
+
+A button is dimmed while its model is not loaded, and the model loads again the next time it is needed. A
+model that another program holds (LM Studio, ComfyUI) is unloaded in that program.
+
 ## Mask tools
 
 ### Brush and eraser
 
 Size, softness, strength and grey level. **Blend** can be set to lighten only or darken only. Right-click
-paints the opposite, and Shift-click draws a straight line from the last point.
+paints the opposite, and Shift-click draws a straight line from the last point. The **Straight lines** button at
+the end of the bar does that for every click while it is on, so a run of clicks draws a line of several pieces.
 
 ### Fill
 
@@ -683,7 +698,8 @@ paints the opposite, and Shift-click draws a straight line from the last point.
 Outline an area to fill it.
 
 - **Freehand:** drag.
-- **Straight lines** or **smooth curve:** click the points, then Enter or double-click to close.
+- **Straight lines** or **smooth curve:** click the points, then Enter or double-click to close. While points are
+  being placed, the bar shows **Close shape**, **Undo point** (Backspace) and **Cancel** (Esc) in place of its hint.
 - Anti-aliasing can be switched off, and a feather softens the edge.
 - Starting with the right mouse button erases the area instead.
 
@@ -739,7 +755,9 @@ selection never limits the painting tools: brush, eraser, fill and lasso still p
 ### Drawing a selection
 
 - **Box, freehand outline, straight lines, smooth curve:** draw the area.
-- Hold Shift to add another shape.
+- **New / Add** on the bar says what a shape you draw does: New makes it the selection, Add joins it to the
+  selection. Holding Shift flips whichever is chosen. With Add on, a click inside a shape starts another one;
+  only the handles move the first.
 - Drag inside a selection to move it, and drag its handles to resize it.
 - Drag a curve's points to reshape it.
 
@@ -750,7 +768,8 @@ Shapes made with **Straight lines** or **Smooth curve** keep their points, shown
 - **Move a point:** drag its circle.
 - **Add a point:** press on the outline where you want it. The new point is already held, so keep dragging to
   place it.
-- **Remove a point:** Alt-click it. A shape keeps at least three.
+- **Remove a point:** right-click it and choose **Remove this point**, or Alt-click it. A shape keeps at least
+  three.
 
 The square resize handles sit just outside the shape, so they never cover a point or the outline.
 
@@ -761,7 +780,7 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 - An area is what is joined at half strength or more. Two areas whose faint soft edges only touch are separate,
   and each takes its own soft edge with it.
 
-- Shift-click adds or removes areas.
+- Shift-click, or a click with **Add** chosen on the bar, adds or removes areas.
 - Grow, shrink, smooth, blur and Fill holes then act on those areas alone, even where they grow past their old
   edges.
 
@@ -777,7 +796,8 @@ In "Clicking mask areas" mode, click a connected masked area to select all of it
 
 - **Invert selection** swaps to everything else.
 - **Erase inside** and **Fill inside** clear or fill it.
-- Esc, right-click with the Select tool, or the ✕ on the panel's top line drops it.
+- Esc, a right-click with the Select tool anywhere but on a point of an outline, or the ✕ on the panel's top
+  line drops it.
 
 ## Erasing and generating
 
@@ -789,9 +809,14 @@ Everything above changes the mask. This changes the picture itself: something yo
 signature or a line of text, is removed and filled in to match its surroundings. A model named LaMa does the
 filling. It needs Datasetup to be started through its server.
 
+- **Setting it up, once.** **Set up** on the Inpaint bar (or the first press of **Erase**) asks, then downloads the model (208 MB; LaMa is under the
+  Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
+  server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
+  environment for it is made as well. The small cross beside the state deletes the model again.
 - **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
   on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
-  paint away; Shift-click draws a straight line from the last point; **Clear strokes** empties the layer.
+  paint away; Shift-click, or the **Straight lines** button, draws a straight line from the last point; **Clear
+  strokes** empties the layer.
   Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
   works too.
 - **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
@@ -806,10 +831,6 @@ filling. It needs Datasetup to be started through its server.
 - **What to expect.** LaMa is good at plain or regular surroundings: sky, walls, fabric, flat colour. It cannot
   invent detail, so something large over a face or a complicated pattern comes out as a smear. Each group of marks
   is worked on at 512 by 512 pixels, so a very large marked area is filled in less sharply than a small one.
-- **Setting it up.** The first time, **Set up** on the Inpaint bar downloads the model (208 MB; LaMa is under the
-  Apache License 2.0, and the file is the ONNX form published by Carve on Hugging Face) into `models` beside the
-  server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
-  environment for it is made as well. The small cross beside the state deletes the model again.
 
 ### Generating in the marked area (through ComfyUI)
 
@@ -1075,6 +1096,8 @@ the copy is then not on offer, since the browser gives access to the chosen fold
 
 ## Files and safety
 
+What Datasetup writes in the folder you open:
+
 - The mask: `name-masklabel.png` beside `name.jpg` (or whatever the image is), unless you choose otherwise under
   [Where masks are kept](#where-masks-are-kept).
 - `name.txt` and `name.caption` (or the endings you set), only when you save text in the Tags & captions
@@ -1204,7 +1227,7 @@ bar lists them all and lets you change any of them.
 | B / E / X | Brush, eraser, switch between the two |
 | G / W / V / S / T | Fill, lasso, select, SAM click, pan |
 | I / Shift+I | Inpaint brush / erase what is marked from the image |
-| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| 1 / 2, or Alt+wheel or Ctrl+wheel | Smaller / larger brush |
 | Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
 | A / D | Previous / next image |
@@ -1225,12 +1248,8 @@ bar lists them all and lets you change any of them.
 | Shift-click | Straight line from the last brush point |
 | Enter / Backspace / Esc, while placing outline points | Close the shape, remove the last point, cancel |
 
-What a held key does in the Masks workspace has a control on the tool's bar too: **New / Add** on the Select tool
-(what a new shape does to the selection; Shift flips it while held), a right-click on a point of a selection's
-outline to remove it, **Straight lines** on the brush, eraser and inpaint brush, **Collect points** on SAM click
-(clicks place points, and **Run** beside it asks SAM once with all of them), and **Close shape**, **Undo
-point** and **Cancel** while an outline is being placed. And a question that a click brings up, such as whether to
-remove a Highlight group, opens beside the click instead of in the middle of the window.
+Each thing a held key does also has a control on the tool's bar; they are described with the tools, under
+[Mask tools](#mask-tools) and [Selections](#selections), and on [the SAM page](sam.md).
 
 The right-hand keys from earlier versions still work unless you give them to something else: `[` `]` `{` `}`,
 L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
@@ -1241,11 +1260,11 @@ L, H, M, R, `=`, `-`, the arrow keys, PageUp / PageDown and Ctrl+Enter.
 
 | Section | What is in it |
 |---|---|
-| General | Your defaults, what happens on closing, the colour picker |
+| General | Your defaults, the optional features and hints, the language, what happens on closing, text sizes, the colour picker |
 | Display | How masks and selections are drawn |
 | Files and folders | Sub-folders, backups, the folders for crop originals and duplicates, numbering when renaming |
 | Masks | Where masks are kept and how they are named, their size and compression, undo and memory |
-| Tags and captions | File endings, what happens on save, token counts |
+| Tags and captions | File endings, the spelling check, what happens on save, token counts |
 | Tag help | Suggestions while typing, the tags never suggested, and the underlining of tags that may be redundant |
 | AI tools | Auto-tagging, auto-captioning, SAM 3.1 |
 
@@ -1265,9 +1284,7 @@ language is a file in the `lang` folder beside `datasetup.html`; keep that folde
 
 **Settings → General → Text size** sets the size of the main text in each part of the page, in pixels (15 for the
 tag and caption boxes of This image and Selected, 13 elsewhere, as Datasetup is made); the rest of that part is
-scaled with it. **Reset text sizes** under them puts every one back. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel. And the
-divider above the Highlight section can be dragged in every tab to share the room between the tab and Highlight;
-a double-click puts it back.
+scaled with it. **Reset text sizes** under them puts every one back. The parts are each tab of the right panel, the Highlight and dataset tags section, the file list and the Masks panel.
 
 Every setting, and every changed key, is remembered between sessions. Under **Settings → General** you can save the
 current values as your own defaults and reset everything to them, or to the original values. To reset less:
@@ -1276,6 +1293,32 @@ panel group.
 
 When the page is served by `datasetup_server.py`, settings are also kept in `local_settings.json` beside it,
 so they survive a browser that clears its storage. Opened directly from disk, they live in the browser only.
+
+### Optional features and hints
+
+**Optional features** is one list of everything Datasetup can fetch but does not come with: the Danbooru and e621
+tag lists, the implied tags, the Japanese names, T5's vocabulary, the tagger, the model that erases, SAM and the
+program that runs a caption model.
+
+- It opens by itself when Datasetup starts through its server while something is missing, and from **Settings →
+  General → Optional features** at any time. **Do not show this when Datasetup starts** keeps it shut.
+- Each row says what the feature is for, how much there is to download, its licence, and whether it is
+  **Installed**, **Partly installed** or **Not installed**, as found on the computer each time the list opens.
+- Tick what you want and press **Set up selected items**. One question names every licence involved; then the
+  items are fetched one after another, with the same steps as each feature's own panel. The tag lists and implied
+  tags are ticked to begin with, and the box above the list, **Select all**, ticks or clears every item that is
+  not installed yet.
+- **Auto-tagging** has a list of the models to choose from, with `wd-eva02-large-tagger-v3` chosen.
+- Three rows lead to their own panels instead: SAM can use a program you already have, the captioner can use LM
+  Studio or another server (and always needs a model of your own), and ComfyUI is yours to run.
+
+**Hints** are single lines that appear where a feature is used before its download, with a button for that
+download: under the Tags box when you type a tag without a tag list or choose T5 counts without its vocabulary,
+and in the Auto-tag tab when there is no tagger. **Not now** hides a hint until the next start, **Do not show
+again** for good, and **Show hints again** under Settings → General brings them all back.
+
+A question that a click brings up, such as whether to remove a Highlight group, opens beside the click and not
+in the middle of the window.
 
 ### Choosing a colour
 
@@ -1294,13 +1337,13 @@ browser cannot). If no such window can be shown, the page asks for the path as t
 
 **Exiting**
 
-- **Exit** offers to save unsaved masks, then stops the server; its window closes by itself.
+- **Exit** offers to save unsaved changes, then stops the server; its window closes by itself.
 - Closing the tab or the browser also stops the server, a few seconds after the last Datasetup tab is gone.
   A reload does not. If there is unsaved work, the browser asks before the tab closes; it can only offer
   "leave" or "stay", so use **Exit** when you want to be offered a save.
 - If the page goes away without a save (a crash, a closed browser), the unsaved work is offered again the next
   time the folder is opened; see [Crash recovery](#crash-recovery).
-- Both the question about unsaved masks and the automatic stop can be turned off under **Settings → General**.
+- Both the question about unsaved changes and the automatic stop can be turned off under **Settings → General**.
   `--keep-running` on the server's command line also disables the automatic stop.
 
 **Privacy and technical reference**

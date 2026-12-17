@@ -99,7 +99,7 @@ que las copias solo se transmitan bajo la misma licencia. Datasetup lo muestra a
   habitual «Añadir a la máscara», lo añade. Un clic derecho hace lo contrario: quita, o añade cuando Resultado es
   «Restar de la máscara».
 - **Detectar por palabras:** en la barra de opciones de Clic SAM, escribir qué enmascarar en **Enmascarar** (por
-  ejemplo `person, red dress`), opcionalmente qué excluir, y pulsar **Detectar por palabras** (Shift+W).
+  ejemplo `person, red dress`), opcionalmente qué excluir, y pulsar **Detectar** (Shift+W, «Detectar por palabras» en la lista de teclas).
 - **Confianza** fija lo seguro que debe estar SAM para que se conserve algo encontrado por palabras.
 - **Resultado** elige qué ocurre con la máscara, tanto con los clics como con las palabras: añadirle, restarle,
   sustituirla o conservar solo la intersección.
@@ -130,7 +130,7 @@ herramienta **Seleccionar**: Clic SAM y Detectar por palabras actúan entonces s
 
 Estas opciones están en la barra de opciones de Clic SAM.
 
-- **Clic: una sola zona conectada** conserva solo la zona unida al clic, para cuando SAM marca manchas sueltas en
+- **Una sola zona conectada** conserva solo la zona unida al clic, para cuando SAM marca manchas sueltas en
   otros lugares.
 - **Unir huecos** fija con cuánto rigor: 0 conserva solo los píxeles que se tocan; un número mayor conserva
   también los fragmentos que estén hasta a esa cantidad de píxeles.
@@ -158,6 +158,9 @@ con todos los puntos dados hasta el momento, lo que suele dar un resultado únic
 - **Ctrl+Shift + clic** marca un punto que excluir.
 - Shift + clic derecho hace lo mismo, salvo en Firefox, que siempre abre su propio menú con esa combinación.
 - Los puntos se muestran como puntos verdes y rojos, y todo ello es un solo paso de deshacer.
+- **Sin tecla:** activar **Reunir puntos** en la barra. Un clic izquierdo coloca entonces un punto «esto» y un clic
+  derecho un punto «esto no», y SAM espera. **Ejecutar**, junto al interruptor, pregunta una sola vez con todos ellos,
+  y la ✕ quita los puntos.
 
 ### Cerrar lo que queda
 
@@ -198,4 +201,5 @@ class MySegmenter:
 `--mock` inicia el servidor con un modelo falso que devuelve formas fijas, para comprobar que la página y el
 servidor se comunican.
 
-No ejecutar SAM mientras un entrenamiento esté usando la misma GPU.
+No ejecutar SAM mientras un entrenamiento esté usando la misma GPU. **Descargar el modelo de memoria**, en este
+panel y en Ajustes → Herramientas de IA, libera la tarjeta gráfica sin cerrar Datasetup.

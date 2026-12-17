@@ -31,6 +31,7 @@ Todo lo que el [README](../README.es.md) deja fuera. Para SAM, véase [sam.es.md
   - [Guardar](#guardar)
 - [Autoetiquetado](#autoetiquetado)
 - [Autodescripción](#autodescripción)
+- [Liberar la tarjeta gráfica](#liberar-la-tarjeta-gráfica)
 - [Herramientas de máscara](#herramientas-de-máscara)
   - [Pincel y borrador](#pincel-y-borrador)
   - [Rellenar](#rellenar)
@@ -68,6 +69,7 @@ Todo lo que el [README](../README.es.md) deja fuera. Para SAM, véase [sam.es.md
 - [Referencia](#referencia)
   - [Atajos de teclado](#atajos-de-teclado)
   - [Ajustes](#ajustes)
+  - [Funciones opcionales y sugerencias](#funciones-opcionales-y-sugerencias)
   - [Elegir un color](#elegir-un-color)
   - [Modo servidor, salir y privacidad](#modo-servidor-salir-y-privacidad)
 
@@ -204,7 +206,8 @@ Todo lo de Seleccionadas, En lote, Autoetiquetar y Autodescribir cambia el texto
 no se escribe nada hasta guardar, y cada acción es un paso para Deshacer.
 
 - Arrastrar las barras que hay entre las secciones para cambiar su tamaño, y el borde izquierdo del panel para
-  ensancharlo. Un doble clic en una barra o en un borde lo devuelve a su tamaño habitual.
+  ensancharlo. Un doble clic en una barra o en un borde lo devuelve a su tamaño habitual. La barra que hay sobre
+  la sección de resaltado funciona en todas las pestañas: reparte el espacio entre la pestaña y el resaltado.
 
 ### Edición
 
@@ -251,10 +254,12 @@ de En lote (para etiquetas, no para descripciones). El filtro se deja como está
   e621, la de e621, un archivo propio, o solo las etiquetas del dataset); la tecla que acepta una sugerencia
   (Tab, Enter, cualquiera de las dos, o la flecha derecha); y si las etiquetas de una lista se escriben con
   espacios o con guiones bajos. Las etiquetas del propio dataset se escriben siempre como las tiene el dataset.
-- **Las listas de Danbooru y e621 no forman parte de Datasetup.** La primera vez, Ajustes ofrece descargar la
-  elegida (5,6 MB y 3,8 MB) del repositorio de DraconicDragon en GitHub, que está cedido al dominio público. Se
+- **Las listas de Danbooru y e621 no forman parte de Datasetup.** Descargar la elegida (5,6 MB y 3,8 MB) con el botón
+  de Ajustes → Ayuda con etiquetas, desde la lista de [Funciones opcionales](#funciones-opcionales-y-sugerencias), o
+  desde la sugerencia de una línea que aparece bajo la casilla Etiquetas la primera vez que se escribe una etiqueta
+  sin tener ninguna. Proceden del repositorio de DraconicDragon en GitHub, que está cedido al dominio público, y se
   guardan en `tag_lists`, junto al servidor. Hasta entonces, y cuando Datasetup se ejecuta sin su servidor, las
-  sugerencias proceden de las etiquetas del dataset.
+  sugerencias proceden solo de las etiquetas del dataset.
 - **Una lista propia** es un archivo `.csv` o `.txt`: una etiqueta por línea, o líneas de
   `tag,category,count,"other names"` como las de las listas de autocompletado al estilo de Danbooru.
 
@@ -263,8 +268,8 @@ de En lote (para etiquetas, no para descripciones). El filtro se deja como está
 Junto al número de etiquetas y al número de palabras, cada casilla muestra cuántos **tokens** supone su texto
 para el codificador de texto del modelo que se entrena. Elegir cuál en Ajustes, en Etiquetas y descripciones:
 
-- **CLIP**, para Stable Diffusion 1.5, SDXL y los modelos basados en ellos (Illustrious, Pony, NoobAI). Funciona
-  de inmediato. CLIP lee 75 tokens cada vez, y muchos entrenadores unen hasta tres de esos tramos (225 tokens).
+- **CLIP**, para Stable Diffusion 1.5, SDXL y los modelos basados en ellos (Illustrious, Pony, NoobAI). Con el
+  servidor no necesita ninguna descarga. CLIP lee 75 tokens cada vez, y muchos entrenadores unen hasta tres de esos tramos (225 tokens).
   Pasados los 75, el recuento indica cuántos tramos ocupa el texto, como `119 tokens · 2 of 3 runs`, y una fina
   marca naranja en el texto muestra dónde empieza cada nuevo tramo: una etiqueta cortada por una marca queda
   repartida entre dos tramos.
@@ -297,7 +302,7 @@ interruptor solo está ahí mientras se cuentan los tokens.
   para quitarla. La última línea añade etiquetas; una coma divide lo escrito en varias. El botón vuelve a la vista
   anterior.
 
-Ambas cosas son un paso para Deshacer.
+Cada una es un paso para Deshacer.
 
 ### El menú de una etiqueta
 
@@ -619,7 +624,19 @@ tres formas:
   **Capas en la tarjeta gráfica** se pasan al modelo tal cual. **Avanzado** contiene las demás opciones de carga:
   tamaño de lote y de microlote, el máximo de tokens por imagen, puntos de control del contexto, la caché completa de ventana deslizante, el registro propio de llama.cpp, hilos, qué tarjeta gráfica, flash attention, mapeo en memoria, bloqueo en memoria, y si la
   caché de atención se queda en la tarjeta.
-- **¿Ningún programa con llama-cpp-python?** **Instalar dentro de Datasetup** crea un entorno de Python en
+- **Un modelo safetensors:** para un modelo guardado como una carpeta de archivos safetensors, tal como se
+  publica en Hugging Face. Indicar la carpeta principal de un programa cuyo Python tenga PyTorch y un
+  `transformers` reciente (un ComfyUI, por ejemplo) y la carpeta del modelo, la que contiene `config.json`. Si
+  existe la instalación propia de SAM de Datasetup, la carpeta del programa puede dejarse vacía: ese entorno
+  tiene ambos. **Ejecutar en** y **Tipo numérico** pueden dejarse en Automático (la tarjeta gráfica cuando
+  PyTorch puede usarla, en bfloat16; si no, el procesador, en float32). Los modelos que solo funcionan con código
+  propio («trust remote code») no se admiten: Datasetup nunca ejecuta código que traiga consigo la carpeta de un
+  modelo. De los ajustes de Avanzado, esta forma usa Top P, Top K, Typical P, la penalización por repetición, la
+  semilla, las secuencias de parada y Razonamiento; los demás son de llama.cpp y se ignoran.
+
+**El llama-cpp-python propio de Datasetup**, para la forma GGUF cuando ningún programa del equipo lo tiene:
+
+- **Instalar dentro de Datasetup** crea un entorno de Python en
   `cap_env`, junto al servidor, e instala en él la compilación ya preparada de llama-cpp-python de JamePeng (MIT
   License, de sus publicaciones en GitHub, unos 220 MB). Con una tarjeta NVIDIA instala también las bibliotecas
   de ejecución CUDA de NVIDIA (unos 700 MB, sujetas a los términos de licencia propios de NVIDIA); sin ella, el
@@ -634,22 +651,6 @@ tres formas:
   12.4 cuando es más antiguo, con las bibliotecas de ejecución de NVIDIA de la misma serie instaladas al lado.
   Un controlador anterior a CUDA 12.4, o un Python fuera de 3.10 a 3.14, se rechaza indicando el motivo. No hace
   falta instalar en el equipo ningún kit de herramientas de CUDA.
-- **Descargar el modelo de memoria** aparece mientras el auxiliar tiene un modelo cargado. Libera la memoria de
-  la tarjeta gráfica, por ejemplo antes de un entrenamiento; la siguiente descripción vuelve a cargar el modelo. Lo mismo
-  puede hacerse sin abrir este panel, con el botón ⏏ junto a **Configurar** en la pestaña de descripción automática. El
-  etiquetador y SAM tienen los suyos: ⏏ en la pestaña de etiquetado automático y en la barra de la herramienta Retocar
-  (el etiquetador y el modelo que borra comparten un proceso auxiliar), y **Descargar el modelo de memoria** en los
-  paneles de configuración del etiquetador y de SAM y en Ajustes. Un botón aparece atenuado mientras su modelo no está cargado.
-
-- **Un modelo safetensors:** para un modelo guardado como una carpeta de archivos safetensors, tal como se
-  publica en Hugging Face. Indicar la carpeta principal de un programa cuyo Python tenga PyTorch y un
-  `transformers` reciente (un ComfyUI, por ejemplo) y la carpeta del modelo, la que contiene `config.json`. Si
-  existe la instalación propia de SAM de Datasetup, la carpeta del programa puede dejarse vacía: ese entorno
-  tiene ambos. **Ejecutar en** y **Tipo numérico** pueden dejarse en Automático (la tarjeta gráfica cuando
-  PyTorch puede usarla, en bfloat16; si no, el procesador, en float32). Los modelos que solo funcionan con código
-  propio («trust remote code») no se admiten: Datasetup nunca ejecuta código que traiga consigo la carpeta de un
-  modelo. De los ajustes de Avanzado, esta forma usa Top P, Top K, Typical P, la penalización por repetición, la
-  semilla, las secuencias de parada y Razonamiento; los demás son de llama.cpp y se ignoran.
 
 Una dirección que no sea este equipo ni la red local se admite, para servicios en línea, pero el panel lo indica
 y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instrucciones se envían allí.
@@ -719,12 +720,29 @@ y la primera ejecución pregunta antes: cada imagen, sus etiquetas y las instruc
   descripción, la espera hasta el primer token y un recuento aproximado de tokens por segundo. No se quita nada hasta
   que pulse **Vaciar**. El ⤢ de su esquina la abre en el cuadro de texto emergente, para seguir una ejecución larga.
 
+## Liberar la tarjeta gráfica
+
+Un modelo se queda en la tarjeta gráfica una vez usado, hasta que se detiene su proceso auxiliar. Cada modelo que
+Datasetup ejecuta por sí mismo puede soltarse sin cerrar Datasetup, por ejemplo antes de un entrenamiento:
+
+- **El descriptor:** ⏏ junto a **Configurar** en la pestaña Autodescribir, o **Descargar el modelo de memoria** en su
+  panel de configuración.
+- **El etiquetador y el modelo que borra**, que comparten un proceso auxiliar: ⏏ junto a **Configurar** en la pestaña
+  Autoetiquetar o en la barra de la herramienta Retocar, o **Descargar el modelo de memoria** en el panel de
+  configuración del etiquetador.
+- **SAM:** **Descargar el modelo de memoria** en el panel de configuración de SAM y en Ajustes → Herramientas de IA.
+
+Un botón aparece atenuado mientras su modelo no está cargado, y el modelo vuelve a cargarse la próxima vez que haga
+falta. Un modelo que tiene cargado otro programa (LM Studio, ComfyUI) se descarga de memoria en ese programa.
+
 ## Herramientas de máscara
 
 ### Pincel y borrador
 
 Tamaño, suavidad, intensidad y nivel de gris. **Fusión** puede ponerse en solo aclarar o solo oscurecer. El clic
-derecho pinta lo contrario, y Shift + clic traza una línea recta desde el último punto.
+derecho pinta lo contrario, y Shift + clic traza una línea recta desde el último punto. El botón **Líneas
+rectas**, al final de la barra, hace eso con cada clic mientras está activado, de modo que una serie de clics traza
+una línea de varios tramos.
 
 ### Rellenar
 
@@ -746,6 +764,8 @@ Contornear una zona para rellenarla.
 
 - **A mano alzada:** arrastrar.
 - **Líneas rectas** o **curva suave:** hacer clic en los puntos, y después Enter o doble clic para cerrar.
+  Mientras se colocan los puntos, la barra muestra **Cerrar forma**, **Deshacer punto** (Retroceso) y **Cancelar**
+  (Esc) en lugar de su texto de ayuda.
 - El antialias puede desactivarse, y un desvanecido suaviza el borde.
 - Si se empieza con el botón derecho del ratón, la zona se borra en lugar de rellenarse.
 
@@ -806,7 +826,9 @@ siguen pintando en cualquier parte.
 ### Dibujar una selección
 
 - **Rectángulo, contorno a mano alzada, líneas rectas, curva suave:** dibujar la zona.
-- Mantener Shift para añadir otra forma.
+- **Nueva / Añadir**, en la barra, indica qué hace una forma que se dibuja: Nueva la convierte en la selección, Añadir
+  la une a la selección. Mantener Shift invierte la opción elegida. Con Añadir activado, un clic dentro de una forma
+  empieza otra; solo los tiradores mueven la primera.
 - Arrastrar dentro de una selección para moverla, y arrastrar sus tiradores para redimensionarla.
 - Arrastrar los puntos de una curva para cambiar su forma.
 
@@ -817,7 +839,8 @@ Las formas hechas con **Líneas rectas** o **Curva suave** conservan sus puntos,
 - **Mover un punto:** arrastrar su círculo.
 - **Añadir un punto:** pulsar sobre el contorno donde se quiera. El nuevo punto ya queda agarrado, así que basta
   con seguir arrastrando para colocarlo.
-- **Quitar un punto:** Alt + clic en él. Una forma conserva al menos tres.
+- **Quitar un punto:** clic derecho en él y elegir **Quitar este punto**, o Alt + clic en él. Una forma conserva
+  al menos tres.
 
 Los tiradores cuadrados de redimensionado quedan justo fuera de la forma, así que nunca tapan un punto ni el
 contorno.
@@ -830,7 +853,7 @@ que dibujar ningún contorno.
 - Una zona es lo que está unido a media intensidad o más. Dos zonas cuyos tenues bordes suaves solo se tocan son
   distintas, y cada una se lleva su propio borde suave.
 
-- Shift + clic añade o quita zonas.
+- Shift + clic, o un clic con **Añadir** elegido en la barra, añade o quita zonas.
 - Expandir, contraer, suavizar, desenfocar y Rellenar huecos actúan entonces solo sobre esas zonas, incluso donde
   crecen más allá de sus bordes anteriores.
 
@@ -848,7 +871,8 @@ que dibujar ningún contorno.
 
 - **Invertir selección** pasa a todo lo demás.
 - **Borrar dentro** y **Rellenar dentro** la vacían o la rellenan.
-- Esc, un clic derecho con la herramienta Seleccionar, o la ✕ de la línea superior del panel la quitan.
+- Esc, un clic derecho con la herramienta Seleccionar en cualquier lugar que no sea un punto de un contorno, o la
+  ✕ de la línea superior del panel la quitan.
 
 ## Borrar y generar
 
@@ -860,10 +884,16 @@ Todo lo anterior cambia la máscara. Esto cambia la propia imagen: algo que se m
 firma o una línea de texto, se quita y se rellena de acuerdo con su entorno. Del relleno se encarga un modelo
 llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
 
+- **Configurarlo, una sola vez.** **Configurar** en la barra de Retocar (o la primera pulsación de **Borrar**)
+  pregunta y después descarga el modelo (208 MB; LaMa está
+  bajo la Apache License 2.0, y el archivo es la versión ONNX publicada por Carve en Hugging Face) en `models`,
+  junto al servidor. Se ejecuta con el mismo onnxruntime que el [autoetiquetado](#autoetiquetado): si este aún no
+  está configurado, se crea también un entorno de Python para ello. La pequeña cruz junto al estado vuelve a
+  eliminar el modelo.
 - **Marcar lo que debe desaparecer.** Elegir la herramienta **Retocar** (I) y pintar encima. Los trazos son
   verdes y están en una capa propia: no son la máscara, no se guardan y no forman parte de Deshacer. El clic
-  derecho quita pintura; Shift + clic traza una línea recta desde el último punto; **Quitar trazos** vacía la
-  capa. Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
+  derecho quita pintura; Shift + clic, o el botón **Líneas rectas**, traza una línea recta desde el último punto;
+  **Quitar trazos** vacía la capa. Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
   contorno o una zona elegida con SAM.
 - **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares
   marcados. La primera vez tarda más, mientras se carga el modelo. **Expandir** es cuánto se extiende la zona
@@ -879,11 +909,6 @@ llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
   puede inventar detalle, así que algo grande sobre una cara o sobre un motivo complicado queda como un borrón.
   Cada grupo de marcas se procesa a 512 por 512 píxeles, así que una zona marcada muy grande se rellena con menos
   nitidez que una pequeña.
-- **Configurarlo.** La primera vez, **Configurar** en la barra de Retocar descarga el modelo (208 MB; LaMa está
-  bajo la Apache License 2.0, y el archivo es la versión ONNX publicada por Carve en Hugging Face) en `models`,
-  junto al servidor. Se ejecuta con el mismo onnxruntime que el [autoetiquetado](#autoetiquetado): si este aún no
-  está configurado, se crea también un entorno de Python para ello. La pequeña cruz junto al estado vuelve a
-  eliminar el modelo.
 
 ### Generar en la zona marcada (mediante ComfyUI)
 
@@ -1174,6 +1199,8 @@ copia no se ofrece entonces, ya que el navegador solo da acceso a la carpeta ele
 
 ## Archivos y seguridad
 
+Lo que Datasetup escribe en la carpeta que se abre:
+
 - La máscara: `name-masklabel.png` junto a `name.jpg` (o el tipo que sea la imagen), salvo que se elija otra cosa
   en [Dónde se guardan las máscaras](#dónde-se-guardan-las-máscaras).
 - `name.txt` y `name.caption` (o las terminaciones fijadas), solo cuando se guarda texto en el espacio de trabajo
@@ -1312,7 +1339,7 @@ ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cual
 | B / E / X | Pincel, borrador, alternar entre los dos |
 | G / W / V / S / T | Rellenar, lazo, seleccionar, clic SAM, desplazar |
 | I / Shift+I | Pincel de retoque / borrar de la imagen lo marcado |
-| 1 / 2, o Ctrl+rueda | Pincel más pequeño / más grande |
+| 1 / 2, o Alt+rueda o Ctrl+rueda | Pincel más pequeño / más grande |
 | Rueda sobre un campo numérico que tiene el foco | Subir o bajar el número (Shift: de diez en diez) |
 | 3 / 4, o Shift+rueda | Pincel más duro / más suave |
 | A / D | Imagen anterior / siguiente |
@@ -1333,13 +1360,9 @@ ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cual
 | Shift + clic | Línea recta desde el último punto del pincel |
 | Enter / Retroceso / Esc, mientras se colocan puntos de contorno | Cerrar la forma, quitar el último punto, cancelar |
 
-Lo que hace una tecla mantenida en el espacio de máscaras tiene también un control en la barra de la herramienta:
-**Nueva / Añadir** en Seleccionar (qué hace una forma nueva con la selección; Mayús lo invierte mientras se mantiene),
-un clic derecho sobre un punto del contorno de una selección para quitarlo, **Líneas rectas** en el pincel, la goma y
-el pincel de retoque, **Reunir puntos** en el clic de SAM (los clics colocan puntos y **Ejecutar**, junto a él,
-pregunta a SAM una vez con todos), y **Cerrar forma**, **Deshacer punto** y **Cancelar** mientras se coloca un
-contorno. Y una pregunta que surge de un clic, como la de quitar un grupo de resaltado, se abre junto al clic en
-lugar de en el centro de la ventana.
+Cada cosa que hace una tecla mantenida tiene también un control en la barra de la herramienta; se describen junto
+con las herramientas, en [Herramientas de máscara](#herramientas-de-máscara) y [Selecciones](#selecciones), y en
+[la página de SAM](sam.es.md).
 
 Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo que se asignen a otra cosa: `[`
 `]` `{` `}`, L, H, M, R, `=`, `-`, las teclas de flecha, PageUp / PageDown y Ctrl+Enter.
@@ -1350,11 +1373,11 @@ Las teclas de la mano derecha de versiones anteriores siguen funcionando, salvo 
 
 | Sección | Qué contiene |
 |---|---|
-| General | Los valores por defecto propios, qué ocurre al cerrar, el selector de color |
+| General | Los valores por defecto propios, las funciones opcionales y las sugerencias, el idioma, qué ocurre al cerrar, los tamaños del texto, el selector de color |
 | Visualización | Cómo se dibujan las máscaras y las selecciones |
 | Archivos y carpetas | Subcarpetas, copias de seguridad, las carpetas de los originales recortados y de los duplicados, la numeración al renombrar |
 | Máscaras | Dónde se guardan las máscaras y cómo se nombran, su tamaño y compresión, deshacer y memoria |
-| Etiquetas y descripciones | Terminaciones de archivo, qué ocurre al guardar, recuentos de tokens |
+| Etiquetas y descripciones | Terminaciones de archivo, la revisión ortográfica, qué ocurre al guardar, recuentos de tokens |
 | Ayuda con etiquetas | Sugerencias al escribir, las etiquetas que nunca se sugieren, y el subrayado de las etiquetas que pueden ser redundantes |
 | Herramientas de IA | Autoetiquetado, autodescripción, SAM 3.1 |
 
@@ -1377,8 +1400,7 @@ la carpeta `lang`, junto a `datasetup.html`; conservar esa carpeta con la págin
 **Ajustes → General → Tamaño del texto** fija el tamaño del texto principal de cada parte de la página, en
 píxeles (15 en los cuadros de etiquetas y de descripción de Esta imagen y Seleccionadas, 13 en lo demás, de origen); el
 resto de esa parte se escala con él. **Restablecer tamaños de texto**, debajo, los devuelve todos a su valor de origen. Las partes son cada pestaña del panel derecho, la sección de resaltado y etiquetas del conjunto, la lista de archivos y
-el panel de máscaras. Y el divisor situado sobre la sección de resaltado puede arrastrarse en todas las pestañas para
-repartir el espacio entre la pestaña y el resaltado; un doble clic lo devuelve a su sitio.
+el panel de máscaras.
 
 Todos los ajustes, y todas las teclas cambiadas, se recuerdan entre sesiones. En **Ajustes → General** se pueden guardar los
 valores actuales como valores por defecto propios y restablecerlo todo a ellos, o a los valores originales. Para
@@ -1388,6 +1410,32 @@ para la herramienta en uso, o **↺** en un grupo del panel.
 Cuando la página la sirve `datasetup_server.py`, los ajustes se guardan también en `local_settings.json`, junto a
 él, así que sobreviven a un navegador que borra su almacenamiento. Abierta directamente desde el disco, solo
 están en el navegador.
+
+### Funciones opcionales y sugerencias
+
+**Funciones opcionales** es una sola lista de todo lo que Datasetup puede obtener pero no trae consigo: las listas de
+etiquetas de Danbooru y e621, las etiquetas implícitas, los nombres en japonés, el vocabulario de T5, el etiquetador,
+el modelo que borra, SAM y el programa que ejecuta un modelo de descripción.
+
+- Se abre sola cuando Datasetup se inicia a través de su servidor y falta algo, y desde **Ajustes → General →
+  Funciones opcionales** en cualquier momento. **No mostrar esto al iniciar Datasetup** la mantiene cerrada.
+- Cada fila indica para qué sirve la función, cuánto hay que descargar, su licencia, y si está **Instalado**,
+  **Instalado en parte** o **No instalado**, según lo que se encuentra en el equipo cada vez que se abre la lista.
+- Marcar lo que se quiera y pulsar **Configurar lo seleccionado**. Una sola pregunta nombra todas las licencias implicadas;
+  después los elementos se obtienen uno tras otro, con los mismos pasos que en el panel propio de cada función. Las
+  listas de etiquetas y las etiquetas implícitas están marcadas de entrada. La casilla **Seleccionar todas**, encima de la lista, marca o desmarca todos los elementos que aún no están instalados.
+- **Autoetiquetado** tiene una lista de los modelos entre los que elegir, con `wd-eva02-large-tagger-v3` elegido.
+- Tres filas llevan en cambio a sus propios paneles: SAM puede usar un programa que ya se tenga, el descriptor puede
+  usar LM Studio u otro servidor (y siempre necesita un modelo propio), y ComfyUI lo ejecuta el usuario.
+
+**Las sugerencias** son líneas sueltas que aparecen donde se usa una función antes de su descarga, con un botón para
+esa descarga: bajo la casilla Etiquetas cuando se escribe una etiqueta sin lista de etiquetas o se eligen los
+recuentos de T5 sin su vocabulario, y en la pestaña Autoetiquetar cuando no hay etiquetador. **Ahora no** oculta una
+sugerencia hasta el siguiente inicio, **No volver a mostrar** para siempre, y **Volver a mostrar las sugerencias**, en
+Ajustes → General, las recupera todas.
+
+Una pregunta que surge de un clic, como la de quitar un grupo de resaltado, se abre junto al clic y no en el centro de
+la ventana.
 
 ### Elegir un color
 
@@ -1406,7 +1454,7 @@ Shift + clic en **Abrir** para escribir o pegar una ruta directamente.
 
 **Salir**
 
-- **Salir** ofrece guardar las máscaras sin guardar y después detiene el servidor; su ventana se cierra sola.
+- **Salir** ofrece guardar los cambios sin guardar y después detiene el servidor; su ventana se cierra sola.
 - Cerrar la pestaña o el navegador también detiene el servidor, unos segundos después de que desaparezca la
   última pestaña de Datasetup. Una recarga no lo hace. Si hay trabajo sin guardar, el navegador pregunta antes de
   que se cierre la pestaña; solo puede ofrecer «salir» o «quedarse», así que conviene usar **Salir** cuando se
@@ -1414,7 +1462,7 @@ Shift + clic en **Abrir** para escribir o pegar una ruta directamente.
 - Si la página desaparece sin guardar (un fallo, un navegador cerrado), el trabajo sin guardar se ofrece de nuevo
   la próxima vez que se abre la carpeta; véase
   [Recuperación tras un cierre inesperado](#recuperación-tras-un-cierre-inesperado).
-- Tanto la pregunta sobre las máscaras sin guardar como la detención automática pueden desactivarse en
+- Tanto la pregunta sobre los cambios sin guardar como la detención automática pueden desactivarse en
   **Ajustes → General**. `--keep-running` en la línea de comandos del servidor también desactiva la detención
   automática.
 

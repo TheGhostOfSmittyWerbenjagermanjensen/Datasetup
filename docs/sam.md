@@ -93,7 +93,7 @@ passed on only under the same licence. Datasetup shows this before it downloads 
 - **SAM click** (S): click an object and it is applied to the mask as **Result** says. With the usual "Add to
   mask" that adds it. A right-click does the opposite: it removes, or adds when Result is "Subtract from mask".
 - **Detect from words:** on the SAM click options bar, type what to mask in **Mask these** (for example
-  `person, red dress`), optionally what to leave out, and press **Detect from words** (Shift+W).
+  `person, red dress`), optionally what to leave out, and press **Detect** (Shift+W, "Detect from words" in the list of keys).
 - **Confidence** sets how sure SAM must be before something found from words is kept.
 - **Result** chooses what happens to the mask, for clicks and for words alike: add to it, subtract from it,
   replace it, or keep only the overlap.
@@ -123,7 +123,7 @@ tool: SAM click and Detect from words then work inside it only.
 
 These are on the SAM click options bar.
 
-- **Click: one connected area** keeps only the area joined to your click, for when SAM marks stray patches
+- **One connected area** keeps only the area joined to your click, for when SAM marks stray patches
   elsewhere.
 - **Bridge gaps** sets how strictly: 0 keeps only pixels that touch; a higher number also keeps pieces up to
   that many pixels away.
@@ -150,6 +150,9 @@ every point so far, which usually gives one fuller result.
 - **Ctrl+Shift-click** marks a spot to leave out.
 - Shift+right-click does the same, except in Firefox, which always opens its own menu for that combination.
 - The points are shown as green and red dots, and the whole thing is one undo step.
+- **Without a key:** switch on **Collect points** on the bar. A left click then places a "this" point and a
+  right click a "not this" point, and SAM waits. **Run**, beside the switch, asks once with all of them, and the
+  ✕ takes the points away.
 
 ### Close what is left
 
@@ -189,4 +192,5 @@ class MySegmenter:
 `--mock` starts the server with a fake model that returns fixed shapes, to check the page and server are
 talking.
 
-Do not run SAM while a training run is using the same GPU.
+Do not run SAM while a training run is using the same GPU. **Unload the model**, in this panel and under
+Settings → AI tools, frees the graphics card without closing Datasetup.
