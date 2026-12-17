@@ -1,6 +1,6 @@
 # Datasetup
 
-![Versión](https://img.shields.io/badge/version-2.27.0-8f73d6)
+![Versión](https://img.shields.io/badge/version-2.28.0-8f73d6)
 ![Licencia](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh.md)

@@ -768,14 +768,19 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
+  <details class="bar" id="gnRoles"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Which node gets what</b><span class="hint"></span></summary>
+  <div class="note">Datasetup works this out from the workflow. Change one only where it chose wrongly.</div>
+  <label class="c two"><span>Image</span><select id="gnR_image" data-role="image"></select></label>
+  <label class="c two"><span>Mask</span><select id="gnR_mask" data-role="mask"></select></label>
+  <label class="c two"><span>Prompt</span><select id="gnR_prompt" data-role="prompt"></select></label>
+  <label class="c two"><span>Negative prompt</span><select id="gnR_negative" data-role="negative"></select></label>
+  <label class="c two"><span>Seed</span><select id="gnR_seed" data-role="seed"></select></label>
+  <label class="c two"><span>Result</span><select id="gnR_result" data-role="result"></select></label>
+  </details>
   <details class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>How to prepare the workflow</b><span class="hint"></span></summary>
-  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br>
-  <b>MS image</b>: the Load Image node for the picture.<br>
-  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>
-  <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br>
-  <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br>
-  <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br>
-  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.</div></details>
+  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br>
+  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br>
+  Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.</div></details>
   </div>
 </div>
 <div id="tc" hidden></div>

@@ -565,7 +565,6 @@
   "for example D:\\ComfyUI\\inpaint_api.json": "por ejemplo D:\\ComfyUI\\inpaint_api.json",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "Esa dirección no es este equipo ni la red local. La imagen, la máscara y el prompt se enviarán a ella.",
   "How to prepare the workflow": "Cómo preparar el flujo de trabajo",
-  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.": "En ComfyUI, crear un flujo de trabajo de inpainting que funcione al ejecutarlo allí. Después, renombrar estos nodos (doble clic en el título de un nodo, o clic derecho en el nodo y Rename):<br> <b>MS image</b>: el nodo Load Image de la imagen.<br> <b>MS mask</b>: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara. La máscara de Datasetup es blanca, y transparente, donde hay que rellenar.<br> <b>MS prompt</b> (opcional): el nodo de texto del prompt. <b>MS negative</b> (opcional): el del prompt negativo.<br> <b>MS seed</b> (opcional): un nodo con semilla, para obtener un resultado distinto cada vez.<br> <b>MS result</b> (opcional): el nodo Save Image o Preview Image cuya imagen se quiere; si no, se toma la última imagen generada.<br> Exportarlo con <b>Export (API)</b> en el menú File (o Workflow) de ComfyUI e indicar ese archivo arriba. Volver a exportar cada vez que se cambie el flujo de trabajo.",
   "Action wheel": "Rueda de acciones",
   "Hold": "Mantener",
   "over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.": "sobre la imagen, mover hacia una acción y soltar para ejecutarla. Cada casilla de abajo es un lugar de la rueda, dispuesto tal como aparece. Una rueda puede tener hasta cuatro capas.",
@@ -635,7 +634,13 @@
   "Set up": "Configurar",
   "Browse": "Examinar",
   "Choose": "Elegir",
-  "Deselect all": "Deseleccionar todas"
+  "Deselect all": "Deseleccionar todas",
+  "Which node gets what": "Qué nodo recibe qué",
+  "Datasetup works this out from the workflow. Change one only where it chose wrongly.": "Datasetup lo deduce del flujo de trabajo. Cambiar uno solo donde haya elegido mal.",
+  "Image": "Imagen",
+  "Prompt": "Prompt",
+  "Negative prompt": "Prompt negativo",
+  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "En ComfyUI, crear un flujo de trabajo de inpainting que funcione al ejecutarlo allí: un nodo Load Image para la imagen con su salida de máscara conectada, o un nodo Load Image (as Mask) aparte, y un nodo Save Image o Preview Image al final.<br> Exportarlo con <b>Export (API)</b> en el menú File (o Workflow) de ComfyUI e indicar ese archivo arriba. Volver a exportar cada vez que se cambie el flujo de trabajo.<br> No hay que renombrar nada. Datasetup encuentra el nodo de la imagen, dónde se lee la máscara, el prompt y el prompt negativo detrás del sampler, y todas las semillas. <b>Qué nodo recibe qué</b> muestra lo que ha encontrado y permite cambiarlo."
  },
  "tips": {
   "bOptOpen": "La lista de todo lo opcional que Datasetup puede descargar, con lo que ya hay en este equipo, para configurar lo que marque.",
@@ -690,14 +695,14 @@
   "bInpErase": "Rellena lo que cubren los trazos verdes (o, si no hay, la selección). El resultado solo se muestra hasta que se conserve.",
   "bInpClear": "Quita todos los trazos verdes de esta imagen.",
   "bInpGen": "Rellena la zona marcada con algo creado por un modelo de difusión, a través del ComfyUI propio. Abre un panel para el prompt y para la dirección y el flujo de trabajo de ComfyUI.",
-  "gnPrompt": "Lo que debe aparecer en la zona marcada. Va al nodo del flujo de trabajo titulado «MS prompt».",
-  "gnNeg": "Va al nodo titulado «MS negative», si el flujo de trabajo tiene uno.",
+  "gnPrompt": "Lo que debe aparecer en la zona marcada. Va al nodo de prompt del flujo de trabajo, que se indica en «Qué nodo recibe qué».",
+  "gnNeg": "Va al nodo de prompt negativo del flujo de trabajo, si tiene uno.",
   "gnBlend": "Marcado, de la imagen de ComfyUI solo se toma la zona marcada (y unos píxeles alrededor), y el resto de la imagen queda exactamente como estaba. Sin marcar, toda la imagen es la de ComfyUI. Requiere tener configurado el borrado o el etiquetado.",
   "bGnGo": "Envía la imagen, la máscara y el prompt a ComfyUI y espera el resultado. Solo se muestra hasta que se conserve.",
   "gnUrl": "Dónde escucha ComfyUI. Normalmente http://127.0.0.1:8188; la aplicación de escritorio puede usar otro puerto, como el 8000.",
   "gnFile": "El flujo de trabajo exportado desde ComfyUI con Export (API).",
   "bGnFile": "Elegir el archivo del flujo de trabajo en una ventana.",
-  "bGnUse": "Recuerda la dirección y el flujo de trabajo, comprueba si ComfyUI responde y busca los nodos con título.",
+  "bGnUse": "Recuerda la dirección y el flujo de trabajo, comprueba si ComfyUI responde y deduce qué nodo recibe qué.",
   "bGenStop": "Pide a ComfyUI que se detenga. No se cambia nada.",
   "bErSetup": "Obtiene lo que necesita el borrado: el modelo LaMa y un entorno de Python con onnxruntime si aún no hay ninguno. Antes se pregunta.",
   "bErCancel": "Detiene la instalación.",
@@ -1094,7 +1099,13 @@
   "bAcNowCopy": "Copia la descripción que tiene ahora esta imagen.",
   "bAcLiveCopy": "Copia todo lo que hay en la transmisión en vivo.",
   "acOneLine": "Une lo que escribe el modelo en una sola línea: los saltos de línea y las líneas en blanco entre párrafos pasan a ser espacios simples. La mayoría de los entrenadores leen un archivo de descripción como una sola línea, y algunos toman cada línea como una descripción distinta.",
-  "optAll": "Marca todos los elementos que aún no están instalados, o quita todas las marcas. Un guion indica que solo algunos están marcados."
+  "optAll": "Marca todos los elementos que aún no están instalados, o quita todas las marcas. Un guion indica que solo algunos están marcados.",
+  "gnR_image": "El nodo que recibe la imagen: un nodo Load Image. Automático toma el único que haya, o aquel cuya propia máscara se usa.",
+  "gnR_mask": "Dónde lee el flujo de trabajo su máscara. Puede ser el propio nodo de la imagen, cuando su salida de máscara está conectada: Datasetup envía entonces su máscara a lo que la leía.",
+  "gnR_prompt": "El nodo de texto que recibe el prompt. Automático sigue la entrada positive del sampler hasta su texto.",
+  "gnR_negative": "El nodo de texto que recibe el prompt negativo. Automático sigue la entrada negative del sampler hasta su texto.",
+  "gnR_seed": "Qué semilla recibe un número nuevo para cada imagen. Automático cambia todas las semillas del flujo de trabajo.",
+  "gnR_result": "El nodo cuya imagen se toma. Automático toma la última imagen que genera el flujo de trabajo."
  },
  "msgs": {
   "about {n} GB": "unos {n} GB",
@@ -1748,7 +1759,6 @@
   "The server did not answer: {error}": "El servidor no respondió: {error}",
   "ComfyUI answers (version {version}).": "ComfyUI responde (versión {version}).",
   "ComfyUI answers.": "ComfyUI responde.",
-  "The workflow has {nodes} nodes; found: {found}.": "El flujo de trabajo tiene {nodes} nodos; encontrados: {found}.",
   "Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.": "Ni el borrado ni el etiquetado están configurados, así que Datasetup no puede reponer solo la parte marcada: la imagen entera será la de ComfyUI, y debe volver como PNG del mismo tamaño.",
   "Generating runs through Datasetup’s server.": "La generación funciona a través del servidor de Datasetup.",
   "ComfyUI is not set up yet.": "ComfyUI aún no está configurado.",
@@ -2245,6 +2255,17 @@
   "Install NVIDIA’s CUDA libraries (about 700 MB)": "Instalar las bibliotecas CUDA de NVIDIA (unos 700 MB)",
   "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "La instalación propia de Datasetup no tiene las bibliotecas de NVIDIA, por lo que el modelo se ejecuta en el procesador y no en la tarjeta gráfica. ¿Descargar en ella las bibliotecas de ejecución CUDA de NVIDIA (unos 700 MB, desde PyPI, bajo los términos de licencia de NVIDIA)?",
   "{n} set": "{n} definidos",
-  "Other": "Otra"
+  "Other": "Otra",
+  "The workflow has {n} node.": "El flujo de trabajo tiene {n} nodo.",
+  "The workflow has {n} nodes.": "El flujo de trabajo tiene {n} nodos.",
+  "none found": "no se encontró ninguno",
+  "none found, so the prompt is not used": "no se encontró ninguno, así que el prompt no se usa",
+  "none found, so it is not used": "no se encontró ninguno, así que no se usa",
+  "no seed in the workflow": "no hay semilla en el flujo de trabajo",
+  "the last picture made": "la última imagen generada",
+  "Leave the workflow’s own text": "Dejar el texto del flujo de trabajo",
+  "Keep the workflow’s seed": "Mantener la semilla del flujo de trabajo",
+  "all {n} seeds": "las {n} semillas",
+  "Automatic: {what}": "Automático: {what}"
  }
 }

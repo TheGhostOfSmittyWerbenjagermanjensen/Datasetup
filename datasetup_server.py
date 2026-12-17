@@ -2328,24 +2328,27 @@ def replace_image(rel, body, backup, sub=""):
 # it hands the picture, the mask and the prompt to the user's own ComfyUI, with a workflow the user built there and
 # exported in API form, and fetches what comes out. The routes used are those ComfyUI documents (docs.comfy.org,
 # "Server routes" and "API examples"): /upload/image, /prompt, /history/<id>, /view, /interrupt, /system_stats.
-# In the workflow, nodes are found by the titles the user gave them:
-#   "MS image"     a Load Image node: gets the picture
-#   "MS mask"      a Load Image or Load Image (as Mask) node: gets the mask (white, and see-through, where to fill)
-#   "MS prompt"    optional, a text node: gets the prompt        "MS negative"  optional: gets the negative prompt
-#   "MS seed"      optional, a node with a seed: gets a new seed each time
-#   "MS result"    optional, the Save Image or Preview Image node whose picture is wanted (else the last one made)
+# Which node gets what is worked out from the workflow itself (comfy_roles): the Load Image node for the picture, the
+# node the mask comes from, the text nodes behind the sampler's positive and negative inputs, every seed, and the
+# node whose picture is wanted. The user can name a node for each in the panel (kept in local_comfy.json), and a
+# node titled "Datasetup image", "Datasetup mask", "Datasetup prompt", "Datasetup negative", "Datasetup seed" or
+# "Datasetup result" (or "MS ...", the older form) is taken for that. That LoadImage gives the picture first and
+# its mask second, and what Load Image (as Mask) does with its channel, was read in ComfyUI's nodes.py; none of
+# its code is used here.
 _comfy = {"stop": False, "busy": False, "stage": "", "since": 0.0}
 COMFY_TITLES = ("image", "mask", "prompt", "negative", "seed", "result")
 
 
 def load_comfy_config():
-    cfg = {"url": "http://127.0.0.1:8188", "workflow": ""}
+    cfg = {"url": "http://127.0.0.1:8188", "workflow": "", "roles": {}}
     try:
         with open(COMFY_FILE, encoding="utf-8") as f:
             data = json.load(f)
-        for k in cfg:
+        for k in ("url", "workflow"):
             if isinstance(data.get(k), str):
                 cfg[k] = data[k]
+        if isinstance(data.get("roles"), dict):
+            cfg["roles"] = {r: str(v) for r, v in data["roles"].items() if r in COMFY_TITLES and isinstance(v, str) and v}
     except (OSError, ValueError, AttributeError):
         pass
     return cfg
@@ -2382,7 +2385,7 @@ def comfy_call(base, path, data=None, headers=None, timeout=60):
 
 
 def comfy_workflow(path):
-    """Read the workflow file and find the titled nodes. -> (workflow, {role: node id}, [problems])."""
+    """Read the workflow file. -> (workflow, {}, [problems]); comfy_roles then says which node gets what."""
     problems, found = [], {}
     if not path:
         return None, found, ["Give the workflow file: your ComfyUI workflow, exported with Export (API)."]
@@ -2397,24 +2400,126 @@ def comfy_workflow(path):
     if "nodes" in wf and "links" in wf or not all(isinstance(v, dict) and "class_type" in v for v in wf.values()):
         return None, found, ["That file is a workflow as ComfyUI saves it, not one exported for the API. In ComfyUI use "
                              "the Workflow (or File) menu, Export (API), and give that file."]
+    return wf, found, problems
+
+
+COMFY_TEXT = ("text", "prompt", "string", "value", "text_g", "text_l")
+COMFY_SEED = ("seed", "noise_seed")
+
+
+def _is_link(v):
+    return isinstance(v, list) and len(v) == 2 and isinstance(v[0], (str, int)) and isinstance(v[1], int)
+
+
+def _comfy_label(wf, nid):
+    node = wf[nid]
+    return f"{str((node.get('_meta') or {}).get('title') or node.get('class_type') or '').strip()[:60]} (#{nid})"
+
+
+def _comfy_text_node(wf, link, side, seen=None):
+    """Follow a conditioning link back to the node that holds its text. -> node id or None."""
+    seen = seen if seen is not None else set()
+    nid = str(link[0])
+    node = wf.get(nid)
+    if not isinstance(node, dict) or nid in seen or len(seen) > 40:
+        return None
+    seen.add(nid)
+    ins = node.get("inputs") or {}
+    for n in COMFY_TEXT:
+        if isinstance(ins.get(n), str):
+            return nid
+    for n in COMFY_TEXT:                                   # the text comes from another node, a primitive for example
+        if _is_link(ins.get(n)):
+            src = wf.get(str(ins[n][0]))
+            if isinstance(src, dict) and any(isinstance((src.get("inputs") or {}).get(t), str) for t in COMFY_TEXT):
+                return str(ins[n][0])
+    for n in (side, "conditioning", "conditioning_1", "conditioning_to", "cond"):
+        if _is_link(ins.get(n)):
+            got = _comfy_text_node(wf, ins[n], side, seen)
+            if got:
+                return got
+    return None
+
+
+def comfy_roles(wf, chosen=None):
+    """Which node gets what. -> (found {role: node id, or a list of ids for "seed"}, how {role: "chosen", "title"
+    or "auto"}, choices {role: [node ids]}, problems). found["mask"] may be the same node as found["image"]."""
+    chosen = chosen or {}
+    found, how, problems = {}, {}, []
+    ins = {nid: (node.get("inputs") or {}) for nid, node in wf.items()}
+    kind = {nid: str(node.get("class_type") or "") for nid, node in wf.items()}
+    used = {}                                              # node id -> the output slots something reads
+    for nid in wf:
+        for v in ins[nid].values():
+            if _is_link(v):
+                used.setdefault(str(v[0]), set()).add(v[1])
+    loads = [nid for nid in wf if isinstance(ins[nid].get("image"), str)]
+    texts = [nid for nid in wf if any(isinstance(ins[nid].get(t), str) for t in COMFY_TEXT) and nid not in loads]
+    seeds = [nid for nid in wf if any(type(ins[nid].get(t)) is int for t in COMFY_SEED)]
+    saves = [nid for nid in wf if kind[nid] in ("SaveImage", "PreviewImage") or "filename_prefix" in ins[nid]]
+    choices = {"image": [n for n in loads if kind[n] != "LoadImageMask"], "mask": loads, "prompt": texts, "negative": texts,
+               "seed": seeds, "result": saves}
+    for role in COMFY_TITLES:                              # the user's choice in the panel, then a title
+        c = chosen.get(role)
+        if c == "-" and role not in ("image", "mask"):
+            how[role] = "off"
+        elif c in choices[role]:
+            found[role], how[role] = ([c] if role == "seed" else c), "chosen"
     for nid, node in wf.items():
         title = str((node.get("_meta") or {}).get("title") or "").strip().lower()
         for role in COMFY_TITLES:
-            if title == "ms " + role or title.startswith("ms " + role + " "):
-                found.setdefault(role, nid)
-    for role in ("image", "mask"):
-        if role not in found:
-            problems.append(f"The workflow has no node titled “MS {role}”. Rename the node that loads the "
-                            f"{'picture' if role == 'image' else 'mask'} to that, and export again.")
-    return wf, found, problems
+            if role not in how and any(title == p + role or title.startswith(p + role + " ") for p in ("datasetup ", "ms ")):
+                found[role], how[role] = ([nid] if role == "seed" else nid), "title"
+    # ---- the rest from how the nodes are joined
+    masks = [n for n in loads if kind[n] == "LoadImageMask" or (kind[n] == "LoadImage" and 1 in used.get(n, ()))]
+    pics = [n for n in loads if kind[n] == "LoadImage" and (0 in used.get(n, ()) or n not in masks)]
+    if "mask" not in how:
+        if len(masks) == 1 or found.get("image") in masks:     # of several, the mask of the picture's own node
+            found["mask"], how["mask"] = (found["image"] if found.get("image") in masks else masks[0]), "auto"
+        elif not masks:
+            problems.append("The workflow reads no mask: the mask output of its Load Image node is not connected to anything, "
+                            "and it has no Load Image (as Mask) node. Connect one in ComfyUI and export again.")
+        else:
+            problems.append("The workflow loads more than one mask. Choose under “Which node gets what” the one for Datasetup’s mask.")
+    if "image" not in how:
+        if len(pics) == 1:
+            found["image"], how["image"] = pics[0], "auto"
+        elif found.get("mask") in pics:                    # several pictures: the one whose own mask is used is the one to fill
+            found["image"], how["image"] = found["mask"], "auto"
+        elif not pics:
+            problems.append("The workflow has no Load Image node for the picture.")
+        else:
+            problems.append("The workflow loads more than one picture. Choose under “Which node gets what” the one for Datasetup’s image.")
+    if found.get("image") and found.get("image") == found.get("mask") and kind[found["image"]] != "LoadImage":
+        problems.append("The picture and the mask cannot both go into that node. Choose another for one of them.")
+    if "prompt" not in how or "negative" not in how:
+        ends = sorted((n for n in wf if _is_link(ins[n].get("positive")) or (kind[n].endswith("Guider") and _is_link(ins[n].get("conditioning")))),
+                      key=lambda n: "Sampler" not in kind[n])
+        pos = next((t for t in (_comfy_text_node(wf, ins[n].get("positive") or ins[n].get("conditioning"), "positive") for n in ends) if t), None)
+        neg = next((t for t in (_comfy_text_node(wf, ins[n]["negative"], "negative") for n in ends if _is_link(ins[n].get("negative"))) if t), None)
+        if pos is None and len(texts) == 1 and texts[0] != found.get("negative"):
+            pos = texts[0]
+        if "prompt" not in how and pos:
+            found["prompt"], how["prompt"] = pos, "auto"
+        if "negative" not in how and neg and neg != found.get("prompt"):
+            found["negative"], how["negative"] = neg, "auto"
+    if "seed" not in how and seeds:
+        found["seed"], how["seed"] = seeds, "auto"
+    return found, how, choices, problems
 
 
 def comfy_status(probe=False):
     cfg = load_comfy_config()
     base = cap_base(cfg["url"])
     wf, found, problems = comfy_workflow(cfg["workflow"])
+    how, choices = {}, {}
+    if wf:
+        found, how, choices, problems = comfy_roles(wf, cfg["roles"])
     out = {"url": cfg["url"], "workflow": cfg["workflow"], "remote": cap_is_remote(cfg["url"]), "found": sorted(found),
-           "nodes": len(wf) if wf else 0, "blend": bool(tag_effective().get("python")), "reached": None}
+           "nodes": len(wf) if wf else 0, "blend": bool(tag_effective().get("python")), "reached": None,
+           "roles": {r: {"how": how.get(r, ""), "nodes": [_comfy_label(wf, n) for n in (found[r] if isinstance(found.get(r), list) else [found[r]] if r in found else [])]}
+                     for r in COMFY_TITLES}, "chosen": cfg["roles"],
+           "choices": {r: [[n, _comfy_label(wf, n)] for n in choices.get(r, [])] for r in COMFY_TITLES}}
     if probe and base:
         try:
             stats = json.loads(comfy_call(base, "/system_stats", timeout=6))
@@ -2425,7 +2530,7 @@ def comfy_status(probe=False):
             problems = [str(err) if isinstance(err, CapError) else "That address did not answer like ComfyUI."] + problems
     elif not base:
         problems = ["Give ComfyUI's address."] + problems
-    out.update(ready=bool(base and wf and not problems), problems=problems)
+    out.update(ready=bool(base and wf and not problems), problems=problems, choose=any("Which node gets what" in t or "cannot both" in t for t in problems))
     return out
 
 
@@ -2439,7 +2544,16 @@ def comfy_use(body):
     if "url" in new:
         cfg["url"] = str(new["url"] or "").strip()
     if "workflow" in new:
-        cfg["workflow"] = clean_path(new["workflow"])
+        path = clean_path(new["workflow"])
+        if path != cfg["workflow"]:
+            cfg["roles"] = {}                              # the choices belonged to the other workflow's nodes
+        cfg["workflow"] = path
+    if isinstance(new.get("roles"), dict):
+        for r, v in new["roles"].items():
+            if r in COMFY_TITLES:
+                cfg["roles"].pop(r, None)
+                if isinstance(v, str) and v:
+                    cfg["roles"][r] = v
     tmp = COMFY_FILE + ".part"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=1)
@@ -2486,6 +2600,8 @@ def comfy_generate(body):
     cfg = load_comfy_config()
     base = cap_base(cfg["url"])
     wf, found, problems = comfy_workflow(cfg["workflow"])
+    if wf:
+        found, _how, _choices, problems = comfy_roles(wf, cfg["roles"])
     if not base or problems:
         raise CapError((problems or ["Give ComfyUI's address."])[0])
     if _comfy["busy"]:
@@ -2502,14 +2618,33 @@ def comfy_generate(body):
             names[role] = (got.get("subfolder") + "/" if got.get("subfolder") else "") + str(got.get("name") or "")
             if not names[role]:
                 raise CapError("ComfyUI did not take the picture.")
-        for role in ("image", "mask"):
-            wf[found[role]].setdefault("inputs", {})["image"] = names[role]
-        if "prompt" in found:
-            _set_input(wf[found["prompt"]], str(meta.get("prompt") or ""), ("text", "prompt", "string", "value"))
-        if "negative" in found:
-            _set_input(wf[found["negative"]], str(meta.get("negative") or ""), ("text", "prompt", "string", "value"))
-        if "seed" in found:
-            _set_input(wf[found["seed"]], secrets.randbelow(2**48), ("seed", "noise_seed", "value"))
+        if found["mask"] == found["image"]:
+            # one Load Image node gives the picture and, from its see-through part, the mask. It gets the picture, and
+            # everything that read its mask reads a Load Image (as Mask) node added here for Datasetup's mask.
+            extra = "datasetup_mask"
+            while extra in wf:
+                extra += "_"
+            for node in wf.values():
+                for k, v in (node.get("inputs") or {}).items():
+                    if _is_link(v) and str(v[0]) == found["image"] and v[1] == 1:
+                        node["inputs"][k] = [extra, 0]
+            wf[extra] = {"class_type": "LoadImageMask", "inputs": {"image": names["mask"], "channel": "red"}, "_meta": {"title": "Datasetup mask"}}
+        else:
+            wf[found["mask"]].setdefault("inputs", {})["image"] = names["mask"]
+        wf[found["image"]].setdefault("inputs", {})["image"] = names["image"]
+        for role in ("prompt", "negative"):
+            if role in found:
+                text = str(meta.get("negative" if role == "negative" else "prompt") or "")
+                both = [k for k in ("text_g", "text_l") if isinstance(wf[found[role]].get("inputs", {}).get(k), str)]
+                for k in both:
+                    wf[found[role]]["inputs"][k] = text
+                if not both:
+                    _set_input(wf[found[role]], text, ("text", "prompt", "string", "value"))
+        seed = secrets.randbelow(2**48)
+        for nid in found.get("seed") or []:
+            for k in COMFY_SEED:
+                if type(wf[nid].get("inputs", {}).get(k)) is int:
+                    wf[nid]["inputs"][k] = seed
         client = secrets.token_hex(16)
         _comfy["stage"] = "queued in ComfyUI"
         got = json.loads(comfy_call(base, "/prompt", json.dumps({"prompt": wf, "client_id": client}).encode("utf-8"),

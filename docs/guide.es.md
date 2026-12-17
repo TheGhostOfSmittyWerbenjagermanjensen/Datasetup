@@ -919,26 +919,36 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
 
 **Una sola vez: preparar un flujo de trabajo en ComfyUI.**
 
-1. Crear un flujo de trabajo de inpainting y asegurarse de que funciona al ejecutarlo en ComfyUI.
-2. Dar estos títulos a los nodos (doble clic en el título de un nodo, o clic derecho en el nodo y **Rename**), para que Datasetup sepa dónde va cada
-   cosa:
-   - **MS image**: el nodo Load Image de la imagen.
-   - **MS mask**: un nodo Load Image (as Mask), o un segundo nodo Load Image del que se use la salida de máscara.
-     La máscara que envía Datasetup es blanca, y transparente, donde hay que rellenar, así que cualquiera de los
-     dos tipos de nodo la lee.
-   - **MS prompt** (opcional): el nodo de texto del prompt. **MS negative** (opcional): el del prompt
-     negativo.
-   - **MS seed** (opcional): un nodo con semilla, que recibe entonces una semilla nueva cada vez.
-   - **MS result** (opcional): el nodo Save Image o Preview Image cuya imagen se quiere. Sin él, se toma la
-     última imagen que genera el flujo de trabajo.
-3. Exportarlo con **Export (API)** en el menú File (o Workflow) de ComfyUI. Un flujo de trabajo guardado de la
+1. Crear un flujo de trabajo de inpainting y asegurarse de que funciona al ejecutarlo en ComfyUI. Necesita un nodo
+   Load Image para la imagen, con su salida de máscara conectada (o un nodo Load Image (as Mask) aparte), y un
+   nodo Save Image o Preview Image al final.
+2. Exportarlo con **Export (API)** en el menú File (o Workflow) de ComfyUI. Un flujo de trabajo guardado de la
    forma normal no sirve, y Datasetup lo indica si se le da uno. Volver a exportar cada vez que se cambie el flujo
    de trabajo.
+
+No hace falta renombrar nada en el flujo de trabajo. Datasetup deduce, por cómo están conectados los nodos, cuál
+recibe qué:
+
+- **Imagen:** el nodo Load Image. Si hay varios, aquel cuya propia salida de máscara se usa.
+- **Máscara:** el lugar donde el flujo de trabajo lee su máscara. Cuando es la salida de máscara del propio nodo
+  Load Image de la imagen, Datasetup añade a la copia que envía un nodo Load Image (as Mask) para su máscara y lo
+  conecta en el lugar de esa salida. La máscara que envía es blanca, y transparente, donde hay que rellenar, así
+  que cualquiera de los dos tipos de nodo la lee.
+- **Prompt** y **Prompt negativo:** los nodos de texto que se encuentran siguiendo hacia atrás las entradas
+  positiva y negativa del sampler. Un flujo de trabajo sin texto negativo simplemente no recibe ninguno.
+- **Semilla:** todas las semillas del flujo de trabajo reciben el mismo número nuevo cada vez.
+- **Resultado:** la última imagen que genera el flujo de trabajo.
 
 **En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar** en la barra de la herramienta Retocar.
 
 - Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
-  **Comprobar flujo de trabajo**. Indica si ComfyUI responde y qué nodos con título ha encontrado, o qué falta.
+  **Comprobar flujo de trabajo**. Indica si ComfyUI responde, o qué falta.
+- **Qué nodo recibe qué** enumera el nodo encontrado para cada una de las seis cosas anteriores. Donde haya
+  elegido mal, o si un flujo de trabajo carga varias imágenes y no puede saber cuál es la del usuario, elegir allí
+  el nodo; los prompts y la semilla también pueden dejarse como los tiene el flujo de trabajo. Las elecciones se
+  guardan con el nombre del archivo del flujo de trabajo. Un nodo titulado **Datasetup image**, **Datasetup mask**,
+  **Datasetup prompt**, **Datasetup negative**, **Datasetup seed** o **Datasetup result** en ComfyUI se toma
+  también para eso, igual que los títulos antiguos que empezaban por «MS».
 - Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
 - Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
   en ejecución.

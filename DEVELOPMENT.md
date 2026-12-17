@@ -145,12 +145,17 @@ Things that are easy to get wrong:
   is blocked while a result is pending. The model's set-up shares the tagger's job state and environment
   (`_tag_make_env`).
 - **Generating through ComfyUI** (`comfy_generate` in the server, the `gn…` functions in `inpaint.js`). The
-  server reads the user's exported workflow afresh each time, finds nodes by `_meta.title` (`MS image`, `MS mask`,
-  `MS prompt`, `MS negative`, `MS seed`, `MS result`), uploads the image file and the mask with `/upload/image`,
+  server reads the user's exported workflow afresh each time, works out which node gets what (`comfy_roles`: the
+  user's choice kept in `local_comfy.json`, then a title such as `Datasetup image` or the older `MS image`, then
+  the connections: the Load Image node whose outputs are used, the text behind the sampler's `positive` and
+  `negative` inputs, every `seed`), uploads the image file and the mask with `/upload/image`,
   queues the workflow with `/prompt`, polls `/history/<id>` (no WebSocket, so the server stays standard library
   only), fetches the picture with `/view`, and has the helper's `/blend` put only the marked place into the
   original. The mask is an RGBA PNG, white and see-through where to fill, so that both Load Image (mask from
-  alpha) and Load Image (as Mask) read it. All of this follows docs.comfy.org; ComfyUI's code was not consulted.
+  alpha) and Load Image (as Mask) read it. When one Load Image node gives both picture and mask, the copy sent gets
+  an added `LoadImageMask` node and the links to that node's second output are pointed at it. The routes follow
+  docs.comfy.org. That Load Image gives the picture first and the mask second, and how Load Image (as Mask) reads
+  its channel, were read in ComfyUI's `nodes.py` (GPL-3.0); none of its code is used.
   `tests/gen.js` runs a stand-in ComfyUI. **It has never been run against a real ComfyUI.**
 - **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
   being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers

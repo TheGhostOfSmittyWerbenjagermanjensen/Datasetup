@@ -244,7 +244,7 @@ body:not(.tags) .tk{display:none !important}
   border-bottom:1px solid var(--line);z-index:1}
 #selBar[hidden],#selGrid[hidden]{display:none}
 #genBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:2} #genBar .grow{flex:1}
-#popGen{width:460px} #popGen textarea,.xwrap textarea{width:100%;box-sizing:border-box;display:block;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:var(--fs-n);color:var(--muted);margin-top:2px}
+#popGen{width:560px} #popGen textarea,.xwrap textarea{width:100%;box-sizing:border-box;display:block;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;resize:vertical} #popGen .row{display:flex;gap:6px;align-items:center} #popGen .row input{flex:1;min-width:0} #popGen .lbl{font-size:var(--fs-n);color:var(--muted);margin-top:2px}
 #inpBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1} #inpBar .grow{flex:1}
 #cropBar{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:5px 10px;background:#1a1d23f2;border-bottom:1px solid var(--line);z-index:1}
 #cropBar label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
@@ -1212,14 +1212,19 @@ button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
+  <details class="bar" id="gnRoles"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Which node gets what</b><span class="hint"></span></summary>
+  <div class="note">Datasetup works this out from the workflow. Change one only where it chose wrongly.</div>
+  <label class="c two"><span>Image</span><select id="gnR_image" data-role="image"></select></label>
+  <label class="c two"><span>Mask</span><select id="gnR_mask" data-role="mask"></select></label>
+  <label class="c two"><span>Prompt</span><select id="gnR_prompt" data-role="prompt"></select></label>
+  <label class="c two"><span>Negative prompt</span><select id="gnR_negative" data-role="negative"></select></label>
+  <label class="c two"><span>Seed</span><select id="gnR_seed" data-role="seed"></select></label>
+  <label class="c two"><span>Result</span><select id="gnR_result" data-role="result"></select></label>
+  </details>
   <details class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>How to prepare the workflow</b><span class="hint"></span></summary>
-  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br>
-  <b>MS image</b>: the Load Image node for the picture.<br>
-  <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br>
-  <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br>
-  <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br>
-  <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br>
-  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.</div></details>
+  <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br>
+  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br>
+  Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.</div></details>
   </div>
 </div>
 <div id="tc" hidden></div>
@@ -3353,12 +3358,23 @@ async function gnRefresh(probe) {
 function gnShow(j) {
   gnInfo = j; const st = $('gnState');
   st.innerHTML = `<span class="dot ${j.ready && j.reached !== false ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(j.ready ? (j.reached ? (j.version ? ltf('ComfyUI answers (version {version}).', { version: j.version }) : lt('ComfyUI answers.')) + ' ' : '') + ltf('The workflow has {nodes} nodes; found: {found}.', { nodes: j.nodes, found: j.found.map(f => 'MS ' + f).join(', ') }) : lt('Not ready yet.'));
+  st.append(j.ready ? (j.reached ? (j.version ? ltf('ComfyUI answers (version {version}).', { version: j.version }) : lt('ComfyUI answers.')) + ' ' : '') + ltn(j.nodes, 'The workflow has {n} node.', 'The workflow has {n} nodes.') : lt('Not ready yet.'));
   if (!gnTyped && !$('popGen').contains(document.activeElement)) { $('gnUrl').value = j.url || ''; $('gnFile').value = j.workflow || ''; }
   const prob = $('gnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
   if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = lt('Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'); prob.append(d); }
   $('gnRemote').hidden = !j.remote;
+  // which node gets what: what was found, and the user's own choice where one was made
+  const box = $('gnRoles'); box.hidden = !j.nodes;
+  const none = { image: lt('none found'), mask: lt('none found'), prompt: lt('none found, so the prompt is not used'), negative: lt('none found, so it is not used'), seed: lt('no seed in the workflow'), result: lt('the last picture made') };
+  const off = { prompt: lt('Leave the workflow’s own text'), negative: lt('Leave the workflow’s own text'), seed: lt('Keep the workflow’s seed') };
+  for (const sel of box.querySelectorAll('select')) { const r = sel.dataset.role, got = (j.roles || {})[r] || { nodes: [] }, mine = (j.chosen || {})[r] || '';
+    sel.textContent = ''; const auto = mine ? '' : got.nodes.length > 2 ? ltf('all {n} seeds', { n: got.nodes.length }) : got.nodes.join(', ') || none[r];
+    sel.append(new Option(auto ? ltf('Automatic: {what}', { what: auto }) : lt('Automatic'), ''));
+    if (off[r]) sel.append(new Option(off[r], '-'));
+    for (const [id, label] of ((j.choices || {})[r] || [])) sel.append(new Option(label, id));
+    sel.value = [...sel.options].some(o => o.value === mine) ? mine : ''; }
+  if (j.choose) box.open = true;
   $('bGnGo').disabled = !!gnRun;
 }
 async function gnUse() {
@@ -3430,6 +3446,7 @@ function wireInpaint() {
   $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
   $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
   const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
+  for (const sel of document.querySelectorAll('#gnRoles select')) sel.onchange = async () => { try { gnShow(await (await api('/api/comfy/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roles: { [sel.dataset.role]: sel.value } }) })).json()); } catch (e) { toast(e.message, true); } };
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
   $('bGenStop').onclick = async () => { $('bGenStop').disabled = true; try { await api('/api/comfy/stop', { method: 'POST' }); } catch (e) {} };
   $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
@@ -8586,11 +8603,12 @@ const TIPS = {
   bInpErase: 'Fill in what the green strokes cover (or, with none, the selection). The result is only shown until you keep it.',
   bInpClear: 'Take away every green stroke on this image.',
   bInpGen: 'Fill the marked place with something a diffusion model makes, through your own ComfyUI. Opens a panel for the prompt and for ComfyUI’s address and workflow.',
-  gnPrompt: 'What should appear in the marked place. It goes into the workflow’s node titled “MS prompt”.', gnNeg: 'Goes into the node titled “MS negative”, if the workflow has one.',
+  gnPrompt: 'What should appear in the marked place. It goes into the workflow’s prompt node, which “Which node gets what” names.', gnNeg: 'Goes into the workflow’s negative prompt node, if it has one.',
   gnBlend: 'Ticked, only the marked place (and a few pixels around it) is taken from ComfyUI’s picture, and the rest of the image stays exactly as it was. Unticked, the whole picture is ComfyUI’s. Needs erasing or tagging to be set up.',
   bGnGo: 'Send the image, the mask and the prompt to ComfyUI and wait for the result. It is only shown until you keep it.',
   gnUrl: 'Where your ComfyUI listens. Usually http://127.0.0.1:8188; the desktop app may use another port, such as 8000.', gnFile: 'The workflow you exported from ComfyUI with Export (API).', bGnFile: 'Choose the workflow file in a window.',
-  bGnUse: 'Remember the address and the workflow, see whether ComfyUI answers, and look for the titled nodes.',
+  bGnUse: 'Remember the address and the workflow, see whether ComfyUI answers, and work out which node gets what.',
+  gnR_image: 'The node that gets the image: a Load Image node. Automatic takes the only one, or the one whose own mask is used.', gnR_mask: 'Where the workflow reads its mask. It may be the image’s own node, when that node’s mask output is connected: Datasetup then sends its mask to whatever read it.', gnR_prompt: 'The text node that gets the prompt. Automatic follows the sampler’s positive input back to its text.', gnR_negative: 'The text node that gets the negative prompt. Automatic follows the sampler’s negative input back to its text.', gnR_seed: 'Which seed gets a new number for each picture. Automatic changes every seed in the workflow.', gnR_result: 'The node whose picture is taken. Automatic takes the last picture the workflow makes.',
   bGenStop: 'Tell ComfyUI to stop. Nothing is changed.',
   bErSetup: 'Fetch what erasing needs: the LaMa model, and a Python environment with onnxruntime if there is none yet. You are asked first.', bErCancel: 'Stop the set-up.', bErRemove: 'Delete the downloaded LaMa model to free disk space. You are asked first.',
   bInpKeep: 'Write the erased picture as name.png in the image’s place. The image as it was is kept with the backups.', bInpDiscard: 'Throw the erased picture away. Nothing was written.', bInpPeek: 'While held, shows the image as it is on disk.',

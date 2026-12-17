@@ -117,12 +117,23 @@ async function gnRefresh(probe) {
 function gnShow(j) {
   gnInfo = j; const st = $('gnState');
   st.innerHTML = `<span class="dot ${j.ready && j.reached !== false ? 'ok' : (j.problems || []).length ? 'bad' : ''}"></span>`;
-  st.append(j.ready ? (j.reached ? (j.version ? ltf('ComfyUI answers (version {version}).', { version: j.version }) : lt('ComfyUI answers.')) + ' ' : '') + ltf('The workflow has {nodes} nodes; found: {found}.', { nodes: j.nodes, found: j.found.map(f => 'MS ' + f).join(', ') }) : lt('Not ready yet.'));
+  st.append(j.ready ? (j.reached ? (j.version ? ltf('ComfyUI answers (version {version}).', { version: j.version }) : lt('ComfyUI answers.')) + ' ' : '') + ltn(j.nodes, 'The workflow has {n} node.', 'The workflow has {n} nodes.') : lt('Not ready yet.'));
   if (!gnTyped && !$('popGen').contains(document.activeElement)) { $('gnUrl').value = j.url || ''; $('gnFile').value = j.workflow || ''; }
   const prob = $('gnProblems'); prob.textContent = '';
   for (const t of (j.problems || [])) { const d = document.createElement('div'); d.textContent = t; prob.append(d); }
   if (j.ready && !j.blend) { const d = document.createElement('div'); d.style.color = 'var(--muted)'; d.textContent = lt('Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.'); prob.append(d); }
   $('gnRemote').hidden = !j.remote;
+  // which node gets what: what was found, and the user's own choice where one was made
+  const box = $('gnRoles'); box.hidden = !j.nodes;
+  const none = { image: lt('none found'), mask: lt('none found'), prompt: lt('none found, so the prompt is not used'), negative: lt('none found, so it is not used'), seed: lt('no seed in the workflow'), result: lt('the last picture made') };
+  const off = { prompt: lt('Leave the workflow’s own text'), negative: lt('Leave the workflow’s own text'), seed: lt('Keep the workflow’s seed') };
+  for (const sel of box.querySelectorAll('select')) { const r = sel.dataset.role, got = (j.roles || {})[r] || { nodes: [] }, mine = (j.chosen || {})[r] || '';
+    sel.textContent = ''; const auto = mine ? '' : got.nodes.length > 2 ? ltf('all {n} seeds', { n: got.nodes.length }) : got.nodes.join(', ') || none[r];
+    sel.append(new Option(auto ? ltf('Automatic: {what}', { what: auto }) : lt('Automatic'), ''));
+    if (off[r]) sel.append(new Option(off[r], '-'));
+    for (const [id, label] of ((j.choices || {})[r] || [])) sel.append(new Option(label, id));
+    sel.value = [...sel.options].some(o => o.value === mine) ? mine : ''; }
+  if (j.choose) box.open = true;
   $('bGnGo').disabled = !!gnRun;
 }
 async function gnUse() {
@@ -194,6 +205,7 @@ function wireInpaint() {
   $('bErRemove').onclick = async () => { if (await ask(lt('Delete the downloaded LaMa model, freeing about 0.2 GB? It can be downloaded again later.'), [['yes', lt('Delete'), true], ['no', lt('Cancel')]]) !== 'yes') return; try { erShow(await erApi('/api/eraser/remove', 'POST')); } catch (e) { toast(e.message, true); } };
   $('bInpKeep').onclick = inpKeep; $('bInpDiscard').onclick = () => inpDiscard(false);
   const peek = $('bInpPeek'); peek.onpointerdown = () => inpPeek(true); peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => inpPeek(false);
+  for (const sel of document.querySelectorAll('#gnRoles select')) sel.onchange = async () => { try { gnShow(await (await api('/api/comfy/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roles: { [sel.dataset.role]: sel.value } }) })).json()); } catch (e) { toast(e.message, true); } };
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
   $('bGenStop').onclick = async () => { $('bGenStop').disabled = true; try { await api('/api/comfy/stop', { method: 'POST' }); } catch (e) {} };
   $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };

@@ -565,7 +565,6 @@
   "for example D:\\ComfyUI\\inpaint_api.json": "例如 D:\\ComfyUI\\inpaint_api.json",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "该地址不是本机，也不在你的本地网络中。你的图像、蒙版和提示词将被发送到那里。",
   "How to prepare the workflow": "如何准备工作流",
-  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.": "在 ComfyUI 中搭建一个能在那里正常运行的局部重绘工作流。然后重命名以下节点（双击节点标题，或右键点击节点并选择 Rename）：<br> <b>MS image</b>：加载图片的 Load Image 节点。<br> <b>MS mask</b>：一个 Load Image (as Mask) 节点，或第二个 Load Image 节点（使用其蒙版输出）。Datasetup 的蒙版在需要填充的地方是白色且透明的。<br> <b>MS prompt</b>（可选）：提示词的文本节点。<b>MS negative</b>（可选）：负面提示词的文本节点。<br> <b>MS seed</b>（可选）：带种子的节点，使每次结果不同。<br> <b>MS result</b>（可选）：你想取其图片的 Save Image 或 Preview Image 节点；否则取最后生成的图片。<br> 用 ComfyUI 的 File（或 Workflow）菜单中的 <b>Export (API)</b> 导出，并在上方填写该文件。每次更改工作流后都要重新导出。",
   "Action wheel": "操作轮盘",
   "Hold": "在图像上按住",
   "over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.": "，移向某个操作后松开即可执行。下面每个格子对应轮盘上的一个位置，排列方式与轮盘一致。轮盘最多可有四层。",
@@ -635,7 +634,13 @@
   "Set up": "配置",
   "Browse": "浏览",
   "Choose": "选择",
-  "Deselect all": "取消全选"
+  "Deselect all": "取消全选",
+  "Which node gets what": "各节点接收什么",
+  "Datasetup works this out from the workflow. Change one only where it chose wrongly.": "Datasetup 会根据工作流自行判断。只在它选错的地方更改。",
+  "Image": "图像",
+  "Prompt": "提示词",
+  "Negative prompt": "负面提示词",
+  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "在 ComfyUI 中搭建一个能在那里正常运行的局部重绘工作流：一个加载图片的 Load Image 节点并连接其蒙版输出，或另用一个 Load Image (as Mask) 节点，末尾有一个 Save Image 或 Preview Image 节点。<br> 用 ComfyUI 的 File（或 Workflow）菜单中的 <b>Export (API)</b> 导出，并在上方填写该文件。每次更改工作流后都要重新导出。<br> 无需重命名任何节点。Datasetup 会找到图片的节点、读取蒙版的位置、采样器后面的提示词和负面提示词，以及所有种子。<b>各节点接收什么</b>会显示找到的结果，并可在其中更改。"
  },
  "tips": {
   "bOptOpen": "Datasetup 可以获取的所有可选内容的列表，显示这台电脑上已有的部分，并配置你勾选的项目。",
@@ -690,14 +695,14 @@
   "bInpErase": "填补绿色笔迹覆盖的内容（没有笔迹时则为选区）。结果只是先显示出来，保留后才写入。",
   "bInpClear": "清除此图像上的所有绿色笔迹。",
   "bInpGen": "通过你自己的 ComfyUI，用扩散模型生成的内容填充标记位置。打开一个面板，用于填写提示词以及 ComfyUI 的地址和工作流。",
-  "gnPrompt": "标记位置应出现的内容。它会填入工作流中标题为“MS prompt”的节点。",
-  "gnNeg": "如果工作流中有标题为“MS negative”的节点，则填入其中。",
+  "gnPrompt": "标记位置应出现的内容。它会填入工作流的提示词节点，具体是哪个见“各节点接收什么”。",
+  "gnNeg": "如果工作流有负面提示词节点，则填入其中。",
   "gnBlend": "勾选时，只从 ComfyUI 的图片中取标记位置（及其周围几个像素），图像其余部分保持原样。不勾选时，整张图片都来自 ComfyUI。需要先配置好擦除或打标功能。",
   "bGnGo": "将图像、蒙版和提示词发送到 ComfyUI 并等待结果。结果只是先显示出来，保留后才写入。",
   "gnUrl": "你的 ComfyUI 监听的地址。通常为 http://127.0.0.1:8188；桌面版可能使用其他端口，例如 8000。",
   "gnFile": "你在 ComfyUI 中用 Export (API) 导出的工作流。",
   "bGnFile": "在窗口中选择工作流文件。",
-  "bGnUse": "记住地址和工作流，检查 ComfyUI 是否应答，并查找带指定标题的节点。",
+  "bGnUse": "记住地址和工作流，检查 ComfyUI 是否应答，并判断各节点接收什么。",
   "bGenStop": "让 ComfyUI 停止。不会更改任何内容。",
   "bErSetup": "获取擦除所需的内容：LaMa 模型，以及装有 onnxruntime 的 Python 环境（如果还没有）。会先询问你。",
   "bErCancel": "停止配置。",
@@ -1094,7 +1099,13 @@
   "bAcNowCopy": "复制此图像当前的描述。",
   "bAcLiveCopy": "复制实时输出中的全部内容。",
   "acOneLine": "把模型写出的内容合并为一行：换行和段落间的空行都变成单个空格。大多数训练工具把描述文件当作一行来读取，有些则把每一行当作一条单独的描述。",
-  "optAll": "勾选所有尚未安装的项目，或取消所有勾选。短横线表示只勾选了其中一部分。"
+  "optAll": "勾选所有尚未安装的项目，或取消所有勾选。短横线表示只勾选了其中一部分。",
+  "gnR_image": "接收图像的节点：一个 Load Image 节点。“自动”取唯一的那个，或其自身蒙版被使用的那个。",
+  "gnR_mask": "工作流读取蒙版的位置。当图像节点的蒙版输出已连接时，它可以就是图像自己的节点：此时 Datasetup 会把它的蒙版送给原先读取该输出的地方。",
+  "gnR_prompt": "接收提示词的文本节点。“自动”会沿采样器的 positive 输入回溯到它的文本。",
+  "gnR_negative": "接收负面提示词的文本节点。“自动”会沿采样器的 negative 输入回溯到它的文本。",
+  "gnR_seed": "哪个种子在每张图片时获得新的数值。“自动”会更改工作流中的所有种子。",
+  "gnR_result": "取其图片的节点。“自动”取工作流最后生成的图片。"
  },
  "msgs": {
   "about {n} GB": "约 {n} GB",
@@ -1748,7 +1759,6 @@
   "The server did not answer: {error}": "服务器没有响应：{error}",
   "ComfyUI answers (version {version}).": "ComfyUI 有响应（版本 {version}）。",
   "ComfyUI answers.": "ComfyUI 有响应。",
-  "The workflow has {nodes} nodes; found: {found}.": "工作流有 {nodes} 个节点；已找到：{found}。",
   "Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.": "擦除或打标功能尚未配置，因此 Datasetup 无法只放回标记的部分：整张图片都将来自 ComfyUI，且必须以相同尺寸的 PNG 返回。",
   "Generating runs through Datasetup’s server.": "生成功能通过 Datasetup 的服务器运行。",
   "ComfyUI is not set up yet.": "ComfyUI 尚未配置。",
@@ -2245,6 +2255,17 @@
   "Install NVIDIA’s CUDA libraries (about 700 MB)": "安装 NVIDIA 的 CUDA 库（约 700 MB）",
   "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 自带的环境中没有 NVIDIA 的库，因此模型在处理器上运行，而不是在显卡上。要把 NVIDIA 的 CUDA 运行库下载到其中吗（约 700 MB，来自 PyPI，遵循 NVIDIA 自己的许可条款）？",
   "{n} set": "已设 {n} 项",
-  "Other": "其他"
+  "Other": "其他",
+  "The workflow has {n} node.": "工作流有 {n} 个节点。",
+  "The workflow has {n} nodes.": "工作流有 {n} 个节点。",
+  "none found": "未找到",
+  "none found, so the prompt is not used": "未找到，因此不使用提示词",
+  "none found, so it is not used": "未找到，因此不使用",
+  "no seed in the workflow": "工作流中没有种子",
+  "the last picture made": "最后生成的图片",
+  "Leave the workflow’s own text": "保留工作流自己的文本",
+  "Keep the workflow’s seed": "保留工作流的种子",
+  "all {n} seeds": "全部 {n} 个种子",
+  "Automatic: {what}": "自动：{what}"
  }
 }

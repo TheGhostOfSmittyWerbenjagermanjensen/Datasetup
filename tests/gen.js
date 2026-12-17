@@ -33,12 +33,20 @@ const fake = http.createServer((req, res) => {
     json({});
   });
 });
+// workflows with nothing renamed: one Load Image node whose picture and mask are both used; and one that also loads a second picture with a mask
+const PLAIN = { 1: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'x.safetensors' } }, 2: { class_type: 'LoadImage', inputs: { image: 'a.png' }, _meta: { title: 'Load Image' } },
+  3: { class_type: 'CLIPTextEncode', inputs: { text: 'old positive', clip: ['1', 1] } }, 4: { class_type: 'CLIPTextEncode', inputs: { text: 'old negative', clip: ['1', 1] } },
+  5: { class_type: 'InpaintModelConditioning', inputs: { positive: ['3', 0], negative: ['4', 0], vae: ['1', 2], pixels: ['2', 0], mask: ['2', 1] } },
+  6: { class_type: 'KSampler', inputs: { seed: 5, steps: 20, sampler_name: 'euler', positive: ['5', 0], negative: ['5', 1], latent_image: ['5', 2], model: ['1', 0] } },
+  7: { class_type: 'VAEDecode', inputs: { samples: ['6', 0], vae: ['1', 2] } }, 9: { class_type: 'SaveImage', inputs: { images: ['7', 0], filename_prefix: 'o' } } };
+const TWO = Object.assign(JSON.parse(JSON.stringify(PLAIN)), { 20: { class_type: 'LoadImage', inputs: { image: 'ref.png' }, _meta: { title: 'Reference' } }, 21: { class_type: 'SomethingElse', inputs: { image: ['20', 0], mask: ['20', 1] } } });
 const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _meta: { title: 'MS image' } }, 2: { class_type: 'LoadImageMask', inputs: { image: 'example.png', channel: 'red' }, _meta: { title: 'ms mask (the area)' } },
   3: { class_type: 'KSampler', inputs: { seed: 7, steps: 20, model: ['4', 0] }, _meta: { title: 'MS seed' } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: 'old prompt', clip: ['4', 1] }, _meta: { title: 'MS prompt' } },
   7: { class_type: 'CLIPTextEncode', inputs: { text: 'old negative', clip: ['4', 1] }, _meta: { title: 'CLIP Text Encode (Negative)' } }, 9: { class_type: 'SaveImage', inputs: { images: ['8', 0], filename_prefix: 'x' }, _meta: { title: 'MS result' } }, 8: { class_type: 'PreviewImage', inputs: {}, _meta: { title: 'Preview' } } };
 (async () => {
   await new Promise(f => fake.listen(0, '127.0.0.1', f)); const port = fake.address().port;
   const wfGood = path.join(__dirname, 'gen_wf.json'), wfSaved = path.join(__dirname, 'gen_wf_saved.json'), wfBare = path.join(__dirname, 'gen_wf_bare.json');
+  const wfPlain = path.join(__dirname, 'gen_wf_plain.json'), wfTwo = path.join(__dirname, 'gen_wf_two.json'); fs.writeFileSync(wfPlain, JSON.stringify(PLAIN)); fs.writeFileSync(wfTwo, JSON.stringify(TWO));
   fs.writeFileSync(wfGood, JSON.stringify(WF)); fs.writeFileSync(wfSaved, JSON.stringify({ nodes: [], links: [] })); fs.writeFileSync(wfBare, JSON.stringify({ 1: { class_type: 'LoadImage', inputs: {}, _meta: { title: 'Load Image' } } }));
   fs.copyFileSync(D + '01_jagged.png', 'gen_before.png');
   const browser = await chromium.launch();
@@ -50,18 +58,20 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   const drag = async (a, b) => { let [x, y] = await scr(...a); await page.mouse.move(x, y); await page.mouse.down(); [x, y] = await scr(...b); await page.mouse.move(x, y, { steps: 8 }); await page.mouse.up(); await settle(); };
   const text = (id) => page.evaluate(i => document.getElementById(i).textContent, id);
   const check = async (url, file) => { await page.fill('#gnUrl', url); await page.fill('#gnFile', file); await page.click('#bGnUse'); await idle(); await settle(); return [await text('gnState'), await text('gnProblems')]; };
+  const roles = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#gnRoles select')].map(s => [s.dataset.role, [s.options[s.selectedIndex].text, s.value, s.options.length]])));
   const finished = () => page.waitForFunction(() => document.getElementById('genBar').hidden, null, { timeout: 30000 });
   let r;
 
   // ---------------- setting it up
   await page.keyboard.press('i'); await settle(); await page.click('#bInpGen'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !document.getElementById('popGen').hidden) && /Give the workflow file/.test(await text('gnProblems')), 'Generate opens a panel that says what is still needed', await text('gnProblems'));
-  ok(/MS image/.test(await text('popGen')) && /Export \(API\)/.test(await text('popGen')) && /your own ComfyUI/.test(await text('popGen')), 'and explains how to prepare the workflow');
+  ok(/Nothing needs renaming/.test(await text('popGen')) && !/MS image/.test(await text('popGen')) && /Export \(API\)/.test(await text('popGen')) && /your own ComfyUI/.test(await text('popGen')), 'and explains how to prepare the workflow');
   r = await check('http://127.0.0.1:9', wfGood); ok(/could not be reached/.test(r[1]), 'an address where nothing answers is reported', r[1]);
   r = await check(`127.0.0.1:${port}`, wfSaved); ok(/not one exported for the API/.test(r[1]), 'a workflow saved the ordinary way is recognised and refused, with what to do', r[1]);
-  r = await check(`127.0.0.1:${port}`, wfBare); ok(/no node titled “MS image”/.test(r[1]) && /no node titled “MS mask”/.test(r[1]), 'a workflow without the titled nodes says which are missing', r[1]);
+  r = await check(`127.0.0.1:${port}`, wfBare); ok(/reads no mask/.test(r[1]) && !/titled/.test(r[1]), 'a workflow that reads no mask says so, and asks for no renaming', r[1]);
   r = await check(`127.0.0.1:${port}`, wfGood);
-  ok(/ComfyUI answers \(version 0\.9-test\)/.test(r[0]) && /found: MS image, MS mask, MS prompt, MS result, MS seed/.test(r[0]) && r[1] === '', 'with ComfyUI answering and the nodes found, it is ready', r[0]);
+  ok(/ComfyUI answers \(version 0\.9-test\)/.test(r[0]) && /The workflow has 7 nodes\./.test(r[0]) && r[1] === '', 'with ComfyUI answering and the nodes found, it is ready', r[0]);
+  r = await roles(); ok(/MS image \(#1\)/.test(r.image[0]) && /ms mask/.test(r.mask[0]) && /MS prompt \(#6\)/.test(r.prompt[0]) && /MS seed \(#3\)/.test(r.seed[0]) && /MS result \(#9\)/.test(r.result[0]) && /none found/.test(r.negative[0]), 'nodes titled the old way are still taken, and “Which node gets what” names each', r);
   ok(JSON.parse(fs.readFileSync('samdata/local_comfy.json', 'utf8')).workflow === wfGood, 'the address and the workflow are remembered beside the server');
   r = await page.evaluate(() => { const p = document.getElementById('popGen'), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('button, input, textarea, div, h3')) { if (!el.offsetParent) continue; if (el.getBoundingClientRect().right > pr.right + 1 || (!/INPUT|TEXTAREA/.test(el.tagName) && el.scrollWidth > el.clientWidth + 1)) out.push(el.id || el.textContent.slice(0, 30)); } return out; }); ok(r.length === 0, 'nothing in the panel overflows it', r);
 
@@ -90,7 +100,28 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   await page.waitForFunction(() => /working|queued/i.test(document.getElementById('genSay').textContent), null, { timeout: 15000 }); r = await text('genSay');
   await page.click('#bGenStop'); await finished(); await settle(); SEEN.slow = false;
   ok(/\d+ s$/.test(r) && SEEN.interrupts === 1 && /Stopped\. Nothing was changed/.test(await text('toast')) && await page.evaluate(() => Datasetup.inpPending === null), 'the bar says what ComfyUI is doing and for how long; Stop interrupts it and changes nothing', r);
-  await page.click('#bInpGen'); await settle(); r = await check('http://comfy.example.invalid:8188', wfGood); ok(await page.evaluate(() => !document.getElementById('gnRemote').hidden), 'an address elsewhere is marked as such');
+  // ---------------- a workflow with nothing renamed
+  await page.click('#bInpGen'); await settle(); r = await check(`127.0.0.1:${port}`, wfPlain); const found = await roles();
+  ok(r[1] === '' && /Load Image \(#2\)/.test(found.image[0]) && /Load Image \(#2\)/.test(found.mask[0]) && /\(#3\)/.test(found.prompt[0]) && /\(#4\)/.test(found.negative[0]) && /\(#6\)/.test(found.seed[0]) && /last picture/.test(found.result[0]) && await page.evaluate(() => !document.getElementById('gnRoles').open),
+    'an ordinary inpainting workflow is ready as exported: the picture, its mask, both prompts behind the sampler and the seed are found', [r, found]);
+  await page.fill('#gnPrompt', 'a plain wall'); await page.fill('#gnNeg', 'blurry'); await page.evaluate(() => { for (const id of ['gnPrompt', 'gnNeg']) document.getElementById(id).dispatchEvent(new Event('change')); });
+  SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  { const s2 = SEEN.prompts[SEEN.prompts.length - 1].prompt, up = Object.keys(SEEN.uploads), im = up.find(n => /datasetup_image_/.test(n)), mk = up.find(n => /datasetup_mask_/.test(n)), add = s2.datasetup_mask;
+    ok(s2[2].inputs.image === im && add && add.class_type === 'LoadImageMask' && add.inputs.image === mk && add.inputs.channel === 'red' && s2[5].inputs.mask.join() === 'datasetup_mask,0' && s2[5].inputs.pixels.join() === '2,0',
+      'the picture goes into its Load Image node, and what read that node’s mask reads Datasetup’s mask from an added node', [s2[5].inputs, add]);
+    ok(s2[3].inputs.text === 'a plain wall' && s2[4].inputs.text === 'blurry' && s2[6].inputs.seed !== 5 && s2[6].inputs.sampler_name === 'euler', 'the prompt, the negative prompt and a new seed are in place, and nothing else changed', [s2[3].inputs.text, s2[4].inputs.text]); }
+  await page.click('#bInpDiscard'); await settle(); await drag([120, 300], [220, 300]);
+  await page.click('#bInpGen'); await settle(); await page.click('#gnRoles summary'); await settle(); await page.selectOption('#gnR_negative', '-'); await page.waitForTimeout(300); await page.selectOption('#gnR_seed', '-'); await page.waitForTimeout(400); r = await roles();
+  ok(r.negative[1] === '-' && r.seed[1] === '-' && JSON.parse(fs.readFileSync('samdata/local_comfy.json', 'utf8')).roles.seed === '-', 'a choice made in the list is kept with the workflow', r);
+  SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  { const s3 = SEEN.prompts[SEEN.prompts.length - 1].prompt; ok(s3[4].inputs.text === 'old negative' && s3[6].inputs.seed === 5 && s3[3].inputs.text === 'a plain wall', 'set to leave them, the negative prompt and the seed go out as exported', [s3[4].inputs.text, s3[6].inputs.seed]); }
+  await page.click('#bInpDiscard'); await settle();
+  await page.click('#bInpGen'); await settle(); r = await check(`127.0.0.1:${port}`, wfTwo);
+  ok(/more than one picture/.test(r[1]) && /Not ready/.test(r[0]) && await page.evaluate(() => document.getElementById('gnRoles').open) && (await roles()).seed[1] === '', 'a workflow that loads two pictures with masks asks which is which, opens the list, and starts from no choices', r[1]);
+  await page.selectOption('#gnR_image', '2'); await page.waitForTimeout(400); r = [await text('gnState'), await text('gnProblems'), await roles()];
+  ok(/The workflow has 10 nodes/.test(r[0]) && r[1] === '' && r[2].image[1] === '2' && /Load Image \(#2\)/.test(r[2].mask[0]), 'choosing the picture’s node settles it: its own mask is taken, and the workflow is ready', r);
+  r = await page.evaluate(() => [...document.querySelectorAll('#gnRoles select')].filter(s => !(s.title || s.closest('label').title)).map(s => s.id)); ok(r.length === 0, 'each of those lists has a description', r);
+  r = await check('http://comfy.example.invalid:8188', wfGood); ok(await page.evaluate(() => !document.getElementById('gnRemote').hidden), 'an address elsewhere is marked as such');
   r = await page.evaluate(() => ['bInpGen', 'bGnGo', 'bGnUse', 'bGnFile', 'bGenStop', 'gnUrl', 'gnFile', 'gnPrompt', 'gnNeg'].filter(id => !document.getElementById(id).title).concat([...document.querySelectorAll('#popGen [data-k]')].filter(el => !(el.title || el.closest('label').title)).map(el => el.dataset.k))); ok(r.length === 0, 'every control has a description', r);
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

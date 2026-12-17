@@ -840,23 +840,32 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
 
 **Once: prepare a workflow in ComfyUI.**
 
-1. Build an inpainting workflow and make sure it works when you run it in ComfyUI.
-2. Give these nodes titles (double-click a node's title, or right-click the node and choose **Rename**), so that Datasetup knows where things go:
-   - **MS image**: the Load Image node for the picture.
-   - **MS mask**: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. The mask
-     Datasetup sends is white, and see-through, where to fill, so either kind of node reads it.
-   - **MS prompt** (optional): the text node for the prompt. **MS negative** (optional): the one for the negative
-     prompt.
-   - **MS seed** (optional): a node with a seed, which then gets a new seed each time.
-   - **MS result** (optional): the Save Image or Preview Image node whose picture you want. Without it, the last
-     picture the workflow makes is taken.
-3. Export it with **Export (API)** in ComfyUI's File (or Workflow) menu. An ordinarily saved workflow will not do,
+1. Build an inpainting workflow and make sure it works when you run it in ComfyUI. It needs a Load Image node for
+   the picture, with its mask output connected (or a separate Load Image (as Mask) node), and a Save Image or
+   Preview Image node at the end.
+2. Export it with **Export (API)** in ComfyUI's File (or Workflow) menu. An ordinarily saved workflow will not do,
    and Datasetup says so if you give it one. Export again whenever you change the workflow.
+
+Nothing in the workflow needs renaming. Datasetup works out from how the nodes are connected which one gets what:
+
+- **Image:** the Load Image node. Of several, the one whose own mask output is used.
+- **Mask:** where the workflow reads its mask. When that is the mask output of the picture's own Load Image node,
+  Datasetup adds a Load Image (as Mask) node for its mask to the copy it sends, and connects it in that output's
+  place. The mask it sends is white, and see-through, where to fill, so either kind of node reads it.
+- **Prompt** and **Negative prompt:** the text nodes found by following the sampler's positive and negative
+  inputs back. A workflow with no negative text simply gets none.
+- **Seed:** every seed in the workflow gets the same new number each time.
+- **Result:** the last picture the workflow makes.
 
 **In Datasetup.** Mark the place as for Erase, then press **Generate** on the Inpaint tool's bar.
 
 - Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
-  **Check workflow**. It says whether ComfyUI answers and which titled nodes it found, or what is missing.
+  **Check workflow**. It says whether ComfyUI answers, or what is missing.
+- **Which node gets what** lists the node found for each of the six things above. Where it chose wrongly, or a
+  workflow loads several pictures and it cannot tell which is yours, choose the node there; the prompts and the
+  seed can also be left as the workflow has them. The choices are kept with the workflow file's name. A node
+  titled **Datasetup image**, **Datasetup mask**, **Datasetup prompt**, **Datasetup negative**, **Datasetup seed**
+  or **Datasetup result** in ComfyUI is taken for that as well, as are the older titles that began with "MS".
 - Type the **prompt**: what should be in the marked place. Press **Generate**.
 - A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
 - The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again

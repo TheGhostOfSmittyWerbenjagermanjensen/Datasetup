@@ -570,7 +570,6 @@
   "for example D:\\ComfyUI\\inpaint_api.json": "例: D:\\ComfyUI\\inpaint_api.json",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "そのアドレスは、このコンピューターでもローカルネットワークでもありません。画像、マスク、プロンプトがそこへ送信されます。",
   "How to prepare the workflow": "ワークフローの準備方法",
-  "In ComfyUI, build an inpainting workflow that works when you run it there. Then rename these nodes (double-click a node's title, or right-click the node and choose Rename):<br> <b>MS image</b>: the Load Image node for the picture.<br> <b>MS mask</b>: a Load Image (as Mask) node, or a second Load Image node whose mask output you use. Datasetup's mask is white, and see-through, where to fill.<br> <b>MS prompt</b> (optional): the text node for the prompt. <b>MS negative</b> (optional): the one for the negative prompt.<br> <b>MS seed</b> (optional): a node with a seed, to get a different result each time.<br> <b>MS result</b> (optional): the Save Image or Preview Image node whose picture you want; otherwise the last picture made is taken.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.": "ComfyUI で、そこで実行して正しく動くインペイント用ワークフローを作ります。次に、以下のノードの名前を変更します（ノードのタイトルをダブルクリックするか、ノードを右クリックして Rename）:<br> <b>MS image</b>: 画像用の Load Image ノード。<br> <b>MS mask</b>: Load Image (as Mask) ノード、またはマスク出力を使う 2 つ目の Load Image ノード。Datasetup のマスクは、埋める箇所が白で、かつ透明になっています。<br> <b>MS prompt</b>（任意）: プロンプト用のテキストノード。<b>MS negative</b>（任意）: ネガティブプロンプト用のノード。<br> <b>MS seed</b>（任意）: シードを持つノード。毎回違う結果を得るために使います。<br> <b>MS result</b>（任意）: 結果として受け取りたい画像の Save Image または Preview Image ノード。なければ最後に作られた画像が使われます。<br> ComfyUI の File（または Workflow）メニューの <b>Export (API)</b> で書き出し、そのファイルを上で指定します。ワークフローを変更したら、そのつど書き出し直してください。",
   "Action wheel": "アクションホイール",
   "Hold": "画像上で",
   "over the image, move towards an action and let go to run it. Each box below is one place on the wheel, laid out as it appears. A wheel can have up to four layers.": "を押したまま、アクションの方へ動かして離すと実行されます。下の各ボックスはホイール上の 1 か所で、表示されるとおりに並んでいます。ホイールは最大 4 レイヤーまで持てます。",
@@ -635,7 +634,13 @@
   "Set up": "セットアップ",
   "Browse": "参照",
   "Choose": "選択",
-  "Deselect all": "すべて選択解除"
+  "Deselect all": "すべて選択解除",
+  "Which node gets what": "どのノードに何を渡すか",
+  "Datasetup works this out from the workflow. Change one only where it chose wrongly.": "Datasetup がワークフローから判断します。選択が誤っているものだけ変更してください。",
+  "Image": "画像",
+  "Prompt": "プロンプト",
+  "Negative prompt": "ネガティブプロンプト",
+  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "ComfyUI で、そこで実行して正しく動くインペイント用ワークフローを作ります。必要なのは、マスク出力を接続した画像用の Load Image ノード（または別の Load Image (as Mask) ノード）と、最後の Save Image または Preview Image ノードです。<br> ComfyUI の File（または Workflow）メニューの <b>Export (API)</b> で書き出し、そのファイルを上で指定します。ワークフローを変更したら、そのつど書き出し直してください。<br> 名前の変更は不要です。Datasetup が、画像用のノード、マスクを読み込む場所、サンプラーにつながるプロンプトとネガティブプロンプト、すべてのシードを見つけます。<b>どのノードに何を渡すか</b>に見つかったものが表示され、そこで変更できます。"
  },
  "tips": {
   "bOptOpen": "Datasetup が取得できるオプションの一覧です。このコンピューターにすでにあるものを示し、チェックしたものをセットアップします。",
@@ -690,14 +695,14 @@
   "bInpErase": "緑のストロークが覆う部分（ストロークがなければ選択範囲）を埋めます。結果は、残すと決めるまで表示されるだけです。",
   "bInpClear": "この画像の緑のストロークをすべて消します。",
   "bInpGen": "マークした箇所を、ご自身の ComfyUI を通じて拡散モデルが作るもので埋めます。プロンプトと、ComfyUI のアドレスやワークフローを指定するパネルが開きます。",
-  "gnPrompt": "マークした箇所に現れてほしいものです。ワークフローの「MS prompt」というタイトルのノードに入ります。",
-  "gnNeg": "ワークフローに「MS negative」というタイトルのノードがあれば、そこに入ります。",
+  "gnPrompt": "マークした箇所に現れてほしいものです。ワークフローのプロンプト用ノードに入ります。どのノードかは「どのノードに何を渡すか」に表示されます。",
+  "gnNeg": "ワークフローにネガティブプロンプト用のノードがあれば、そこに入ります。",
   "gnBlend": "オンにすると、マークした箇所（とその周囲数ピクセル）だけを ComfyUI の画像から取り、画像の残りは元のまま保ちます。オフにすると、画像全体が ComfyUI のものになります。消去またはタグ付けのセットアップが必要です。",
   "bGnGo": "画像、マスク、プロンプトを ComfyUI に送り、結果を待ちます。結果は、残すと決めるまで表示されるだけです。",
   "gnUrl": "ComfyUI が待ち受けている場所です。通常は http://127.0.0.1:8188 ですが、デスクトップアプリは 8000 など別のポートを使うことがあります。",
   "gnFile": "ComfyUI の Export (API) で書き出したワークフローです。",
   "bGnFile": "ウィンドウでワークフローファイルを選びます。",
-  "bGnUse": "アドレスとワークフローを記憶し、ComfyUI が応答するか確認して、タイトルを付けたノードを探します。",
+  "bGnUse": "アドレスとワークフローを記憶し、ComfyUI が応答するか確認して、どのノードに何を渡すかを判断します。",
   "bGenStop": "ComfyUI に停止を指示します。何も変更されません。",
   "bErSetup": "消去に必要なものを取得します: LaMa モデルと、まだなければ onnxruntime 入りの Python 環境です。事前に確認があります。",
   "bErCancel": "セットアップを中止します。",
@@ -1094,7 +1099,13 @@
   "bAcNowCopy": "この画像の現在のキャプションをコピーします。",
   "bAcLiveCopy": "ライブ表示の内容をすべてコピーします。",
   "acOneLine": "モデルが書いた内容を 1 行にまとめます。改行や段落間の空行は 1 つのスペースになります。多くの学習ツールはキャプションファイルを 1 行として読み、行ごとに別のキャプションとして扱うものもあります。",
-  "optAll": "まだインストールされていない項目すべてにチェックを入れるか、すべてのチェックを外します。ダッシュは一部だけにチェックが入っていることを示します。"
+  "optAll": "まだインストールされていない項目すべてにチェックを入れるか、すべてのチェックを外します。ダッシュは一部だけにチェックが入っていることを示します。",
+  "gnR_image": "画像を受け取るノード（Load Image ノード）です。「自動」では、1 つしかなければそれを、複数あればそのノード自身のマスクが使われているものを選びます。",
+  "gnR_mask": "ワークフローがマスクを読み込む場所です。画像用ノードのマスク出力が接続されている場合は、そのノード自身になることもあります。その場合、Datasetup はそれを読んでいた先に自分のマスクを送ります。",
+  "gnR_prompt": "プロンプトを受け取るテキストノードです。「自動」では、サンプラーの positive 入力をテキストまでたどります。",
+  "gnR_negative": "ネガティブプロンプトを受け取るテキストノードです。「自動」では、サンプラーの negative 入力をテキストまでたどります。",
+  "gnR_seed": "画像ごとに新しい数値を受け取るシードです。「自動」では、ワークフロー内のすべてのシードを変更します。",
+  "gnR_result": "画像を受け取る元のノードです。「自動」では、ワークフローが最後に作った画像を使います。"
  },
  "msgs": {
   "about {n} GB": "約 {n} GB",
@@ -1748,7 +1759,6 @@
   "The server did not answer: {error}": "サーバーから応答がありません: {error}",
   "ComfyUI answers (version {version}).": "ComfyUI が応答しました（バージョン {version}）。",
   "ComfyUI answers.": "ComfyUI が応答しました。",
-  "The workflow has {nodes} nodes; found: {found}.": "ワークフローには {nodes} 個のノードがあります。検出: {found}。",
   "Erasing or tagging is not set up, so Datasetup cannot put only the marked part back: the whole picture will be ComfyUI’s, and must come back as a PNG of the same size.": "消去またはタグ付けがセットアップされていないため、Datasetup はマークした部分だけを戻すことができません。画像全体が ComfyUI のものになり、同じサイズの PNG で返される必要があります。",
   "Generating runs through Datasetup’s server.": "生成は Datasetup のサーバー経由で動きます。",
   "ComfyUI is not set up yet.": "ComfyUI はまだセットアップされていません。",
@@ -2245,6 +2255,17 @@
   "Install NVIDIA’s CUDA libraries (about 700 MB)": "NVIDIA の CUDA ライブラリをインストール（約 700 MB）",
   "Datasetup’s own set-up has no NVIDIA libraries, so the model runs on the processor and not on the graphics card. Fetch NVIDIA’s CUDA runtime libraries into it (about 700 MB, from PyPI, under NVIDIA’s own licence terms)?": "Datasetup 独自のセットアップには NVIDIA のライブラリがないため、モデルは GPU ではなく CPU で動いています。NVIDIA の CUDA ランタイムライブラリ（約 700 MB、PyPI から、NVIDIA 自身のライセンス条件）をそこに取得しますか？",
   "{n} set": "{n} 個を設定中",
-  "Other": "その他"
+  "Other": "その他",
+  "The workflow has {n} node.": "ワークフローには {n} 個のノードがあります。",
+  "The workflow has {n} nodes.": "ワークフローには {n} 個のノードがあります。",
+  "none found": "見つかりません",
+  "none found, so the prompt is not used": "見つからないため、プロンプトは使われません",
+  "none found, so it is not used": "見つからないため、使われません",
+  "no seed in the workflow": "ワークフローにシードがありません",
+  "the last picture made": "最後に作られた画像",
+  "Leave the workflow’s own text": "ワークフローのテキストをそのまま使う",
+  "Keep the workflow’s seed": "ワークフローのシードをそのまま使う",
+  "all {n} seeds": "{n} 個のシードすべて",
+  "Automatic: {what}": "自動: {what}"
  }
 }
