@@ -322,6 +322,32 @@ Things that are easy to get wrong:
 - **A text box is two layers:** a see-through `<textarea>` over a `.tback` div holding the same text with the
   highlight words wrapped in coloured spans (`renderBack`). The two must share font, padding, wrapping and
   scrollbar gutter exactly, or the colours drift off the words; `tests/tags.js` checks this.
+- **The pop-up text box** (`src/js/bigtext.js`). `BIG_FIELDS` names the larger text boxes; each gets a wrapper
+  (`.haxbtn`) and a button in its corner. `bigOpen` moves the box itself into `#bigText` and leaves a `.bighole` in
+  its place, so its colours, suggestions, menu and Undo are the ones it has. `OVSB` (in the same part) says whether
+  the browser draws scroll bars over the content; `--sb` in the style sheet is the room kept for them.
+- **Finding in one box** (`src/js/find.js`). Ctrl+F in a `.haxbtn` box, or the magnifier button `findButtons` puts
+  above it, opens `#findBar` joined to the box. Matches are painted by a layer (`.fmarks`) laid over the box that
+  holds the same text in the same type (`findFit` copies the box's type and padding). Esc in the bar is taken
+  before `keys.js` sees it.
+- **Letting go of a model** (`src/js/unload.js`, `models_held` and `models_unload` in the server). Every
+  `button.eject` names the helper it stops in `data-which`; the buttons are dimmed from `/api/models`, asked every
+  few seconds while one is in view.
+- **Mouse ways of the Masks bars** (`src/js/nokeys.js`): `selAdd` (New / Add), `straight`, `samCollect` with the
+  points in `doc.samPend`, and `placingShow`, which swaps a bar's hint for the three buttons while a shape is
+  placed and holds the bar's height meanwhile.
+- **Optional features and hints** (`src/js/optional.js`, `optional_status` in the server). `OPT` is the list: for
+  each item how much is left to fetch, its state from one call to `/api/optional`, the licence line for the
+  question, and what to run, which is the same call its own panel makes (jobs are waited for with `optJob`).
+  The list opens by itself at the start unless `S.optHide` is set or the server runs for the checks
+  (`MS.test`; `?optional=1` asks for it there). `HINTS` are the one-line hints: where each goes (`#hintTags`,
+  `#hintAuto`), when it applies and what its button does; `S.hintOff` holds those hidden for good. A new
+  download belongs in both lists. `#optAll` ticks or clears every item that is not installed; its two labels
+  are both in the markup, one hidden, because "Select all" is already a text of the page.
+- **Questions open beside the click** (`askPlace` in `src/js/closing.js`): the first button comes to just under
+  where the mouse last went down, when that was within a second and a half; otherwise the middle of the window.
+- **Text sizes** (`SIZES` and `applySizes` in `src/js/colourpicker.js`): a part's setting is the size of its main
+  text in pixels, and the part is scaled by CSS `zoom` in proportion to the size it is made at.
 - **Choosing several images.** `picked` is a Set of rels (Tags & captions only; `manyPicked()`); the image on
   screen (`state.cur`) is always in it, and `gotoIndex` resets it when asked for an image outside it. `stepImage`
   steps through `picked` when there are several. `paintPicked` keeps the rows, the bar over the image and the
@@ -519,6 +545,13 @@ Working rules that have proved their worth:
   geometry or setup, not in the editor. Say so plainly when that happens.
 - A new control changes the expected lists in `ui.js` (visible options per tool) and the tooltip checks.
 - Look at a screenshot after layout changes.
+- `fit.js` is the layout suite. At 1920×1080 and 1366×768, through every tab, tool, pop-up and Settings section, it
+  fails when something runs out of its column or the window, a number box or drop-down cuts its longest value, two
+  controls touch, text is squeezed beside unused room, anything lies where a scroll bar drawn over the content
+  would cover it, text is drawn at a size outside the five, or buttons in one row differ in height. A new panel or
+  row is covered without being named; a new pop-up should be opened once by hand all the same.
+- The checks on GitHub draw text a little wider than most computers do. `DATASETUP_TEST_FONT="DejaVu Sans"` before
+  `fit.js` or `nokeys.js` draws the page in that font here, to find what only fails there. Leave slack in a row.
 
 ## Checks on GitHub
 

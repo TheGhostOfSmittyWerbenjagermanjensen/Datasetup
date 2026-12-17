@@ -52,7 +52,7 @@ function drawAuto() {
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
   st.append(!MS ? lt('Auto-tagging runs through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the tagger…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.loaded && j.device ? ltf('{model} on {device}', { model: j.model_name || lt('Tagger'), device: deviceWords(j.device) }) : ltf('{model} (loads on first use)', { model: j.model_name || lt('Tagger') })) : (j.problems || [])[0] || lt('The tagger is not set up yet.'));
-  st.title = st.textContent; $('bAtSetup').hidden = !MS;
+  st.title = st.textContent; $('bAtSetup').hidden = !MS; optHints();
   const targets = atTargets(), done = targets.filter(e => sugg.has(e.rel)), todo = targets.length - done.length;
   $('bAtRun').hidden = !!atRun; $('bAtStop').hidden = !atRun; $('bAtStop').disabled = !!(atRun && atRun.stop); $('bAtRun').disabled = !MS || !targets.length;
   $('bAtRun').textContent = !targets.length ? lt('Run the tagger') : todo ? ltf('Run the tagger ({n})', { n: todo }) : (targets.length > 1 ? ltf('Run it again ({n})', { n: targets.length }) : lt('Run it again'));

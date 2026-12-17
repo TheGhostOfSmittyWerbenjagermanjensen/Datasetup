@@ -3407,6 +3407,22 @@ def cap_use(body):
 
 
 # ----- the captioner's helper process (the "llama" way)
+def optional_status():
+    """What each optional feature needs and how much of it is on this computer, in one answer, for the page's
+    checklist. Nothing is probed or started for it."""
+    tg, er, sm, cp = tag_status(), eraser_status(), sam_status(), cap_status()
+    return {"lists": taglists_status()["lists"], "know": know_status()["files"],
+            "t5": {"have": os.path.isfile(os.path.join(TOK_DIR, "t5_spiece.model")), "mb": 0.8},
+            "tagger": {"ready": bool(tg.get("ready")), "fixed": bool(tg.get("fixed")), "python": bool(tg.get("python")),
+                       "model": bool(tg.get("model")), "models": tg.get("models", []), "job": tg["job"]},
+            "eraser": {"ready": bool(er.get("ready")), "python": bool(er.get("python")), "model": bool(er.get("model")),
+                       "mb": er.get("mb", LAMA_MB), "job": er["job"]},
+            "sam": {"ready": bool(sm.get("ready")), "fixed": bool(sm.get("fixed")), "own_exists": bool(sm.get("own_exists")),
+                    "job": sm["job"]},
+            "captioner": {"ready": bool(cp.get("ready")), "fixed": bool(cp.get("fixed")), "own_ready": bool(cp.get("own_ready")),
+                          "own_exists": bool(cp.get("own_exists")), "job": cp.get("job") or {}}}
+
+
 def models_held():
     """Which of the helpers are running, each holding its model: {"sam", "tagger", "captioner"}. The tagger's helper
     also runs the model that erases."""
@@ -4048,6 +4064,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(eraser_status())
                 if url.path == "/api/models":
                     return self._json(models_held())
+                if url.path == "/api/optional":
+                    return self._json(optional_status())
                 if url.path == "/api/comfy":
                     if q.get("progress") == "1":
                         return self._json({"busy": _comfy["busy"], "stage": _comfy["stage"],

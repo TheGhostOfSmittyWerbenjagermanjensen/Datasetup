@@ -145,7 +145,7 @@ function tokShow() {
   note.textContent = !MS ? lt('Tokens are counted through Datasetup’s server, which hands the page the vocabulary. Opened as a file, the page shows no count.')
     : k === 'clip' && tok.asked.clip && !tok.clip ? lt('CLIP’s vocabulary was not found: it is in the folder sam_engine/clip_tokenizer, beside the server.')
     : need ? lt('T5’s vocabulary is not on this computer yet. It is one file of 0.8 MB, from Google’s T5 v1.1 on Hugging Face (Apache License 2.0).') : '';
-  note.style.display = note.textContent ? '' : 'none';
+  note.style.display = note.textContent ? '' : 'none'; optHints();
 }
 async function tokGet() {
   try { await withDownload(async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }

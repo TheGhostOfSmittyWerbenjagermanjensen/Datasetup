@@ -1,6 +1,6 @@
 # Datasetup
 
-![Versión](https://img.shields.io/badge/version-2.26.0-8f73d6)
+![Versión](https://img.shields.io/badge/version-2.27.0-8f73d6)
 ![Licencia](https://img.shields.io/badge/license-MIT-blue)
 
 [English](README.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -124,7 +124,7 @@ Hay dos formas de ejecutarlo. Ambas editan los mismos archivos de la misma maner
 | Qué hay que hacer | Abrir `datasetup.html` en el navegador | Ejecutar el lanzador del sistema (abajo) |
 | Requiere | Un navegador que pueda abrir carpetas (abajo) | [Python](https://www.python.org/downloads/) 3.8 o posterior |
 | Funciona en | Chrome, Edge, Opera y la mayoría de los navegadores Chromium | Todos los navegadores |
-| SAM, autoetiquetado, autodescripción, borrado, recuento de tokens | No (SAM solo conectándose a un servidor iniciado aparte) | Sí |
+| SAM, autoetiquetado, autodescripción, borrado, recuento de tokens, las listas de etiquetas descargadas (sugerencias, etiquetas implícitas, traducciones), mostrar un archivo en el gestor de archivos | No (SAM solo conectándose a un servidor iniciado aparte) | Sí |
 
 En caso de duda, usar el servidor: funciona en todas partes y hace falta para todas las partes opcionales. La
 edición de etiquetas, descripciones y máscaras, los filtros, los duplicados, el recorte y la exportación
@@ -188,13 +188,20 @@ El servidor solo escucha en el propio equipo (`127.0.0.1`) y se detiene solo al 
 
 ## Inicio rápido
 
+La primera vez que Datasetup se inicia a través de su servidor se abre una lista de **Funciones opcionales**: las
+listas de etiquetas para las sugerencias, el autoetiquetado, el borrado, SAM y lo demás, cada cosa con su tamaño y con
+la indicación de si ya está en este equipo. Marcar lo que se quiera y pulsar **Configurar lo marcado**, o cerrarla y
+configurar las cosas más adelante. La lista sigue en **Ajustes → General → Funciones opcionales**.
+
 1. Pulsar **Abrir** y elegir la carpeta con las imágenes. Las subcarpetas pueden incluirse en Ajustes.
 2. Elegir una imagen de la lista. Datasetup se abre en **Etiquetas & descripciones**: las etiquetas y la
-   descripción de la imagen están a la derecha, para escribirlas o cambiarlas. Al escribir una etiqueta aparecen
-   sugerencias.
-3. Para cambiar muchas imágenes a la vez, seleccionarlas con Ctrl + clic, Shift + clic o Ctrl+A y usar las
-   pestañas **Seleccionadas** y **En lote**. **Autoetiquetar** y **Autodescribir** rellenan las etiquetas y las
-   descripciones con un modelo.
+   descripción de la imagen están a la derecha, para escribirlas o cambiarlas. Al escribir una etiqueta, las
+   sugerencias proceden de las etiquetas que el dataset ya usa, y de la lista de Danbooru o de e621 una vez
+   descargada.
+3. Para cambiar muchas imágenes a la vez, seleccionarlas con las casillas de sus miniaturas (o con Ctrl + clic,
+   Shift + clic o Ctrl+A) y usar las pestañas **Seleccionadas** y **En lote**. **Autoetiquetar** y
+   **Autodescribir** rellenan las etiquetas y las descripciones con un modelo, una vez configurado cada uno (véase
+   más abajo).
 4. Para las máscaras, pulsar **Máscaras** arriba a la izquierda. La máscara de la imagen, si la tiene, se muestra
    en rojo sobre la imagen.
 5. Pintar con el **Pincel** (B); el clic derecho borra. **Rellenar** (G) inunda una zona. Pulir la máscara con el
@@ -242,8 +249,8 @@ El panel derecho tiene cinco pestañas:
 
 *La pestaña En lote, con tres imágenes seleccionadas.*
 
-- **Seleccionar varias imágenes** con Ctrl + clic, Shift + clic o Ctrl+A; **Las seleccionadas** las muestra una
-  junto a otra.
+- **Seleccionar varias imágenes** con las casillas de sus miniaturas, o con Ctrl + clic, Shift + clic o Ctrl+A;
+  **Las seleccionadas** las muestra una junto a otra.
 - **Los recuentos de tokens** están junto a los de etiquetas y palabras, para CLIP (SD 1.5, SDXL, Illustrious) o
   T5 (Flux, SD3), con una marca en el texto donde termina cada tramo de 75 tokens de CLIP.
 - **Las etiquetas que pueden ser redundantes** se subrayan: `dress` junto a `red dress`.
@@ -313,7 +320,8 @@ Las opciones de cada herramienta se describen en la [guía completa](docs/guide.
 Por defecto, las acciones del panel, y SAM, usan toda la máscara. La herramienta **Seleccionar** las limita a
 una zona.
 
-- **Dibujarla:** un rectángulo, un contorno a mano alzada, líneas rectas o una curva suave. Shift añade otra.
+- **Dibujarla:** un rectángulo, un contorno a mano alzada, líneas rectas o una curva suave. El interruptor
+  **Nueva / Añadir**, o Shift, añade otra.
 - **O hacer clic:** en el modo «Clic en zonas de máscara», un clic en una zona enmascarada la selecciona entera.
 - **Ajustarla:** arrastrar dentro para moverla, arrastrar los tiradores para redimensionarla.
 - **Quitarla:** Esc, o la ✕ de la línea superior del panel.
@@ -330,8 +338,9 @@ un objeto que sobra, y se rellena de acuerdo con su entorno.
 
 *El sol marcado para borrarlo. Los trazos verdes no son la máscara y nunca se guardan.*
 
-- **Borrar** rellena el lugar marcado con el modelo LaMa, que Datasetup descarga la primera vez que se usa
-  (208 MB). Funciona bien con entornos sencillos como cielo, paredes y tela.
+- **Borrar** rellena el lugar marcado con el modelo LaMa. La primera vez, Datasetup pregunta y después lo
+  descarga (208 MB), y crea un pequeño entorno de Python para él si no existe el del etiquetador. Funciona bien
+  con entornos sencillos como cielo, paredes y tela.
 - **Generar** envía el lugar marcado al ComfyUI propio, con un prompt y un flujo de trabajo creado allí, para
   los casos que LaMa no resuelve.
 - **No se escribe nada** hasta que se pulsa **Conservar**; el original va a las copias de seguridad.
@@ -450,7 +459,7 @@ barra superior, las lista todas y permite cambiar cualquiera.
 |---|---|
 | B / E / X | Pincel, borrador, alternar entre los dos |
 | G / W / V / S / I / T | Rellenar, lazo, seleccionar, clic SAM, retocar, desplazar |
-| 1 / 2, o Ctrl+rueda | Pincel más pequeño / más grande |
+| 1 / 2, o Alt+rueda o Ctrl+rueda | Pincel más pequeño / más grande |
 | 3 / 4, o Shift+rueda | Pincel más duro / más suave |
 | A / D | Imagen anterior / siguiente |
 | F | Encajar la imagen en la ventana |

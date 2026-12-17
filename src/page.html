@@ -239,6 +239,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea><div id="tagBar" hidden></div><div id="tagLines" hidden></div></div>
+    <div class="hintbar" id="hintTags" hidden></div>
     <div id="impMissBox" hidden></div>
   </section>
   <div class="hgrip" id="tgripTags"></div>
@@ -281,6 +282,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="pmAuto" hidden>
     <section class="tsec">
       <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAtSetup">Set up</button></div>
+      <div class="hintbar" id="hintAuto" hidden></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -413,6 +415,9 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">Every setting is remembered between sessions. Double-click a setting's name to reset just that one.</div>
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
+  <h3>Optional features</h3>
+  <div class="note">The tag lists, the tagger, SAM and the other things Datasetup can fetch, with what is on this computer already.</div>
+  <div class="btns"><button id="bOptOpen">Optional features</button><button id="bHintsBack">Show hints again</button></div>
   <h3>Language</h3>
   <label class="c two long"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
   <h3>Closing</h3>
@@ -654,6 +659,29 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
+<div id="popOpt" class="pop" hidden>
+  <h3>Optional features</h3>
+  <div class="note">What Datasetup can fetch for you. Nothing is downloaded until you press the button, and each item keeps its owner's licence.</div>
+  <div id="optNoServer" class="note" hidden>These are fetched by Datasetup's server. Start Datasetup with its launcher and open this page there.</div>
+  <div id="optBody">
+    <label class="c chk" id="optAllRow"><input type="checkbox" id="optAll"><span id="optAllOn">Select all</span><span id="optAllOff" hidden>Deselect all</span></label>
+    <div class="ogrid">
+    <div class="oi"><input type="checkbox" id="oc_dan" aria-label="Danbooru tag list"><div><b>Danbooru tag list</b><div class="what">Suggestions while typing a tag, and converting tag names.</div><div class="meta"><span class="osz"></span>Public domain</div></div><div class="side"><span class="ochip" id="os_dan"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_e6" aria-label="e621 tag list"><div><b>e621 tag list</b><div class="what">The same, for e621’s tags.</div><div class="meta"><span class="osz"></span>Public domain</div></div><div class="side"><span class="ochip" id="os_e6"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_imp" aria-label="Implied tags"><div><b>Implied tags</b><div class="what">Underlines a tag that another tag already implies.</div><div class="meta"><span class="osz"></span>Danbooru’s and e621’s own lists</div></div><div class="side"><span class="ochip" id="os_imp"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_ja" aria-label="Japanese names for tags"><div><b>Japanese names for tags</b><div class="what">Shows what a tag is called in Japanese, and finds tags typed in Japanese.</div><div class="meta"><span class="osz"></span>p1atdev’s dataset on Hugging Face</div></div><div class="side"><span class="ochip" id="os_ja"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_t5" aria-label="T5 vocabulary"><div><b>T5 vocabulary</b><div class="what">Token counts for Flux, SD3 and Chroma. CLIP counts need nothing.</div><div class="meta"><span class="osz"></span>Google, Apache License 2.0</div></div><div class="side"><span class="ochip" id="os_t5"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_tag" aria-label="Auto-tagging"><div><b>Auto-tagging</b><div class="what">A tagging model and a Python environment to run it.</div><div class="brow" id="optTagRow"><select id="optTagModel" aria-label="Tagging model"></select></div><div class="meta"><span class="osz"></span>The model’s own licence, MIT for onnxruntime, NVIDIA’s terms for its libraries</div></div><div class="side"><span class="ochip" id="os_tag"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_lama" aria-label="Erasing from the image"><div><b>Erasing from the image</b><div class="what">The LaMa model. It uses the tagger’s environment, and makes one if there is none.</div><div class="meta"><span class="osz"></span>Apache License 2.0</div></div><div class="side"><span class="ochip" id="os_lama"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_sam" aria-label="SAM 3.1"><div><b>SAM 3.1</b><div class="what">Masks an object from a click or from words.</div><div class="meta"><span class="osz"></span>Meta’s SAM License, which restricts some uses</div></div><div class="side"><span class="ochip" id="os_sam"></span><button id="bOptSam" class="linkish">Use a program I have</button></div></div>
+    <div class="oi"><input type="checkbox" id="oc_cap" aria-label="Auto-captioning"><div><b>Auto-captioning</b><div class="what">llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3-VL, Gemma 3 or MiniCPM-V).</div><div class="meta"><span class="osz"></span>MIT, and NVIDIA’s terms for its libraries</div></div><div class="side"><span class="ochip" id="os_cap"></span><button id="bOptCap" class="linkish">Use LM Studio or another server</button></div></div>
+    <div class="oi manual"><span></span><div><b>Generating through ComfyUI</b><div class="what">Nothing to download: it uses your own ComfyUI.</div></div><div class="side"><span class="ochip">Yours to run</span><button id="bOptComfy" class="linkish">Open its panel</button></div></div>
+    </div>
+    <div class="ofoot"><span id="optTotal" class="note"></span><button id="bOptLater">Not now</button><button id="bOptGo" class="primary">Set up the ticked items</button></div>
+    <label class="c chk"><input type="checkbox" data-k="optHide"><span>Do not show this when Datasetup starts</span></label>
+    <div class="note">To open this list again: <b>Settings → General → Optional features</b>. Each feature can also be set up from its own panel, under Settings → AI tools and Settings → Tag help.</div>
+  </div>
+</div>
 <div id="popMem" class="pop" hidden>
   <div class="ovhead"><b id="memTitle"></b><span class="note">in this page</span></div>
   <div id="memBody"></div>
@@ -767,7 +795,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
   <div id="keyList"></div>
   <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel</button></div>
-  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
+  <div class="note">Always: wheel zooms · Alt+wheel or Ctrl+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
 <div id="closed" hidden><div><h1>Datasetup has closed</h1><p id="closedText">You can close this tab.</p></div></div>

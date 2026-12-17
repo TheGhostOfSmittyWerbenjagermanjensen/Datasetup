@@ -466,6 +466,19 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .og .seg button{padding:4px 9px} .og .placing{display:inline-flex;gap:6px;align-items:center} .og .placing[hidden]{display:none}
 #samCollectGrp{display:inline-flex;gap:4px;align-items:center} #bSamRun[hidden],#bSamPendClear[hidden]{display:none} #bSamRun{padding:4px 8px}
 .og[data-for=sam] .c input[type=text]{width:128px}      /* room for Run beside the Collect points toggle, with the bar still on one row at 1920 wide */
+
+/* the checklist of optional features, and the hints */
+#popOpt{width:940px} .ogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;min-width:0}
+@media (max-width:1000px){.ogrid{grid-template-columns:minmax(0,1fr)}}      /* two columns, so that the list needs no scrolling in a low window */ #optBody{display:grid;gap:0;min-width:0} #optBody[hidden]{display:none}
+.oi{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.oi input[type=checkbox]{margin:3px 0 0} .oi .what{color:#c3cad6} .oi .meta{color:var(--muted);font-size:var(--fs-n)} .oi.done b{color:#c3cad6;font-weight:400}
+.oi .side{display:grid;gap:4px;justify-items:end;text-align:right} .oi .brow{margin:4px 0} .oi .brow select{flex:1 1 auto;min-width:0}
+.ochip{font-size:var(--fs-s);border-radius:9px;padding:1px 8px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.ochip.ok{border-color:#2f6f49;color:var(--ok);background:#16301f} .ochip.part,.ochip.busy{border-color:#6b5320;color:var(--warn);background:#2e2512} .ochip.bad{border-color:#7a3434;color:var(--bad);background:#321a1a}
+.ofoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0 8px} .ofoot .note{flex:1 1 180px;min-width:0}
+button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc1ff;text-decoration:underline dotted;font-size:var(--fs-n)}
+.hintbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #2c4a78;background:#18233a;border-radius:6px;padding:5px 8px;font-size:var(--fs-n)}
+.hintbar[hidden]{display:none} .hintbar .t{flex:1 1 200px;min-width:0;color:#cfe0ff} .hintbar button{padding:3px 9px;font-size:var(--fs-n)}
 </style>
 </head>
 <body>
@@ -670,6 +683,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <section class="tsec">
     <div class="thead"><b>Tags</b><span id="tagInfo" class="note"></span><button id="bTagLines" class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></svg></button><button id="bTagCopy" class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
     <div class="tbox" id="tagBox"><div class="tback"></div><textarea id="tagText" spellcheck="false" readonly aria-label="Tags"></textarea><div id="tagBar" hidden></div><div id="tagLines" hidden></div></div>
+    <div class="hintbar" id="hintTags" hidden></div>
     <div id="impMissBox" hidden></div>
   </section>
   <div class="hgrip" id="tgripTags"></div>
@@ -712,6 +726,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div id="pmAuto" hidden>
     <section class="tsec">
       <div class="thead"><span id="atState" class="note"><span class="dot"></span>Checking the tagger…</span><button id="bAtEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button><button id="bAtSetup">Set up</button></div>
+      <div class="hintbar" id="hintAuto" hidden></div>
       <div class="brow" id="atModelRow" hidden><span>Model</span><select id="atModel" aria-label="The tagging model to use"></select></div>
       <div class="brow"><span>Images</span><span class="seg"><button id="bAtImage" class="on">This image</button><button id="bAtSelected">Selected</button><button id="bAtFiltered">Filtered</button><button id="bAtAll">All</button></span></div>
       <div class="brow"><span>General</span><input type="range" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"><input type="number" data-k="atGen" min="0.05" max="1" step="0.01" aria-label="How sure the tagger must be of a general tag"></div>
@@ -844,6 +859,9 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="note">Every setting is remembered between sessions. Double-click a setting's name to reset just that one.</div>
   <div class="btns"><button id="bSaveDefaults">Save current as my defaults</button></div>
   <div class="btns"><button id="bResetUser">Reset all to my defaults</button><button id="bResetFactory">Reset all to original</button></div>
+  <h3>Optional features</h3>
+  <div class="note">The tag lists, the tagger, SAM and the other things Datasetup can fetch, with what is on this computer already.</div>
+  <div class="btns"><button id="bOptOpen">Optional features</button><button id="bHintsBack">Show hints again</button></div>
   <h3>Language</h3>
   <label class="c two long"><span>Language</span><select data-k="lang"><option value="auto">Automatic (the browser’s language)</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="ja" data-notr>日本語</option><option value="zh" data-notr>简体中文</option></select></label>
   <h3>Closing</h3>
@@ -1085,6 +1103,29 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <details id="cnLogBox" class="bar" hidden><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>What the captioner's helper last said</b><span class="hint"></span></summary><pre id="cnLog" style="margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:var(--fs-s);color:var(--muted);max-height:160px;overflow:auto"></pre></details>
   </div>
 </div>
+<div id="popOpt" class="pop" hidden>
+  <h3>Optional features</h3>
+  <div class="note">What Datasetup can fetch for you. Nothing is downloaded until you press the button, and each item keeps its owner's licence.</div>
+  <div id="optNoServer" class="note" hidden>These are fetched by Datasetup's server. Start Datasetup with its launcher and open this page there.</div>
+  <div id="optBody">
+    <label class="c chk" id="optAllRow"><input type="checkbox" id="optAll"><span id="optAllOn">Select all</span><span id="optAllOff" hidden>Deselect all</span></label>
+    <div class="ogrid">
+    <div class="oi"><input type="checkbox" id="oc_dan" aria-label="Danbooru tag list"><div><b>Danbooru tag list</b><div class="what">Suggestions while typing a tag, and converting tag names.</div><div class="meta"><span class="osz"></span>Public domain</div></div><div class="side"><span class="ochip" id="os_dan"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_e6" aria-label="e621 tag list"><div><b>e621 tag list</b><div class="what">The same, for e621’s tags.</div><div class="meta"><span class="osz"></span>Public domain</div></div><div class="side"><span class="ochip" id="os_e6"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_imp" aria-label="Implied tags"><div><b>Implied tags</b><div class="what">Underlines a tag that another tag already implies.</div><div class="meta"><span class="osz"></span>Danbooru’s and e621’s own lists</div></div><div class="side"><span class="ochip" id="os_imp"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_ja" aria-label="Japanese names for tags"><div><b>Japanese names for tags</b><div class="what">Shows what a tag is called in Japanese, and finds tags typed in Japanese.</div><div class="meta"><span class="osz"></span>p1atdev’s dataset on Hugging Face</div></div><div class="side"><span class="ochip" id="os_ja"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_t5" aria-label="T5 vocabulary"><div><b>T5 vocabulary</b><div class="what">Token counts for Flux, SD3 and Chroma. CLIP counts need nothing.</div><div class="meta"><span class="osz"></span>Google, Apache License 2.0</div></div><div class="side"><span class="ochip" id="os_t5"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_tag" aria-label="Auto-tagging"><div><b>Auto-tagging</b><div class="what">A tagging model and a Python environment to run it.</div><div class="brow" id="optTagRow"><select id="optTagModel" aria-label="Tagging model"></select></div><div class="meta"><span class="osz"></span>The model’s own licence, MIT for onnxruntime, NVIDIA’s terms for its libraries</div></div><div class="side"><span class="ochip" id="os_tag"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_lama" aria-label="Erasing from the image"><div><b>Erasing from the image</b><div class="what">The LaMa model. It uses the tagger’s environment, and makes one if there is none.</div><div class="meta"><span class="osz"></span>Apache License 2.0</div></div><div class="side"><span class="ochip" id="os_lama"></span></div></div>
+    <div class="oi"><input type="checkbox" id="oc_sam" aria-label="SAM 3.1"><div><b>SAM 3.1</b><div class="what">Masks an object from a click or from words.</div><div class="meta"><span class="osz"></span>Meta’s SAM License, which restricts some uses</div></div><div class="side"><span class="ochip" id="os_sam"></span><button id="bOptSam" class="linkish">Use a program I have</button></div></div>
+    <div class="oi"><input type="checkbox" id="oc_cap" aria-label="Auto-captioning"><div><b>Auto-captioning</b><div class="what">llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3-VL, Gemma 3 or MiniCPM-V).</div><div class="meta"><span class="osz"></span>MIT, and NVIDIA’s terms for its libraries</div></div><div class="side"><span class="ochip" id="os_cap"></span><button id="bOptCap" class="linkish">Use LM Studio or another server</button></div></div>
+    <div class="oi manual"><span></span><div><b>Generating through ComfyUI</b><div class="what">Nothing to download: it uses your own ComfyUI.</div></div><div class="side"><span class="ochip">Yours to run</span><button id="bOptComfy" class="linkish">Open its panel</button></div></div>
+    </div>
+    <div class="ofoot"><span id="optTotal" class="note"></span><button id="bOptLater">Not now</button><button id="bOptGo" class="primary">Set up the ticked items</button></div>
+    <label class="c chk"><input type="checkbox" data-k="optHide"><span>Do not show this when Datasetup starts</span></label>
+    <div class="note">To open this list again: <b>Settings → General → Optional features</b>. Each feature can also be set up from its own panel, under Settings → AI tools and Settings → Tag help.</div>
+  </div>
+</div>
 <div id="popMem" class="pop" hidden>
   <div class="ovhead"><b id="memTitle"></b><span class="note">in this page</span></div>
   <div id="memBody"></div>
@@ -1198,7 +1239,7 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
   <div class="note">Click a key to change it, then press the new one. Backspace removes it; Esc cancels.</div>
   <div id="keyList"></div>
   <div class="btns"><button id="bResetKeys">Reset all keys</button><button id="bWheelEdit">Customise the action wheel</button></div>
-  <div class="note">Always: wheel zooms · Alt+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
+  <div class="note">Always: wheel zooms · Alt+wheel or Ctrl+wheel brush size · Shift+wheel softness · Space-drag or middle-drag pans · right-click does the opposite of the tool · Shift-click draws a straight line · hold the action wheel key for the wheel.</div>
 </div>
 <div id="dlg" hidden><div id="dlgBox"><div id="dlgText"></div><input type="text" id="dlgInput" spellcheck="false" aria-label="Your answer" hidden><div class="btns" id="dlgBtns"></div></div></div>
 <div id="closed" hidden><div><h1>Datasetup has closed</h1><p id="closedText">You can close this tab.</p></div></div>
@@ -1234,7 +1275,7 @@ const FACTORY = {
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
   tagBoxH: 170, capBoxH: 150, tpanelW: 480, hlGroups: [],
-  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, capSpell: true, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
+  pngLevel: 6, lowTab: 'hl', allBoxH: 96, someH: 190, tagLines: false, capSpell: true, optHide: false, hintOff: {}, redunMark: true, convMine: '1girl > female\n1boy > male', trFrom: 'off', trLang: 'Simplified Chinese', impList: 'danbooru', impFile: '', impMiss: false, redunOk: [], redunHere: {},
   redunScales: 'very short, short, medium, long, very long, absurdly long\ntiny, small, medium, large, big, huge, gigantic, flat\nthin, thick, narrow, wide\nlight, dark, pale',
   redunColours: 'black, white, grey, gray, silver, blonde, brown, red, orange, yellow, green, blue, aqua, purple, pink', redunColourOf: 'hair, eyes, skin, sclera, lips, pupils', cropSub: 'originals',
   atScope: 'image', atGen: 0.35, atChar: 0.85, atChars: true, atRating: false, atSpaces: true, atEscape: false, atSkip: '', atSkipHere: {}, atOther: [], autoH: 150, bulkH: 0, capH: 0, tszImage: 15, tszSel: 15, tszBulk: 13, tszAuto: 13, tszCap: 13, tszLow: 13, tszFiles: 13, tszMasks: 13,
@@ -4719,7 +4760,7 @@ function drawAuto() {
   st.innerHTML = `<span class="dot ${!MS ? '' : j && j.ready ? 'ok' : j && (j.problems || []).length ? 'bad' : ''}"></span>`;
   st.append(!MS ? lt('Auto-tagging runs through Datasetup’s server. Start Datasetup with its launcher and open this page there.')
     : !j ? lt('Checking the tagger…') : j.fixed ? ltf('Ready: {what}', { what: j.fixed }) : j.ready ? (j.loaded && j.device ? ltf('{model} on {device}', { model: j.model_name || lt('Tagger'), device: deviceWords(j.device) }) : ltf('{model} (loads on first use)', { model: j.model_name || lt('Tagger') })) : (j.problems || [])[0] || lt('The tagger is not set up yet.'));
-  st.title = st.textContent; $('bAtSetup').hidden = !MS;
+  st.title = st.textContent; $('bAtSetup').hidden = !MS; optHints();
   const targets = atTargets(), done = targets.filter(e => sugg.has(e.rel)), todo = targets.length - done.length;
   $('bAtRun').hidden = !!atRun; $('bAtStop').hidden = !atRun; $('bAtStop').disabled = !!(atRun && atRun.stop); $('bAtRun').disabled = !MS || !targets.length;
   $('bAtRun').textContent = !targets.length ? lt('Run the tagger') : todo ? ltf('Run the tagger ({n})', { n: todo }) : (targets.length > 1 ? ltf('Run it again ({n})', { n: targets.length }) : lt('Run it again'));
@@ -5345,7 +5386,7 @@ async function tcLoad() {
       else { const text = await r.text(); tcLists.set(id, parseTagList(text, id)); memNote('tc:' + id, text.length, () => !!tcLists.get(id)); }
     } catch (e) { tcLists.set(id, null); }
   }
-  tcShowSettings();
+  tcShowSettings(); optHints();
 }
 /* A tag as it is written into the box: with spaces unless underscores are kept; faces such as ^_^ keep theirs. */
 function tcWrite(name) { return S.tcSpaces && name.length > 3 && /[a-z0-9]{2}/i.test(name) ? name.replace(/_/g, ' ') : name; }
@@ -5397,7 +5438,8 @@ function tcLook(el) {
   if (!S.tcOn || (el.id.startsWith('bulk') && bulkIn !== 'tags')) return tcClose();
   tcTimer = setTimeout(() => {
     if (document.activeElement !== el) return tcClose();
-    const t = tcToken(el); if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
+    const t = tcToken(el); if (t && t.text.trim().length >= 2 && !optTyped) { optTyped = true; optHints(); }
+    if (!t || t.text.trim().length < (/[^\u0000-\u024F]/.test(t.text) ? 1 : 2)) return tcClose();      // one character says much in Japanese or Chinese
     const items = tcFind(t.text, 8); if (!items.length) return tcClose();
     tcOpen = { el, items, sel: 0 }; tcDraw(t);
   }, 70);
@@ -5619,7 +5661,7 @@ function tokShow() {
   note.textContent = !MS ? lt('Tokens are counted through Datasetup’s server, which hands the page the vocabulary. Opened as a file, the page shows no count.')
     : k === 'clip' && tok.asked.clip && !tok.clip ? lt('CLIP’s vocabulary was not found: it is in the folder sam_engine/clip_tokenizer, beside the server.')
     : need ? lt('T5’s vocabulary is not on this computer yet. It is one file of 0.8 MB, from Google’s T5 v1.1 on Hugging Face (Apache License 2.0).') : '';
-  note.style.display = note.textContent ? '' : 'none';
+  note.style.display = note.textContent ? '' : 'none'; optHints();
 }
 async function tokGet() {
   try { await withDownload(async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; await tokFetch('t5'); }); }
@@ -7748,7 +7790,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && cpState) { closeColorPicker(); return; }
   if (e.key === 'Escape' && find && $('findBar').contains(e.target)) return;      // the find bar closes itself first, and nothing else with it
   if (e.key === 'Escape' && big && $('ctx').hidden && $('tc').hidden && !e.defaultPrevented) { bigClose(); return; }      // a menu or the suggestions close first
-  if (e.key === 'Escape' && (!$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
+  if (e.key === 'Escape' && (!$('popOpt').hidden || !$('popSettings').hidden || !$('popKeys').hidden || !$('popSam').hidden || !$('popTag').hidden || !$('popCap').hidden || !$('popGen').hidden || !$('popMem').hidden || !$('popWheel').hidden)) { closePops(); return; }
   if (!$('dlg').hidden) { if (e.key === 'Escape') $('dlg')._done('cancel'); return; }
   if (lasso && !lasso.dragging && !typing(e)) {               // a shape being placed takes these three keys first
     if (e.key === 'Enter') { e.preventDefault(); finishLasso(); return; }
@@ -8257,6 +8299,123 @@ function wireNoKeys() {
     cancel.onclick = cancelLasso; }
   samCollectShow(); placingShow();
 }
+/* ============================================================ the optional features: a checklist, and hints
+   What Datasetup can fetch but does not come with: the tag lists, the list of implied tags, the Japanese names, T5's
+   vocabulary, the tagger, the model that erases, SAM and the program that runs a caption model. Each has its own
+   panel or button already. The checklist puts them in one place: it shows which are on this computer (the server
+   is asked each time it opens), and sets up the ticked ones one after another with the calls those panels use,
+   after one question that names every licence. It opens by itself when Datasetup starts while something is
+   missing, until its box is ticked, and from Settings > General at any time.
+   A hint is one line shown where a feature is used before its download, with a button for that download. */
+const optSize = (mb) => mb >= 1000 ? ltf('about {n} GB', { n: (mb / 1000).toFixed(1) }) : ltf('{n} MB', { n: Math.round(mb * 10) / 10 });
+const optSleep = (ms) => new Promise(r => setTimeout(r, ms));
+/* Start a set-up that runs as a job on the server, and wait until it has ended. */
+async function optJob(start, status, id) {
+  await samApi(start, 'POST');
+  for (;;) { await optSleep(700); const j = await samApi(status), job = j.job || {}; if (job.running) { optChip(id, 'busy', job.step ? String(job.step) : lt('Working…')); continue; } if (job.error) throw new Error(job.error); return; }
+}
+const optTagModel = () => (optInfo.tagger.models.find(m => m.id === $('optTagModel').value) || optInfo.tagger.models[0] || { id: '', gb: 0, licence: '' });
+/* id, megabytes still to fetch, state ('ok', 'part' or ''), what to run, and the licence line for the question. */
+const OPT = [
+  { id: 'dan', tick: true, mb: s => s.lists.danbooru.mb, state: s => s.lists.danbooru.have ? 'ok' : '', lic: () => lt('Danbooru tag list: public domain (the Unlicense), from DraconicDragon’s archive on GitHub. It includes adult terms.'),
+    run: async () => { await api('/api/taglist/get?id=danbooru', { method: 'POST' }); await tcLoad(); } },
+  { id: 'e6', tick: true, mb: s => s.lists.e621.mb, state: s => s.lists.e621.have ? 'ok' : '', lic: () => lt('e621 tag list: public domain (the Unlicense), from DraconicDragon’s archive on GitHub. It includes adult terms.'),
+    run: async () => { await api('/api/taglist/get?id=e621', { method: 'POST' }); await tcLoad(); } },
+  { id: 'imp', tick: true, mb: s => ['imp-danbooru', 'imp-e621'].reduce((a, k) => a + (s.know[k].have ? 0 : s.know[k].mb), 0) || 3.5, state: s => { const n = ['imp-danbooru', 'imp-e621'].filter(k => s.know[k].have).length; return n === 2 ? 'ok' : n ? 'part' : ''; },
+    lic: () => lt('Implied tags: Danbooru’s list from the deepghs collection on Hugging Face, e621’s from DraconicDragon’s archive on GitHub.'),
+    run: async () => { for (const k of ['imp-danbooru', 'imp-e621']) if (!optInfo.know[k].have) await api('/api/know/get?id=' + k, { method: 'POST' }); await impLoad(); } },
+  { id: 'ja', mb: s => s.know.ja.mb, state: s => s.know.ja.have ? 'ok' : '', lic: () => lt('Japanese names for tags: p1atdev’s dataset on Hugging Face.'),
+    run: async () => { await api('/api/know/get?id=ja', { method: 'POST' }); await trLoad(); } },
+  { id: 't5', mb: s => s.t5.mb, state: s => s.t5.have ? 'ok' : '', lic: () => lt('T5 vocabulary: Google’s T5 v1.1 from Hugging Face, Apache License 2.0.'),
+    run: async () => { await api('/api/tokens/get', { method: 'POST' }); tok.asked.t5 = false; if (S.tokKind === 't5') await tokFetch('t5'); } },
+  { id: 'tag', mb: s => (s.tagger.model ? 0 : optTagModel().gb * 1000) + (s.tagger.python ? 0 : 1000), state: s => s.tagger.ready ? 'ok' : s.tagger.python || s.tagger.model || s.tagger.models.some(m => m.have) ? 'part' : '',
+    lic: () => ltf('Auto-tagging: the model {id} under the {licence}; onnxruntime is Microsoft’s, under the MIT License; NVIDIA’s libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms.', { id: optTagModel().id, licence: licenceWords(optTagModel().licence) }),
+    run: async () => { await optJob('/api/tagger/setup?' + new URLSearchParams({ get: optTagModel().id }), '/api/tagger', 'tag'); tgRefresh(); } },
+  { id: 'lama', mb: s => s.eraser.model ? 0 : s.eraser.mb, state: s => s.eraser.ready ? 'ok' : s.eraser.python || s.eraser.model ? 'part' : '', lic: () => lt('Erasing: the LaMa model, Apache License 2.0, in the ONNX form published by Carve on Hugging Face. It runs with the tagger’s onnxruntime, which is set up as well if it is not there.'),
+    run: async () => { await optJob('/api/eraser/setup', '/api/eraser', 'lama'); erRefresh(); } },
+  { id: 'sam', mb: () => 5000, state: s => s.sam.ready ? 'ok' : s.sam.own_exists ? 'part' : '', lic: () => lt('SAM 3.1: Meta’s model under Meta’s SAM License, which is not an open-source licence: among other things it forbids military, weapons, nuclear and espionage uses, and requires that copies be passed on only under the same licence. PyTorch is installed to run it.'),
+    run: async () => { await optJob('/api/sam/setup?model=', '/api/sam', 'sam'); samRefresh(); } },
+  { id: 'cap', mb: () => 920, state: s => s.captioner.ready || s.captioner.own_ready ? 'ok' : s.captioner.own_exists ? 'part' : '', lic: () => lt('Auto-captioning: JamePeng’s build of llama-cpp-python, MIT License; NVIDIA’s CUDA libraries, fetched only when an NVIDIA card is found, come under NVIDIA’s own licence terms. No model is downloaded.'),
+    run: async () => { await optJob('/api/captioner/setup?version=', '/api/captioner', 'cap'); cnRefresh(); } },
+];
+let optInfo = null, optBusy = false, optOnly = null;
+function optChip(id, kind, text) { const c = $('os_' + id); c.className = 'ochip' + (kind ? ' ' + kind : ''); c.textContent = text; }
+function optDraw(fresh) {
+  const s = optInfo; if (!s) return;
+  const sel = $('optTagModel');
+  if (!sel.options.length && s.tagger.models.length) { for (const m of s.tagger.models) sel.append(new Option(`${m.id} (${m.gb} GB)`, m.id)); sel.value = s.tagger.models.some(m => m.id === 'wd-eva02-large-tagger-v3') ? 'wd-eva02-large-tagger-v3' : s.tagger.models[0].id; }
+  $('optTagRow').hidden = s.tagger.ready || s.tagger.model || !s.tagger.models.length;
+  for (const it of OPT) {
+    const st = it.state(s), box = $('oc_' + it.id), row = box.closest('.oi');
+    if (fresh) box.checked = st !== 'ok' && (optOnly ? optOnly.includes(it.id) : !!it.tick);
+    box.style.visibility = st === 'ok' ? 'hidden' : ''; if (st === 'ok') box.checked = false; const other = row.querySelector('.side .linkish'); if (other) other.hidden = st === 'ok'; box.disabled = optBusy; row.classList.toggle('done', st === 'ok');
+    if (!row.classList.contains('busy') && !row.classList.contains('bad')) optChip(it.id, st, st === 'ok' ? lt('Installed') : st === 'part' ? lt('Partly installed') : lt('Not installed'));
+    const z = row.querySelector('.osz'); if (z) z.textContent = st === 'ok' ? '' : optSize(it.mb(s)) + ' · ';
+  }
+  // one box for all of them: ticked when every item still to fetch is ticked, a dash when only some are
+  const can = OPT.filter(it => it.state(s) !== 'ok'), on = can.filter(it => $('oc_' + it.id).checked).length, all = $('optAll');
+  all.checked = !!can.length && on === can.length; all.indeterminate = on > 0 && on < can.length; all.disabled = optBusy || !can.length;
+  $('optAllOn').hidden = all.checked; $('optAllOff').hidden = !all.checked; $('optAllRow').style.visibility = can.length ? '' : 'hidden';
+  const p = OPT.filter(it => $('oc_' + it.id).checked), mb = p.reduce((a, it) => a + it.mb(s), 0);
+  $('optTotal').textContent = optBusy ? lt('Working through the ticked items…') : p.length ? ltn(p.length, '{n} ticked · {size} to download', '{n} ticked · {size} to download', { size: optSize(mb) }) : lt('Nothing is ticked.');
+  $('bOptGo').disabled = optBusy || !p.length; sel.disabled = optBusy;
+}
+async function optRefresh(fresh) { if (!MS) return false; try { optInfo = await samApi('/api/optional'); } catch (e) { return false; } optDraw(fresh); return true; }
+/* Open the checklist; `only` ticks just those items, for a hint that leads here. */
+async function optOpen(only) {
+  closePops(); optOnly = only || null; $('optNoServer').hidden = !!MS; $('optBody').hidden = !MS; $('popOpt').hidden = false;
+  for (const r of document.querySelectorAll('#popOpt .oi')) r.classList.remove('busy', 'bad');
+  await optRefresh(true);
+}
+async function optGo() {
+  const p = OPT.filter(it => $('oc_' + it.id).checked); if (!p.length || optBusy) return;
+  const q = ltn(p.length, 'Download and set up this {n} item? It keeps its owner’s licence and is not part of Datasetup.', 'Download and set up these {n} items? Each keeps its owner’s licence and is not part of Datasetup.') + '\n\n' + p.map(it => '• ' + it.lic()).join('\n') + '\n\n' + lt('This needs an internet connection, and the larger ones take several minutes.');
+  if (await ask(q, [['yes', lt('Download'), true], ['no', lt('Cancel')]]) !== 'yes') return;
+  $('popOpt').hidden = false; optBusy = true; optDraw();
+  let failed = 0;
+  for (const it of p) {
+    const row = $('oc_' + it.id).closest('.oi'); row.classList.remove('bad'); row.classList.add('busy'); optChip(it.id, 'busy', lt('Working…'));
+    try { await it.run(); row.classList.remove('busy'); $('oc_' + it.id).checked = false; }
+    catch (e) { failed++; row.classList.remove('busy'); row.classList.add('bad'); optChip(it.id, 'bad', lt('Failed')); $('os_' + it.id).title = e.message || String(e); toast(e.message || String(e), true); }
+    await optRefresh();
+  }
+  optBusy = false; await optRefresh(); optHints();
+  if (!failed) toast(lt('The ticked features are set up.'));
+}
+/* ---- hints: one line where a feature is used before its download */
+const hintLater = new Set(); let optTyped = false;
+const HINTS = {
+  taglist: { slot: 'hintTags', on: () => MS && S.tcOn && optTyped && panelMode === 'image' && tcWanted().some(id => id !== 'file' && !tcLists.get(id)),
+    text: () => lt('Suggestions come from this dataset’s own tags only. A tag list adds the rest.'), btn: () => lt('Download the list'), act: () => tcGet() },
+  t5: { slot: 'hintTags', on: () => MS && S.tokKind === 't5' && tok.asked.t5 && !tok.t5 && panelMode === 'image',
+    text: () => lt('T5 token counts need T5’s vocabulary, a file of 0.8 MB (Google, Apache License 2.0).'), btn: () => lt('Download (0.8 MB)'), act: () => tokGet() },
+  tagger: { slot: 'hintAuto', on: () => MS && panelMode === 'auto' && tgInfo && !tgInfo.ready && !tgInfo.fixed && !(tgInfo.job && tgInfo.job.running),
+    text: () => lt('Auto-tagging needs a tagging model and a Python that can run it. Datasetup can fetch both.'), btn: () => lt('Set up'), act: async () => { await optOpen(['tag']); optGo(); }, more: [() => lt('Choose a model'), () => openTagger()] },
+};
+function optHints() {
+  const shown = {};
+  for (const key in HINTS) { const h = HINTS[key]; if (shown[h.slot] || hintLater.has(key) || (S.hintOff || {})[key] || !h.on()) continue; shown[h.slot] = key; }
+  for (const slot of ['hintTags', 'hintAuto']) { const el = $(slot), key = shown[slot] || '';
+    if (el.dataset.key === key) continue; el.dataset.key = key; el.textContent = ''; el.hidden = !key; if (!key) continue;
+    const h = HINTS[key], t = document.createElement('span'); t.className = 't'; t.textContent = h.text(); el.append(t);
+    const b = (label, fn, cls) => { const x = document.createElement('button'); x.textContent = label; if (cls) x.className = cls; x.onclick = fn; el.append(x); return x; };
+    b(h.btn(), h.act, 'primary').title = lt('Start this download. Where it has a licence, you are asked first.');
+    if (h.more) b(h.more[0](), h.more[1]).title = lt('Open its own panel, with every choice.');
+    b(lt('Not now'), () => { hintLater.add(key); optHints(); }).title = lt('Hide this hint until Datasetup is started again.');
+    b(lt('Do not show again'), () => { setSetting('hintOff', Object.assign({}, S.hintOff, { [key]: true })); optHints(); }, 'linkish').title = lt('Hide this hint for good. Settings > General can bring the hints back.');
+  }
+}
+function wireOptional() {
+  for (const it of OPT) $('oc_' + it.id).onchange = () => optDraw();
+  $('optAll').onchange = () => { const v = $('optAll').checked; for (const it of OPT) if (it.state(optInfo) !== 'ok') $('oc_' + it.id).checked = v; optDraw(); };
+  $('optTagModel').onchange = () => optDraw();
+  $('bOptGo').onclick = optGo; $('bOptLater').onclick = () => { $('popOpt').hidden = true; };
+  $('bOptOpen').onclick = () => optOpen(); $('bHintsBack').onclick = () => { hintLater.clear(); setSetting('hintOff', {}); optHints(); toast(lt('The hints will be shown again.')); };
+  $('bOptCap').onclick = openCaptioner; $('bOptSam').onclick = openSam; $('bOptComfy').onclick = openGen;
+  // by itself at the start, while something is missing and the box has not been ticked (not in the automated checks)
+  const asked = new URLSearchParams(location.search).get('optional') === '1';
+  if (MS && !S.optHide && (!MS.test || asked)) optRefresh(true).then((ok) => { if (ok && OPT.some(it => it.state(optInfo) !== 'ok')) optOpen(); });
+}
 /* ============================================================ ui state */
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 /* What Undo and Redo would do just now, as their descriptions: it depends on the workspace, the tab and the last action. */
@@ -8616,6 +8775,7 @@ const TIPS = {
   bPickAll: 'Select every image in the list, as filtered (Ctrl+A).', bPickNone: 'Go back to the one image that is open (Esc).',
   bSelNew: "A shape you draw becomes the selection, in place of what was selected. Hold Shift to add instead.", bSelAdd: "A shape you draw is added to the selection. With “Clicking mask areas”, each click adds an area or takes it out. Hold Shift for a new selection instead.", bStraight: "Straight lines: each click joins to where the last stroke ended with a straight line. Shift-click does this for one click.", bInpStraight: "Straight lines: each click joins to where the last stroke ended with a straight line. Shift-click does this for one click.", bSamCollect: "Collect points: clicks place points and SAM waits. A left click says “this”, a right click “not this”. Then press Run.", bSamRun: "Ask SAM for the object the collected points describe.", bSamPendClear: "Take the collected points away.", bselClose: "Close the shape and select it (Enter or double-click).", blassoClose: "Close the shape and fill it (Enter or double-click).", bselUndo: "Take back the last point (Backspace).", blassoUndo: "Take back the last point (Backspace).", bselCancel: "Give up this shape (Esc).", blassoCancel: "Give up this shape (Esc).",
   bTszReset: 'Put every text size here back to the size Datasetup is made with: 15 for the tag and caption boxes, 13 for the rest.',
+  bOptOpen: "The list of everything optional that Datasetup can fetch, with what is on this computer already, to set up the ones you tick.", bHintsBack: "Bring back the one-line hints you chose not to see again.", bOptGo: "Download and set up every ticked item, one after another. You are asked once first, with each licence named.", bOptLater: "Close this list. It opens again the next time Datasetup starts, unless the box below is ticked.", optHide: "Leave this list shut when Datasetup starts. It stays under Settings > General > Optional features.", optTagModel: "The tagging model to download. The large ones are the most accurate and the small ones the quickest; the tagger’s own panel says more about each.", bOptSam: "Open SAM’s own panel, to point it at a program on this computer that already runs SAM 3.1.", bOptCap: "Open the captioner’s own panel, to use LM Studio or another program’s server, or model files of your own.", bOptComfy: "Open the panel for generating through ComfyUI.", optAll: "Tick every item that is not installed yet, or clear all the ticks. A dash means some are ticked.",
   bAlReset: 'Put every choice here back to its default. The model loads again with the next caption.',
   bCnHf: 'Run a model you have as a folder of safetensors files, with a Python that has PyTorch and transformers.',
   cnHfFolder: 'The top folder of a program whose Python has PyTorch and transformers. Empty uses Datasetup’s own SAM environment, if it exists.', bCnHfFolder: 'Choose the program folder in a window.',
@@ -8749,12 +8909,12 @@ function applyTips() {
 /* ============================================================ wiring */
 /* What the empty page says about how to begin; kept so that it can be said again in another language. */
 function emptyHowSet(en) { const el = $('emptyHow'); if (en) el._en = en; if (el._en) el.innerHTML = lt(el._en); }
-function closePops() { $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popMem').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
+function closePops() { $('popOpt').hidden = true; $('popSettings').hidden = true; $('popKeys').hidden = true; $('popSam').hidden = true; $('popTag').hidden = true; $('popCap').hidden = true; $('popGen').hidden = true; $('popExport').hidden = true; $('popConvert').hidden = true; $('popTr').hidden = true; $('popRename').hidden = true; $('popOverview').hidden = true; $('popMem').hidden = true; $('popWheel').hidden = true; rebinding = null; wheelRebind = null; }
 function togglePop(id) { const p = $(id), open = p.hidden; closePops(); p.hidden = !open; if (open && id === 'popKeys') renderKeys(); }
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pop, #bSettings, #bKeys, #sMem, #dlg, #cp, #bigText, #tc, #ctx')) closePops(); });      // answering a question leaves the panel that asked it open
 
 bindControls(); maskWas = maskPlace(); maskShow(); subWas = !!S.subfolders; readScales(); wireTexts(); wireTokens(); wireDupes(); wireExport(); wireRename(); wireSections(); wireSort(); wireImplies(); wireConvert(); wireTranslate(); wireOverview(); wireMemory(); wireReveal(); wireRecover(); wireList(); $('bBakGather').onclick = bakGather; bakShow();
-wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); capSpellShow(); wireBigText(); wireFind(); wireUnload(); wireNoKeys(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
+wireInpaint(); wirePanels(); wireComplete(); wireAuto(); wireCaption(); wireMoves(); wireCrop(); capSpellShow(); wireBigText(); wireFind(); wireUnload(); wireNoKeys(); wireOptional(); $('bPickAll').onclick = pickAll; $('bPickNone').onclick = pickOnly; refreshKeyHints();
 /* Scrolling over a number field that has focus changes it: up raises it, down lowers it, Shift in steps of ten. */
 document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('wheel', (e) => {
   if (document.activeElement !== el || !e.deltaY) return;

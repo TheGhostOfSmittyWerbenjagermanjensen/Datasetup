@@ -1,6 +1,6 @@
 # Datasetup
 
-![Version](https://img.shields.io/badge/version-2.26.0-8f73d6)
+![Version](https://img.shields.io/badge/version-2.27.0-8f73d6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **English** · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
@@ -110,7 +110,7 @@ There are two ways to run it. Both edit the same files in the same way.
 | What you do | Open `datasetup.html` in the browser | Run the launcher for your system (below) |
 | Needs | A browser that can open folders (below) | [Python](https://www.python.org/downloads/) 3.8 or newer |
 | Works in | Chrome, Edge, Opera and most Chromium browsers | Every browser |
-| SAM, auto-tagging, auto-captioning, erasing, token counts | No (SAM only by connecting to a server started separately) | Yes |
+| SAM, auto-tagging, auto-captioning, erasing, token counts, the downloaded tag lists (suggestions, implied tags, translations), showing a file in the file manager | No (SAM only by connecting to a server started separately) | Yes |
 
 If in doubt, use the server: it works everywhere and is needed for every optional part. Editing tags, captions
 and masks, the filters, duplicates, cropping and export work both ways.
@@ -173,11 +173,18 @@ The server listens on your own computer only (`127.0.0.1`) and stops by itself w
 
 ## Quick start
 
+The first time Datasetup starts through its server, a list of **Optional features** opens: the tag lists for
+suggestions, auto-tagging, erasing, SAM and the rest, each with its size and whether it is on this computer
+already. Tick what you want and press **Set up the ticked items**, or close it and set things up later. It stays
+under **Settings → General → Optional features**.
+
 1. Press **Open** and choose the folder with your images. Sub-folders can be included under Settings.
 2. Pick an image in the list. Datasetup opens in **Tags & captions**: the image's tags and caption are at the
-   right, to write or change. Suggestions appear as you type a tag.
-3. To change many images at once, select them with Ctrl-click, Shift-click or Ctrl+A and use the **Selected**
-   and **Bulk** tabs. **Auto-tag** and **Auto-caption** fill in tags and captions with a model.
+   right, to write or change. As you type a tag, suggestions come from the tags your dataset already uses, and
+   from Danbooru's or e621's list once you have downloaded it.
+3. To change many images at once, select them with the tick boxes on their thumbnails (or Ctrl-click, Shift-click
+   or Ctrl+A) and use the **Selected** and **Bulk** tabs. **Auto-tag** and **Auto-caption** fill in tags and
+   captions with a model, once each is set up (see below).
 4. For masks, press **Masks** at the top left. The image's mask, if it has one, is shown in red over the picture.
 5. Paint with the **Brush** (B); right-click erases. **Fill** (G) floods an area. Tidy the mask with the panel on
    the right: **Grow**, **Smooth**, **Fill holes** and so on. The wheel zooms, and holding Space while dragging
@@ -221,7 +228,7 @@ The right panel has five tabs:
 
 *The Bulk tab, with three images selected.*
 
-- **Select several images** with Ctrl-click, Shift-click or Ctrl+A; **All selected** shows them side by side.
+- **Select several images** with the tick boxes on their thumbnails, or Ctrl-click, Shift-click or Ctrl+A; **All selected** shows them side by side.
 - **Token counts** sit beside the tag and word counts, for CLIP (SD 1.5, SDXL, Illustrious) or T5 (Flux, SD3),
   with a mark in the text where each run of 75 CLIP tokens ends.
 - **Tags that may be redundant** are underlined: `dress` beside `red dress`.
@@ -287,7 +294,8 @@ Each tool's options are described in the [full guide](docs/guide.md#mask-tools).
 
 By default the panel's actions, and SAM, use the whole mask. The **Select** tool limits them to an area.
 
-- **Draw it:** a box, a freehand outline, straight lines or a smooth curve. Shift adds another.
+- **Draw it:** a box, a freehand outline, straight lines or a smooth curve. The **New / Add** switch, or Shift,
+  adds another.
 - **Or click it:** in "Clicking mask areas" mode, click a masked area to select all of it.
 - **Adjust it:** drag inside to move, drag the handles to resize.
 - **Drop it:** Esc, or the ✕ on the panel's top line.
@@ -304,8 +312,9 @@ object, and it is filled in to match its surroundings.
 
 *The sun marked for erasing. The green strokes are not the mask and are never saved.*
 
-- **Erase** fills the marked place with the LaMa model, which Datasetup downloads on first use (208 MB). It is
-  good at plain surroundings such as sky, walls and fabric.
+- **Erase** fills the marked place with the LaMa model. The first time, Datasetup asks and then downloads it
+  (208 MB), and makes a small Python environment for it if the tagger's is not there. It is good at plain
+  surroundings such as sky, walls and fabric.
 - **Generate** sends the marked place to your own ComfyUI, with a prompt and a workflow you built there, for
   cases LaMa cannot handle.
 - **Nothing is written** until you press **Keep**; the original goes to the backups.
@@ -419,7 +428,7 @@ and lets you change any of them.
 |---|---|
 | B / E / X | Brush, eraser, switch between the two |
 | G / W / V / S / I / T | Fill, lasso, select, SAM click, inpaint, pan |
-| 1 / 2, or Ctrl+wheel | Smaller / larger brush |
+| 1 / 2, or Alt+wheel or Ctrl+wheel | Smaller / larger brush |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
 | A / D | Previous / next image |
 | F | Fit the image to the window |
