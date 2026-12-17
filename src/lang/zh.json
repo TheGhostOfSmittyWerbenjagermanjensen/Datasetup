@@ -30,7 +30,7 @@
   "Masks an object from a click or from words.": "通过点击或文字给对象生成蒙版。",
   "Meta’s SAM License, which restricts some uses": "Meta 的 SAM License，限制某些用途",
   "Use a program I have": "使用我已有的程序",
-  "llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3-VL, Gemma 3 or MiniCPM-V).": "llama-cpp-python，用于运行 GGUF 模型文件。模型本身需由你提供（例如 Qwen3-VL、Gemma 3 或 MiniCPM-V）。",
+  "llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3‑VL, Gemma 3 or MiniCPM‑V).": "llama-cpp-python，用于运行 GGUF 模型文件。模型本身需由你提供（例如 Qwen3-VL、Gemma 3 或 MiniCPM‑V）。",
   "MIT, and NVIDIA’s terms for its libraries": "MIT，其库适用 NVIDIA 的条款",
   "Use LM Studio or another server": "使用 LM Studio 或其他服务器",
   "Generating through ComfyUI": "通过 ComfyUI 生成",

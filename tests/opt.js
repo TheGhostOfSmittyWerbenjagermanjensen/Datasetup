@@ -14,6 +14,8 @@ fs.writeFileSync('taglists/imp-e621.csv.gz', zlib.gzipSync('id,antecedent_name,c
   fs.writeFileSync('data2/01_jagged.txt', 'mychar, smile');
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+  // DATASETUP_TEST_FONT=<a font's name> draws everything in that font, as fit.js does: text is wider on some computers
+  if (process.env.DATASETUP_TEST_FONT) await page.addInitScript((f) => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `*{font-family:"${f}"!important}`; document.head.append(s); }), process.env.DATASETUP_TEST_FONT);
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   const load = async (q) => { await page.goto('http://127.0.0.1:8765/?ws=tags' + (q || '')); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(700); };
   const st = () => page.evaluate(() => { const o = {}; for (const r of document.querySelectorAll('#popOpt .oi:not(.manual)')) { const c = r.querySelector('input'); o[c.id.slice(3)] = [r.querySelector('.ochip').textContent, c.checked, c.style.visibility !== 'hidden']; } return { open: !document.getElementById('popOpt').hidden, rows: o, total: document.getElementById('optTotal').textContent, go: !document.getElementById('bOptGo').disabled, model: document.getElementById('optTagModel').value, models: document.getElementById('optTagModel').options.length }; });

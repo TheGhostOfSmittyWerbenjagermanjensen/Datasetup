@@ -531,7 +531,7 @@
   "Masks an object from a click or from words.",
   "Meta’s SAM License, which restricts some uses",
   "Use a program I have",
-  "llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3-VL, Gemma 3 or MiniCPM-V).",
+  "llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3‑VL, Gemma 3 or MiniCPM‑V).",
   "MIT, and NVIDIA’s terms for its libraries",
   "Use LM Studio or another server",
   "Generating through ComfyUI",

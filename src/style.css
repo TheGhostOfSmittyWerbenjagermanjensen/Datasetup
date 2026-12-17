@@ -433,8 +433,8 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 .og[data-for=sam] .c input[type=text]{width:128px}      /* room for Run beside the Collect points toggle, with the bar still on one row at 1920 wide */
 
 /* the checklist of optional features, and the hints */
-#popOpt{width:940px} .ogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;min-width:0}
-@media (max-width:1000px){.ogrid{grid-template-columns:minmax(0,1fr)}}      /* two columns, so that the list needs no scrolling in a low window */ #optBody{display:grid;gap:0;min-width:0} #optBody[hidden]{display:none}
+#popOpt{width:1060px} .ogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;min-width:0}
+@media (max-width:1100px){.ogrid{grid-template-columns:minmax(0,1fr)}}      /* two columns, so that the list needs no scrolling in a low window */ #optBody{display:grid;gap:0;min-width:0} #optBody[hidden]{display:none}
 .oi{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:5px 0;border-top:1px solid var(--line)}
 .oi input[type=checkbox]{margin:3px 0 0} .oi .what{color:#c3cad6} .oi .meta{color:var(--muted);font-size:var(--fs-n)} .oi.done b{color:#c3cad6;font-weight:400}
 .oi .side{display:grid;gap:4px;justify-items:end;text-align:right} .oi .brow{margin:4px 0} .oi .brow select{flex:1 1 auto;min-width:0}

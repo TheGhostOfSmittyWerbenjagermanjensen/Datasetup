@@ -30,7 +30,7 @@
   "Masks an object from a click or from words.": "クリックまたは言葉から対象をマスクします。",
   "Meta’s SAM License, which restricts some uses": "Meta の SAM License（一部の用途を制限します）",
   "Use a program I have": "手持ちのプログラムを使う",
-  "llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3-VL, Gemma 3 or MiniCPM-V).": "GGUF モデルファイルを実行する llama-cpp-python です。モデル自体はご自身で用意してください（例: Qwen3-VL、Gemma 3、MiniCPM-V）。",
+  "llama-cpp-python, to run a GGUF model file. The model itself is yours to provide (for example Qwen3‑VL, Gemma 3 or MiniCPM‑V).": "GGUF モデルファイルを実行する llama-cpp-python です。モデル自体はご自身で用意してください（例: Qwen3-VL、Gemma 3、MiniCPM‑V）。",
   "MIT, and NVIDIA’s terms for its libraries": "MIT、および NVIDIA のライブラリは NVIDIA の条件",
   "Use LM Studio or another server": "LM Studio などのサーバーを使う",
   "Generating through ComfyUI": "ComfyUI での生成",
