@@ -190,7 +190,7 @@ El servidor solo escucha en el propio equipo (`127.0.0.1`) y se detiene solo al 
 
 La primera vez que Datasetup se inicia a través de su servidor se abre una lista de **Funciones opcionales**: las
 listas de etiquetas para las sugerencias, el autoetiquetado, el borrado, SAM y lo demás, cada cosa con su tamaño y con
-la indicación de si ya está en este equipo. Marcar lo que se quiera y pulsar **Configurar lo marcado**, o cerrarla y
+la indicación de si ya está en este equipo. Marcar lo que se quiera y pulsar **Configurar lo seleccionado**, o cerrarla y
 configurar las cosas más adelante. La lista sigue en **Ajustes → General → Funciones opcionales**.
 
 1. Pulsar **Abrir** y elegir la carpeta con las imágenes. Las subcarpetas pueden incluirse en Ajustes.

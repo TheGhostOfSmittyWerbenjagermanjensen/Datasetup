@@ -57,7 +57,7 @@ function optDraw(fresh) {
   all.checked = !!can.length && on === can.length; all.indeterminate = on > 0 && on < can.length; all.disabled = optBusy || !can.length;
   $('optAllOn').hidden = all.checked; $('optAllOff').hidden = !all.checked; $('optAllRow').style.visibility = can.length ? '' : 'hidden';
   const p = OPT.filter(it => $('oc_' + it.id).checked), mb = p.reduce((a, it) => a + it.mb(s), 0);
-  $('optTotal').textContent = optBusy ? lt('Working through the ticked items…') : p.length ? ltn(p.length, '{n} ticked · {size} to download', '{n} ticked · {size} to download', { size: optSize(mb) }) : lt('Nothing is ticked.');
+  $('optTotal').textContent = optBusy ? lt('Working through the selected items…') : p.length ? ltn(p.length, '{n} selected · {size} to download', '{n} selected · {size} to download', { size: optSize(mb) }) : lt('Nothing is selected.');
   $('bOptGo').disabled = optBusy || !p.length; sel.disabled = optBusy;
 }
 async function optRefresh(fresh) { if (!MS) return false; try { optInfo = await samApi('/api/optional'); } catch (e) { return false; } optDraw(fresh); return true; }
@@ -80,7 +80,7 @@ async function optGo() {
     await optRefresh();
   }
   optBusy = false; await optRefresh(); optHints();
-  if (!failed) toast(lt('The ticked features are set up.'));
+  if (!failed) toast(lt('The selected features are set up.'));
 }
 /* ---- hints: one line where a feature is used before its download */
 const hintLater = new Set(); let optTyped = false;

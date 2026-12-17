@@ -1304,7 +1304,7 @@ program that runs a caption model.
   General → Optional features** at any time. **Do not show this when Datasetup starts** keeps it shut.
 - Each row says what the feature is for, how much there is to download, its licence, and whether it is
   **Installed**, **Partly installed** or **Not installed**, as found on the computer each time the list opens.
-- Tick what you want and press **Set up the ticked items**. One question names every licence involved; then the
+- Tick what you want and press **Set up selected items**. One question names every licence involved; then the
   items are fetched one after another, with the same steps as each feature's own panel. The tag lists and implied
   tags are ticked to begin with, and the box above the list, **Select all**, ticks or clears every item that is
   not installed yet.

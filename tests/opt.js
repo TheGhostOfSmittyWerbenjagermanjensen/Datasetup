@@ -17,7 +17,7 @@ fs.writeFileSync('taglists/imp-e621.csv.gz', zlib.gzipSync('id,antecedent_name,c
   page.on('pageerror', e => { fails++; console.log('  [page error]', e.message); });
   const load = async (q) => { await page.goto('http://127.0.0.1:8765/?ws=tags' + (q || '')); await page.waitForFunction(() => Datasetup.doc && Datasetup.doc.bmp); await page.waitForTimeout(700); };
   const st = () => page.evaluate(() => { const o = {}; for (const r of document.querySelectorAll('#popOpt .oi:not(.manual)')) { const c = r.querySelector('input'); o[c.id.slice(3)] = [r.querySelector('.ochip').textContent, c.checked, c.style.visibility !== 'hidden']; } return { open: !document.getElementById('popOpt').hidden, rows: o, total: document.getElementById('optTotal').textContent, go: !document.getElementById('bOptGo').disabled, model: document.getElementById('optTagModel').value, models: document.getElementById('optTagModel').options.length }; });
-  const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && !document.getElementById('bOptGo').disabled || document.getElementById('optTotal').textContent === 'Nothing is ticked.');
+  const idle = () => page.waitForFunction(() => document.getElementById('busy').style.display === 'none' && !document.getElementById('bOptGo').disabled || document.getElementById('optTotal').textContent === 'Nothing is selected.');
   let r;
 
   // ---------------- it does not open by itself in the checks, and does when asked to behave as at a first start
@@ -25,7 +25,11 @@ fs.writeFileSync('taglists/imp-e621.csv.gz', zlib.gzipSync('id,antecedent_name,c
   ok(!r.open, 'under the automated checks the list stays shut at the start', r.open);
   await load('&optional=1'); r = await st();
   ok(r.open, 'at a start with something missing, the list opens by itself', r.open);
-  ok(r.rows.dan[0] === 'Not installed' && r.rows.dan[1] && r.rows.e6[1] && r.rows.imp[1] && !r.rows.ja[1] && !r.rows.t5[1] && !r.rows.tag[1] && !r.rows.sam[1] && /^3 ticked · 12\.9 MB/.test(r.total) && r.go, 'nothing is there yet: the two tag lists and implied tags are ticked, the rest are not, and the total says how much', [r.rows, r.total]);
+  ok(r.rows.dan[0] === 'Not installed' && r.rows.dan[1] && r.rows.e6[1] && r.rows.imp[1] && !r.rows.ja[1] && !r.rows.t5[1] && !r.rows.tag[1] && !r.rows.sam[1] && /^3 selected · 12\.9 MB/.test(r.total) && r.go, 'nothing is there yet: the two tag lists and implied tags are ticked, the rest are not, and the total says how much', [r.rows, r.total]);
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.waitForTimeout(200);
+  { const q = await page.evaluate(() => { const e = document.getElementById('popOpt'); return [e.scrollHeight, e.clientHeight, e.getBoundingClientRect().bottom, innerHeight]; });
+    ok(q[0] <= q[1] && q[2] <= q[3], 'in a window of 1366 by 768 the whole list shows without scrolling', q); }
+  await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(200);
   ok(r.model === 'wd-eva02-large-tagger-v3' && r.models >= 10, 'the tagger’s row has a list of its models, with wd-eva02-large-tagger-v3 chosen', [r.model, r.models]);
   ok(await page.evaluate(() => [...document.querySelectorAll('#popOpt button, #popOpt select, #popOpt [data-k]')].every(e => e.title || (e.closest('label') && e.closest('label').title))), 'every control in it has a description');
   await page.check('#oc_tag'); r = await st(); const withTag = r.total;
@@ -38,7 +42,7 @@ fs.writeFileSync('taglists/imp-e621.csv.gz', zlib.gzipSync('id,antecedent_name,c
   r = await page.evaluate(() => document.getElementById('dlgText').textContent);
   ok(/these 3 items/.test(r) && /Danbooru tag list: public domain/.test(r) && /e621 tag list/.test(r) && /Implied tags/.test(r) && !/SAM/.test(r), 'the button asks once, naming each ticked item with its licence and nothing else', r.slice(0, 120));
   await page.click('#dlgBtns .primary'); await page.waitForFunction(() => /set up\.$/.test(document.getElementById('toast').textContent), null, { timeout: 20000 }); await page.waitForTimeout(300); r = await st();
-  ok(r.open && r.rows.dan[0] === 'Installed' && !r.rows.dan[2] && r.rows.e6[0] === 'Installed' && r.rows.imp[0] === 'Installed' && r.rows.ja[0] === 'Not installed' && r.total === 'Nothing is ticked.' && !r.go, 'afterwards those three say Installed and have no tick box; the others are as they were', [r.rows, r.total]);
+  ok(r.open && r.rows.dan[0] === 'Installed' && !r.rows.dan[2] && r.rows.e6[0] === 'Installed' && r.rows.imp[0] === 'Installed' && r.rows.ja[0] === 'Not installed' && r.total === 'Nothing is selected.' && !r.go, 'afterwards those three say Installed and have no tick box; the others are as they were', [r.rows, r.total]);
   ok(fs.existsSync('samdata/tag_lists/danbooru.csv') && fs.existsSync('samdata/tag_lists/e621.csv') && fs.existsSync('samdata/tag_lists/imp-danbooru.csv'), 'the files are where their own panels keep them');
   await page.keyboard.press('Escape'); await page.click('#tagText'); await page.keyboard.press('Control+End'); await page.keyboard.type(', long', { delay: 15 }); await page.waitForTimeout(350);
   r = await page.evaluate(() => document.getElementById('tc').hidden ? null : [...document.querySelectorAll('#tc .tcrow')].map(x => x.textContent));

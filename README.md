@@ -175,7 +175,7 @@ The server listens on your own computer only (`127.0.0.1`) and stops by itself w
 
 The first time Datasetup starts through its server, a list of **Optional features** opens: the tag lists for
 suggestions, auto-tagging, erasing, SAM and the rest, each with its size and whether it is on this computer
-already. Tick what you want and press **Set up the ticked items**, or close it and set things up later. It stays
+already. Tick what you want and press **Set up selected items**, or close it and set things up later. It stays
 under **Settings → General → Optional features**.
 
 1. Press **Open** and choose the folder with your images. Sub-folders can be included under Settings.

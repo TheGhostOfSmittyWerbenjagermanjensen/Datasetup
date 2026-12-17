@@ -1421,7 +1421,7 @@ el modelo que borra, SAM y el programa que ejecuta un modelo de descripción.
   Funciones opcionales** en cualquier momento. **No mostrar esto al iniciar Datasetup** la mantiene cerrada.
 - Cada fila indica para qué sirve la función, cuánto hay que descargar, su licencia, y si está **Instalado**,
   **Instalado en parte** o **No instalado**, según lo que se encuentra en el equipo cada vez que se abre la lista.
-- Marcar lo que se quiera y pulsar **Configurar lo marcado**. Una sola pregunta nombra todas las licencias implicadas;
+- Marcar lo que se quiera y pulsar **Configurar lo seleccionado**. Una sola pregunta nombra todas las licencias implicadas;
   después los elementos se obtienen uno tras otro, con los mismos pasos que en el panel propio de cada función. Las
   listas de etiquetas y las etiquetas implícitas están marcadas de entrada. La casilla **Seleccionar todas**, encima de la lista, marca o desmarca todos los elementos que aún no están instalados.
 - **Autoetiquetado** tiene una lista de los modelos entre los que elegir, con `wd-eva02-large-tagger-v3` elegido.
