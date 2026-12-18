@@ -48,6 +48,22 @@ print(json.dumps({'size': list(B.size), 'format': B.format, 'mode': B.mode, 'ins
   await page.click('#bInpClear'); await settle(); ok(await marked() === 0 && await page.evaluate(() => document.getElementById('bInpClear').disabled), 'Clear strokes empties the layer');
   await page.keyboard.press('Control+z'); await settle(); ok(await maskSum() === before, 'the layer is not part of the mask’s undo');
 
+  // ---------------- the brush's size from the wheel, and Undo and Redo for the strokes
+  { const size0 = await page.evaluate(() => Datasetup.S.inpSize), brush0 = await page.evaluate(() => Datasetup.S.size); const [wx, wy] = await scr(300, 300); await page.mouse.move(wx, wy);
+    await page.keyboard.down('Control'); await page.mouse.wheel(0, -100); await page.keyboard.up('Control'); await settle(); const up1 = await page.evaluate(() => Datasetup.S.inpSize);
+    await page.keyboard.down('Alt'); await page.mouse.wheel(0, 100); await page.keyboard.up('Alt'); await settle(); const down1 = await page.evaluate(() => Datasetup.S.inpSize);
+    ok(up1 > size0 && down1 < up1 && await page.evaluate(() => Datasetup.S.size) === brush0, 'Ctrl+wheel and Alt+wheel change the Inpaint brush’s size, and leave the mask brush’s alone', [size0, up1, down1]);
+    await page.evaluate((v) => Datasetup.setSetting('inpSize', v), size0);
+    const m0 = await marked(), dis = () => page.evaluate(() => [document.getElementById('bUndo').disabled, document.getElementById('bRedo').disabled]);
+    await drag([300, 300], [360, 300]); const m1 = await marked(); await drag([300, 400], [360, 400]); const m2 = await marked();
+    await page.keyboard.press('Control+z'); await settle(); const u1 = await marked(); const b1 = await dis(); await page.keyboard.press('Control+z'); await settle(); const u2 = await marked(); const b2 = await dis();
+    ok(m2 > m1 && m1 > m0 && u1 === m1 && u2 === m0 && !b1[0] && !b1[1] && !b2[1], 'Undo takes the strokes back one at a time, and the Undo and Redo buttons follow', [m0, m1, m2, u1, u2, b1, b2]);
+    await page.keyboard.press('Control+y'); await settle(); const r1 = await marked(); await page.click('#bRedo'); await settle(); const r2 = await marked();
+    ok(r1 === m1 && r2 === m2 && (await dis())[1], 'Redo brings them back, and has nothing left to redo', [r1, r2]);
+    await page.click('#bInpClear'); await settle(); const c0 = await marked(); await page.click('#bUndo'); await settle(); const c1 = await marked();
+    ok(c0 === 0 && c1 === m2 && await page.evaluate(() => Datasetup.doc.undo.length) === 0, 'Clear strokes can be undone too, and none of this touches the mask’s own history', [c0, c1]);
+    await page.click('#bInpClear'); await settle(); }
+
   // ---------------- erasing what the strokes cover
   await drag([120, 120], [220, 120]); await page.click('#bInpErase'); await idle(); await settle();
   ok(calls === 1 && await bar() && await marked() === 0 && !fs.readFileSync(D + '01_jagged.png').equals(Buffer.alloc(0)) && fs.readFileSync(D + '01_jagged.png').equals(fs.readFileSync('inp_before.png')), 'Erase shows the result with a bar to keep or discard it; nothing is written and the strokes are used up');

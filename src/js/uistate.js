@@ -3,6 +3,7 @@
 function fmtMB(b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; }
 /* What Undo and Redo would do just now, as their descriptions: it depends on the workspace, the tab and the last action. */
 function undoTip(redo) {
+  if (ws !== 'tags' && tool === 'inpaint') return redo ? lt('Redo the change to the Inpaint strokes that was just undone.') : lt('Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.');
   if (ws !== 'tags') return redo ? tipText('bRedo', TIPS.bRedo) : tipText('bUndo', TIPS.bUndo);
   const ops = redo ? bulkRedo : bulkUndo, op = (panelMode !== 'image' || bulkIsNext(lastTextKind, redo)) && ops[ops.length - 1];
   if (op) { const label = op.again ? op.again() : op.label; return redo ? ltf('Redo “{label}” in every image it changed.', { label }) : ltf('Undo “{label}” in every image it changed.', { label }); }
@@ -16,6 +17,7 @@ function updateUi() {
   $('bSave').disabled = !has || !entryDirty(doc.entry);
   $('bSaveAll').disabled = !dirtyCount; $('saveAllN').textContent = dirtyCount ? ` (${dirtyCount})` : ''; fitHeader();
   $('bUndo').disabled = !has || !doc.undo.length; $('bRedo').disabled = !has || !doc.redo.length;
+  if (ws !== 'tags' && tool === 'inpaint') { $('bUndo').disabled = !has || !(doc.inpUndo || []).length; $('bRedo').disabled = !has || !(doc.inpRedo || []).length; }
   if (ws === 'tags') { const t = has && texts.get(doc.entry.rel), T = t && t[lastTextKind]; $('bUndo').disabled = !T || !T.undo.length; $('bRedo').disabled = !T || !T.redo.length;
     if (panelMode !== 'image') { $('bUndo').disabled = !bulkUndo.length; $('bRedo').disabled = !bulkRedo.length; } }
   undoTips();

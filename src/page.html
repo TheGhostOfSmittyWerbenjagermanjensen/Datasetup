@@ -752,22 +752,32 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <h3>Generate in the marked area</h3>
   <div id="gnNoServer" class="note" hidden>Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.</div>
   <div id="gnBody">
-  <div class="note">For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Datasetup sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.</div>
+  <div class="note">Filled by a diffusion model in <b>your own ComfyUI</b>. The result waits for you to keep or discard.</div>
   <div class="lbl">Prompt: what should be in the marked place</div>
-  <textarea id="gnPrompt" rows="3" spellcheck="false" aria-label="Prompt"></textarea>
+  <textarea id="gnPrompt" rows="2" spellcheck="false" aria-label="Prompt"></textarea>
   <div class="lbl">Negative prompt (used only if the workflow has a node for it)</div>
   <textarea id="gnNeg" rows="2" spellcheck="false" aria-label="Negative prompt"></textarea>
+  <div class="row" id="gnSeedRow"><label class="c"><span>Seed</span><input type="number" id="gnSeed" data-k="gnSeed" min="0" step="1"></label><select id="gnSeedMode" data-k="gnSeedMode" aria-label="What the seed does before each picture"><option value="random">Randomize</option><option value="fixed">Fixed</option><option value="up">Increment</option><option value="down">Decrement</option></select></div>
   <label class="c chk"><input type="checkbox" data-k="gnBlend"><span>Change only the marked place; keep the rest of the image exactly as it is</span></label>
   <div class="btns"><button id="bGnGo" class="primary">Generate</button></div>
-  <h3>ComfyUI</h3>
-  <div class="lbl">Address</div>
-  <div class="row"><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></div>
-  <div class="lbl">Workflow file (exported from ComfyUI with Export (API))</div>
-  <div class="row"><input type="text" id="gnFile" spellcheck="false" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse</button></div>
-  <div class="btns"><button id="bGnUse">Check workflow</button></div>
   <div id="gnState" class="note"><span class="dot"></span>Not checked</div>
   <div id="gnProblems" class="note"></div>
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
+  <details class="bar" id="gnSetup"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>ComfyUI and the workflow</b><span class="hint"></span></summary>
+  <label class="c two"><span>Address</span><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></label>
+  <label class="c two"><span>Workflow</span><select id="gnPreset"><option value="">A file of my own</option><option value="sdxl">SDXL (comes with Datasetup)</option><option value="moss">MOSS-Image (comes with Datasetup)</option></select></label>
+  <div class="c two" id="gnFileRow"><span>File</span><span class="row"><input type="text" id="gnFile" spellcheck="false" aria-label="Workflow file" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse</button></span></div>
+  <div class="btns"><button id="bGnUse">Check workflow</button></div>
+  </details>
+  <details class="bar" id="gnSet"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Sampler and models</b><span class="hint"></span></summary>
+  <div class="note">Each is as the workflow has it until you set it here.</div>
+  <label class="c two"><span>Steps</span><input type="number" id="gnS_steps" data-set="steps" min="1" max="1000" step="1"></label>
+  <label class="c two"><span>CFG</span><input type="number" id="gnS_cfg" data-set="cfg" min="0" max="100" step="0.1"></label>
+  <label class="c two"><span>Denoise</span><input type="number" id="gnS_denoise" data-set="denoise" min="0" max="1" step="0.05"></label>
+  <label class="c two"><span>Sampler</span><select id="gnS_sampler_name" data-set="sampler_name"></select></label>
+  <label class="c two"><span>Scheduler</span><select id="gnS_scheduler" data-set="scheduler"></select></label>
+  <div id="gnModels"></div>
+  </details>
   <details class="bar" id="gnRoles"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Which node gets what</b><span class="hint"></span></summary>
   <div class="note">Datasetup works this out from the workflow. Change one only where it chose wrongly.</div>
   <label class="c two"><span>Image</span><select id="gnR_image" data-role="image"></select></label>
@@ -779,7 +789,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </details>
   <details class="bar"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>How to prepare the workflow</b><span class="hint"></span></summary>
   <div class="note">In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br>
-  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br>
+  Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. The workflows that come with Datasetup are in its <b>workflows</b> folder: open one in ComfyUI to make your own from it. Export again whenever you change the workflow.<br>
   Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.</div></details>
   </div>
 </div>

@@ -49,6 +49,7 @@ off-centre and kept that offset. The test now waits first. If it fails again, th
 | `datasetup_server.py` | Optional local server: folder access for browsers without it, SAM set-up, settings storage |
 | `tiny_parquet.py` | A small reader for Parquet files, used by the server for the tag dictionary |
 | `lang/`, `src/lang/` | The interface in other languages: the built files the page loads, and their sources |
+| `workflows/` | The ComfyUI inpainting workflows that come with Datasetup, in API form |
 | `datasetup_sam_worker.py` | The process that holds the SAM model; started by the server |
 | `datasetup_tag_worker.py` | The process that holds the tagging model (onnxruntime); started by the server |
 | `datasetup_caption_worker.py` | The process that holds a GGUF vision-language model (llama-cpp-python); started by the server |
@@ -156,6 +157,13 @@ Things that are easy to get wrong:
   an added `LoadImageMask` node and the links to that node's second output are pointed at it. The routes follow
   docs.comfy.org. That Load Image gives the picture first and the mask second, and how Load Image (as Mask) reads
   its channel, were read in ComfyUI's `nodes.py` (GPL-3.0); none of its code is used.
+  `workflows/` holds the workflows that come with Datasetup (`COMFY_PRESETS`); the release zip takes the folder.
+  The panel's sampler values and model choices (`comfy_apply`, kept per workflow in `local_comfy.json`) go into
+  every node that has its own `steps` and `cfg`, and into inputs that name a model file (`comfy_files`); their
+  lists come from ComfyUI's `/object_info/<class>`. The seed is the page's (`gnSeed`, `gnSeedMode`), moved before
+  each run. After generating, the strokes stay (`inpTake(…, keep)`), and a run with the same strokes starts from
+  `inpPending.genFrom` again. Strokes have their own undo (`inpNote`, `inpStep`), which `undo()` uses while the
+  Inpaint tool is chosen.
   `tests/gen.js` runs a stand-in ComfyUI. **It has never been run against a real ComfyUI.**
 - **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
   being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers
@@ -610,7 +618,8 @@ Report these honestly whenever they are relevant:
   graphics card; Windows or a Mac (the Windows wheel was only opened to read which NVIDIA libraries it needs);
   thinking on or off with a model that thinks; the chat handlers for particular model families.
 - Generating through ComfyUI has only been run against the stand-in in `tests/gen.js`. A real ComfyUI, a real
-  workflow and LanPaint have not been tried by anyone.
+  workflow and LanPaint have not been tried by the developer. The owner has run the two workflows in `workflows/`
+  in a real ComfyUI (SDXL at denoise 0.70, MOSS-Image at 0.80), before the panel's sampler and model controls existed.
 - Erasing has been run by the developer with the real LaMa model on a processor (about 3 seconds for one marked
   place, 10 for three on a 1280 x 1490 picture), through the helper directly. The download through the set-up
   button has not been run for real, nor a graphics card.

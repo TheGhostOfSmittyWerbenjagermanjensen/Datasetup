@@ -80,8 +80,8 @@ function step(d, from, to, isUndo) {
   rebuildOverlay(e.x, e.y, e.x + e.w - 1, e.y + e.h - 1);
   updateRow(d.entry); updateUi(); requestDraw();
 }
-function undo() { if (ws === 'tags') return panelMode === 'image' ? textUndo(lastTextKind, false) : bulkStep(false); if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
-function redo() { if (ws === 'tags') return panelMode === 'image' ? textUndo(lastTextKind, true) : bulkStep(true); if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
+function undo() { if (ws === 'tags') return panelMode === 'image' ? textUndo(lastTextKind, false) : bulkStep(false); if (doc && tool === 'inpaint') return inpStep(doc, false); if (doc) { endStroke(); step(doc, doc.undo, doc.redo, true); } }
+function redo() { if (ws === 'tags') return panelMode === 'image' ? textUndo(lastTextKind, true) : bulkStep(true); if (doc && tool === 'inpaint') return inpStep(doc, true); if (doc) { endStroke(); step(doc, doc.redo, doc.undo, false); } }
 
 function memoryUsed() { let t = histBytes; for (const d of docs.values()) t += d.mask.length + (d.manual ? d.manual.length : 0); return t; }
 function enforceBudget() {

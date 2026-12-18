@@ -22,7 +22,7 @@ let peekMode = 'overlay', rebinding = null;
 const RUN = {
   'tool.brush': () => setTool('brush'), 'tool.eraser': () => setTool('eraser'), 'tool.swap': () => setTool(tool === 'brush' ? 'eraser' : 'brush'),
   'tool.fill': () => setTool('fill'), 'tool.select': () => setTool('select'), 'tool.lasso': () => setTool('lasso'), 'tool.sam': () => setTool('sam'), 'tool.pan': () => setTool('pan'), 'tool.inpaint': () => setTool('inpaint'), 'inp.erase': () => inpErase(),
-  'size.down': () => setSetting('size', clamp(Math.round(S.size / 1.15 - 1), 1, 2000)), 'size.up': () => setSetting('size', clamp(Math.round(S.size * 1.15 + 1), 1, 2000)),
+  'size.down': () => { const k = tool === 'inpaint' ? 'inpSize' : 'size'; setSetting(k, clamp(Math.round(S[k] / 1.15 - 1), 1, 2000)); }, 'size.up': () => { const k = tool === 'inpaint' ? 'inpSize' : 'size'; setSetting(k, clamp(Math.round(S[k] * 1.15 + 1), 1, 2000)); },
   'soft.down': () => setSetting('soft', clamp(S.soft - 10, 0, 100)), 'soft.up': () => setSetting('soft', clamp(S.soft + 10, 0, 100)),
   'img.prev': () => stepImage(-1), 'img.next': () => stepImage(1),
   'view.cycle': () => { const modes = ['overlay', 'dim', 'mask', 'image']; setSetting('viewMode', modes[(modes.indexOf(S.viewMode) + 1) % modes.length]); },

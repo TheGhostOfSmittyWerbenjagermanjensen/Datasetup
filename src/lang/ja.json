@@ -559,14 +559,11 @@
   "Convert": "変換",
   "Generate in the marked area": "マークした範囲に生成",
   "Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.": "生成は Datasetup のサーバー経由で行います。<b>Start Datasetup.bat</b> で Datasetup を起動し、そこでこのパネルを開いてください。",
-  "For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Datasetup sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.": "「消去」では再現できないもの向けです。マークした箇所を、<b>ご自身の ComfyUI</b> の拡散モデルが、そこで作ったワークフローを使って埋めます。Datasetup は画像、マスク、プロンプトを送り、戻ってきた結果を表示するので、残すか破棄するかを選べます。",
   "Prompt: what should be in the marked place": "プロンプト: マークした箇所に入れたいもの",
   "Negative prompt (used only if the workflow has a node for it)": "ネガティブプロンプト（ワークフローに対応するノードがある場合のみ使用）",
   "Change only the marked place; keep the rest of the image exactly as it is": "マークした箇所だけを変更し、画像の残りはそのまま保つ",
   "Generate": "生成",
-  "ComfyUI": "ComfyUI",
   "http://127.0.0.1:8188": "http://127.0.0.1:8188",
-  "Workflow file (exported from ComfyUI with Export (API))": "ワークフローファイル（ComfyUI の Export (API) で書き出したもの）",
   "for example D:\\ComfyUI\\inpaint_api.json": "例: D:\\ComfyUI\\inpaint_api.json",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "そのアドレスは、このコンピューターでもローカルネットワークでもありません。画像、マスク、プロンプトがそこへ送信されます。",
   "How to prepare the workflow": "ワークフローの準備方法",
@@ -640,7 +637,26 @@
   "Image": "画像",
   "Prompt": "プロンプト",
   "Negative prompt": "ネガティブプロンプト",
-  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "ComfyUI で、そこで実行して正しく動くインペイント用ワークフローを作ります。必要なのは、マスク出力を接続した画像用の Load Image ノード（または別の Load Image (as Mask) ノード）と、最後の Save Image または Preview Image ノードです。<br> ComfyUI の File（または Workflow）メニューの <b>Export (API)</b> で書き出し、そのファイルを上で指定します。ワークフローを変更したら、そのつど書き出し直してください。<br> 名前の変更は不要です。Datasetup が、画像用のノード、マスクを読み込む場所、サンプラーにつながるプロンプトとネガティブプロンプト、すべてのシードを見つけます。<b>どのノードに何を渡すか</b>に見つかったものが表示され、そこで変更できます。"
+  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. The workflows that come with Datasetup are in its <b>workflows</b> folder: open one in ComfyUI to make your own from it. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "ComfyUI で、そこで実行して正しく動くインペイント用ワークフローを作ります。必要なのは、マスク出力を接続した画像用の Load Image ノード（または別の Load Image (as Mask) ノード）と、最後の Save Image または Preview Image ノードです。<br> ComfyUI の File（または Workflow）メニューの <b>Export (API)</b> で書き出し、そのファイルを上で指定します。Datasetup に付属するワークフローは <b>workflows</b> フォルダーにあります。ComfyUI で開けば、それをもとに自分用のものを作れます。ワークフローを変更したら、そのつど書き出し直してください。<br> 名前の変更は不要です。Datasetup が、画像用のノード、マスクを読み込む場所、サンプラーにつながるプロンプトとネガティブプロンプト、すべてのシードを見つけます。<b>どのノードに何を渡すか</b>に見つかったものが表示され、そこで変更できます。",
+  "Filled by a diffusion model in <b>your own ComfyUI</b>. The result waits for you to keep or discard.": "<b>ご自身の ComfyUI</b> の拡散モデルが埋めます。結果は、残すか破棄するかを選ぶまで保留されます。",
+  "What the seed does before each picture": "各画像の前にシードをどうするか",
+  "Randomize": "ランダム",
+  "Fixed": "固定",
+  "Increment": "増やす",
+  "Decrement": "減らす",
+  "ComfyUI and the workflow": "ComfyUI とワークフロー",
+  "Workflow": "ワークフロー",
+  "SDXL (comes with Datasetup)": "SDXL（Datasetup に付属）",
+  "MOSS-Image (comes with Datasetup)": "MOSS-Image（Datasetup に付属）",
+  "File": "ファイル",
+  "Workflow file": "ワークフローファイル",
+  "Sampler and models": "サンプラーとモデル",
+  "Each is as the workflow has it until you set it here.": "ここで設定するまでは、それぞれワークフローの値のままです。",
+  "Steps": "ステップ数",
+  "CFG": "CFG",
+  "Denoise": "デノイズ",
+  "Sampler": "サンプラー",
+  "Scheduler": "スケジューラー"
  },
  "tips": {
   "bOptOpen": "Datasetup が取得できるオプションの一覧です。このコンピューターにすでにあるものを示し、チェックしたものをセットアップします。",
@@ -1105,7 +1121,15 @@
   "gnR_prompt": "プロンプトを受け取るテキストノードです。「自動」では、サンプラーの positive 入力をテキストまでたどります。",
   "gnR_negative": "ネガティブプロンプトを受け取るテキストノードです。「自動」では、サンプラーの negative 入力をテキストまでたどります。",
   "gnR_seed": "画像ごとに新しい数値を受け取るシードです。「自動」では、ワークフロー内のすべてのシードを変更します。",
-  "gnR_result": "画像を受け取る元のノードです。「自動」では、ワークフローが最後に作った画像を使います。"
+  "gnR_result": "画像を受け取る元のノードです。「自動」では、ワークフローが最後に作った画像を使います。",
+  "gnSeed": "次の画像、または最後に作った画像のシードです。シード、プロンプト、ストローク、設定が同じなら、ComfyUI は同じ画像をもう一度作ります。",
+  "gnSeedMode": "各画像の前にシードをどうするかです。新しい乱数にする、同じものをもう一度使う、1 つ増やす、1 つ減らす、から選びます。ワークフローのシードに入りますが、「どのノードに何を渡すか」でワークフローのシードをそのまま使う設定にしている場合は入りません。",
+  "gnPreset": "Datasetup に付属するワークフロー、または ComfyUI から自分で書き出したファイルです。付属のものは、Datasetup と同じ場所の「workflows」フォルダーにあります。",
+  "gnS_steps": "サンプラーのステップ数です。空欄ならワークフローの数値（灰色で表示）のままです。",
+  "gnS_cfg": "プロンプトにどれだけ強く従うかです。空欄ならワークフローの値（灰色で表示）のままです。",
+  "gnS_denoise": "マークした箇所をどれだけ作り直すかです。1 なら完全に置き換え、小さい値ほど元の内容を多く残します。空欄ならワークフローの値（灰色で表示）のままです。",
+  "gnS_sampler_name": "サンプラーです。ご自身の ComfyUI が提供するものから選びます。",
+  "gnS_scheduler": "スケジューラーです。ご自身の ComfyUI が提供するものから選びます。"
  },
  "msgs": {
   "about {n} GB": "約 {n} GB",
@@ -2266,6 +2290,11 @@
   "Leave the workflow’s own text": "ワークフローのテキストをそのまま使う",
   "Keep the workflow’s seed": "ワークフローのシードをそのまま使う",
   "all {n} seeds": "{n} 個のシードすべて",
-  "Automatic: {what}": "自動: {what}"
+  "Automatic: {what}": "自動: {what}",
+  "As in the workflow: {what}": "ワークフローのまま: {what}",
+  "The model file this node loads, from those your ComfyUI has. The first choice is the one the workflow names.": "このノードが読み込むモデルファイルです。ご自身の ComfyUI にあるものから選びます。最初の選択肢は、ワークフローが指定しているものです。",
+  "Not in your ComfyUI: {what}": "ComfyUI にありません: {what}",
+  "Redo the change to the Inpaint strokes that was just undone.": "直前に元に戻したインペイントのストロークの変更をやり直します。",
+  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "インペイントのストロークへの直前の変更を元に戻します。別のツールを選んでいるときは、「元に戻す」はマスクに作用します。"
  }
 }

@@ -7,7 +7,7 @@ const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser
 function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || tool === 'inpaint') ? 'none' : 'crosshair'; }
 function setTool(t) {
   if (t !== tool) cancelLasso();
-  tool = t;
+  tool = t; if (typeof updateUi === 'function' && typeof state !== 'undefined') { try { updateUi(); } catch (e) {} }
   if (t === 'sam' && MS && MS.samSetup && !MS.sam && !samAsked) { samAsked = true; setTimeout(openSam, 0); }   // first use: say how to set SAM up
   document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   document.querySelectorAll('.og').forEach(g => g.classList.toggle('on', g.dataset.for.split(' ').includes(t)));
@@ -70,6 +70,7 @@ canvas.addEventListener('pointerleave', () => { pointer.inside = false; requestD
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   const up = e.deltaY < 0;
+  if ((e.altKey || e.ctrlKey || e.metaKey) && tool === 'inpaint') { setSetting('inpSize', clamp(Math.round(S.inpSize * (up ? 1.12 : 1 / 1.12) + (up ? 1 : -1)), 1, 2000)); return; }
   if (e.altKey || e.ctrlKey || e.metaKey) { setSetting('size', clamp(Math.round(S.size * (up ? 1.12 : 1 / 1.12) + (up ? 1 : -1)), 1, 2000)); return; }
   if (e.shiftKey) { setSetting('soft', clamp(S.soft + (up ? 5 : -5), 0, 100)); return; }
   const r = canvas.getBoundingClientRect();

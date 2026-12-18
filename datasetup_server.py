@@ -844,11 +844,11 @@ try:
     from tkinter import filedialog
 except Exception:
     sys.exit(3)
-start, title, kind = sys.argv[1], sys.argv[2], sys.argv[3]
+start, title, kind, label, pats = sys.argv[1:6]
 root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); root.update()
 if kind == 'file':
     path = filedialog.askopenfilename(parent=root, initialdir=(start or None), title=title,
-                                      filetypes=[('Model files', '*.safetensors *.pt *.pth *.ckpt *.onnx *.gguf'), ('All files', '*.*')])
+                                      filetypes=[(label, pats), ('All files', '*.*')])
 else:
     path = filedialog.askdirectory(parent=root, initialdir=(start or None), title=title, mustexist=True)
 root.destroy()
@@ -857,7 +857,7 @@ sys.stdout.buffer.write((path or '').encode('utf-8'))
 _PS_PICK = ("Add-Type -AssemblyName System.Windows.Forms; "
             "$top = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; "
             "if ($args[2] -eq 'file') { $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = $args[1]; "
-            "$d.Filter = 'Model files|*.safetensors;*.pt;*.pth;*.ckpt;*.onnx;*.gguf|All files|*.*'; "
+            "$d.Filter = $args[3] + '|' + ($args[4] -replace ' ', ';') + '|All files|*.*'; "
             "if ($args[0]) { $d.InitialDirectory = $args[0] }; "
             "if ($d.ShowDialog($top) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.FileName) } } "
             "else { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $args[1]; "
@@ -874,6 +874,12 @@ PICK_TITLES = {"dataset": "Choose the dataset folder", "export": "Choose the fol
                "hf": "Choose the folder of a program whose Python has PyTorch and transformers",
                "hfmodel": "Choose the model's folder (the one with config.json)",
                "gguf": "Choose the model's .gguf file", "mmproj": "Choose the model's projector (mmproj) .gguf file"}
+
+
+# What a file dialog shows to begin with, for each kind of file asked for (the user can always switch to all files).
+_MODELS = ("Model files", "*.safetensors *.pt *.pth *.ckpt *.onnx *.gguf")
+PICK_FILTERS = {"model": _MODELS, "tagmodel": ("ONNX models", "*.onnx"), "gguf": ("GGUF files", "*.gguf"), "mmproj": ("GGUF files", "*.gguf"),
+                "taglist": ("Tag lists", "*.csv *.txt"), "knowfile": ("Lists", "*.csv *.tsv *.txt *.json"), "workflow": ("ComfyUI workflows", "*.json")}
 
 
 def _explorer_window(found, names):
@@ -1040,15 +1046,16 @@ def pick_path(start="", what="dataset"):
     title = PICK_TITLES.get(what, PICK_TITLES["dataset"])
     kind = "file" if what in ("model", "tagmodel", "gguf", "mmproj", "taglist", "knowfile", "workflow") else "folder"
     start = start if start and os.path.isdir(start) else ""
-    tries = [[sys.executable, "-c", _TK_PICK, start, title, kind]]
+    label, pats = PICK_FILTERS.get(what, _MODELS)
+    tries = [[sys.executable, "-c", _TK_PICK, start, title, kind, label, pats]]
     if sys.platform == "win32":
-        tries.append(["powershell", "-NoProfile", "-STA", "-Command", "& {" + _PS_PICK + "}", start, title, kind])
+        tries.append(["powershell", "-NoProfile", "-STA", "-Command", "& {" + _PS_PICK + "}", start, title, kind, label, pats])
     elif sys.platform == "darwin":
         verb = "choose file" if kind == "file" else "choose folder"
         tries.append(["osascript", "-e", f'POSIX path of ({verb} with prompt "{title}")'])
     elif kind == "file":
-        tries.append(["zenity", "--file-selection", "--title=" + title])
-        tries.append(["kdialog", "--getopenfilename", start or os.path.expanduser("~")])
+        tries.append(["zenity", "--file-selection", "--title=" + title, f"--file-filter={label} | {pats}", "--file-filter=All files | *"])
+        tries.append(["kdialog", "--getopenfilename", start or os.path.expanduser("~"), f"{label} ({pats})"])
     else:
         tries.append(["zenity", "--file-selection", "--directory", "--title=" + title])
         tries.append(["kdialog", "--getexistingdirectory", start or os.path.expanduser("~")])
@@ -2337,16 +2344,74 @@ def replace_image(rel, body, backup, sub=""):
 # its code is used here.
 _comfy = {"stop": False, "busy": False, "stage": "", "since": 0.0}
 COMFY_TITLES = ("image", "mask", "prompt", "negative", "seed", "result")
+# Workflows that come with Datasetup (the folder "workflows"), to use as they are or as a start for one's own.
+COMFY_PRESETS = {"sdxl": ("SDXL", "inpaint_sdxl.json"), "moss": ("MOSS-Image", "inpaint_moss_image.json")}
+# What the panel can set on the workflow's sampler in place of the exported value.
+COMFY_SET = {"steps": int, "cfg": (int, float), "denoise": (int, float), "sampler_name": str, "scheduler": str}
+
+
+def comfy_path(cfg):
+    """The workflow file in use: one of Datasetup's own, or the user's."""
+    return os.path.join(HERE, "workflows", COMFY_PRESETS[cfg["preset"]][1]) if cfg.get("preset") else cfg["workflow"]
+
+
+def comfy_samplers(wf):
+    """The nodes that sample: those with their own steps and cfg."""
+    return [n for n, node in wf.items() if type((node.get("inputs") or {}).get("steps")) is int and isinstance(node["inputs"].get("cfg"), (int, float))]
+
+
+def comfy_files(wf):
+    """Where the workflow names a model file. -> [(key "node.input", node id, input name)]."""
+    out = []
+    for nid, node in wf.items():
+        for k, v in (node.get("inputs") or {}).items():
+            if isinstance(v, str) and k != "sampler_name" and (k.endswith("_name") or (k == "name" and "Loader" in str(node.get("class_type")))):
+                out.append((f"{nid}.{k}", nid, k))
+    return out
+
+
+def _comfy_options(base, cls, name, cache):
+    """The choices ComfyUI offers for one input of one kind of node (its /object_info route), or None."""
+    if cls not in cache:
+        try:
+            cache[cls] = json.loads(comfy_call(base, "/object_info/" + quote(cls), timeout=15)).get(cls) or {}
+        except (CapError, ValueError, AttributeError):
+            cache[cls] = {}
+    spec = None
+    for part in ("required", "optional"):
+        spec = spec or ((cache[cls].get("input") or {}).get(part) or {}).get(name)
+    if isinstance(spec, list) and spec and isinstance(spec[0], list):
+        return [str(x) for x in spec[0]]
+    if isinstance(spec, list) and len(spec) > 1 and isinstance(spec[1], dict) and isinstance(spec[1].get("options"), list):
+        return [str(x) for x in spec[1]["options"]]
+    return None
+
+
+def comfy_apply(wf, cfg):
+    """Put the panel's sampler settings and model choices into the workflow."""
+    for nid in comfy_samplers(wf):
+        for k, v in cfg["set"].items():
+            if k in wf[nid]["inputs"] and not _is_link(wf[nid]["inputs"][k]):
+                wf[nid]["inputs"][k] = v
+    for key, nid, name in comfy_files(wf):
+        if cfg["models"].get(key):
+            wf[nid]["inputs"][name] = cfg["models"][key]
 
 
 def load_comfy_config():
-    cfg = {"url": "http://127.0.0.1:8188", "workflow": "", "roles": {}}
+    cfg = {"url": "http://127.0.0.1:8188", "workflow": "", "preset": "", "roles": {}, "set": {}, "models": {}}
     try:
         with open(COMFY_FILE, encoding="utf-8") as f:
             data = json.load(f)
-        for k in ("url", "workflow"):
+        for k in ("url", "workflow", "preset"):
             if isinstance(data.get(k), str):
                 cfg[k] = data[k]
+        if cfg["preset"] not in COMFY_PRESETS:
+            cfg["preset"] = ""
+        if isinstance(data.get("set"), dict):
+            cfg["set"] = {k: v for k, v in data["set"].items() if k in COMFY_SET and isinstance(v, COMFY_SET[k]) and not isinstance(v, bool)}
+        if isinstance(data.get("models"), dict):
+            cfg["models"] = {str(k): v for k, v in data["models"].items() if isinstance(v, str) and v}
         if isinstance(data.get("roles"), dict):
             cfg["roles"] = {r: str(v) for r, v in data["roles"].items() if r in COMFY_TITLES and isinstance(v, str) and v}
     except (OSError, ValueError, AttributeError):
@@ -2511,11 +2576,14 @@ def comfy_roles(wf, chosen=None):
 def comfy_status(probe=False):
     cfg = load_comfy_config()
     base = cap_base(cfg["url"])
-    wf, found, problems = comfy_workflow(cfg["workflow"])
+    wf, found, problems = comfy_workflow(comfy_path(cfg))
     how, choices = {}, {}
     if wf:
         found, how, choices, problems = comfy_roles(wf, cfg["roles"])
-    out = {"url": cfg["url"], "workflow": cfg["workflow"], "remote": cap_is_remote(cfg["url"]), "found": sorted(found),
+    first = (wf[comfy_samplers(wf)[0]]["inputs"] if wf and comfy_samplers(wf) else {})
+    out = {"preset": cfg["preset"], "presets": [[k, v[0]] for k, v in COMFY_PRESETS.items()], "set": cfg["set"],
+           "sampler": {k: first[k] for k in COMFY_SET if k in first and not _is_link(first[k])}, "options": {}, "models": [],
+           "url": cfg["url"], "workflow": cfg["workflow"], "remote": cap_is_remote(cfg["url"]), "found": sorted(found),
            "nodes": len(wf) if wf else 0, "blend": bool(tag_effective().get("python")), "reached": None,
            "roles": {r: {"how": how.get(r, ""), "nodes": [_comfy_label(wf, n) for n in (found[r] if isinstance(found.get(r), list) else [found[r]] if r in found else [])]}
                      for r in COMFY_TITLES}, "chosen": cfg["roles"],
@@ -2525,12 +2593,23 @@ def comfy_status(probe=False):
             stats = json.loads(comfy_call(base, "/system_stats", timeout=6))
             out["reached"] = True
             out["version"] = str((stats.get("system") or {}).get("comfyui_version") or "")
+            cache = {}
+            if wf and comfy_samplers(wf):
+                cls = str(wf[comfy_samplers(wf)[0]].get("class_type"))
+                out["options"] = {k: o for k in ("sampler_name", "scheduler") for o in [_comfy_options(base, cls, k, cache)] if o}
+            for key, nid, name in (comfy_files(wf) if wf else []):
+                opts = _comfy_options(base, str(wf[nid].get("class_type")), name, cache)
+                value = cfg["models"].get(key) or wf[nid]["inputs"][name]
+                out["models"].append({"key": key, "label": _comfy_label(wf, nid), "input": name, "value": value, "own": wf[nid]["inputs"][name], "options": opts or []})
+                if opts is not None and value not in opts:
+                    problems.append(f"ComfyUI has no file named {value} for “{_comfy_label(wf, nid)}”. Choose the one to use under “Sampler and models”.")
         except (CapError, ValueError) as err:
             out["reached"] = False
             problems = [str(err) if isinstance(err, CapError) else "That address did not answer like ComfyUI."] + problems
     elif not base:
         problems = ["Give ComfyUI's address."] + problems
-    out.update(ready=bool(base and wf and not problems), problems=problems, choose=any("Which node gets what" in t or "cannot both" in t for t in problems))
+    out.update(ready=bool(base and wf and not problems), problems=problems, choose=any("Which node gets what" in t or "cannot both" in t for t in problems),
+               pick=any("Sampler and models" in t for t in problems))
     return out
 
 
@@ -2543,11 +2622,27 @@ def comfy_use(body):
     cfg = load_comfy_config()
     if "url" in new:
         cfg["url"] = str(new["url"] or "").strip()
+    was = comfy_path(cfg)
     if "workflow" in new:
-        path = clean_path(new["workflow"])
-        if path != cfg["workflow"]:
-            cfg["roles"] = {}                              # the choices belonged to the other workflow's nodes
-        cfg["workflow"] = path
+        cfg["workflow"] = clean_path(new["workflow"])
+    if "preset" in new:
+        cfg["preset"] = new["preset"] if new["preset"] in COMFY_PRESETS else ""
+    if comfy_path(cfg) != was:
+        cfg["roles"], cfg["set"], cfg["models"] = {}, {}, {}   # the choices belonged to the other workflow's nodes
+    if isinstance(new.get("set"), dict):
+        for k, v in new["set"].items():
+            if k in COMFY_SET:
+                cfg["set"].pop(k, None)
+                try:
+                    if v not in ("", None):
+                        cfg["set"][k] = str(v) if COMFY_SET[k] is str else int(v) if COMFY_SET[k] is int else float(v)
+                except (TypeError, ValueError):
+                    pass
+    if isinstance(new.get("models"), dict):
+        for k, v in new["models"].items():
+            cfg["models"].pop(str(k), None)
+            if isinstance(v, str) and v:
+                cfg["models"][str(k)] = v
     if isinstance(new.get("roles"), dict):
         for r, v in new["roles"].items():
             if r in COMFY_TITLES:
@@ -2599,9 +2694,10 @@ def comfy_generate(body):
         raise ValueError("Send the settings, the picture and the mask.")
     cfg = load_comfy_config()
     base = cap_base(cfg["url"])
-    wf, found, problems = comfy_workflow(cfg["workflow"])
+    wf, found, problems = comfy_workflow(comfy_path(cfg))
     if wf:
         found, _how, _choices, problems = comfy_roles(wf, cfg["roles"])
+        comfy_apply(wf, cfg)
     if not base or problems:
         raise CapError((problems or ["Give ComfyUI's address."])[0])
     if _comfy["busy"]:
@@ -2640,7 +2736,8 @@ def comfy_generate(body):
                     wf[found[role]]["inputs"][k] = text
                 if not both:
                     _set_input(wf[found[role]], text, ("text", "prompt", "string", "value"))
-        seed = secrets.randbelow(2**48)
+        seed = meta.get("seed")
+        seed = seed if type(seed) is int and 0 <= seed < 2**64 else secrets.randbelow(2**48)
         for nid in found.get("seed") or []:
             for k in COMFY_SEED:
                 if type(wf[nid].get("inputs", {}).get(k)) is int:

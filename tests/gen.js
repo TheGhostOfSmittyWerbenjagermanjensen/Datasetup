@@ -29,6 +29,8 @@ const fake = http.createServer((req, res) => {
       return json({ [id]: { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: 'out.png', subfolder: '', type: 'output' }] }, 8: { images: [{ filename: 'other.png', subfolder: '', type: 'temp' }] } } } });
     }
     if (u.pathname === '/view') { SEEN.view = u.searchParams.get('filename'); res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(fs.readFileSync('gen_out.png')); }
+    if (u.pathname.startsWith('/object_info/')) { const cls = decodeURIComponent(u.pathname.split('/')[2]); SEEN.info = (SEEN.info || 0) + 1;
+      return json({ [cls]: { input: { required: cls === 'KSampler' ? { sampler_name: [['euler', 'dpmpp_2m', 'er_sde'], {}], scheduler: ['COMBO', { options: ['simple', 'karras'] }] } : cls === 'CheckpointLoaderSimple' ? { ckpt_name: [['mine_xl.safetensors', 'other.safetensors', 'x.safetensors'], {}] } : {} } } }); }
     if (u.pathname === '/interrupt') { SEEN.interrupts++; return json({}); }
     json({});
   });
@@ -121,6 +123,34 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   await page.selectOption('#gnR_image', '2'); await page.waitForTimeout(400); r = [await text('gnState'), await text('gnProblems'), await roles()];
   ok(/The workflow has 10 nodes/.test(r[0]) && r[1] === '' && r[2].image[1] === '2' && /Load Image \(#2\)/.test(r[2].mask[0]), 'choosing the picture’s node settles it: its own mask is taken, and the workflow is ready', r);
   r = await page.evaluate(() => [...document.querySelectorAll('#gnRoles select')].filter(s => !(s.title || s.closest('label').title)).map(s => s.id)); ok(r.length === 0, 'each of those lists has a description', r);
+  // ---------------- a workflow that comes with Datasetup, its model files, the sampler's values and the seed
+  await page.selectOption('#gnPreset', 'sdxl'); await idle(); await page.waitForTimeout(500); r = [await text('gnState'), await text('gnProblems')];
+  const set = () => page.evaluate(() => ({ file: document.getElementById('gnFileRow').hidden, open: document.getElementById('gnSet').open, models: [...document.querySelectorAll('#gnModels select')].map(s => [s.options[0].text, s.value, s.options.length, s.classList.contains('bad')]),
+    ph: ['steps', 'cfg', 'denoise'].map(k => document.getElementById('gnS_' + k).placeholder), samplers: [...document.getElementById('gnS_sampler_name').options].map(o => o.text), sched: [...document.getElementById('gnS_scheduler').options].map(o => o.value) }));
+  let v = await set();
+  ok(v.file && /Not ready/.test(r[0]) && /no file named sd_xl_base_1\.0\.safetensors/.test(r[1]) && v.open && v.models.length === 1 && /Not in your ComfyUI: sd_xl_base/.test(v.models[0][0]) && v.models[0][3],
+    'choosing the SDXL workflow that comes with Datasetup needs no file; a model file ComfyUI does not have is pointed out, with its list opened', [r, v.models]);
+  ok(v.ph.join() === '25,7,0.7' && /As in the workflow: dpmpp_2m/.test(v.samplers[0]) && v.samplers.includes('er_sde') && v.sched.join() === ',simple,karras', 'the sampler’s values show what the workflow has, with ComfyUI’s own lists of samplers and schedulers', [v.ph, v.samplers, v.sched]);
+  await page.selectOption('#gnModels select', 'mine_xl.safetensors'); await page.waitForTimeout(500); r = [await text('gnState'), await text('gnProblems')]; ok(r[1] === '' && /ComfyUI answers/.test(r[0]), 'choosing a file ComfyUI has makes it ready', r);
+  await page.fill('#gnS_steps', '12'); await page.dispatchEvent('#gnS_steps', 'change'); await page.waitForTimeout(300); await page.fill('#gnS_denoise', '0.55'); await page.dispatchEvent('#gnS_denoise', 'change'); await page.waitForTimeout(300); await page.selectOption('#gnS_sampler_name', 'euler'); await page.waitForTimeout(400);
+  await page.selectOption('#gnSeedMode', 'fixed'); await page.fill('#gnSeed', '4242'); await page.dispatchEvent('#gnSeed', 'change'); await settle();
+  SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  const last = () => SEEN.prompts[SEEN.prompts.length - 1].prompt, marks = () => page.evaluate(() => Datasetup.doc.inpN);
+  { const k = last()[30].inputs, up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n));
+    ok(last()[1].inputs.ckpt_name === 'mine_xl.safetensors' && k.steps === 12 && k.denoise === 0.55 && k.sampler_name === 'euler' && k.cfg === 7 && k.scheduler === 'karras' && k.seed === 4242, 'the chosen file, the values set in the panel and the fixed seed go out; what was left empty stays the workflow’s', k);
+    ok(await marks() > 0 && await page.evaluate(() => !document.getElementById('inpBar').hidden) && SEEN.uploads[up].equals(fs.readFileSync(D + '01_jagged.png')), 'after generating, the strokes are still there, and the result waits'); }
+  await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'up'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  { const up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n));
+    ok(last()[30].inputs.seed === 4243 && await page.evaluate(() => Datasetup.S.gnSeed) === 4243 && /\.png$/.test(up) && SEEN.uploads[up].equals(fs.readFileSync(D + '01_jagged.png')) && await page.evaluate(() => Datasetup.inpPending.n) === 2,
+      'another try with the same strokes starts from the same picture again, not from the last result; Increment raised the seed by one and the box shows it', [last()[30].inputs.seed, up]); }
+  await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'random'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
+  ok(last()[30].inputs.seed !== 4243 && last()[30].inputs.seed === await page.evaluate(() => Datasetup.S.gnSeed), 'Randomize sends a new seed and shows which', last()[30].inputs.seed);
+  await page.keyboard.press('Control+z'); await settle(); ok(await marks() === 0 || await marks() < 3000, 'Undo still works on the strokes while a result waits', await marks());
+  await page.click('#bInpDiscard'); await settle(); await page.click('#bInpGen'); await settle();
+  r = await page.evaluate(() => ['gnSeed', 'gnSeedMode', 'gnPreset', 'gnS_steps', 'gnS_cfg', 'gnS_denoise', 'gnS_sampler_name', 'gnS_scheduler'].filter(id => { const el = document.getElementById(id); return !(el.title || (el.closest('label') || {}).title); }).concat([...document.querySelectorAll('#gnModels select')].filter(s => !s.title).map(() => 'model'))); ok(r.length === 0, 'each new control has a description', r);
+  { const py = "import sys, importlib.util; sys.argv=['x']; s=importlib.util.spec_from_file_location('ds','../datasetup_server.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.PICK_FILTERS['workflow'][1], '|', m.PICK_FILTERS['taglist'][1], '|', m.PICK_FILTERS['gguf'][1])";
+    const out = cp.execSync(`python3 -c "${py}"`).toString().trim(); ok(out === '*.json | *.csv *.txt | *.gguf', 'the file window for a workflow shows .json files, and each other kind its own', out); }
+  await page.selectOption('#gnPreset', ''); await idle(); await page.waitForTimeout(400);
   r = await check('http://comfy.example.invalid:8188', wfGood); ok(await page.evaluate(() => !document.getElementById('gnRemote').hidden), 'an address elsewhere is marked as such');
   r = await page.evaluate(() => ['bInpGen', 'bGnGo', 'bGnUse', 'bGnFile', 'bGenStop', 'gnUrl', 'gnFile', 'gnPrompt', 'gnNeg'].filter(id => !document.getElementById(id).title).concat([...document.querySelectorAll('#popGen [data-k]')].filter(el => !(el.title || el.closest('label').title)).map(el => el.dataset.k))); ok(r.length === 0, 'every control has a description', r);
 

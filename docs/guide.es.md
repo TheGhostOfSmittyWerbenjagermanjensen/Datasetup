@@ -891,9 +891,12 @@ llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
   está configurado, se crea también un entorno de Python para ello. La pequeña cruz junto al estado vuelve a
   eliminar el modelo.
 - **Marcar lo que debe desaparecer.** Elegir la herramienta **Retocar** (I) y pintar encima. Los trazos son
-  verdes y están en una capa propia: no son la máscara, no se guardan y no forman parte de Deshacer. El clic
+  verdes y están en una capa propia: no son la máscara y no se guardan. El clic
   derecho quita pintura; Shift + clic, o el botón **Líneas rectas**, traza una línea recta desde el último punto;
-  **Quitar trazos** vacía la capa. Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
+  **Quitar trazos** vacía la capa. El tamaño del pincel sigue a 1 / 2 y a Alt+rueda o Ctrl+rueda, igual que el
+  del pincel de la máscara. Mientras está elegida la herramienta Retocar, **Deshacer** y **Rehacer** actúan sobre
+  los trazos, un trazo o un vaciado cada vez, y no tocan la máscara.
+  Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
   contorno o una zona elegida con SAM.
 - **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares
   marcados. La primera vez tarda más, mientras se carga el modelo. **Expandir** es cuánto se extiende la zona
@@ -917,7 +920,14 @@ marcada puede rellenarla en su lugar un modelo de difusión. Datasetup no ejecut
 trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que el modelo, el sampler
 (LanPaint, por ejemplo) y todos los ajustes son los del usuario.
 
-**Una sola vez: preparar un flujo de trabajo en ComfyUI.**
+**Datasetup incluye dos flujos de trabajo**, para empezar rápido: uno para **SDXL** y otro para
+**MOSS-Image**. Basta elegir uno bajo **ComfyUI y el flujo de trabajo** en el panel, y no hace falta ningún
+archivo propio; los archivos de modelo que nombran pueden cambiarse por los propios bajo **Sampler y modelos**.
+Ambos usan solo nodos que ComfyUI trae de serie, y escalan la imagen a aproximadamente un megapíxel antes de
+rellenar. Están en la carpeta `workflows`, junto a Datasetup: soltar uno sobre la ventana de ComfyUI lo abre,
+para crear a partir de él uno propio.
+
+**Para un flujo de trabajo propio: prepararlo en ComfyUI, una sola vez.**
 
 1. Crear un flujo de trabajo de inpainting y asegurarse de que funciona al ejecutarlo en ComfyUI. Necesita un nodo
    Load Image para la imagen, con su salida de máscara conectada (o un nodo Load Image (as Mask) aparte), y un
@@ -941,8 +951,20 @@ recibe qué:
 
 **En Datasetup.** Marcar la zona como para Borrar y pulsar **Generar** en la barra de la herramienta Retocar.
 
-- Bajo **ComfyUI**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la aplicación de escritorio puede usar otro puerto, como el 8000) y el archivo exportado, y pulsar
-  **Comprobar flujo de trabajo**. Indica si ComfyUI responde, o qué falta.
+- Bajo **ComfyUI y el flujo de trabajo**, indicar su dirección (normalmente `http://127.0.0.1:8188`; la
+  aplicación de escritorio puede usar otro puerto, como el 8000), elegir un flujo de trabajo de los que incluye
+  Datasetup, o **Un archivo propio** con el archivo exportado, y pulsar **Comprobar flujo de trabajo**. Indica
+  si ComfyUI responde, o qué falta. La sección se cierra cuando todo está listo.
+- **Sampler y modelos** muestra los pasos, el CFG, el denoise, el sampler y el scheduler del sampler tal como
+  los tiene el flujo de trabajo, y cada archivo de modelo que este carga. Lo que se ajuste allí se envía en
+  lugar del valor del flujo de trabajo; si se deja vacío, se usa el valor del flujo de trabajo. Las listas de
+  samplers, schedulers y archivos de modelo son las del ComfyUI propio, y un archivo de modelo que ese ComfyUI
+  no tiene se señala antes de enviar nada. **Denoise** es lo primero que conviene probar: 1 sustituye por
+  completo la zona marcada, y los valores más bajos conservan más de lo que había.
+- **Semilla** es la semilla de la imagen, junto con lo que ocurre con ella antes de cada una: **Aleatoria**,
+  **Fija**, **Incrementar** o **Decrementar**. La casilla muestra la semilla de la última imagen, de modo que
+  pasar a **Fija** la repite. Con la misma semilla, el mismo prompt, los mismos trazos y los mismos ajustes,
+  vuelve a salir la misma imagen.
 - **Qué nodo recibe qué** enumera el nodo encontrado para cada una de las seis cosas anteriores. Donde haya
   elegido mal, o si un flujo de trabajo carga varias imágenes y no puede saber cuál es la del usuario, elegir allí
   el nodo; los prompts y la semilla también pueden dejarse como los tiene el flujo de trabajo. Las elecciones se
@@ -952,8 +974,12 @@ recibe qué:
 - Escribir el **prompt**: qué debe haber en la zona marcada. Pulsar **Generar**.
 - Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
   en ejecución.
-- El resultado espera bajo la misma barra que una imagen borrada: comparar, descartar, conservar, o marcar más y
-  repetir (con Borrar o con Generar).
+- El resultado espera bajo la misma barra que una imagen borrada: comparar, descartar o conservar.
+- **Los trazos se quedan** después de generar, dibujados tenuemente mientras el resultado espera, para que el
+  siguiente intento rellene el mismo lugar. Otro **Generar** con los mismos trazos parte de nuevo de la imagen
+  de la que partió el anterior, lo que permite comparar dos prompts o dos semillas. Con otros trazos (**Quitar
+  trazos**, y después marcar en otro sitio), sigue trabajando sobre el resultado que espera. Borrar, en cambio,
+  consume sus trazos.
 - **Cambiar solo la zona marcada** está marcado por defecto: de la imagen de ComfyUI solo se toma la zona
   marcada, y unos pocos píxeles a su alrededor, llevada al tamaño de la imagen si el flujo de trabajo lo cambió,
   y el resto de la imagen queda exactamente como estaba. Esto requiere que el borrado o el etiquetado estén
@@ -1349,7 +1375,7 @@ ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cual
 | B / E / X | Pincel, borrador, alternar entre los dos |
 | G / W / V / S / T | Rellenar, lazo, seleccionar, clic SAM, desplazar |
 | I / Shift+I | Pincel de retoque / borrar de la imagen lo marcado |
-| 1 / 2, o Alt+rueda o Ctrl+rueda | Pincel más pequeño / más grande |
+| 1 / 2, o Alt+rueda o Ctrl+rueda | Pincel más pequeño / más grande (el pincel de retoque mientras esa herramienta está elegida) |
 | Rueda sobre un campo numérico que tiene el foco | Subir o bajar el número (Shift: de diez en diez) |
 | 3 / 4, o Shift+rueda | Pincel más duro / más suave |
 | A / D | Imagen anterior / siguiente |
@@ -1362,7 +1388,7 @@ ratón. **Teclas**, en la barra superior, las lista todas y permite cambiar cual
 | Shift+V / Ctrl+X | Invertir la selección, borrar dentro de ella |
 | Shift+W | Detectar por palabras |
 | Esc | Quitar la selección |
-| Ctrl+Z, Ctrl+Y | Deshacer, rehacer |
+| Ctrl+Z, Ctrl+Y | Deshacer, rehacer (los trazos de retoque mientras esa herramienta está elegida) |
 | Ctrl+S, Ctrl+Shift+S | Guardar esta máscara, guardar todo |
 | Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copiar máscara, pegar, pegar la máscara de la imagen anterior |
 | Rueda, Espacio + arrastrar, arrastrar con el botón central | Zoom, desplazar |

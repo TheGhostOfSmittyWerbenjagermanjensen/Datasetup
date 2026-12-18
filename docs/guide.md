@@ -814,9 +814,10 @@ filling. It needs Datasetup to be started through its server.
   server. It runs with the same onnxruntime as [auto-tagging](#auto-tagging): if that is not set up yet, a Python
   environment for it is made as well. The small cross beside the state deletes the model again.
 - **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
-  on a layer of their own: they are not the mask, are not saved, and are not part of Undo. Right-click takes
-  paint away; Shift-click, or the **Straight lines** button, draws a straight line from the last point; **Clear
-  strokes** empties the layer.
+  on a layer of their own: they are not the mask and are not saved. Right-click takes paint away; Shift-click, or
+  the **Straight lines** button, draws a straight line from the last point; **Clear strokes** empties the layer.
+  The brush's size follows 1 / 2 and Alt+wheel or Ctrl+wheel, as the mask brush's does. While the Inpaint tool is
+  chosen, **Undo** and **Redo** work on the strokes, one stroke or clearing at a time, and leave the mask alone.
   Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
   works too.
 - **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes
@@ -838,7 +839,13 @@ For what Erase cannot rebuild, such as a watermark across a face or a detailed p
 filled by a diffusion model instead. Datasetup runs no such model. It hands the job to **your own ComfyUI**, with
 a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
 
-**Once: prepare a workflow in ComfyUI.**
+**Two workflows come with Datasetup**, for a quick start: one for **SDXL** and one for **MOSS-Image**. Choose
+one under **ComfyUI and the workflow** in the panel, and no file of your own is needed; the model files they
+name can be changed to yours under **Sampler and models**. Both use only nodes ComfyUI comes with, and scale the
+picture to about one megapixel before filling. They are in the folder `workflows` beside Datasetup: drop one
+onto ComfyUI's window to open it and make your own from it.
+
+**For a workflow of your own: prepare it in ComfyUI, once.**
 
 1. Build an inpainting workflow and make sure it works when you run it in ComfyUI. It needs a Load Image node for
    the picture, with its mask output connected (or a separate Load Image (as Mask) node), and a Save Image or
@@ -859,8 +866,18 @@ Nothing in the workflow needs renaming. Datasetup works out from how the nodes a
 
 **In Datasetup.** Mark the place as for Erase, then press **Generate** on the Inpaint tool's bar.
 
-- Under **ComfyUI**, give its address (usually `http://127.0.0.1:8188`; the desktop app may use another port, such as 8000) and the exported file, and press
-  **Check workflow**. It says whether ComfyUI answers, or what is missing.
+- Under **ComfyUI and the workflow**, give its address (usually `http://127.0.0.1:8188`; the desktop app may
+  use another port, such as 8000), choose a workflow that comes with Datasetup or **A file of my own** with the
+  exported file, and press **Check workflow**. It says whether ComfyUI answers, or what is missing. The section
+  closes once everything is ready.
+- **Sampler and models** shows the sampler's steps, CFG, denoise, sampler and scheduler as the workflow has them,
+  and each model file it loads. Set one there and it goes out in the workflow's place; leave it empty and the
+  workflow's value is used. The lists of samplers, schedulers and model files are your ComfyUI's own, and a
+  model file your ComfyUI does not have is pointed out before anything is sent. **Denoise** is the one to try
+  first: 1 replaces the marked place entirely, lower values keep more of what was there.
+- **Seed** is the seed of the picture, with what happens to it before each one: **Randomize**, **Fixed**,
+  **Increment** or **Decrement**. The box shows the seed of the last picture, so switching to **Fixed** repeats
+  it. With the same seed, prompt, strokes and settings, the same picture comes back.
 - **Which node gets what** lists the node found for each of the six things above. Where it chose wrongly, or a
   workflow loads several pictures and it cannot tell which is yours, choose the node there; the prompts and the
   seed can also be left as the workflow has them. The choices are kept with the workflow file's name. A node
@@ -868,8 +885,11 @@ Nothing in the workflow needs renaming. Datasetup works out from how the nodes a
   or **Datasetup result** in ComfyUI is taken for that as well, as are the older titles that began with "MS".
 - Type the **prompt**: what should be in the marked place. Press **Generate**.
 - A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
-- The result waits under the same bar as an erased picture: compare, discard, keep, or mark more and go again
-  (with Erase or Generate).
+- The result waits under the same bar as an erased picture: compare, discard or keep.
+- **The strokes stay** after generating, drawn faintly while the result waits, so that the next try fills the
+  same place. Another **Generate** with the same strokes starts again from the picture the last one started
+  from, which makes two prompts or two seeds comparable. With other strokes (**Clear strokes**, then mark
+  somewhere else), it works further on the result that waits. Erase, in contrast, uses its strokes up.
 - **Change only the marked place** is ticked by default: only the marked place, and a few pixels around it, is
   taken from ComfyUI's picture, brought to the image's size if the workflow changed it, and the rest of the image
   stays exactly as it was. This needs erasing or tagging to be set up, because their helper does that work.
@@ -1236,7 +1256,7 @@ bar lists them all and lets you change any of them.
 | B / E / X | Brush, eraser, switch between the two |
 | G / W / V / S / T | Fill, lasso, select, SAM click, pan |
 | I / Shift+I | Inpaint brush / erase what is marked from the image |
-| 1 / 2, or Alt+wheel or Ctrl+wheel | Smaller / larger brush |
+| 1 / 2, or Alt+wheel or Ctrl+wheel | Smaller / larger brush (the Inpaint brush while that tool is chosen) |
 | Wheel over a number field that has focus | Raise or lower the number (Shift: by ten) |
 | 3 / 4, or Shift+wheel | Harder / softer brush |
 | A / D | Previous / next image |
@@ -1249,7 +1269,7 @@ bar lists them all and lets you change any of them.
 | Shift+V / Ctrl+X | Invert the selection, erase inside it |
 | Shift+W | Detect from words |
 | Esc | Clear the selection |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+Z, Ctrl+Y | Undo, redo (the Inpaint strokes while that tool is chosen) |
 | Ctrl+S, Ctrl+Shift+S | Save this mask, save all |
 | Ctrl+C / Ctrl+V / Ctrl+Shift+V | Copy mask, paste, paste the previous image's mask |
 | Wheel, Space-drag, middle-drag | Zoom, pan |

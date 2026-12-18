@@ -554,14 +554,11 @@
   "Convert": "转换",
   "Generate in the marked area": "在标记区域生成",
   "Generating runs through Datasetup's server. Start Datasetup with <b>Start Datasetup.bat</b> and open this panel there.": "生成功能通过 Datasetup 的服务器运行。请用 <b>Start Datasetup.bat</b> 启动 Datasetup，再在那里打开此面板。",
-  "For what Erase cannot rebuild. The marked place is filled by a diffusion model in <b>your own ComfyUI</b>, with a workflow you built there. Datasetup sends the image, the mask and the prompt, and shows what comes back for you to keep or discard.": "用于“擦除”无法重建的内容。标记的位置由<b>你自己的 ComfyUI</b> 中的扩散模型填充，使用你在那里搭建的工作流。Datasetup 发送图像、蒙版和提示词，并显示返回的结果，由你决定保留或放弃。",
   "Prompt: what should be in the marked place": "提示词：标记位置应出现的内容",
   "Negative prompt (used only if the workflow has a node for it)": "负面提示词（仅当工作流中有对应节点时使用）",
   "Change only the marked place; keep the rest of the image exactly as it is": "只更改标记位置；图像其余部分保持原样",
   "Generate": "生成",
-  "ComfyUI": "ComfyUI",
   "http://127.0.0.1:8188": "http://127.0.0.1:8188",
-  "Workflow file (exported from ComfyUI with Export (API))": "工作流文件（在 ComfyUI 中用 Export (API) 导出）",
   "for example D:\\ComfyUI\\inpaint_api.json": "例如 D:\\ComfyUI\\inpaint_api.json",
   "That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.": "该地址不是本机，也不在你的本地网络中。你的图像、蒙版和提示词将被发送到那里。",
   "How to prepare the workflow": "如何准备工作流",
@@ -640,7 +637,26 @@
   "Image": "图像",
   "Prompt": "提示词",
   "Negative prompt": "负面提示词",
-  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "在 ComfyUI 中搭建一个能在那里正常运行的局部重绘工作流：一个加载图片的 Load Image 节点并连接其蒙版输出，或另用一个 Load Image (as Mask) 节点，末尾有一个 Save Image 或 Preview Image 节点。<br> 用 ComfyUI 的 File（或 Workflow）菜单中的 <b>Export (API)</b> 导出，并在上方填写该文件。每次更改工作流后都要重新导出。<br> 无需重命名任何节点。Datasetup 会找到图片的节点、读取蒙版的位置、采样器后面的提示词和负面提示词，以及所有种子。<b>各节点接收什么</b>会显示找到的结果，并可在其中更改。"
+  "In ComfyUI, build an inpainting workflow that works when you run it there: a Load Image node for the picture with its mask output connected, or a separate Load Image (as Mask) node, and a Save Image or Preview Image node at the end.<br> Export it with <b>Export (API)</b> in ComfyUI's File (or Workflow) menu and give that file above. The workflows that come with Datasetup are in its <b>workflows</b> folder: open one in ComfyUI to make your own from it. Export again whenever you change the workflow.<br> Nothing needs renaming. Datasetup finds the node for the picture, where the mask is read, the prompt and negative prompt behind the sampler, and every seed. <b>Which node gets what</b> shows what it found and lets you change it.": "在 ComfyUI 中搭建一个能在那里正常运行的局部重绘工作流：一个加载图片的 Load Image 节点并连接其蒙版输出，或另用一个 Load Image (as Mask) 节点，末尾有一个 Save Image 或 Preview Image 节点。<br> 用 ComfyUI 的 File（或 Workflow）菜单中的 <b>Export (API)</b> 导出，并在上方填写该文件。Datasetup 自带的工作流在它的 <b>workflows</b> 文件夹中：在 ComfyUI 中打开其中一个，即可在它的基础上制作自己的工作流。每次更改工作流后都要重新导出。<br> 无需重命名任何节点。Datasetup 会找到图片的节点、读取蒙版的位置、采样器后面的提示词和负面提示词，以及所有种子。<b>各节点接收什么</b>会显示找到的结果，并可在其中更改。",
+  "Filled by a diffusion model in <b>your own ComfyUI</b>. The result waits for you to keep or discard.": "由<b>你自己的 ComfyUI</b> 中的扩散模型填充。结果会等待你决定保留或放弃。",
+  "What the seed does before each picture": "每张图片之前如何处理种子",
+  "Randomize": "随机",
+  "Fixed": "固定",
+  "Increment": "递增",
+  "Decrement": "递减",
+  "ComfyUI and the workflow": "ComfyUI 和工作流",
+  "Workflow": "工作流",
+  "SDXL (comes with Datasetup)": "SDXL（Datasetup 自带）",
+  "MOSS-Image (comes with Datasetup)": "MOSS-Image（Datasetup 自带）",
+  "File": "文件",
+  "Workflow file": "工作流文件",
+  "Sampler and models": "采样器和模型",
+  "Each is as the workflow has it until you set it here.": "在此设置之前，每一项都沿用工作流中的值。",
+  "Steps": "步数",
+  "CFG": "CFG",
+  "Denoise": "降噪",
+  "Sampler": "采样器",
+  "Scheduler": "调度器"
  },
  "tips": {
   "bOptOpen": "Datasetup 可以获取的所有可选内容的列表，显示这台电脑上已有的部分，并配置你勾选的项目。",
@@ -1105,7 +1121,15 @@
   "gnR_prompt": "接收提示词的文本节点。“自动”会沿采样器的 positive 输入回溯到它的文本。",
   "gnR_negative": "接收负面提示词的文本节点。“自动”会沿采样器的 negative 输入回溯到它的文本。",
   "gnR_seed": "哪个种子在每张图片时获得新的数值。“自动”会更改工作流中的所有种子。",
-  "gnR_result": "取其图片的节点。“自动”取工作流最后生成的图片。"
+  "gnR_result": "取其图片的节点。“自动”取工作流最后生成的图片。",
+  "gnSeed": "下一张图片的种子，或上一张生成图片的种子。种子、提示词、笔迹和设置都相同时，ComfyUI 会再次生成同一张图片。",
+  "gnSeedMode": "每张图片之前如何处理种子：换一个新的随机种子、再用同一个，或加一、减一。它会填入工作流的种子，除非在“各节点接收什么”中设为保留工作流自己的种子。",
+  "gnPreset": "Datasetup 自带的工作流，或你自己从 ComfyUI 导出的文件。自带的工作流在 Datasetup 旁的“workflows”文件夹中。",
+  "gnS_steps": "采样器的步数。留空则沿用工作流的数值（以灰色显示）。",
+  "gnS_cfg": "遵循提示词的强度。留空则沿用工作流的值（以灰色显示）。",
+  "gnS_denoise": "标记位置有多少会重新生成：1 表示完全替换，数值越低保留的原内容越多。留空则沿用工作流的值（以灰色显示）。",
+  "gnS_sampler_name": "采样器，从你的 ComfyUI 提供的列表中选择。",
+  "gnS_scheduler": "调度器，从你的 ComfyUI 提供的列表中选择。"
  },
  "msgs": {
   "about {n} GB": "约 {n} GB",
@@ -2266,6 +2290,11 @@
   "Leave the workflow’s own text": "保留工作流自己的文本",
   "Keep the workflow’s seed": "保留工作流的种子",
   "all {n} seeds": "全部 {n} 个种子",
-  "Automatic: {what}": "自动：{what}"
+  "Automatic: {what}": "自动：{what}",
+  "As in the workflow: {what}": "沿用工作流：{what}",
+  "The model file this node loads, from those your ComfyUI has. The first choice is the one the workflow names.": "此节点加载的模型文件，从你的 ComfyUI 已有的文件中选择。第一项是工作流指定的文件。",
+  "Not in your ComfyUI: {what}": "你的 ComfyUI 中没有：{what}",
+  "Redo the change to the Inpaint strokes that was just undone.": "重做刚刚撤销的对修补笔迹的更改。",
+  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "撤销对修补笔迹的上一次更改。选择其他工具时，“撤销”作用于蒙版。"
  }
 }

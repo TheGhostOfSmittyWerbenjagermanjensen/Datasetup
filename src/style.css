@@ -444,3 +444,5 @@ footer #sMem{all:unset;cursor:pointer;border-radius:4px;padding:0 6px;margin:0 -
 button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc1ff;text-decoration:underline dotted;font-size:var(--fs-n)}
 .hintbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #2c4a78;background:#18233a;border-radius:6px;padding:5px 8px;font-size:var(--fs-n)}
 .hintbar[hidden]{display:none} .hintbar .t{flex:1 1 200px;min-width:0;color:#cfe0ff} .hintbar button{padding:3px 9px;font-size:var(--fs-n)}
+#gnSeedRow{margin:4px 0} #gnSeedRow label.c{flex:1 1 auto;display:flex;gap:6px;align-items:center;min-width:0} #gnSeedRow input{flex:1 1 auto;min-width:0} #gnSeedRow select{flex:0 0 auto}
+#popGen .c.two .row{flex:1 1 auto;min-width:0} #popGen select.bad{border-color:var(--bad)}
