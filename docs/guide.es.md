@@ -968,7 +968,11 @@ recibe qué:
   completo la zona marcada, y los valores más bajos conservan más de lo que había.
 - **Enviar solo la zona alrededor de las marcas**, en la misma sección, está marcada de entrada. ComfyUI recibe
   entonces la parte de la imagen que rodea las marcas, ampliada por el **margen** (160 píxeles de entrada), y el
-  resultado se vuelve a colocar en su sitio. Importa porque un flujo de trabajo suele escalar su imagen al tamaño
+  resultado se vuelve a colocar en su sitio. La parte se hace lo bastante grande para contener un cuadrado de
+  **Enviar al menos un cuadrado de** píxeles de lado (1024 de entrada, el tamaño con el que trabajan SDXL y
+  MOSS-Image) cuando la imagen lo permite, y nunca es más del doble de larga que de alta, de modo que el flujo de
+  trabajo no tiene nada que ampliar ni recibe una tira estrecha. Tras cada imagen, una línea indica cuántos
+  píxeles se enviaron y a qué tamaño trabajó ComfyUI con ellos. Importa porque un flujo de trabajo suele escalar su imagen al tamaño
   con el que trabaja su modelo: enviada entera, una zona marcada pequeña en una imagen grande se rellena a una
   fracción de su tamaño y luego se vuelve a ampliar. Sin marcar, se envía la imagen entera, lo que conviene a un
   relleno que tiene que concordar con cosas alejadas de él. Necesita **Cambiar solo la zona marcada** y el

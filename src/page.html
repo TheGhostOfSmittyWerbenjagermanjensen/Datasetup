@@ -773,6 +773,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <details class="bar" id="gnSet"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Sampler and models</b><span class="hint"></span></summary>
   <label class="c chk"><input type="checkbox" data-k="gnCrop"><span>Send only the area around the marks, so that it is filled at its full size</span></label>
   <label class="c two" id="gnPadRow"><span>Margin around them</span><input type="number" data-k="gnPad" min="0" max="4096" step="8"></label>
+  <label class="c two" id="gnLeastRow"><span>Send at least a square of</span><input type="number" data-k="gnLeast" min="0" max="8192" step="64"></label>
   <div class="note">Each of these is as the workflow has it until you set it here.</div>
   <label class="c two"><span>Steps</span><input type="number" id="gnS_steps" data-set="steps" min="1" max="1000" step="1"></label>
   <label class="c two"><span>CFG</span><input type="number" id="gnS_cfg" data-set="cfg" min="0" max="100" step="0.1"></label>

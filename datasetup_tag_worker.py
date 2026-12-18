@@ -36,7 +36,7 @@ token the server gave it (environment variable DATASETUP_WORKER_TOKEN):
                                picture, another version of it, and a mask -> the picture as a PNG with the marked
                                places taken from the other version. No model is involved.
                                With box=x,y,w,h the other version is of that part of the picture only.
-    POST /cut?pad=160          body: 4 bytes giving the picture's length, the picture, then a mask -> 16 bytes
+    POST /cut?pad=160&least=1024  body: 4 bytes giving the picture's length, the picture, then a mask -> 16 bytes
                                (x, y, width and height of the part around the marked places, widened by `pad`
                                pixels), 4 bytes giving a length, that part of the picture as a PNG, and that part
                                of the mask (white and see-through where marked). No model is involved.
@@ -356,9 +356,12 @@ def erase(image_bytes, mask_bytes, model, grow, level):
     return buf.getvalue()
 
 
-def cut(image_bytes, mask_bytes, pad):
+def cut(image_bytes, mask_bytes, pad, least=0):
     """The part of the picture around its marked places, widened by `pad` pixels on each side, with that part of the
-    mask. For handing only that part to another program, so that it works on it at its full size."""
+    mask. For handing only that part to another program, so that it works on it at its full size.
+    The part is never more than twice as long as it is high, or the other way round, and holds at least as many
+    pixels as a square of `least` a side where the picture is large enough: a program that brings what it gets to
+    the size its model works at would otherwise enlarge a small part several times over, or be given a thin strip."""
     from PIL import Image, ImageOps
     with Image.open(io.BytesIO(image_bytes)) as im:
         im = ImageOps.exif_transpose(im).convert("RGB")
@@ -370,6 +373,18 @@ def cut(image_bytes, mask_bytes, pad):
         m = m.point(lambda v: 255 if v >= 128 else 0)
     box = m.getbbox() or (0, 0, W, H)
     x0, y0, x1, y1 = max(0, box[0] - pad), max(0, box[1] - pad), min(W, box[2] + pad), min(H, box[3] + pad)
+    w, h = float(x1 - x0), float(y1 - y0)
+    w, h = max(w, h / 2.0), max(h, w / 2.0)
+    if w * h < least * least:
+        f = (least * least / (w * h)) ** 0.5
+        w, h = w * f, h * f
+    w, h = min(W, int(round(w))), min(H, int(round(h)))
+    if w > x1 - x0:                                        # widened about the middle, and kept inside the picture
+        x0 = max(0, min(W - w, (x0 + x1 - w) // 2))
+        x1 = x0 + w
+    if h > y1 - y0:
+        y0 = max(0, min(H - h, (y0 + y1 - h) // 2))
+        y1 = y0 + h
     part = m.crop((x0, y0, x1, y1))
     rgba = Image.merge("RGBA", (part, part, part, part.point(lambda v: 255 - v)))
     a, b = io.BytesIO(), io.BytesIO()
@@ -502,7 +517,7 @@ class Handler(BaseHTTPRequestHandler):
                 if size <= 0 or 4 + size >= len(body):
                     return self._text(400, "Send the picture's length, the picture and the mask.")
                 try:
-                    out = cut(body[4:4 + size], body[4 + size:], max(0, min(4096, int(q.get("pad", 160)))))
+                    out = cut(body[4:4 + size], body[4 + size:], max(0, min(4096, int(q.get("pad", 160)))), max(0, min(8192, int(q.get("least", 0)))))
                 except (OSError, SyntaxError) as e:
                     return self._text(415, f"That picture could not be read ({type(e).__name__}).")
                 return self._send(200, out, "application/octet-stream")

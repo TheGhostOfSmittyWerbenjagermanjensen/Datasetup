@@ -2715,7 +2715,7 @@ def comfy_generate(body):
             _comfy["stage"] = "cutting out the marked part"
             tag_start(helper)
             conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=600)
-            conn.request("POST", "/cut?" + urlencode({"pad": max(0, min(4096, int(meta.get("pad") or 0)))}),
+            conn.request("POST", "/cut?" + urlencode({"pad": max(0, min(4096, int(meta.get("pad") or 0))), "least": max(0, min(8192, int(meta.get("least") or 0)))}),
                          body=len(image).to_bytes(4, "big") + image + mask, headers={"X-Worker-Token": _tag["token"]})
             r = conn.getresponse()
             got = r.read()
@@ -2812,7 +2812,8 @@ def comfy_generate(body):
             conn.close()
             if r.status != 200:
                 raise CapError("The result could not be put into the picture: " + out.decode("utf-8", "replace")[:300])
-            return out, ""
+            back = (int.from_bytes(result[16:20], "big"), int.from_bytes(result[20:24], "big")) if result.startswith(PNG_SIG) else None
+            return out, (f"ComfyUI was sent {box[2]} x {box[3]} pixels of the image" + (f" and worked on them at {back[0]} x {back[1]}." if back else ".")) if box else ""
         if not result.startswith(PNG_SIG):
             raise CapError("ComfyUI's picture is not a PNG. Save it as PNG in the workflow, or set up erasing or tagging "
                            "so that Datasetup can convert it.")

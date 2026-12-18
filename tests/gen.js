@@ -94,13 +94,20 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   ok(r[0][0] === 'PNG' && r[0][1].join() === '600,600' && r[0][2].join() === '255,0,255' && r[1][2].join() === r[2][2].join() && has('backups/01_jagged.png'), 'kept: the marked place is ComfyUI’s, brought to the image’s size, and the rest is the image as it was', r);
 
   // ---------------- only the area around the marks
-  await page.evaluate(() => Datasetup.setSetting('gnCrop', true)); await drag([400, 420], [460, 420]); await page.click('#bInpGen'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  await page.evaluate(() => { Datasetup.setSetting('gnCrop', true); Datasetup.setSetting('gnLeast', 0); }); await drag([400, 420], [460, 420]); await page.click('#bInpGen'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
   { const up = Object.keys(SEEN.uploads), im = up.find(n => /datasetup_image_/.test(n)), mk = up.find(n => /datasetup_mask_/.test(n)); fs.writeFileSync('gen_part.png', SEEN.uploads[im]); fs.writeFileSync('gen_partmask.png', SEEN.uploads[mk]);
     r = JSON.parse(cp.execSync(`python3 -c "import json; from PIL import Image; a = Image.open('gen_part.png').convert('RGB'); m = Image.open('gen_partmask.png'); f = Image.open('${D}01_jagged.png').convert('RGB'); print(json.dumps([list(a.size), list(m.size), list(a.getpixel((10, 10))) == list(f.getpixel((235, 255))), list(m.getpixel((195, 175))), list(m.getpixel((5, 5)))]))"`).toString());
     ok(/\.png$/.test(im) && r[0].join() === '375,350' && r[1].join() === '375,350' && r[2] && r[3].join() === '255,255,255,0' && r[4].join() === '0,0,0,255', 'ticked, ComfyUI gets only the part around the marks with 160 pixels on each side (less at the image’s edge), and the mask of that part', r);
+    ok(/ComfyUI was sent 375 x 350 pixels of the image and worked on them at 300 x 300/.test(await text('toast')), 'and a line says how much was sent and at what size ComfyUI worked on it', await text('toast'));
     await page.click('#bInpKeep'); await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.click('#dlgBtns .primary'); await idle(); await settle();
     r = [px(D + '01_jagged.png', 430, 420), px(D + '01_jagged.png', 300, 300), px('gen_before.png', 300, 300), px(D + '01_jagged.png', 170, 120)];
     ok(r[0][1].join() === '600,600' && r[0][2].join() === '255,0,255' && r[1][2].join() === r[2][2].join() && r[3][2].join() === '255,0,255', 'the result is put back where the part was: the marked place is ComfyUI’s, and the rest of the image, inside the part and outside it, is as it was', r); }
+
+  { const py = "import sys, io, importlib.util; sys.argv=['x']; s=importlib.util.spec_from_file_location('w','../datasetup_tag_worker.py'); w=importlib.util.module_from_spec(s)\ntry: s.loader.exec_module(w)\nexcept SystemExit: pass\nfrom PIL import Image, ImageDraw\ndef png(i):\n b=io.BytesIO(); i.save(b,'PNG'); return b.getvalue()\nout=[]\nfor W,H,box in [(2400,1600,(1000,600,1300,800)),(3000,2000,(100,900,2900,1000)),(4000,3000,(3900,2900,3990,2990))]:\n m=Image.new('RGBA',(W,H),(0,0,0,255)); ImageDraw.Draw(m).rectangle(box,fill=(255,255,255,0)); o=w.cut(png(Image.new('RGB',(W,H))),png(m),16,1024); out.append([int.from_bytes(o[i:i+4],'big') for i in (0,4,8,12)])\nprint(out)";
+    fs.writeFileSync('gen_cut.py', py.replace(/\\n/g, '\n')); const got = JSON.parse(cp.execSync('python3 gen_cut.py').toString());
+    ok(got[0][2] * got[0][3] >= 1000 * 1000 && got[0][2] / got[0][3] < 2 && got[0][0] <= 984 && got[0][0] + got[0][2] >= 1316, 'a small marked place is sent with about a megapixel around it, so the workflow has nothing to enlarge', got[0]);
+    ok(got[1][2] / got[1][3] <= 2.01 && got[1][2] / got[1][3] > 1.9 && got[1][0] <= 84 && got[1][0] + got[1][2] >= 2916, 'a long thin strip is sent no more than twice as long as it is high', got[1]);
+    ok(got[2].join() === '2976,1976,1024,1024', 'near a corner the part is moved inside the image, not cut short', got[2]); }
 
   // ---------------- the whole picture, errors, stopping
   await page.evaluate(() => Datasetup.setSetting('gnBlend', false)); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();

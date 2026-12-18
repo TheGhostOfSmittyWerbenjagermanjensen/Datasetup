@@ -880,7 +880,10 @@ Nothing in the workflow needs renaming. Datasetup works out from how the nodes a
   first: 1 replaces the marked place entirely, lower values keep more of what was there.
 - **Send only the area around the marks**, in the same section, is ticked by default. ComfyUI then gets the part
   of the image around the marks, widened by the **margin** (160 pixels to begin with), and the result is put back
-  in its place. This matters because a workflow usually scales its picture to the size its model works at: sent
+  in its place. The part is made large enough to hold a square of **Send at least a square of**
+  pixels a side (1024 to begin with, the size SDXL and MOSS-Image work at) where the image allows, and is never
+  more than twice as long as it is high, so that the workflow has nothing to enlarge and is not handed a thin
+  strip. A line after each picture says how many pixels were sent and at what size ComfyUI worked on them. This matters because a workflow usually scales its picture to the size its model works at: sent
   whole, a small marked place in a large image is filled at a fraction of its size and then enlarged again.
   Unticked, the whole image is sent, which suits a fill that has to agree with things far from it. It needs
   **Change only the marked place** and the helper that erasing and tagging use; without them the whole image
