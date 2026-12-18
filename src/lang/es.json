@@ -656,7 +656,8 @@
   "CFG": "CFG",
   "Denoise": "Denoise",
   "Sampler": "Sampler",
-  "Scheduler": "Scheduler"
+  "Scheduler": "Scheduler",
+  "From selection": "Desde la selección"
  },
  "tips": {
   "bOptOpen": "La lista de todo lo opcional que Datasetup puede descargar, con lo que ya hay en este equipo, para configurar lo que marque.",
@@ -1129,7 +1130,11 @@
   "gnS_cfg": "Con qué fuerza se sigue el prompt. Vacío mantiene el valor del flujo de trabajo, mostrado en gris.",
   "gnS_denoise": "Cuánto de la zona marcada se genera de nuevo: 1 la sustituye por completo, y valores más bajos conservan más de lo que había. Vacío mantiene el valor del flujo de trabajo, mostrado en gris.",
   "gnS_sampler_name": "El sampler, de entre los que ofrece el ComfyUI propio.",
-  "gnS_scheduler": "El scheduler, de entre los que ofrece el ComfyUI propio."
+  "gnS_scheduler": "El scheduler, de entre los que ofrece el ComfyUI propio.",
+  "bInpFromSel": "Convierte la selección en trazos: un rectángulo, un contorno o una zona elegida con SAM. La selección en sí se mantiene.",
+  "bInpBrush": "Pincel: pintar sobre lo que debe desaparecer. El botón derecho quita pintura.",
+  "bInpBox": "Rectángulo: arrastrar de esquina a esquina para marcar un rectángulo. Con el botón derecho, el rectángulo se quita.",
+  "bInpLasso": "Lazo: arrastrar alrededor de una zona; se cierra y se rellena al soltar. Con el botón derecho, la zona se quita."
  },
  "msgs": {
   "about {n} GB": "unos {n} GB",

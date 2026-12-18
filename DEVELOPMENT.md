@@ -163,7 +163,8 @@ Things that are easy to get wrong:
   lists come from ComfyUI's `/object_info/<class>`. The seed is the page's (`gnSeed`, `gnSeedMode`), moved before
   each run. After generating, the strokes stay (`inpTake(…, keep)`), and a run with the same strokes starts from
   `inpPending.genFrom` again. Strokes have their own undo (`inpNote`, `inpStep`), which `undo()` uses while the
-  Inpaint tool is chosen.
+  Inpaint tool is chosen. `S.inpShape` chooses brush, box or lasso (`inpFill` marks a polygon); `inpFromSel` copies
+  the selection's coverage into the strokes.
   `tests/gen.js` runs a stand-in ComfyUI. **It has never been run against a real ComfyUI.**
 - **Tag autocomplete** (`src/js/complete.js`). `TC_BOXES` names the boxes it works in. `tcToken` finds the tag
   being typed (last comma or line break to the caret, with nothing after it in that tag), `tcFind` gathers

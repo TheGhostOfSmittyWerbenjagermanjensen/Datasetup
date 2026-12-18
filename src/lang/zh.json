@@ -656,7 +656,8 @@
   "CFG": "CFG",
   "Denoise": "降噪",
   "Sampler": "采样器",
-  "Scheduler": "调度器"
+  "Scheduler": "调度器",
+  "From selection": "来自选区"
  },
  "tips": {
   "bOptOpen": "Datasetup 可以获取的所有可选内容的列表，显示这台电脑上已有的部分，并配置你勾选的项目。",
@@ -1129,7 +1130,11 @@
   "gnS_cfg": "遵循提示词的强度。留空则沿用工作流的值（以灰色显示）。",
   "gnS_denoise": "标记位置有多少会重新生成：1 表示完全替换，数值越低保留的原内容越多。留空则沿用工作流的值（以灰色显示）。",
   "gnS_sampler_name": "采样器，从你的 ComfyUI 提供的列表中选择。",
-  "gnS_scheduler": "调度器，从你的 ComfyUI 提供的列表中选择。"
+  "gnS_scheduler": "调度器，从你的 ComfyUI 提供的列表中选择。",
+  "bInpFromSel": "把选区变成笔迹：矩形、轮廓或用 SAM 选取的区域都可以。选区本身保留。",
+  "bInpBrush": "画笔：在要去掉的内容上涂抹。右键去掉涂抹。",
+  "bInpBox": "矩形：从一角拖到另一角以标记一个矩形。用右键则去掉该矩形。",
+  "bInpLasso": "套索：围绕一个区域拖动；松开时闭合并填充。用右键则去掉该区域。"
  },
  "msgs": {
   "about {n} GB": "约 {n} GB",

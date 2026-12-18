@@ -29,9 +29,34 @@ function inpStep(d, redo) {
   const was = unpack(e); d.inp = was.length === d.w * d.h ? was.slice() : new Uint8Array(d.w * d.h); let n = 0; for (let i = 0; i < d.inp.length; i++) if (d.inp[i]) n++; d.inpN = n;
   inpDirtyDraw = true; requestDraw(); inpShow(); updateUi();
 }
-function inpDown(p, right, e) { const d = doc; const before = inpLayer(d).slice(); if ((e.shiftKey || straight) && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right, before }; requestDraw(); inpShow(); }
-function inpMove(p) { if (!inpStroke || !doc) return; inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
-function inpUp() { if (inpStroke && doc) { doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpNote(doc, inpStroke.before); } inpStroke = null; inpShow(); }
+/* A box or a closed outline, marked (or taken away) in one go. */
+function inpFill(d, pts, on) {
+  const a = inpLayer(d), W = d.w, H = d.h, v = on ? 255 : 0; let y0 = H, y1 = -1; for (const p of pts) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++) {
+    const yc = y + 0.5, xs = [];
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const A = pts[i], B = pts[j]; if ((A.y <= yc) !== (B.y <= yc)) xs.push(A.x + (yc - A.y) / (B.y - A.y) * (B.x - A.x)); }
+    xs.sort((m, n) => m - n);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.round(xs[k])); x < Math.min(W, Math.round(xs[k + 1])); x++) a[y * W + x] = v;
+  }
+  let n = 0; for (let i = 0; i < a.length; i++) if (a[i]) n++; d.inpN = n; inpDirtyDraw = true;
+}
+/* The selection's area becomes strokes; the selection itself stays. */
+function inpFromSel() {
+  const d = doc; if (!d || !d.sel) return; const a = inpLayer(d), before = a.slice(), c = selectionCov(d); let n = 0;
+  for (let i = 0; i < a.length; i++) { if (c[i] >= 128) a[i] = 255; if (a[i]) n++; }
+  d.inpN = n; inpDirtyDraw = true; inpNote(d, before); requestDraw(); inpShow();
+}
+function inpShapeShow() {
+  for (const b of document.querySelectorAll('#inpShapeSeg button')) { b.classList.toggle('on', b.dataset.shape === S.inpShape); b.setAttribute('aria-pressed', b.dataset.shape === S.inpShape); }
+  const brush = S.inpShape === 'brush'; $('inpSizeRow').style.visibility = brush ? '' : 'hidden'; $('bInpStraight').style.visibility = brush ? '' : 'hidden'; updateCursor();
+}
+function inpDown(p, right, e) { const d = doc; const before = inpLayer(d).slice();
+  if (S.inpShape !== 'brush') { inpStroke = { shape: S.inpShape, x0: p.x, y0: p.y, x: p.x, y: p.y, on: !right, before, pts: [{ x: p.x, y: p.y }] }; requestDraw(); return; }
+  if ((e.shiftKey || straight) && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right, before }; requestDraw(); inpShow(); }
+function inpMove(p) { if (!inpStroke || !doc) return; if (inpStroke.shape) { inpStroke.x = p.x; inpStroke.y = p.y; inpStroke.pts.push({ x: p.x, y: p.y }); return; } inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
+function inpUp() { const q = inpStroke;
+  if (q && doc && q.shape) { if (q.shape === 'box') { if (Math.abs(q.x - q.x0) >= 1 && Math.abs(q.y - q.y0) >= 1) inpFill(doc, [{ x: q.x0, y: q.y0 }, { x: q.x, y: q.y0 }, { x: q.x, y: q.y }, { x: q.x0, y: q.y }], q.on); } else if (q.pts.length > 2) inpFill(doc, q.pts, q.on); inpNote(doc, q.before); requestDraw(); }
+  else if (inpStroke && doc) { doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpNote(doc, inpStroke.before); } inpStroke = null; inpShow(); }
 function inpClear() { if (doc && doc.inp) { const before = doc.inp.slice(); doc.inp.fill(0); inpNote(doc, before); doc.inpN = 0; inpDirtyDraw = true; requestDraw(); inpShow(); } }
 /* The layer as a picture to lay over the image: green where something is marked. */
 function inpDraw(ox, oy, dw, dh) {
@@ -75,7 +100,7 @@ function inpShow() {
   $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
   const d = doc, area = d && (inpAny(d) || d.sel);
   $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? lt('Erase more') : lt('Erase');
-  $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d;
+  $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d; $('bInpFromSel').disabled = !(d && d.sel);
   $('erNote').textContent = !d ? '' : inpAny(d) ? lt('The green strokes will be erased.') : d.sel ? lt('The selection will be erased.') : lt('Paint over what should go, or make a selection.');
   $('inpBar').hidden = !inpPending || ws === 'tags' || (doc && inpPending.rel !== doc.entry.rel);
 }
@@ -248,6 +273,7 @@ function wireInpaint() {
   for (const sel of document.querySelectorAll('#gnRoles select')) sel.onchange = () => gnPost({ roles: { [sel.dataset.role]: sel.value } });
   for (const el of document.querySelectorAll('#gnSet [data-set]')) el.onchange = () => gnPost({ set: { [el.dataset.set]: el.value } });
   $('gnPreset').onchange = () => { $('gnFileRow').hidden = !!$('gnPreset').value; gnUse(); };
+  $('bInpFromSel').onclick = inpFromSel; for (const b of document.querySelectorAll('#inpShapeSeg button')) b.onclick = () => setSetting('inpShape', b.dataset.shape); inpShapeShow();
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
   $('bGenStop').onclick = async () => { $('bGenStop').disabled = true; try { await api('/api/comfy/stop', { method: 'POST' }); } catch (e) {} };
   $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };

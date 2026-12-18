@@ -64,6 +64,27 @@ print(json.dumps({'size': list(B.size), 'format': B.format, 'mode': B.mode, 'ins
     ok(c0 === 0 && c1 === m2 && await page.evaluate(() => Datasetup.doc.undo.length) === 0, 'Clear strokes can be undone too, and none of this touches the mask’s own history', [c0, c1]);
     await page.click('#bInpClear'); await settle(); }
 
+  // ---------------- a box, a lasso, and strokes from the selection
+  { await page.click('#bInpClear').catch(() => {}); await settle(); const at = (x, y) => page.evaluate(([x, y]) => Datasetup.doc.inp[y * Datasetup.doc.w + x], [x, y]);
+    await page.click('#bInpBox'); await settle();
+    ok(await page.evaluate(() => Datasetup.S.inpShape === 'box' && document.getElementById('bInpBox').classList.contains('on') && document.getElementById('inpSizeRow').style.visibility === 'hidden' && document.getElementById('bInpStraight').style.visibility === 'hidden' && document.getElementById('view').style.cursor === 'crosshair'),
+      'Box is chosen on the bar; Size and Straight lines, which are the brush’s, are out of sight');
+    const top = await page.evaluate(() => document.getElementById('bInpErase').getBoundingClientRect().left);
+    await drag([100, 100], [200, 160]); const n1 = await marked();
+    ok(n1 === 100 * 60 && await at(150, 130) === 255 && await at(205, 130) === 0 && await at(150, 165) === 0, 'dragging marks exactly the rectangle', n1);
+    await drag([150, 90], [250, 170], 'right'); const n2 = await marked(); ok(n2 === 50 * 60 && await at(175, 130) === 0 && await at(120, 130) === 255, 'with the right button the rectangle is taken away', n2);
+    await page.keyboard.press('Control+z'); await settle(); ok(await marked() === n1, 'each box is one step for Undo');
+    await page.click('#bInpLasso'); await settle(); { let [x, y] = await scr(300, 300); await page.mouse.move(x, y); await page.mouse.down(); for (const q of [[400, 300], [400, 400], [300, 400]]) { [x, y] = await scr(...q); await page.mouse.move(x, y, { steps: 6 }); } await page.mouse.up(); await settle(); }
+    const n3 = await marked() - n1; ok(Math.abs(n3 - 10000) < 500 && await at(350, 350) === 255 && await at(420, 350) === 0, 'a lasso dragged around an area closes and fills it', n3);
+    await page.click('#bInpClear'); await settle(); ok(await page.evaluate(() => document.getElementById('bInpFromSel').disabled), 'From selection is greyed out with nothing selected');
+    await page.evaluate(() => { Datasetup.setSetting('selMode', 'rect'); Datasetup.setTool('select'); }); await settle(); await drag([50, 50], [150, 120]); await page.evaluate(() => Datasetup.setTool('inpaint')); await settle();
+    const before = await page.evaluate(() => [!!Datasetup.doc.sel, document.getElementById('bInpFromSel').disabled]); await page.click('#bInpFromSel'); await settle(); const n4 = await marked();
+    ok(before[0] && !before[1] && Math.abs(n4 - 7000) < 300 && await at(100, 85) === 255 && await page.evaluate(() => !!Datasetup.doc.sel), 'with a selection, From selection turns it into strokes and leaves the selection', [before, n4]);
+    await page.click('#bUndo'); await settle(); ok(await marked() === 0, 'and that is one step for Undo too');
+    await page.click('#bInpBrush'); await settle(); await page.keyboard.press('Escape'); await settle();
+    ok(await page.evaluate(() => document.getElementById('inpSizeRow').style.visibility === '' && document.getElementById('view').style.cursor === 'none') && Math.abs(await page.evaluate(() => document.getElementById('bInpErase').getBoundingClientRect().left) - top) < 1, 'back on Brush, its controls return, and the buttons after them never moved');
+    r = await page.evaluate(() => ['bInpBrush', 'bInpBox', 'bInpLasso', 'bInpFromSel'].filter(id => !document.getElementById(id).title)); ok(r.length === 0, 'each has a description', r); }
+
   // ---------------- erasing what the strokes cover
   await drag([120, 120], [220, 120]); await page.click('#bInpErase'); await idle(); await settle();
   ok(calls === 1 && await bar() && await marked() === 0 && !fs.readFileSync(D + '01_jagged.png').equals(Buffer.alloc(0)) && fs.readFileSync(D + '01_jagged.png').equals(fs.readFileSync('inp_before.png')), 'Erase shows the result with a bar to keep or discard it; nothing is written and the strokes are used up');

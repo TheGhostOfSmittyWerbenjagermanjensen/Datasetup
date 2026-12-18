@@ -579,10 +579,11 @@ button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc
     <label class="c chk"><input type="checkbox" data-k="samHoles"><span>Fill holes</span></label>
   </div>
   <div class="og" data-for="inpaint">
-    <label class="c"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
+    <span class="seg" id="inpShapeSeg"><button id="bInpBrush" class="ic on" data-shape="brush"><svg viewBox="0 0 24 24"><path d="M4 20c2 0 4-1 4-4 0-1.500 1-3 3-3s3 1.500 3 3c0 3-4 4-10 4z"/> <path d="m12.500 11.500 6.500-7.500 2 2-7.500 6.500"/></svg></button><button id="bInpBox" class="ic" data-shape="box"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 2.500"/></svg></button><button id="bInpLasso" class="ic" data-shape="lasso"><svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 2.500 9 6s-4 6-9 6-9-2.500-9-6 4-6 9-6z" stroke-dasharray="3 2.500"/> <path d="M7 15c-1.500 1-1.500 3 0 3s2-1 1-2c2 0 3 2 2 4"/></svg></button></span>
+    <label class="c" id="inpSizeRow"><span>Size</span><input type="range" data-k="inpSize" min="1" max="600" step="1"><input type="number" data-k="inpSize" min="1" max="2000" step="1"></label>
     <label class="c"><span>Grow</span><input type="number" data-k="inpGrow" min="0" max="64" step="1"></label>
     <button id="bInpStraight" class="ic straight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5"/> <circle cx="5" cy="19" r="2"/> <circle cx="19" cy="5" r="2"/></svg></button>
-    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button>
+    <button id="bInpErase" class="primary">Erase</button><button id="bInpGen">Generate</button><button id="bInpClear">Clear strokes</button><button id="bInpFromSel">From selection</button>
     <span id="erNote" class="note"></span>
     <span id="erState" class="note"><span class="dot"></span>Checking…</span>
     <button id="bErEject" class="ic eject" data-which="tagger" disabled><svg viewBox="0 0 24 24"><path d="M12 5 5 14h14z"/> <path d="M5 19h14"/></svg></button>
@@ -1287,7 +1288,7 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, gnPrompt: '', gnNeg: '', gnSeed: 0, gnSeedMode: 'random', gnBlend: true, gnRemoteOk: '',
+  maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, inpShape: 'brush', gnPrompt: '', gnNeg: '', gnSeed: 0, gnSeedMode: 'random', gnBlend: true, gnRemoteOk: '',
   tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab|Enter', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
@@ -1385,6 +1386,7 @@ function resetAll(factory) {
 }
 function onSetting(k) {
   if (k === 'size' || k === 'soft') brushLut = null;
+  if (k === 'inpShape' && typeof inpShapeShow === 'function' && $('bInpStraight')) inpShapeShow();
   if (k.startsWith('view')) { rebuildOverlay(); }
   if (k === 'maxSteps' || k === 'memMB') enforceBudget();
   if (k === 'viewMode') showEye();
@@ -2317,7 +2319,13 @@ function draw() {
     const x = ox + q.x * scale, y = oy + q.y * scale;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;
   }
-  if (pointer.inside && tool === 'inpaint' && !panning) {
+  if (tool === 'inpaint' && inpStroke && inpStroke.shape) {             // a box or a lasso being dragged
+    const q = inpStroke; ctx.lineWidth = 1.5; ctx.setLineDash(q.shape === 'box' ? [5, 4] : []); ctx.strokeStyle = q.on ? '#3fe88a' : '#ff8a8a'; ctx.beginPath();
+    if (q.shape === 'box') ctx.rect(ox + Math.min(q.x0, q.x) * scale, oy + Math.min(q.y0, q.y) * scale, Math.abs(q.x - q.x0) * scale, Math.abs(q.y - q.y0) * scale);
+    else q.pts.forEach((p, i) => i ? ctx.lineTo(ox + p.x * scale, oy + p.y * scale) : ctx.moveTo(ox + p.x * scale, oy + p.y * scale));
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  if (pointer.inside && tool === 'inpaint' && S.inpShape === 'brush' && !panning) {
     const r = S.inpSize / 2 * scale; ctx.lineWidth = 1;
     ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 1, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = '#3fe88a'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, 6.2832); ctx.stroke();
@@ -3282,9 +3290,34 @@ function inpStep(d, redo) {
   const was = unpack(e); d.inp = was.length === d.w * d.h ? was.slice() : new Uint8Array(d.w * d.h); let n = 0; for (let i = 0; i < d.inp.length; i++) if (d.inp[i]) n++; d.inpN = n;
   inpDirtyDraw = true; requestDraw(); inpShow(); updateUi();
 }
-function inpDown(p, right, e) { const d = doc; const before = inpLayer(d).slice(); if ((e.shiftKey || straight) && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right, before }; requestDraw(); inpShow(); }
-function inpMove(p) { if (!inpStroke || !doc) return; inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
-function inpUp() { if (inpStroke && doc) { doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpNote(doc, inpStroke.before); } inpStroke = null; inpShow(); }
+/* A box or a closed outline, marked (or taken away) in one go. */
+function inpFill(d, pts, on) {
+  const a = inpLayer(d), W = d.w, H = d.h, v = on ? 255 : 0; let y0 = H, y1 = -1; for (const p of pts) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++) {
+    const yc = y + 0.5, xs = [];
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const A = pts[i], B = pts[j]; if ((A.y <= yc) !== (B.y <= yc)) xs.push(A.x + (yc - A.y) / (B.y - A.y) * (B.x - A.x)); }
+    xs.sort((m, n) => m - n);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.round(xs[k])); x < Math.min(W, Math.round(xs[k + 1])); x++) a[y * W + x] = v;
+  }
+  let n = 0; for (let i = 0; i < a.length; i++) if (a[i]) n++; d.inpN = n; inpDirtyDraw = true;
+}
+/* The selection's area becomes strokes; the selection itself stays. */
+function inpFromSel() {
+  const d = doc; if (!d || !d.sel) return; const a = inpLayer(d), before = a.slice(), c = selectionCov(d); let n = 0;
+  for (let i = 0; i < a.length; i++) { if (c[i] >= 128) a[i] = 255; if (a[i]) n++; }
+  d.inpN = n; inpDirtyDraw = true; inpNote(d, before); requestDraw(); inpShow();
+}
+function inpShapeShow() {
+  for (const b of document.querySelectorAll('#inpShapeSeg button')) { b.classList.toggle('on', b.dataset.shape === S.inpShape); b.setAttribute('aria-pressed', b.dataset.shape === S.inpShape); }
+  const brush = S.inpShape === 'brush'; $('inpSizeRow').style.visibility = brush ? '' : 'hidden'; $('bInpStraight').style.visibility = brush ? '' : 'hidden'; updateCursor();
+}
+function inpDown(p, right, e) { const d = doc; const before = inpLayer(d).slice();
+  if (S.inpShape !== 'brush') { inpStroke = { shape: S.inpShape, x0: p.x, y0: p.y, x: p.x, y: p.y, on: !right, before, pts: [{ x: p.x, y: p.y }] }; requestDraw(); return; }
+  if ((e.shiftKey || straight) && d.inpLast) inpLine(d, d.inpLast.x, d.inpLast.y, p.x, p.y, !right); else inpDab(d, p.x, p.y, !right); inpStroke = { x: p.x, y: p.y, on: !right, before }; requestDraw(); inpShow(); }
+function inpMove(p) { if (!inpStroke || !doc) return; if (inpStroke.shape) { inpStroke.x = p.x; inpStroke.y = p.y; inpStroke.pts.push({ x: p.x, y: p.y }); return; } inpLine(doc, inpStroke.x, inpStroke.y, p.x, p.y, inpStroke.on); inpStroke.x = p.x; inpStroke.y = p.y; }
+function inpUp() { const q = inpStroke;
+  if (q && doc && q.shape) { if (q.shape === 'box') { if (Math.abs(q.x - q.x0) >= 1 && Math.abs(q.y - q.y0) >= 1) inpFill(doc, [{ x: q.x0, y: q.y0 }, { x: q.x, y: q.y0 }, { x: q.x, y: q.y }, { x: q.x0, y: q.y }], q.on); } else if (q.pts.length > 2) inpFill(doc, q.pts, q.on); inpNote(doc, q.before); requestDraw(); }
+  else if (inpStroke && doc) { doc.inpLast = { x: inpStroke.x, y: inpStroke.y }; inpNote(doc, inpStroke.before); } inpStroke = null; inpShow(); }
 function inpClear() { if (doc && doc.inp) { const before = doc.inp.slice(); doc.inp.fill(0); inpNote(doc, before); doc.inpN = 0; inpDirtyDraw = true; requestDraw(); inpShow(); } }
 /* The layer as a picture to lay over the image: green where something is marked. */
 function inpDraw(ox, oy, dw, dh) {
@@ -3328,7 +3361,7 @@ function inpShow() {
   $('bErRemove').style.display = MS && j && j.model && !j.fixed && !job.running ? '' : 'none';
   const d = doc, area = d && (inpAny(d) || d.sel);
   $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? lt('Erase more') : lt('Erase');
-  $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d;
+  $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d; $('bInpFromSel').disabled = !(d && d.sel);
   $('erNote').textContent = !d ? '' : inpAny(d) ? lt('The green strokes will be erased.') : d.sel ? lt('The selection will be erased.') : lt('Paint over what should go, or make a selection.');
   $('inpBar').hidden = !inpPending || ws === 'tags' || (doc && inpPending.rel !== doc.entry.rel);
 }
@@ -3501,6 +3534,7 @@ function wireInpaint() {
   for (const sel of document.querySelectorAll('#gnRoles select')) sel.onchange = () => gnPost({ roles: { [sel.dataset.role]: sel.value } });
   for (const el of document.querySelectorAll('#gnSet [data-set]')) el.onchange = () => gnPost({ set: { [el.dataset.set]: el.value } });
   $('gnPreset').onchange = () => { $('gnFileRow').hidden = !!$('gnPreset').value; gnUse(); };
+  $('bInpFromSel').onclick = inpFromSel; for (const b of document.querySelectorAll('#inpShapeSeg button')) b.onclick = () => setSetting('inpShape', b.dataset.shape); inpShapeShow();
   $('bInpGen').onclick = openGen; $('bGnGo').onclick = inpGenerate; $('bGnUse').onclick = gnUse;
   $('bGenStop').onclick = async () => { $('bGenStop').disabled = true; try { await api('/api/comfy/stop', { method: 'POST' }); } catch (e) {} };
   $('bGnFile').onclick = async () => { try { const j = await erApi('/api/pick?what=workflow&start=', 'POST'); if (j.path) { $('gnFile').value = j.path; gnTyped = true; } else if (j.unavailable) toast(lt('No file window could be shown here. Type or paste the path instead.')); } catch (e) { toast(lt('Type or paste the path instead.')); } };
@@ -3766,9 +3800,9 @@ async function samClick(x, y, remove, more) {
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
   fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'fillSolid', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
-  inpaint: ['inpSize', 'inpGrow'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
+  inpaint: ['inpSize', 'inpGrow', 'inpShape'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
 /* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
-function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || tool === 'inpaint') ? 'none' : 'crosshair'; }
+function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || (tool === 'inpaint' && S.inpShape === 'brush')) ? 'none' : 'crosshair'; }
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t; if (typeof updateUi === 'function' && typeof state !== 'undefined') { try { updateUi(); } catch (e) {} }
@@ -8658,7 +8692,8 @@ const TIPS = {
   tcSpaces: 'Tags from a list are stored with underscores. Ticked, long_hair is written “long hair”; faces such as ^_^ keep their underscores. Tags from your own dataset are always written as your dataset has them.',
   inpSize: 'Width of the Inpaint brush, in mask pixels.', inpGrow: 'How far the erased area reaches beyond what you marked, in image pixels, to take in the soft rim of a watermark or of text.',
   bInpErase: 'Fill in what the green strokes cover (or, with none, the selection). The result is only shown until you keep it.',
-  bInpClear: 'Take away every green stroke on this image.',
+  bInpClear: 'Take away every green stroke on this image.', bInpFromSel: 'Turn the selection into strokes: a box, an outline or an area picked with SAM. The selection itself stays.',
+  bInpBrush: 'Brush: paint over what should go. The right button takes paint away.', bInpBox: 'Box: drag from corner to corner to mark a rectangle. With the right button, the rectangle is taken away.', bInpLasso: 'Lasso: drag around an area; it is closed and filled when you let go. With the right button, the area is taken away.',
   bInpGen: 'Fill the marked place with something a diffusion model makes, through your own ComfyUI. Opens a panel for the prompt and for ComfyUI’s address and workflow.',
   gnPrompt: 'What should appear in the marked place. It goes into the workflow’s prompt node, which “Which node gets what” names.', gnNeg: 'Goes into the workflow’s negative prompt node, if it has one.',
   gnBlend: 'Ticked, only the marked place (and a few pixels around it) is taken from ComfyUI’s picture, and the rest of the image stays exactly as it was. Unticked, the whole picture is ComfyUI’s. Needs erasing or tagging to be set up.',

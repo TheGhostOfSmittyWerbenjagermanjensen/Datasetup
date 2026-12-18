@@ -91,7 +91,13 @@ function draw() {
     const x = ox + q.x * scale, y = oy + q.y * scale;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = q.l ? '#62d48a' : '#ff6b6b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 1;
   }
-  if (pointer.inside && tool === 'inpaint' && !panning) {
+  if (tool === 'inpaint' && inpStroke && inpStroke.shape) {             // a box or a lasso being dragged
+    const q = inpStroke; ctx.lineWidth = 1.5; ctx.setLineDash(q.shape === 'box' ? [5, 4] : []); ctx.strokeStyle = q.on ? '#3fe88a' : '#ff8a8a'; ctx.beginPath();
+    if (q.shape === 'box') ctx.rect(ox + Math.min(q.x0, q.x) * scale, oy + Math.min(q.y0, q.y) * scale, Math.abs(q.x - q.x0) * scale, Math.abs(q.y - q.y0) * scale);
+    else q.pts.forEach((p, i) => i ? ctx.lineTo(ox + p.x * scale, oy + p.y * scale) : ctx.moveTo(ox + p.x * scale, oy + p.y * scale));
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  if (pointer.inside && tool === 'inpaint' && S.inpShape === 'brush' && !panning) {
     const r = S.inpSize / 2 * scale; ctx.lineWidth = 1;
     ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 1, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = '#3fe88a'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, 6.2832); ctx.stroke();

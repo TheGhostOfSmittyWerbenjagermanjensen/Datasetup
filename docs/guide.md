@@ -816,8 +816,11 @@ filling. It needs Datasetup to be started through its server.
 - **Marking what should go.** Choose the **Inpaint** tool (I) and paint over it. The strokes are green and sit
   on a layer of their own: they are not the mask and are not saved. Right-click takes paint away; Shift-click, or
   the **Straight lines** button, draws a straight line from the last point; **Clear strokes** empties the layer.
-  The brush's size follows 1 / 2 and Alt+wheel or Ctrl+wheel, as the mask brush's does. While the Inpaint tool is
-  chosen, **Undo** and **Redo** work on the strokes, one stroke or clearing at a time, and leave the mask alone.
+  The first three buttons on the bar choose how to mark: **Brush**, **Box** (drag a rectangle) or **Lasso** (drag
+  around an area, which is closed and filled when you let go); with the right button each takes its shape away.
+  **From selection** turns the current selection into strokes, so an outline, a curve or an area picked with SAM
+  can be used and then added to. The brush's size follows 1 / 2 and Alt+wheel or Ctrl+wheel, as the mask brush's does. While the Inpaint tool is
+  chosen, **Undo** and **Redo** work on the strokes, one stroke, shape or clearing at a time, and leave the mask alone.
   Without any strokes, the **selection** is what gets erased, so a box, an outline or an area picked with SAM
   works too.
 - **Erase** (on the Inpaint tool's bar, or Shift+I from any tool) fills the marked places. The first time takes

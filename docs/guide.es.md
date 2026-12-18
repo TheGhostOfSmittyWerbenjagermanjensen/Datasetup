@@ -893,9 +893,14 @@ llamado LaMa. Requiere que Datasetup se inicie a través de su servidor.
 - **Marcar lo que debe desaparecer.** Elegir la herramienta **Retocar** (I) y pintar encima. Los trazos son
   verdes y están en una capa propia: no son la máscara y no se guardan. El clic
   derecho quita pintura; Shift + clic, o el botón **Líneas rectas**, traza una línea recta desde el último punto;
-  **Quitar trazos** vacía la capa. El tamaño del pincel sigue a 1 / 2 y a Alt+rueda o Ctrl+rueda, igual que el
+  **Quitar trazos** vacía la capa.
+  Los tres primeros botones de la barra eligen cómo marcar: **Pincel**, **Rectángulo** (arrastrar un rectángulo) o
+  **Lazo** (arrastrar alrededor de una zona, que se cierra y se rellena al soltar); con el botón derecho, cada uno
+  quita su forma. **Desde la selección** convierte la selección actual en trazos, de modo que un contorno, una
+  curva o una zona elegida con SAM se pueden usar y después ampliar.
+  El tamaño del pincel sigue a 1 / 2 y a Alt+rueda o Ctrl+rueda, igual que el
   del pincel de la máscara. Mientras está elegida la herramienta Retocar, **Deshacer** y **Rehacer** actúan sobre
-  los trazos, un trazo o un vaciado cada vez, y no tocan la máscara.
+  los trazos, un trazo, una forma o un vaciado cada vez, y no tocan la máscara.
   Si no hay ningún trazo, lo que se borra es la **selección**, así que también sirve un rectángulo, un
   contorno o una zona elegida con SAM.
 - **Borrar** (en la barra de la herramienta Retocar, o Shift+I desde cualquier herramienta) rellena los lugares

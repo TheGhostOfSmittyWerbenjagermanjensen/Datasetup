@@ -2,9 +2,9 @@
 /* ============================================================ tools and pointer */
 const TOOL_KEYS = { brush: ['size', 'soft', 'strength', 'grey', 'blend'], eraser: ['size', 'soft', 'strength', 'grey', 'blend'],
   fill: ['fillThr', 'fillSrc', 'fillFeather', 'fillContig', 'fillTransp', 'fillStop', 'fillSolid', 'grey', 'strength'], sam: ['samInc', 'samExc', 'samThr', 'samMode', 'samConnected', 'samGap', 'samStop', 'samHoles'],
-  inpaint: ['inpSize', 'inpGrow'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
+  inpaint: ['inpSize', 'inpGrow', 'inpShape'], select: ['selMode'], lasso: ['lassoMode', 'lassoAA', 'lassoFeather', 'grey', 'strength'], pan: [] };
 /* The brush and eraser draw their own ring in place of the pointer, but only once there is an image to draw on. */
-function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || tool === 'inpaint') ? 'none' : 'crosshair'; }
+function updateCursor() { canvas.style.cursor = !doc ? 'default' : tool === 'pan' ? 'grab' : (tool === 'brush' || tool === 'eraser' || (tool === 'inpaint' && S.inpShape === 'brush')) ? 'none' : 'crosshair'; }
 function setTool(t) {
   if (t !== tool) cancelLasso();
   tool = t; if (typeof updateUi === 'function' && typeof state !== 'undefined') { try { updateUi(); } catch (e) {} }
