@@ -295,7 +295,7 @@ Datasetup 第一次通过服务器启动时，会打开一个**可选功能**列
 - **擦除**用 LaMa 模型填补标记的位置。第一次使用时，Datasetup 会先询问，然后下载该模型（208 MB）；
   如果打标器的 Python 环境还不存在，还会为它创建一个小的 Python 环境。它擅长处理天空、墙壁和布料这类
   简单的周边环境。
-- **生成** 把标记的位置发送给你自己的 ComfyUI，连同提示词和你在那里搭建的工作流，用于 LaMa 处理不了的情况。Datasetup 自带用于 SDXL 和 MOSS-Image 的工作流，种子、采样器的各项数值和模型文件都可以在 Datasetup 中设置。
+- **生成** 把标记的位置发送给你自己的 ComfyUI，连同提示词和你在那里搭建的工作流，用于 LaMa 处理不了的情况。Datasetup 自带用于 SDXL、MOSS-Image 和 Anima 的工作流，其中三个用于 LanPaint 采样器，种子、采样器的各项数值和模型文件都可以在 Datasetup 中设置。
 - 在你点击**保留**之前，**不会写入任何内容**；原图会放入备份。
 
 详见指南：[擦除](docs/guide.zh.md#从图像中擦除修补)和[通过 ComfyUI 生成](docs/guide.zh.md#在标记区域生成通过-comfyui)。

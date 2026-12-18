@@ -660,7 +660,10 @@
   "Each of these is as the workflow has it until you set it here.": "ここで設定するまでは、それぞれワークフローの値のままです。",
   "Send only the area around the marks, so that it is filled at its full size": "マークの周辺だけを送り、本来の大きさで埋める",
   "Margin around them": "マークの周りの余白",
-  "Send at least a square of": "最低でもこの一辺の正方形分を送る"
+  "Send at least a square of": "最低でもこの一辺の正方形分を送る",
+  "SDXL with LanPaint (needs LanPaint)": "SDXL + LanPaint（LanPaint が必要）",
+  "MOSS-Image with LanPaint (needs LanPaint)": "MOSS-Image + LanPaint（LanPaint が必要）",
+  "Anima with LanPaint (needs LanPaint)": "Anima + LanPaint（LanPaint が必要）"
  },
  "tips": {
   "bOptOpen": "Datasetup が取得できるオプションの一覧です。このコンピューターにすでにあるものを示し、チェックしたものをセットアップします。",
@@ -1140,7 +1143,8 @@
   "bInpLasso": "なげなわ: 領域の周りをドラッグします。ボタンを放すと閉じて塗りつぶされます。右ボタンでは、その領域を取り除きます。",
   "gnCrop": "チェックを入れると、ComfyUI にはマークの周辺部分だけが送られ、結果は元の位置に戻されます。画像を縮小拡大するワークフローでも、その部分を本来の大きさで処理できます。そうしないと、大きな画像の中の小さなマーク箇所は、何分の一かの大きさで埋められてしまいます。チェックを外すと、画像全体を送ります。「マークした箇所だけを変更」が必要で、消去またはタグ付けがセットアップされている必要があります。",
   "gnPad": "マークの周りの画像を、各辺で何ピクセル分いっしょに送るかです。埋める箇所の周囲をモデルが見られるようにします。大きくすると画像のより広い範囲を見せられ、小さくすると、マークした箇所にモデルの解像度をより多く割り当てられます。",
-  "gnLeast": "送る部分は、画像が十分大きければ、この一辺の正方形と同じ数以上のピクセルを含み、縦横の一方がもう一方の 2 倍を超えることはありません。モデルが扱う大きさに合わせてください。SDXL と MOSS-Image では 1024 です。こうすると、ワークフローが拡大する必要がなくなり、モデルはその箇所を実際の縮尺で、十分な周囲とともに見られます。0 にすると、マークとその余白だけを送ります。"
+  "gnLeast": "送る部分は、画像が十分大きければ、この一辺の正方形と同じ数以上のピクセルを含み、縦横の一方がもう一方の 2 倍を超えることはありません。モデルが扱う大きさに合わせてください。SDXL と MOSS-Image では 1024 です。こうすると、ワークフローが拡大する必要がなくなり、モデルはその箇所を実際の縮尺で、十分な周囲とともに見られます。0 にすると、マークとその余白だけを送ります。",
+  "bOptClose": "この一覧を閉じます。下のチェックボックスにチェックを入れないかぎり、次に Datasetup を起動したときにまた開きます。"
  },
  "msgs": {
   "about {n} GB": "約 {n} GB",
@@ -2306,6 +2310,7 @@
   "The model file this node loads, from those your ComfyUI has. The first choice is the one the workflow names.": "このノードが読み込むモデルファイルです。ご自身の ComfyUI にあるものから選びます。最初の選択肢は、ワークフローが指定しているものです。",
   "Not in your ComfyUI: {what}": "ComfyUI にありません: {what}",
   "Redo the change to the Inpaint strokes that was just undone.": "直前に元に戻したインペイントのストロークの変更をやり直します。",
-  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "インペイントのストロークへの直前の変更を元に戻します。別のツールを選んでいるときは、「元に戻す」はマスクに作用します。"
+  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "インペイントのストロークへの直前の変更を元に戻します。別のツールを選んでいるときは、「元に戻す」はマスクに作用します。",
+  "The strokes are kept, and out of sight while the result waits.": "ストロークは保持されており、結果が保留されている間は表示されません。"
  }
 }

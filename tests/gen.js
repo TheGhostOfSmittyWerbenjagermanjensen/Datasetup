@@ -29,7 +29,7 @@ const fake = http.createServer((req, res) => {
       return json({ [id]: { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: 'out.png', subfolder: '', type: 'output' }] }, 8: { images: [{ filename: 'other.png', subfolder: '', type: 'temp' }] } } } });
     }
     if (u.pathname === '/view') { SEEN.view = u.searchParams.get('filename'); res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(fs.readFileSync('gen_out.png')); }
-    if (u.pathname.startsWith('/object_info/')) { const cls = decodeURIComponent(u.pathname.split('/')[2]); SEEN.info = (SEEN.info || 0) + 1;
+    if (u.pathname.startsWith('/object_info/')) { const cls = decodeURIComponent(u.pathname.split('/')[2]); SEEN.info = (SEEN.info || 0) + 1; if (/^LanPaint/.test(cls) && !SEEN.lanpaint) return json({});
       return json({ [cls]: { input: { required: cls === 'KSampler' ? { sampler_name: [['euler', 'dpmpp_2m', 'er_sde'], {}], scheduler: ['COMBO', { options: ['simple', 'karras'] }] } : cls === 'CheckpointLoaderSimple' ? { ckpt_name: [['mine_xl.safetensors', 'other.safetensors', 'x.safetensors'], {}] } : {} } } }); }
     if (u.pathname === '/interrupt') { SEEN.interrupts++; return json({}); }
     json({});
@@ -110,7 +110,7 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
     ok(got[2].join() === '2976,1976,1024,1024', 'near a corner the part is moved inside the image, not cut short', got[2]); }
 
   // ---------------- the whole picture, errors, stopping
-  await page.evaluate(() => Datasetup.setSetting('gnBlend', false)); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
+  await page.evaluate(() => { Datasetup.setSetting('gnBlend', false); Datasetup.setSetting('gnLeast', 1024); }); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
   ok(/is 300 x 300 and the image is 600 x 600/.test(await text('toast')) && await page.evaluate(() => Datasetup.inpPending === null), 'with “only the marked place” unticked, a picture of another size is refused with the reason', await text('toast'));
   await page.evaluate(() => Datasetup.setSetting('gnBlend', true)); await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'fail'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change'))); await page.click('#bGnGo'); await finished(); await settle();
   ok(/ComfyUI answered 400/.test(await text('toast')) && /node 3 \(KSampler\): Value not in list sampler_name/.test(await text('toast')), 'what ComfyUI objects to in the workflow is passed on', await text('toast'));
@@ -157,18 +157,23 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   const last = () => SEEN.prompts[SEEN.prompts.length - 1].prompt, marks = () => page.evaluate(() => Datasetup.doc.inpN);
   { const k = last()[30].inputs, up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n));
     ok(last()[1].inputs.ckpt_name === 'mine_xl.safetensors' && k.steps === 12 && k.denoise === 0.55 && k.sampler_name === 'euler' && k.cfg === 7 && k.scheduler === 'karras' && k.seed === 4242, 'the chosen file, the values set in the panel and the fixed seed go out; what was left empty stays the workflow’s', k);
-    SEEN.first = SEEN.uploads[up]; ok(await marks() > 0 && await page.evaluate(() => !document.getElementById('inpBar').hidden) && SEEN.first.length > 100, 'after generating, the strokes are still there, and the result waits'); }
+    SEEN.first = SEEN.uploads[up]; ok(await marks() > 0 && await page.evaluate(() => !document.getElementById('inpBar').hidden && Datasetup.inpPending.hide === true) && /out of sight/.test(await text('erNote')) && SEEN.first.length > 100, 'after generating, the strokes are kept but not drawn over the result that waits'); }
   await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'up'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
   { const up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n));
     ok(last()[30].inputs.seed === 4243 && await page.evaluate(() => Datasetup.S.gnSeed) === 4243 && /\.png$/.test(up) && SEEN.uploads[up].equals(SEEN.first) && await page.evaluate(() => Datasetup.inpPending.n) === 2,
       'another try with the same strokes starts from the same picture again, not from the last result; Increment raised the seed by one and the box shows it', [last()[30].inputs.seed, up]); }
-  await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'random'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
+  await page.keyboard.press('Escape'); await settle(); await drag([300, 500], [340, 500]); ok(await page.evaluate(() => Datasetup.inpPending.hide === false), 'adding a stroke brings the strokes back into view');
+  await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'random'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  { const up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n)); ok(SEEN.uploads[up].equals(SEEN.first), 'with the strokes changed, the next try still starts from the picture as it was, not from the result that was not kept'); }
   ok(last()[30].inputs.seed !== 4243 && last()[30].inputs.seed === await page.evaluate(() => Datasetup.S.gnSeed), 'Randomize sends a new seed and shows which', last()[30].inputs.seed);
-  await page.keyboard.press('Control+z'); await settle(); ok(await marks() === 0 || await marks() < 3000, 'Undo still works on the strokes while a result waits', await marks());
+  { const m0 = await marks(); await page.keyboard.press('Control+z'); await settle(); ok(await marks() < m0, 'Undo still works on the strokes while a result waits', [m0, await marks()]); }
   await page.click('#bInpDiscard'); await settle(); await page.click('#bInpGen'); await settle();
   r = await page.evaluate(() => ['gnSeed', 'gnSeedMode', 'gnPreset', 'gnS_steps', 'gnS_cfg', 'gnS_denoise', 'gnS_sampler_name', 'gnS_scheduler'].filter(id => { const el = document.getElementById(id); return !(el.title || (el.closest('label') || {}).title); }).concat([...document.querySelectorAll('#gnModels select')].filter(s => !s.title).map(() => 'model'))); ok(r.length === 0, 'each new control has a description', r);
   { const py = "import sys, importlib.util; sys.argv=['x']; s=importlib.util.spec_from_file_location('ds','../datasetup_server.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.PICK_FILTERS['workflow'][1], '|', m.PICK_FILTERS['taglist'][1], '|', m.PICK_FILTERS['gguf'][1])";
     const out = cp.execSync(`python3 -c "${py}"`).toString().trim(); ok(out === '*.json | *.csv *.txt | *.gguf', 'the file window for a workflow shows .json files, and each other kind its own', out); }
+  await page.selectOption('#gnPreset', 'sdxl_lp'); await idle(); await page.waitForTimeout(500); r = await text('gnProblems');
+  ok(/no node called LanPaint_KSampler/.test(r) && /Install LanPaint/.test(r), 'a workflow that needs LanPaint says so when ComfyUI does not have it', r);
+  SEEN.lanpaint = true; await page.evaluate(() => { document.getElementById('gnSetup').open = true; }); await page.click('#bGnUse'); await idle(); await page.waitForTimeout(500); r = await text('gnProblems'); ok(!/LanPaint/.test(r), 'and is accepted once it does', r);
   await page.selectOption('#gnPreset', ''); await idle(); await page.waitForTimeout(400);
   r = await check('http://comfy.example.invalid:8188', wfGood); ok(await page.evaluate(() => !document.getElementById('gnRemote').hidden), 'an address elsewhere is marked as such');
   r = await page.evaluate(() => ['bInpGen', 'bGnGo', 'bGnUse', 'bGnFile', 'bGenStop', 'gnUrl', 'gnFile', 'gnPrompt', 'gnNeg'].filter(id => !document.getElementById(id).title).concat([...document.querySelectorAll('#popGen [data-k]')].filter(el => !(el.title || el.closest('label').title)).map(el => el.dataset.k))); ok(r.length === 0, 'every control has a description', r);

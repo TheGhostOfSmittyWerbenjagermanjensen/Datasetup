@@ -164,8 +164,11 @@ Things that are easy to get wrong:
   The panel's sampler values and model choices (`comfy_apply`, kept per workflow in `local_comfy.json`) go into
   every node that has its own `steps` and `cfg`, and into inputs that name a model file (`comfy_files`); their
   lists come from ComfyUI's `/object_info/<class>`. The seed is the page's (`gnSeed`, `gnSeedMode`), moved before
-  each run. After generating, the strokes stay (`inpTake(…, keep)`), and a run with the same strokes starts from
-  `inpPending.genFrom` again. Strokes have their own undo (`inpNote`, `inpStep`), which `undo()` uses while the
+  each run. After generating, the strokes stay (`inpTake(…, keep)`) but are not drawn while the result waits
+  (`inpPending.hide`, cleared when they change), and every run starts from `inpPending.genFrom`, the picture before
+  anything was generated. The status call asks ComfyUI about each kind of node in the workflow (`/object_info/<class>`)
+  and names one it does not have; three of the workflows need the LanPaint custom node, whose node and input names
+  were read in its repository (GPL-3.0; none of its code is used). Strokes have their own undo (`inpNote`, `inpStep`), which `undo()` uses while the
   Inpaint tool is chosen. `S.inpShape` chooses brush, box or lasso (`inpFill` marks a polygon); `inpFromSel` copies
   the selection's coverage into the strokes.
   `tests/gen.js` runs a stand-in ComfyUI. **It has never been run against a real ComfyUI.**

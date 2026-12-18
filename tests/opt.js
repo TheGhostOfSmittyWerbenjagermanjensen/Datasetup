@@ -39,6 +39,7 @@ fs.writeFileSync('taglists/imp-e621.csv.gz', zlib.gzipSync('id,antecedent_name,c
   ok(/2\.3 GB/.test(withTag) && /1\.4 GB/.test(r.total), 'ticking the tagger adds its model and its environment to the total, and the total follows the model chosen', [withTag, r.total]);
   await page.uncheck('#oc_tag');
 
+  await page.click('#bOptClose'); await page.waitForTimeout(200); ok(await page.evaluate(() => document.getElementById('popOpt').hidden && !!document.getElementById('bOptClose').title), 'the cross in the corner closes the list'); await page.evaluate(() => document.getElementById('bSettings').click()); await page.waitForTimeout(200); await page.evaluate(() => document.getElementById('bOptOpen').click()); await page.waitForTimeout(600);
   // ---------------- one question, then the ticked items one after another
   await page.click('#bOptGo'); await page.waitForFunction(() => !document.getElementById('dlg').hidden);
   r = await page.evaluate(() => document.getElementById('dlgText').textContent);

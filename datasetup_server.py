@@ -2345,7 +2345,9 @@ def replace_image(rel, body, backup, sub=""):
 _comfy = {"stop": False, "busy": False, "stage": "", "since": 0.0}
 COMFY_TITLES = ("image", "mask", "prompt", "negative", "seed", "result")
 # Workflows that come with Datasetup (the folder "workflows"), to use as they are or as a start for one's own.
-COMFY_PRESETS = {"sdxl": ("SDXL", "inpaint_sdxl.json"), "moss": ("MOSS-Image", "inpaint_moss_image.json")}
+COMFY_PRESETS = {"sdxl": ("SDXL", "inpaint_sdxl.json"), "moss": ("MOSS-Image", "inpaint_moss_image.json"),
+                 "sdxl_lp": ("SDXL with LanPaint", "inpaint_sdxl_lanpaint.json"), "moss_lp": ("MOSS-Image with LanPaint", "inpaint_moss_image_lanpaint.json"),
+                 "anima_lp": ("Anima with LanPaint", "inpaint_anima_lanpaint.json")}
 # What the panel can set on the workflow's sampler in place of the exported value.
 COMFY_SET = {"steps": int, "cfg": (int, float), "denoise": (int, float), "sampler_name": str, "scheduler": str}
 
@@ -2597,6 +2599,15 @@ def comfy_status(probe=False):
             if wf and comfy_samplers(wf):
                 cls = str(wf[comfy_samplers(wf)[0]].get("class_type"))
                 out["options"] = {k: o for k in ("sampler_name", "scheduler") for o in [_comfy_options(base, cls, k, cache)] if o}
+            for cls in sorted({str(node.get("class_type")) for node in (wf or {}).values()}):
+                # a kind of node this ComfyUI does not have: a custom node that is not installed, or a ComfyUI too old
+                try:
+                    known = bool(json.loads(comfy_call(base, "/object_info/" + quote(cls), timeout=15)).get(cls))
+                except (CapError, ValueError, AttributeError):
+                    known = True
+                if not known:
+                    problems.append(f"Your ComfyUI has no node called {cls}. " + ("Install LanPaint there (ComfyUI-Manager, search for LanPaint) and restart ComfyUI."
+                                                                                   if cls.startswith("LanPaint") else "Install the custom node it belongs to, or update ComfyUI."))
             for key, nid, name in (comfy_files(wf) if wf else []):
                 opts = _comfy_options(base, str(wf[nid].get("class_type")), name, cache)
                 value = cfg["models"].get(key) or wf[nid]["inputs"][name]

@@ -21,11 +21,12 @@ function inpLine(d, x0, y0, x1, y1, on) { const n = Math.max(1, Math.ceil(Math.h
    from the mask's history, and are what Undo works on while the Inpaint tool is chosen. */
 function inpNote(d, before) {
   const a = inpLayer(d); let same = before.length === a.length; if (same) for (let i = 0; i < a.length; i++) if (a[i] !== before[i]) { same = false; break; }
-  if (same) return; (d.inpUndo = d.inpUndo || []).push(pack(before)); if (d.inpUndo.length > 60) d.inpUndo.shift(); d.inpRedo = []; updateUi();
+  if (same) return; if (inpPending && inpPending.rel === d.entry.rel) inpPending.hide = false; (d.inpUndo = d.inpUndo || []).push(pack(before)); if (d.inpUndo.length > 60) d.inpUndo.shift(); d.inpRedo = []; updateUi();
 }
 function inpStep(d, redo) {
   const from = (redo ? d.inpRedo : d.inpUndo) || [], e = from.pop(); if (!e) return;
   const to = redo ? (d.inpUndo = d.inpUndo || []) : (d.inpRedo = d.inpRedo || []); to.push(pack(inpLayer(d).slice()));
+  if (inpPending && inpPending.rel === d.entry.rel) inpPending.hide = false;
   const was = unpack(e); d.inp = was.length === d.w * d.h ? was.slice() : new Uint8Array(d.w * d.h); let n = 0; for (let i = 0; i < d.inp.length; i++) if (d.inp[i]) n++; d.inpN = n;
   inpDirtyDraw = true; requestDraw(); inpShow(); updateUi();
 }
@@ -67,9 +68,10 @@ function inpDraw(ox, oy, dw, dh) {
     for (let i = 0, j = 0; i < a.length; i++, j += 4) if (a[i]) { px[j] = 40; px[j + 1] = 230; px[j + 2] = 120; px[j + 3] = 150; }
     g.putImageData(im, 0, 0);
   }
-  // while a result waits to be kept, the strokes stay but are drawn faintly, so that the result shows through them
-  const faint = inpPending && inpPending.rel === d.entry.rel && !inpPending.shown && !inpStroke;
-  if (faint) ctx.globalAlpha = 0.22; ctx.drawImage(inpCanvas, ox, oy, dw, dh); ctx.globalAlpha = 1;
+  // while a result waits to be kept, the strokes that made it are kept but not drawn, so that all of it can be seen;
+  // they are drawn again once they are changed, while the image as it was is being looked at, or after Discard
+  if (inpPending && inpPending.rel === d.entry.rel && inpPending.hide && !inpPending.shown && !inpStroke) return;
+  ctx.drawImage(inpCanvas, ox, oy, dw, dh);
 }
 /* What is to be erased, as mask-sized values (255 = erase), or null: the painted layer, else the selection. */
 function inpArea(d) {
@@ -101,7 +103,7 @@ function inpShow() {
   const d = doc, area = d && (inpAny(d) || d.sel);
   $('bInpErase').disabled = !d || !area; $('bInpErase').textContent = inpPending ? lt('Erase more') : lt('Erase');
   $('bInpClear').disabled = !inpAny(d); $('bInpGen').disabled = !d; $('bInpFromSel').disabled = !(d && d.sel);
-  $('erNote').textContent = !d ? '' : inpAny(d) ? lt('The green strokes will be erased.') : d.sel ? lt('The selection will be erased.') : lt('Paint over what should go, or make a selection.');
+  $('erNote').textContent = !d ? '' : inpAny(d) && inpPending && inpPending.rel === d.entry.rel && inpPending.hide ? lt('The strokes are kept, and out of sight while the result waits.') : inpAny(d) ? lt('The green strokes will be erased.') : d.sel ? lt('The selection will be erased.') : lt('Paint over what should go, or make a selection.');
   $('inpBar').hidden = !inpPending || ws === 'tags' || (doc && inpPending.rel !== doc.entry.rel);
 }
 async function erSetup() {
@@ -137,7 +139,7 @@ async function inpTake(d, e, blob, keep) {
   else inpPending = { rel: e.rel, blob, orig: d.bmp, n: 1 };
   d.bmp = bmp; d.rgba = null; d.samBlob = null;
   // erasing uses the strokes up; after generating they stay, for another try at the same place
-  if (!keep && inpPending) { inpPending.genFrom = inpPending.genMarks = null; }
+  if (!keep && inpPending) inpPending.genFrom = null;
   if (!keep && d.inp && d.inpN) { const before = d.inp.slice(); d.inp.fill(0); d.inpN = 0; inpDirtyDraw = true; inpNote(d, before); }
 }
 /* ----- generating: the marked place is filled by a diffusion model, in the user's own ComfyUI */
@@ -214,18 +216,19 @@ async function inpGenerate() {
   const run = gnRun = { began: Date.now(), timer: 0 }, bar = $('genBar'), say = $('genSay'); bar.hidden = false; $('bGenStop').disabled = false; say.textContent = lt('Sending the picture to ComfyUI…');
   run.timer = setInterval(async () => { try { const p = await erApi('/api/comfy?progress=1'); if (gnRun === run && p.busy) say.textContent = ltf('{stage}… {seconds} s', { stage: p.stage ? p.stage[0].toUpperCase() + p.stage.slice(1) : lt('Working'), seconds: Math.round((Date.now() - run.began) / 1000) }); } catch (err) {} }, 1000);
   try {
-    // Another try with the same strokes starts again from the picture the last try started from, so that two prompts
-    // or two seeds can be compared; with other strokes, the result that waits is worked on further.
-    const pend = inpPending && inpPending.rel === e.rel ? inpPending : null, again = pend && pend.genFrom && pend.genMarks && pend.genMarks.length === area.length && pend.genMarks.every((v, i) => v === area[i]);
-    const from = again ? pend.genFrom : pend ? { blob: pend.blob, png: true } : { blob: await backend.readImage(e), png: false };
-    const img = from.blob, mask = await gnMask(area, d.w, d.h), marks = area.slice();
+    // Every try starts from the picture as it was before anything was generated, whatever the strokes are now: a
+    // result that has not been kept is a try that failed, not something to build on. (What Erase made, and what
+    // was kept, is the picture to start from.)
+    const pend = inpPending && inpPending.rel === e.rel ? inpPending : null;
+    const from = pend && pend.genFrom ? pend.genFrom : pend ? { blob: pend.blob, png: true } : { blob: await backend.readImage(e), png: false };
+    const img = from.blob, mask = await gnMask(area, d.w, d.h);
     const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, seed, crop: !!S.gnCrop, pad: Math.max(0, S.gnPad | 0), least: Math.max(0, S.gnLeast | 0), grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: from.png ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
     const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(8 + meta.length + ib.length + mb.length), dv = new DataView(body.buffer);
     dv.setUint32(0, meta.length); body.set(meta, 4); dv.setUint32(4 + meta.length, ib.length); body.set(ib, 8 + meta.length); body.set(mb, 8 + meta.length + ib.length);
     const r = await fetch('/api/generate', { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
     if (!r.ok) throw new Error((await r.text()).slice(0, 500) || ltf('The server answered {status}', { status: r.status }));
     const note = r.headers.get('X-MS-Note') || '';
-    await inpTake(d, e, await r.blob(), true); if (inpPending) { inpPending.genFrom = from; inpPending.genMarks = marks; }
+    await inpTake(d, e, await r.blob(), true); if (inpPending) { inpPending.genFrom = from; inpPending.hide = true; }
     if (note) toast(note);
   } catch (err) { toast(/^Stopped/.test(err.message) ? lt('Stopped. Nothing was changed.') : 'ComfyUI: ' + err.message,!/^Stopped/.test(err.message)); }
   finally { clearInterval(run.timer); gnRun = null; bar.hidden = true; inpShow(); requestDraw(); }

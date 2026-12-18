@@ -342,8 +342,9 @@ un objeto que sobra, y se rellena de acuerdo con su entorno.
   descarga (208 MB), y crea un pequeño entorno de Python para él si no existe el del etiquetador. Funciona bien
   con entornos sencillos como cielo, paredes y tela.
 - **Generar** envía el lugar marcado al ComfyUI propio, con un prompt y un flujo de trabajo creado allí, para
-  los casos que LaMa no resuelve. Datasetup incluye flujos de trabajo para SDXL y MOSS-Image, y la semilla, los
-  valores del sampler y los archivos de modelo pueden ajustarse desde Datasetup.
+  los casos que LaMa no resuelve. Datasetup incluye flujos de trabajo para SDXL, MOSS-Image y Anima, tres de
+  ellos para el sampler LanPaint, y la semilla, los valores del sampler y los archivos de modelo pueden ajustarse
+  desde Datasetup.
 - **No se escribe nada** hasta que se pulsa **Conservar**; el original va a las copias de seguridad.
 
 Más en la guía: [borrar](docs/guide.es.md#borrar-de-la-imagen-inpainting) y

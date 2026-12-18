@@ -316,8 +316,8 @@ object, and it is filled in to match its surroundings.
   (208 MB), and makes a small Python environment for it if the tagger's is not there. It is good at plain
   surroundings such as sky, walls and fabric.
 - **Generate** sends the marked place to your own ComfyUI, with a prompt and a workflow you built there, for
-  cases LaMa cannot handle. Workflows for SDXL and MOSS-Image come with Datasetup, and the seed, the sampler's
-  values and the model files can be set from Datasetup.
+  cases LaMa cannot handle. Workflows for SDXL, MOSS-Image and Anima come with Datasetup, three of them for the
+  LanPaint sampler, and the seed, the sampler's values and the model files can be set from Datasetup.
 - **Nothing is written** until you press **Keep**; the original goes to the backups.
 
 More in the guide: [erasing](docs/guide.md#erasing-from-the-image-inpainting) and

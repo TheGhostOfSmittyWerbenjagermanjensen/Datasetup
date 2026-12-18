@@ -925,12 +925,25 @@ marcada puede rellenarla en su lugar un modelo de difusión. Datasetup no ejecut
 trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que el modelo, el sampler
 (LanPaint, por ejemplo) y todos los ajustes son los del usuario.
 
-**Datasetup incluye dos flujos de trabajo**, para empezar rápido: uno para **SDXL** y otro para
-**MOSS-Image**. Basta elegir uno bajo **ComfyUI y el flujo de trabajo** en el panel, y no hace falta ningún
-archivo propio; los archivos de modelo que nombran pueden cambiarse por los propios bajo **Sampler y modelos**.
-Ambos usan solo nodos que ComfyUI trae de serie, y escalan lo que reciben a aproximadamente un megapíxel antes de
-rellenar. Están en la carpeta `workflows`, junto a Datasetup: soltar uno sobre la ventana de ComfyUI lo abre,
-para crear a partir de él uno propio.
+**Datasetup incluye cinco flujos de trabajo**, para empezar rápido. Basta elegir uno bajo **ComfyUI y el flujo
+de trabajo** en el panel, y no hace falta ningún archivo propio; los archivos de modelo que nombran pueden
+cambiarse por los propios bajo **Sampler y modelos**. Todos escalan lo que reciben a aproximadamente un megapíxel
+antes de rellenar. Están en la carpeta `workflows`, junto a Datasetup: soltar uno sobre la ventana de ComfyUI lo
+abre, para crear a partir de él uno propio.
+
+- **SDXL** y **MOSS-Image** usan solo nodos que ComfyUI trae de serie. Añaden ruido a la zona marcada y dejan que
+  el modelo la resuelva de nuevo, de modo que **Denoise** decide cuánto de lo que había se conserva.
+- **SDXL con LanPaint**, **MOSS-Image con LanPaint** y **Anima con LanPaint** usan
+  [LanPaint](https://github.com/scraed/LanPaint), un sampler hecho para rellenar una zona marcada con un modelo
+  corriente: en cada paso repasa la zona varias veces para que concuerde con lo que la rodea, y la crea
+  enteramente de nuevo, así que no hay denoise que equilibrar. Tarda unas cinco veces más. LanPaint no forma
+  parte de Datasetup ni de ComfyUI: hay que instalarlo en el ComfyUI propio (ComfyUI-Manager, buscar LanPaint;
+  está bajo la GNU General Public License v3.0) y reiniciar ComfyUI. Datasetup lo indica si un flujo de trabajo
+  lo necesita y no está. La lista de modelos del propio LanPaint incluye SDXL y Anima, pero no MOSS-Image, así
+  que ese es un experimento.
+- Los dos flujos de trabajo de MOSS-Image fijan el flow shift en 5 (un nodo ModelSamplingAuraFlow) y usan
+  skip-layer guidance en la capa 22 durante la primera mitad de los pasos (un nodo SkipLayerGuidanceDiTSimple),
+  los valores de la plantilla de MOSS-Image del propio ComfyUI.
 
 **Para un flujo de trabajo propio: prepararlo en ComfyUI, una sola vez.**
 
@@ -991,11 +1004,13 @@ recibe qué:
 - Una barra indica qué está haciendo ComfyUI y desde hace cuánto; **Detener** lo interrumpe. ComfyUI debe estar
   en ejecución.
 - El resultado espera bajo la misma barra que una imagen borrada: comparar, descartar o conservar.
-- **Los trazos se quedan** después de generar, dibujados tenuemente mientras el resultado espera, para que el
-  siguiente intento rellene el mismo lugar. Otro **Generar** con los mismos trazos parte de nuevo de la imagen
-  de la que partió el anterior, lo que permite comparar dos prompts o dos semillas. Con otros trazos (**Quitar
-  trazos**, y después marcar en otro sitio), sigue trabajando sobre el resultado que espera. Borrar, en cambio,
-  consume sus trazos.
+- **Los trazos se quedan** después de generar, pero no se dibujan mientras el resultado espera, para que pueda
+  verse entero. Vuelven a mostrarse al cambiarlos, mientras se mantiene pulsado el botón que muestra la imagen
+  tal como estaba, y después de **Descartar**, exactamente como estaban. **Conservar** los quita.
+- **Cada Generar parte de la imagen tal como estaba**, no de un resultado que no se ha conservado, sean o no los
+  mismos trazos. Así pueden compararse dos prompts, dos semillas o dos conjuntos de trazos, y un intento fallido
+  nunca pasa al siguiente. Para seguir trabajando sobre un resultado, conservarlo antes. Borrar, en cambio,
+  consume sus trazos y sigue trabajando sobre lo que espera.
 - **Cambiar solo la zona marcada** está marcado por defecto: de la imagen de ComfyUI solo se toma la zona
   marcada, y unos pocos píxeles a su alrededor, llevada al tamaño de la imagen si el flujo de trabajo lo cambió,
   y el resto de la imagen queda exactamente como estaba. Esto requiere que el borrado o el etiquetado estén
@@ -1471,6 +1486,7 @@ el modelo que borra, SAM y el programa que ejecuta un modelo de descripción.
 
 - Se abre sola cuando Datasetup se inicia a través de su servidor y falta algo, y desde **Ajustes → General →
   Funciones opcionales** en cualquier momento. **No mostrar esto al iniciar Datasetup** la mantiene cerrada.
+  La ✕ de su esquina, o **Ahora no**, la cierra.
 - Cada fila indica para qué sirve la función, cuánto hay que descargar, su licencia, y si está **Instalado**,
   **Instalado en parte** o **No instalado**, según lo que se encuentra en el equipo cada vez que se abre la lista.
 - Marcar lo que se quiera y pulsar **Configurar lo seleccionado**. Una sola pregunta nombra todas las licencias implicadas;

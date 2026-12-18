@@ -109,7 +109,7 @@ function wireOptional() {
   for (const it of OPT) $('oc_' + it.id).onchange = () => optDraw();
   $('optAll').onchange = () => { const v = $('optAll').checked; for (const it of OPT) if (it.state(optInfo) !== 'ok') $('oc_' + it.id).checked = v; optDraw(); };
   $('optTagModel').onchange = () => optDraw();
-  $('bOptGo').onclick = optGo; $('bOptLater').onclick = () => { $('popOpt').hidden = true; };
+  $('bOptGo').onclick = optGo; $('bOptLater').onclick = $('bOptClose').onclick = () => { $('popOpt').hidden = true; };
   $('bOptOpen').onclick = () => optOpen(); $('bHintsBack').onclick = () => { hintLater.clear(); setSetting('hintOff', {}); optHints(); toast(lt('The hints will be shown again.')); };
   $('bOptCap').onclick = openCaptioner; $('bOptSam').onclick = openSam; $('bOptComfy').onclick = openGen;
   // by itself at the start, while something is missing and the box has not been ticked (not in the automated checks)

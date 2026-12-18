@@ -661,7 +661,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   </div>
 </div>
 <div id="popOpt" class="pop" hidden>
-  <h3>Optional features</h3>
+  <div class="ovhead"><h3>Optional features</h3><span class="grow"></span><button id="bOptClose" class="ic"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button></div>
   <div class="note">What Datasetup can fetch for you. Nothing is downloaded until you press the button, and each item keeps its owner's licence.</div>
   <div id="optNoServer" class="note" hidden>These are fetched by Datasetup's server. Start Datasetup with its launcher and open this page there.</div>
   <div id="optBody">
@@ -766,7 +766,7 @@ The toolbar icons are from Lucide (https://lucide.dev), lucide-static 1.84.0, an
   <div id="gnRemote" class="note" style="color:var(--warn)" hidden>That address is not this computer or your local network. Your image, the mask and your prompt will be sent to it.</div>
   <details class="bar" id="gnSetup"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>ComfyUI and the workflow</b><span class="hint"></span></summary>
   <label class="c two"><span>Address</span><input type="text" id="gnUrl" spellcheck="false" placeholder="http://127.0.0.1:8188"></label>
-  <label class="c two"><span>Workflow</span><select id="gnPreset"><option value="">A file of my own</option><option value="sdxl">SDXL (comes with Datasetup)</option><option value="moss">MOSS-Image (comes with Datasetup)</option></select></label>
+  <label class="c two"><span>Workflow</span><select id="gnPreset"><option value="">A file of my own</option><option value="sdxl">SDXL (comes with Datasetup)</option><option value="moss">MOSS-Image (comes with Datasetup)</option><option value="sdxl_lp">SDXL with LanPaint (needs LanPaint)</option><option value="moss_lp">MOSS-Image with LanPaint (needs LanPaint)</option><option value="anima_lp">Anima with LanPaint (needs LanPaint)</option></select></label>
   <div class="c two" id="gnFileRow"><span>File</span><span class="row"><input type="text" id="gnFile" spellcheck="false" aria-label="Workflow file" placeholder="for example D:\ComfyUI\inpaint_api.json"><button id="bGnFile">Browse</button></span></div>
   <div class="btns"><button id="bGnUse">Check workflow</button></div>
   </details>

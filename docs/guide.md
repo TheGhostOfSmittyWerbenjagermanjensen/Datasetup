@@ -842,11 +842,23 @@ For what Erase cannot rebuild, such as a watermark across a face or a detailed p
 filled by a diffusion model instead. Datasetup runs no such model. It hands the job to **your own ComfyUI**, with
 a workflow you built there, so the model, the sampler (LanPaint, for example) and every setting are yours.
 
-**Two workflows come with Datasetup**, for a quick start: one for **SDXL** and one for **MOSS-Image**. Choose
-one under **ComfyUI and the workflow** in the panel, and no file of your own is needed; the model files they
-name can be changed to yours under **Sampler and models**. Both use only nodes ComfyUI comes with, and scale what
-they are sent to about one megapixel before filling. They are in the folder `workflows` beside Datasetup: drop one
-onto ComfyUI's window to open it and make your own from it.
+**Five workflows come with Datasetup**, for a quick start. Choose one under **ComfyUI and the workflow** in the
+panel, and no file of your own is needed; the model files they name can be changed to yours under **Sampler and
+models**. All scale what they are sent to about one megapixel before filling. They are in the folder `workflows`
+beside Datasetup: drop one onto ComfyUI's window to open it and make your own from it.
+
+- **SDXL** and **MOSS-Image** use only nodes ComfyUI comes with. They add noise to the marked place and let the
+  model work it out again, so **Denoise** decides how much of what was there survives.
+- **SDXL with LanPaint**, **MOSS-Image with LanPaint** and **Anima with LanPaint** use
+  [LanPaint](https://github.com/scraed/LanPaint), a sampler made for filling a marked place with an ordinary model:
+  at every step it goes over the place several times so that it agrees with what surrounds it, and it makes the
+  place entirely anew, so there is no denoise to balance. It takes about five times as long. LanPaint is not part
+  of Datasetup or of ComfyUI: install it in your ComfyUI (ComfyUI-Manager, search for LanPaint; it is under the
+  GNU General Public License v3.0) and restart ComfyUI. Datasetup says so if a workflow needs it and it is not
+  there. LanPaint's own list of models has SDXL and Anima but not MOSS-Image, so that one is an experiment.
+- Both MOSS-Image workflows set the flow shift to 5 (a ModelSamplingAuraFlow node) and use skip-layer guidance on
+  layer 22 for the first half of the steps (a SkipLayerGuidanceDiTSimple node), the values of ComfyUI's own
+  MOSS-Image template.
 
 **For a workflow of your own: prepare it in ComfyUI, once.**
 
@@ -899,10 +911,13 @@ Nothing in the workflow needs renaming. Datasetup works out from how the nodes a
 - Type the **prompt**: what should be in the marked place. Press **Generate**.
 - A bar says what ComfyUI is doing and for how long; **Stop** interrupts it. ComfyUI must be running.
 - The result waits under the same bar as an erased picture: compare, discard or keep.
-- **The strokes stay** after generating, drawn faintly while the result waits, so that the next try fills the
-  same place. Another **Generate** with the same strokes starts again from the picture the last one started
-  from, which makes two prompts or two seeds comparable. With other strokes (**Clear strokes**, then mark
-  somewhere else), it works further on the result that waits. Erase, in contrast, uses its strokes up.
+- **The strokes stay** after generating, but are not drawn while the result waits, so that all of it can be
+  seen. They show again when you change them, while you hold the button that shows the image as it was, and
+  after **Discard**, exactly as they were. **Keep** clears them.
+- **Every Generate starts from the image as it was**, not from a result that has not been kept, whether the
+  strokes are the same or not. So two prompts, two seeds or two sets of strokes can be compared, and a failed
+  try never carries over into the next. To build on a result, keep it first. Erase, in contrast, uses its
+  strokes up and works further on what waits.
 - **Change only the marked place** is ticked by default: only the marked place, and a few pixels around it, is
   taken from ComfyUI's picture, brought to the image's size if the workflow changed it, and the rest of the image
   stays exactly as it was. This needs erasing or tagging to be set up, because their helper does that work.
@@ -1343,7 +1358,7 @@ tag lists, the implied tags, the Japanese names, T5's vocabulary, the tagger, th
 program that runs a caption model.
 
 - It opens by itself when Datasetup starts through its server while something is missing, and from **Settings →
-  General → Optional features** at any time. **Do not show this when Datasetup starts** keeps it shut.
+  General → Optional features** at any time. **Do not show this when Datasetup starts** keeps it shut. The cross in its corner, or **Not now**, closes it.
 - Each row says what the feature is for, how much there is to download, its licence, and whether it is
   **Installed**, **Partly installed** or **Not installed**, as found on the computer each time the list opens.
 - Tick what you want and press **Set up selected items**. One question names every licence involved; then the

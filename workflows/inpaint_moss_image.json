@@ -29,6 +29,35 @@
    "title": "Load VAE"
   }
  },
+ "4": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "model": [
+    "1",
+    0
+   ],
+   "shift": 5.0
+  },
+  "_meta": {
+   "title": "Flow shift (ModelSamplingAuraFlow)"
+  }
+ },
+ "5": {
+  "class_type": "SkipLayerGuidanceDiTSimple",
+  "inputs": {
+   "model": [
+    "4",
+    0
+   ],
+   "double_layers": "",
+   "single_layers": "22",
+   "start_percent": 0.0,
+   "end_percent": 0.5
+  },
+  "_meta": {
+   "title": "Two-pass sampling SLG (SkipLayerGuidanceDiTSimple)"
+  }
+ },
  "10": {
   "class_type": "LoadImage",
   "inputs": {
@@ -121,7 +150,7 @@
    "scheduler": "simple",
    "denoise": 0.8,
    "model": [
-    "1",
+    "5",
     0
    ],
    "positive": [

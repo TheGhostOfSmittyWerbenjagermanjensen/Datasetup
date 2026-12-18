@@ -660,7 +660,10 @@
   "Each of these is as the workflow has it until you set it here.": "Cada uno queda como en el flujo de trabajo hasta que se fije aquí.",
   "Send only the area around the marks, so that it is filled at its full size": "Enviar solo la zona alrededor de las marcas, para que se rellene a su tamaño completo",
   "Margin around them": "Margen alrededor",
-  "Send at least a square of": "Enviar al menos un cuadrado de"
+  "Send at least a square of": "Enviar al menos un cuadrado de",
+  "SDXL with LanPaint (needs LanPaint)": "SDXL con LanPaint (requiere LanPaint)",
+  "MOSS-Image with LanPaint (needs LanPaint)": "MOSS-Image con LanPaint (requiere LanPaint)",
+  "Anima with LanPaint (needs LanPaint)": "Anima con LanPaint (requiere LanPaint)"
  },
  "tips": {
   "bOptOpen": "La lista de todo lo opcional que Datasetup puede descargar, con lo que ya hay en este equipo, para configurar lo que marque.",
@@ -1140,7 +1143,8 @@
   "bInpLasso": "Lazo: arrastrar alrededor de una zona; se cierra y se rellena al soltar. Con el botón derecho, la zona se quita.",
   "gnCrop": "Marcada, ComfyUI recibe solo la parte de la imagen que rodea las marcas, y el resultado se vuelve a colocar en su sitio. Un flujo de trabajo que escala su imagen trabaja entonces sobre esa parte a tamaño completo; de otro modo, una zona marcada pequeña en una imagen grande se rellenaría a una fracción de su tamaño. Sin marcar, se envía la imagen entera. Necesita «Cambiar solo la zona marcada», y que el borrado o el etiquetado estén configurados.",
   "gnPad": "Cuántos píxeles de la imagen alrededor de las marcas se envían también, a cada lado, para que el modelo vea lo que rodea la zona que rellena. Más le muestra más de la imagen; menos da a la zona marcada más de la resolución del modelo.",
-  "gnLeast": "La parte enviada contiene al menos tantos píxeles como un cuadrado de este lado, cuando la imagen es lo bastante grande, y nunca es más del doble de larga que de alta. Conviene fijarlo en el tamaño con el que trabaja el modelo: 1024 para SDXL y MOSS-Image. Así el flujo de trabajo no tiene nada que ampliar, y el modelo ve la zona a su escala real con suficiente alrededor. 0 envía solo las marcas y su margen."
+  "gnLeast": "La parte enviada contiene al menos tantos píxeles como un cuadrado de este lado, cuando la imagen es lo bastante grande, y nunca es más del doble de larga que de alta. Conviene fijarlo en el tamaño con el que trabaja el modelo: 1024 para SDXL y MOSS-Image. Así el flujo de trabajo no tiene nada que ampliar, y el modelo ve la zona a su escala real con suficiente alrededor. 0 envía solo las marcas y su margen.",
+  "bOptClose": "Cierra esta lista. Se abre de nuevo la próxima vez que se inicie Datasetup, salvo que se marque la casilla de abajo."
  },
  "msgs": {
   "about {n} GB": "unos {n} GB",
@@ -2306,6 +2310,7 @@
   "The model file this node loads, from those your ComfyUI has. The first choice is the one the workflow names.": "El archivo de modelo que carga este nodo, de entre los que tiene el ComfyUI propio. La primera opción es la que nombra el flujo de trabajo.",
   "Not in your ComfyUI: {what}": "No está en su ComfyUI: {what}",
   "Redo the change to the Inpaint strokes that was just undone.": "Rehace el cambio en los trazos de Inpaint que se acaba de deshacer.",
-  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "Deshace el último cambio en los trazos de Inpaint. Con otra herramienta elegida, Deshacer actúa sobre la máscara."
+  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "Deshace el último cambio en los trazos de Inpaint. Con otra herramienta elegida, Deshacer actúa sobre la máscara.",
+  "The strokes are kept, and out of sight while the result waits.": "Los trazos se conservan, y no se muestran mientras el resultado espera."
  }
 }

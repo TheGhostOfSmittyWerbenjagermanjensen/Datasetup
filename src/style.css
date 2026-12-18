@@ -448,3 +448,4 @@ button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc
 #popGen .c.two .row{flex:1 1 auto;min-width:0} #popGen select.bad{border-color:var(--bad)}
 #gnModels{display:grid;gap:6px;min-width:0} #gnModels:empty{display:none}
 #gnModels .c>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px} #popGen #gnSeedRow{padding:0}
+#popOpt .ovhead{margin-bottom:0;align-items:center} #popOpt .ovhead h3{margin:0}

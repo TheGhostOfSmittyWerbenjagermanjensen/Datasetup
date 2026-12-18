@@ -660,7 +660,10 @@
   "Each of these is as the workflow has it until you set it here.": "在此设置之前，每一项都沿用工作流中的值。",
   "Send only the area around the marks, so that it is filled at its full size": "只发送标记周围的区域，使其按原本的大小填充",
   "Margin around them": "标记周围的边距",
-  "Send at least a square of": "至少发送这样边长的正方形"
+  "Send at least a square of": "至少发送这样边长的正方形",
+  "SDXL with LanPaint (needs LanPaint)": "SDXL + LanPaint（需要 LanPaint）",
+  "MOSS-Image with LanPaint (needs LanPaint)": "MOSS-Image + LanPaint（需要 LanPaint）",
+  "Anima with LanPaint (needs LanPaint)": "Anima + LanPaint（需要 LanPaint）"
  },
  "tips": {
   "bOptOpen": "Datasetup 可以获取的所有可选内容的列表，显示这台电脑上已有的部分，并配置你勾选的项目。",
@@ -1140,7 +1143,8 @@
   "bInpLasso": "套索：围绕一个区域拖动；松开时闭合并填充。用右键则去掉该区域。",
   "gnCrop": "勾选后，ComfyUI 只收到图像中标记周围的部分，结果会放回原处。这样，会缩放图片的工作流就能以完整大小处理这一部分；否则，大图中一小块标记位置只会以其大小的几分之一来填充。不勾选则发送整张图像。需要勾选“只更改标记的位置”，并且已配置擦除或打标。",
   "gnPad": "标记周围每一侧一并发送多少图像像素，让模型看到所填位置的周围内容。数值越大，模型看到的图像越多；数值越小，标记位置获得的模型分辨率越多。",
-  "gnLeast": "在图像足够大时，发送的部分所含像素不少于这一边长的正方形，并且长宽之比不超过 2。请设为模型工作的尺寸：SDXL 和 MOSS-Image 为 1024。这样工作流无需放大，模型能以真实比例看到该位置及其足够的周围内容。设为 0 则只发送标记及其边距。"
+  "gnLeast": "在图像足够大时，发送的部分所含像素不少于这一边长的正方形，并且长宽之比不超过 2。请设为模型工作的尺寸：SDXL 和 MOSS-Image 为 1024。这样工作流无需放大，模型能以真实比例看到该位置及其足够的周围内容。设为 0 则只发送标记及其边距。",
+  "bOptClose": "关闭此列表。除非勾选底部的复选框，否则下次启动 Datasetup 时会再次打开。"
  },
  "msgs": {
   "about {n} GB": "约 {n} GB",
@@ -2306,6 +2310,7 @@
   "The model file this node loads, from those your ComfyUI has. The first choice is the one the workflow names.": "此节点加载的模型文件，从你的 ComfyUI 已有的文件中选择。第一项是工作流指定的文件。",
   "Not in your ComfyUI: {what}": "你的 ComfyUI 中没有：{what}",
   "Redo the change to the Inpaint strokes that was just undone.": "重做刚刚撤销的对修补笔迹的更改。",
-  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "撤销对修补笔迹的上一次更改。选择其他工具时，“撤销”作用于蒙版。"
+  "Undo the last change to the Inpaint strokes. With another tool chosen, Undo works on the mask.": "撤销对修补笔迹的上一次更改。选择其他工具时，“撤销”作用于蒙版。",
+  "The strokes are kept, and out of sight while the result waits.": "笔迹已保留，在结果等待期间不显示。"
  }
 }
