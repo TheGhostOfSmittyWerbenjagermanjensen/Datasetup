@@ -78,12 +78,12 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   r = await page.evaluate(() => { const p = document.getElementById('popGen'), pr = p.getBoundingClientRect(), out = []; for (const el of p.querySelectorAll('button, input, textarea, div, h3')) { if (!el.offsetParent) continue; if (el.getBoundingClientRect().right > pr.right + 1 || (!/INPUT|TEXTAREA/.test(el.tagName) && el.scrollWidth > el.clientWidth + 1)) out.push(el.id || el.textContent.slice(0, 30)); } return out; }); ok(r.length === 0, 'nothing in the panel overflows it', r);
 
   // ---------------- generating
-  await page.keyboard.press('Escape'); await settle(); await page.evaluate(() => Datasetup.setSetting('inpSize', 30)); await drag([120, 120], [220, 120]);
+  await page.keyboard.press('Escape'); await settle(); await page.evaluate(() => { Datasetup.setSetting('inpSize', 30); Datasetup.setSetting('gnCrop', false); }); await drag([120, 120], [220, 120]);
   await page.click('#bInpGen'); await settle(); await page.fill('#gnPrompt', 'a plain wall'); await page.evaluate(() => document.getElementById('gnPrompt').dispatchEvent(new Event('change')));
   await page.click('#bGnGo'); await page.waitForFunction(() => !document.getElementById('genBar').hidden); ok(await page.evaluate(() => document.getElementById('popGen').hidden && !document.getElementById('bGenStop').hidden), 'Generate closes the panel and shows a bar with a Stop button while ComfyUI works');
   await finished(); await settle();
   const names = Object.keys(SEEN.uploads), img = names.find(n => /datasetup_image_/.test(n)), msk = names.find(n => /datasetup_mask_/.test(n));
-  ok(names.length === 2 && /\.png$/.test(img) && SEEN.uploads[img].equals(fs.readFileSync('gen_before.png')) && /name="type"\r\n\r\ninput/.test(SEEN.form), 'the image file itself was uploaded to ComfyUI’s input folder', names);
+  ok(names.length === 2 && /\.png$/.test(img) && SEEN.uploads[img].equals(fs.readFileSync('gen_before.png')) && /name="type"\r\n\r\ninput/.test(SEEN.form), 'with “only the area around the marks” unticked, the image file itself was uploaded to ComfyUI’s input folder', names);
   fs.writeFileSync('gen_mask.png', SEEN.uploads[msk]); r = JSON.parse(cp.execSync(`python3 -c "import json; from PIL import Image; m = Image.open('gen_mask.png'); print(json.dumps([m.mode, list(m.size), list(m.getpixel((170, 120))), list(m.getpixel((10, 10)))]))"`).toString());
   ok(r[0] === 'RGBA' && r[1].join() === '600,600' && r[2].join() === '255,255,255,0' && r[3].join() === '0,0,0,255', 'the mask is white and see-through where to fill, black and solid elsewhere', r);
   const sent = SEEN.prompts[0].prompt;
@@ -92,6 +92,15 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   await page.click('#bInpKeep'); await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.click('#dlgBtns .primary'); await idle(); await settle();
   r = [px(D + '01_jagged.png', 170, 120), px(D + '01_jagged.png', 400, 400), px('gen_before.png', 400, 400)];
   ok(r[0][0] === 'PNG' && r[0][1].join() === '600,600' && r[0][2].join() === '255,0,255' && r[1][2].join() === r[2][2].join() && has('backups/01_jagged.png'), 'kept: the marked place is ComfyUI’s, brought to the image’s size, and the rest is the image as it was', r);
+
+  // ---------------- only the area around the marks
+  await page.evaluate(() => Datasetup.setSetting('gnCrop', true)); await drag([400, 420], [460, 420]); await page.click('#bInpGen'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
+  { const up = Object.keys(SEEN.uploads), im = up.find(n => /datasetup_image_/.test(n)), mk = up.find(n => /datasetup_mask_/.test(n)); fs.writeFileSync('gen_part.png', SEEN.uploads[im]); fs.writeFileSync('gen_partmask.png', SEEN.uploads[mk]);
+    r = JSON.parse(cp.execSync(`python3 -c "import json; from PIL import Image; a = Image.open('gen_part.png').convert('RGB'); m = Image.open('gen_partmask.png'); f = Image.open('${D}01_jagged.png').convert('RGB'); print(json.dumps([list(a.size), list(m.size), list(a.getpixel((10, 10))) == list(f.getpixel((235, 255))), list(m.getpixel((195, 175))), list(m.getpixel((5, 5)))]))"`).toString());
+    ok(/\.png$/.test(im) && r[0].join() === '375,350' && r[1].join() === '375,350' && r[2] && r[3].join() === '255,255,255,0' && r[4].join() === '0,0,0,255', 'ticked, ComfyUI gets only the part around the marks with 160 pixels on each side (less at the image’s edge), and the mask of that part', r);
+    await page.click('#bInpKeep'); await page.waitForFunction(() => !document.getElementById('dlg').hidden); await page.click('#dlgBtns .primary'); await idle(); await settle();
+    r = [px(D + '01_jagged.png', 430, 420), px(D + '01_jagged.png', 300, 300), px('gen_before.png', 300, 300), px(D + '01_jagged.png', 170, 120)];
+    ok(r[0][1].join() === '600,600' && r[0][2].join() === '255,0,255' && r[1][2].join() === r[2][2].join() && r[3][2].join() === '255,0,255', 'the result is put back where the part was: the marked place is ComfyUI’s, and the rest of the image, inside the part and outside it, is as it was', r); }
 
   // ---------------- the whole picture, errors, stopping
   await page.evaluate(() => Datasetup.setSetting('gnBlend', false)); await drag([120, 300], [220, 300]); await page.click('#bInpGen'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
@@ -131,6 +140,9 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   ok(v.file && /Not ready/.test(r[0]) && /no file named sd_xl_base_1\.0\.safetensors/.test(r[1]) && v.open && v.models.length === 1 && /Not in your ComfyUI: sd_xl_base/.test(v.models[0][0]) && v.models[0][3],
     'choosing the SDXL workflow that comes with Datasetup needs no file; a model file ComfyUI does not have is pointed out, with its list opened', [r, v.models]);
   ok(v.ph.join() === '25,7,0.7' && /As in the workflow: dpmpp_2m/.test(v.samplers[0]) && v.samplers.includes('er_sde') && v.sched.join() === ',simple,karras', 'the sampler’s values show what the workflow has, with ComfyUI’s own lists of samplers and schedulers', [v.ph, v.samplers, v.sched]);
+  r = await page.evaluate(() => { const els = [...document.querySelectorAll('#popGen select, #popGen input:not([type=checkbox]), #popGen button')].filter(e => e.offsetParent && !e.closest('.xwrap')), out = [];
+    for (const a of els) for (const b of els) { if (a === b) continue; const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(); if (A.left < B.right && B.left < A.right && B.top >= A.top && B.top - A.bottom < 4 && B.top - A.bottom > -A.height) out.push([a.id || a.getAttribute('aria-label'), b.id || b.getAttribute('aria-label'), Math.round(B.top - A.bottom)]); } return out; });
+  ok(r.length === 0, 'with the model files listed, no control in the panel touches the one under it', r);
   await page.selectOption('#gnModels select', 'mine_xl.safetensors'); await page.waitForTimeout(500); r = [await text('gnState'), await text('gnProblems')]; ok(r[1] === '' && /ComfyUI answers/.test(r[0]), 'choosing a file ComfyUI has makes it ready', r);
   await page.fill('#gnS_steps', '12'); await page.dispatchEvent('#gnS_steps', 'change'); await page.waitForTimeout(300); await page.fill('#gnS_denoise', '0.55'); await page.dispatchEvent('#gnS_denoise', 'change'); await page.waitForTimeout(300); await page.selectOption('#gnS_sampler_name', 'euler'); await page.waitForTimeout(400);
   await page.selectOption('#gnSeedMode', 'fixed'); await page.fill('#gnSeed', '4242'); await page.dispatchEvent('#gnSeed', 'change'); await settle();
@@ -138,10 +150,10 @@ const WF = { 1: { class_type: 'LoadImage', inputs: { image: 'example.png' }, _me
   const last = () => SEEN.prompts[SEEN.prompts.length - 1].prompt, marks = () => page.evaluate(() => Datasetup.doc.inpN);
   { const k = last()[30].inputs, up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n));
     ok(last()[1].inputs.ckpt_name === 'mine_xl.safetensors' && k.steps === 12 && k.denoise === 0.55 && k.sampler_name === 'euler' && k.cfg === 7 && k.scheduler === 'karras' && k.seed === 4242, 'the chosen file, the values set in the panel and the fixed seed go out; what was left empty stays the workflow’s', k);
-    ok(await marks() > 0 && await page.evaluate(() => !document.getElementById('inpBar').hidden) && SEEN.uploads[up].equals(fs.readFileSync(D + '01_jagged.png')), 'after generating, the strokes are still there, and the result waits'); }
+    SEEN.first = SEEN.uploads[up]; ok(await marks() > 0 && await page.evaluate(() => !document.getElementById('inpBar').hidden) && SEEN.first.length > 100, 'after generating, the strokes are still there, and the result waits'); }
   await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'up'); await settle(); SEEN.uploads = {}; await page.click('#bGnGo'); await finished(); await settle();
   { const up = Object.keys(SEEN.uploads).find(n => /datasetup_image_/.test(n));
-    ok(last()[30].inputs.seed === 4243 && await page.evaluate(() => Datasetup.S.gnSeed) === 4243 && /\.png$/.test(up) && SEEN.uploads[up].equals(fs.readFileSync(D + '01_jagged.png')) && await page.evaluate(() => Datasetup.inpPending.n) === 2,
+    ok(last()[30].inputs.seed === 4243 && await page.evaluate(() => Datasetup.S.gnSeed) === 4243 && /\.png$/.test(up) && SEEN.uploads[up].equals(SEEN.first) && await page.evaluate(() => Datasetup.inpPending.n) === 2,
       'another try with the same strokes starts from the same picture again, not from the last result; Increment raised the seed by one and the box shows it', [last()[30].inputs.seed, up]); }
   await page.click('#bInpGen'); await settle(); await page.selectOption('#gnSeedMode', 'random'); await settle(); await page.click('#bGnGo'); await finished(); await settle();
   ok(last()[30].inputs.seed !== 4243 && last()[30].inputs.seed === await page.evaluate(() => Datasetup.S.gnSeed), 'Randomize sends a new seed and shows which', last()[30].inputs.seed);

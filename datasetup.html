@@ -481,6 +481,8 @@ button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc
 .hintbar[hidden]{display:none} .hintbar .t{flex:1 1 200px;min-width:0;color:#cfe0ff} .hintbar button{padding:3px 9px;font-size:var(--fs-n)}
 #gnSeedRow{margin:4px 0} #gnSeedRow label.c{flex:1 1 auto;display:flex;gap:6px;align-items:center;min-width:0} #gnSeedRow input{flex:1 1 auto;min-width:0} #gnSeedRow select{flex:0 0 auto}
 #popGen .c.two .row{flex:1 1 auto;min-width:0} #popGen select.bad{border-color:var(--bad)}
+#gnModels{display:grid;gap:6px;min-width:0} #gnModels:empty{display:none}
+#gnModels .c>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px} #popGen #gnSeedRow{padding:0}
 </style>
 </head>
 <body>
@@ -1217,7 +1219,9 @@ button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc
   <div class="btns"><button id="bGnUse">Check workflow</button></div>
   </details>
   <details class="bar" id="gnSet"><summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b>Sampler and models</b><span class="hint"></span></summary>
-  <div class="note">Each is as the workflow has it until you set it here.</div>
+  <label class="c chk"><input type="checkbox" data-k="gnCrop"><span>Send only the area around the marks, so that it is filled at its full size</span></label>
+  <label class="c two" id="gnPadRow"><span>Margin around them</span><input type="number" data-k="gnPad" min="0" max="4096" step="8"></label>
+  <div class="note">Each of these is as the workflow has it until you set it here.</div>
   <label class="c two"><span>Steps</span><input type="number" id="gnS_steps" data-set="steps" min="1" max="1000" step="1"></label>
   <label class="c two"><span>CFG</span><input type="number" id="gnS_cfg" data-set="cfg" min="0" max="100" step="0.1"></label>
   <label class="c two"><span>Denoise</span><input type="number" id="gnS_denoise" data-set="denoise" min="0" max="1" step="0.05"></label>
@@ -1288,7 +1292,7 @@ const FACTORY = {
   selMode: 'rect', cleanPx: 10,
   wheelPrev: 'd', wheelNext: 'f',
   wheel: [['grow', 'smooth', 'holes', 'specks', 'shrink', 'sel.erase', 'undo', 'sel.invert'], ['copy', 'paste', 'pasteprev', 'redo', 'box.clear', 'mask.invert', 'save', 'view.peek']],
-  maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, inpShape: 'brush', gnPrompt: '', gnNeg: '', gnSeed: 0, gnSeedMode: 'random', gnBlend: true, gnRemoteOk: '',
+  maxSide: 0, maxSteps: 300, memMB: 1024, bigW: 620, bigH: 460, inpSize: 40, inpGrow: 6, inpShape: 'brush', gnPrompt: '', gnNeg: '', gnSeed: 0, gnSeedMode: 'random', gnCrop: true, gnPad: 160, gnBlend: true, gnRemoteOk: '',
   tcOn: true, tcList: 'danbooru', tcFile: '', tcKey: 'Tab|Enter', tcSpaces: true, maskSuffix: '-masklabel', maskWhere: 'beside', maskDir: 'masks', maskOut: '_masks', ovUnit: 'px', ovSide: 1024, ovMP: 1, ovThinTags: 3, ovThinWords: 5, exDest: '', exRep: 0, exRepName: '', renName: '', renDigits: 3, renOne: false, exSize: 'keep', exSide: 1024, exFmt: 'keep', exQ: 95, exFor: 'onetrainer', dupLevel: 'picture', dupFlip: false, dupOk: [], dupSub: 'duplicates', tokKind: 'clip', tokMaxClip: 225, tokMaxT5: 512,
   backup: true, bakWhere: 'folder', bakDir: 'backups', subfolders: false, warnUnsaved: true, recover: true, lang: 'auto', stopServer: true,
   workspace: 'tags', tagExt: '.txt', capExt: '.caption', txtTidy: true, txtSep: ', ', txtDedupe: true, txtExact: false,
@@ -3480,7 +3484,7 @@ async function inpGenerate() {
     const pend = inpPending && inpPending.rel === e.rel ? inpPending : null, again = pend && pend.genFrom && pend.genMarks && pend.genMarks.length === area.length && pend.genMarks.every((v, i) => v === area[i]);
     const from = again ? pend.genFrom : pend ? { blob: pend.blob, png: true } : { blob: await backend.readImage(e), png: false };
     const img = from.blob, mask = await gnMask(area, d.w, d.h), marks = area.slice();
-    const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, seed, grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: from.png ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
+    const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, seed, crop: !!S.gnCrop, pad: Math.max(0, S.gnPad | 0), grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: from.png ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
     const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(8 + meta.length + ib.length + mb.length), dv = new DataView(body.buffer);
     dv.setUint32(0, meta.length); body.set(meta, 4); dv.setUint32(4 + meta.length, ib.length); body.set(ib, 8 + meta.length); body.set(mb, 8 + meta.length + ib.length);
     const r = await fetch('/api/generate', { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
@@ -8701,6 +8705,7 @@ const TIPS = {
   gnUrl: 'Where your ComfyUI listens. Usually http://127.0.0.1:8188; the desktop app may use another port, such as 8000.', gnFile: 'The workflow you exported from ComfyUI with Export (API).', bGnFile: 'Choose the workflow file in a window.',
   bGnUse: 'Remember the address and the workflow, see whether ComfyUI answers, and work out which node gets what.',
   gnSeed: 'The seed of the next picture, or of the last one made. With the same seed, prompt, strokes and settings, ComfyUI makes the same picture again.', gnSeedMode: 'What happens to the seed before each picture: a new random one, the same one again, or one higher or lower. It goes into the workflow’s seed, unless “Which node gets what” is set to keep the workflow’s own.',
+  gnCrop: 'Ticked, ComfyUI gets only the part of the image around the marks, and the result is put back in its place. A workflow that scales its picture then works on that part at full size, where otherwise a small marked place in a large image would be filled at a fraction of its size. Unticked, the whole image is sent. Needs “Change only the marked place”, and erasing or tagging to be set up.', gnPad: 'How many image pixels around the marks are sent along, on each side, so that the model sees what surrounds the place it fills. More shows it more of the image; less gives the marked place more of the model’s resolution.',
   gnPreset: 'A workflow that comes with Datasetup, or a file you exported from ComfyUI yourself. Those that come with it are in the folder “workflows” beside Datasetup.',
   gnS_steps: 'How many steps the sampler takes. Empty keeps the workflow’s number, shown in grey.', gnS_cfg: 'How strongly the prompt is followed. Empty keeps the workflow’s value, shown in grey.', gnS_denoise: 'How much of the marked place is made anew: 1 replaces it entirely, lower values keep more of what was there. Empty keeps the workflow’s value, shown in grey.', gnS_sampler_name: 'The sampler, from those your ComfyUI offers.', gnS_scheduler: 'The scheduler, from those your ComfyUI offers.',
   gnR_image: 'The node that gets the image: a Load Image node. Automatic takes the only one, or the one whose own mask is used.', gnR_mask: 'Where the workflow reads its mask. It may be the image’s own node, when that node’s mask output is connected: Datasetup then sends its mask to whatever read it.', gnR_prompt: 'The text node that gets the prompt. Automatic follows the sampler’s positive input back to its text.', gnR_negative: 'The text node that gets the negative prompt. Automatic follows the sampler’s negative input back to its text.', gnR_seed: 'Which seed gets a new number for each picture. Automatic changes every seed in the workflow.', gnR_result: 'The node whose picture is taken. Automatic takes the last picture the workflow makes.',

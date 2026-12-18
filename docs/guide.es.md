@@ -928,7 +928,7 @@ trabajo al **ComfyUI propio**, con un flujo de trabajo creado allí, de modo que
 **Datasetup incluye dos flujos de trabajo**, para empezar rápido: uno para **SDXL** y otro para
 **MOSS-Image**. Basta elegir uno bajo **ComfyUI y el flujo de trabajo** en el panel, y no hace falta ningún
 archivo propio; los archivos de modelo que nombran pueden cambiarse por los propios bajo **Sampler y modelos**.
-Ambos usan solo nodos que ComfyUI trae de serie, y escalan la imagen a aproximadamente un megapíxel antes de
+Ambos usan solo nodos que ComfyUI trae de serie, y escalan lo que reciben a aproximadamente un megapíxel antes de
 rellenar. Están en la carpeta `workflows`, junto a Datasetup: soltar uno sobre la ventana de ComfyUI lo abre,
 para crear a partir de él uno propio.
 
@@ -966,6 +966,13 @@ recibe qué:
   samplers, schedulers y archivos de modelo son las del ComfyUI propio, y un archivo de modelo que ese ComfyUI
   no tiene se señala antes de enviar nada. **Denoise** es lo primero que conviene probar: 1 sustituye por
   completo la zona marcada, y los valores más bajos conservan más de lo que había.
+- **Enviar solo la zona alrededor de las marcas**, en la misma sección, está marcada de entrada. ComfyUI recibe
+  entonces la parte de la imagen que rodea las marcas, ampliada por el **margen** (160 píxeles de entrada), y el
+  resultado se vuelve a colocar en su sitio. Importa porque un flujo de trabajo suele escalar su imagen al tamaño
+  con el que trabaja su modelo: enviada entera, una zona marcada pequeña en una imagen grande se rellena a una
+  fracción de su tamaño y luego se vuelve a ampliar. Sin marcar, se envía la imagen entera, lo que conviene a un
+  relleno que tiene que concordar con cosas alejadas de él. Necesita **Cambiar solo la zona marcada** y el
+  proceso auxiliar que usan el borrado y el etiquetado; sin ellos, va la imagen entera.
 - **Semilla** es la semilla de la imagen, junto con lo que ocurre con ella antes de cada una: **Aleatoria**,
   **Fija**, **Incrementar** o **Decrementar**. La casilla muestra la semilla de la última imagen, de modo que
   pasar a **Fija** la repite. Con la misma semilla, el mismo prompt, los mismos trazos y los mismos ajustes,

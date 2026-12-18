@@ -844,8 +844,8 @@ a workflow you built there, so the model, the sampler (LanPaint, for example) an
 
 **Two workflows come with Datasetup**, for a quick start: one for **SDXL** and one for **MOSS-Image**. Choose
 one under **ComfyUI and the workflow** in the panel, and no file of your own is needed; the model files they
-name can be changed to yours under **Sampler and models**. Both use only nodes ComfyUI comes with, and scale the
-picture to about one megapixel before filling. They are in the folder `workflows` beside Datasetup: drop one
+name can be changed to yours under **Sampler and models**. Both use only nodes ComfyUI comes with, and scale what
+they are sent to about one megapixel before filling. They are in the folder `workflows` beside Datasetup: drop one
 onto ComfyUI's window to open it and make your own from it.
 
 **For a workflow of your own: prepare it in ComfyUI, once.**
@@ -878,6 +878,13 @@ Nothing in the workflow needs renaming. Datasetup works out from how the nodes a
   workflow's value is used. The lists of samplers, schedulers and model files are your ComfyUI's own, and a
   model file your ComfyUI does not have is pointed out before anything is sent. **Denoise** is the one to try
   first: 1 replaces the marked place entirely, lower values keep more of what was there.
+- **Send only the area around the marks**, in the same section, is ticked by default. ComfyUI then gets the part
+  of the image around the marks, widened by the **margin** (160 pixels to begin with), and the result is put back
+  in its place. This matters because a workflow usually scales its picture to the size its model works at: sent
+  whole, a small marked place in a large image is filled at a fraction of its size and then enlarged again.
+  Unticked, the whole image is sent, which suits a fill that has to agree with things far from it. It needs
+  **Change only the marked place** and the helper that erasing and tagging use; without them the whole image
+  goes.
 - **Seed** is the seed of the picture, with what happens to it before each one: **Randomize**, **Fixed**,
   **Increment** or **Decrement**. The box shows the seed of the last picture, so switching to **Fixed** repeats
   it. With the same seed, prompt, strokes and settings, the same picture comes back.

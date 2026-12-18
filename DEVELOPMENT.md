@@ -157,6 +157,8 @@ Things that are easy to get wrong:
   an added `LoadImageMask` node and the links to that node's second output are pointed at it. The routes follow
   docs.comfy.org. That Load Image gives the picture first and the mask second, and how Load Image (as Mask) reads
   its channel, were read in ComfyUI's `nodes.py` (GPL-3.0); none of its code is used.
+  With `crop` in the request (the setting `gnCrop`), the helper's `/cut` returns the part around the marks,
+  widened by `gnPad`, and `/blend?box=` puts the result back there; ComfyUI never sees the rest.
   `workflows/` holds the workflows that come with Datasetup (`COMFY_PRESETS`); the release zip takes the folder.
   The panel's sampler values and model choices (`comfy_apply`, kept per workflow in `local_comfy.json`) go into
   every node that has its own `steps` and `cfg`, and into inputs that name a model file (`comfy_files`); their

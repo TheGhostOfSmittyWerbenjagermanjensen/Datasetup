@@ -2707,8 +2707,26 @@ def comfy_generate(body):
         tag = secrets.token_hex(6)
         ext = str(meta.get("ext") or ".png").lower()
         ext = ext if ext in TYPES else ".png"
-        names = {}
-        for role, data, e in (("image", image, ext), ("mask", mask, ".png")):
+        names, box, send, send_mask = {}, None, image, mask
+        helper = tag_effective()
+        if meta.get("crop", True) and meta.get("blend", True) and helper.get("python"):
+            # only the part around the marks goes to ComfyUI, so that it is worked on at its full size and not as a
+            # small corner of a picture the workflow shrinks; the helper cuts it out and later puts it back
+            _comfy["stage"] = "cutting out the marked part"
+            tag_start(helper)
+            conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=600)
+            conn.request("POST", "/cut?" + urlencode({"pad": max(0, min(4096, int(meta.get("pad") or 0)))}),
+                         body=len(image).to_bytes(4, "big") + image + mask, headers={"X-Worker-Token": _tag["token"]})
+            r = conn.getresponse()
+            got = r.read()
+            conn.close()
+            if r.status != 200:
+                raise CapError("The marked part could not be cut out: " + got.decode("utf-8", "replace")[:300])
+            box = [int.from_bytes(got[i:i + 4], "big") for i in (0, 4, 8, 12)]
+            a = int.from_bytes(got[16:20], "big")
+            send, send_mask, ext = got[20:20 + a], got[20 + a:], ".png"
+            _comfy["stage"] = "sending the picture"
+        for role, data, e in (("image", send, ext), ("mask", send_mask, ".png")):
             form, ctype = _multipart({"type": "input", "overwrite": "true"}, "image", f"datasetup_{role}_{tag}{e}", data, TYPES[e])
             got = json.loads(comfy_call(base, "/upload/image", form, {"Content-Type": ctype}, timeout=120))
             names[role] = (got.get("subfolder") + "/" if got.get("subfolder") else "") + str(got.get("name") or "")
@@ -2785,8 +2803,9 @@ def comfy_generate(body):
             tag_start(e)
             conn = http.client.HTTPConnection("127.0.0.1", _tag["port"], timeout=600)
             payload = len(image).to_bytes(4, "big") + image + len(result).to_bytes(4, "big") + result + mask
-            conn.request("POST", "/blend?" + urlencode({"grow": max(0, min(64, int(meta.get("grow") or 0))),
-                                                        "level": max(1, min(9, int(meta.get("level") or 6)))}),
+            conn.request("POST", "/blend?" + urlencode(dict({"grow": max(0, min(64, int(meta.get("grow") or 0))),
+                                                             "level": max(1, min(9, int(meta.get("level") or 6)))},
+                                                            **({"box": ",".join(map(str, box))} if box else {}))),
                          body=payload, headers={"X-Worker-Token": _tag["token"]})
             r = conn.getresponse()
             out = r.read()

@@ -35,6 +35,11 @@ token the server gave it (environment variable DATASETUP_WORKER_TOKEN):
     POST /blend?grow=6&level=6 body: three parts, each after 4 bytes giving its length (the last without): the
                                picture, another version of it, and a mask -> the picture as a PNG with the marked
                                places taken from the other version. No model is involved.
+                               With box=x,y,w,h the other version is of that part of the picture only.
+    POST /cut?pad=160          body: 4 bytes giving the picture's length, the picture, then a mask -> 16 bytes
+                               (x, y, width and height of the part around the marked places, widened by `pad`
+                               pixels), 4 bytes giving a length, that part of the picture as a PNG, and that part
+                               of the mask (white and see-through where marked). No model is involved.
     POST /tag?floor=0.05       body: the picture -> {"tags": [[name, probability, kind], ...]}, likeliest first.
                                kind is "g" (general), "c" (character), "r" (rating), or the name of another
                                category the model has ("artist", "copyright", "meta", ...). Tags under `floor`
@@ -351,9 +356,33 @@ def erase(image_bytes, mask_bytes, model, grow, level):
     return buf.getvalue()
 
 
-def blend(image_bytes, other_bytes, mask_bytes, grow, level):
+def cut(image_bytes, mask_bytes, pad):
+    """The part of the picture around its marked places, widened by `pad` pixels on each side, with that part of the
+    mask. For handing only that part to another program, so that it works on it at its full size."""
+    from PIL import Image, ImageOps
+    with Image.open(io.BytesIO(image_bytes)) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+    W, H = im.size
+    with Image.open(io.BytesIO(mask_bytes)) as m:
+        m = m.convert("RGBA").getchannel("R")
+        if m.size != (W, H):
+            m = m.resize((W, H), Image.BILINEAR)
+        m = m.point(lambda v: 255 if v >= 128 else 0)
+    box = m.getbbox() or (0, 0, W, H)
+    x0, y0, x1, y1 = max(0, box[0] - pad), max(0, box[1] - pad), min(W, box[2] + pad), min(H, box[3] + pad)
+    part = m.crop((x0, y0, x1, y1))
+    rgba = Image.merge("RGBA", (part, part, part, part.point(lambda v: 255 - v)))
+    a, b = io.BytesIO(), io.BytesIO()
+    im.crop((x0, y0, x1, y1)).save(a, "PNG", compress_level=1)
+    rgba.save(b, "PNG", compress_level=1)
+    head = b"".join(int(v).to_bytes(4, "big") for v in (x0, y0, x1 - x0, y1 - y0))
+    return head + len(a.getvalue()).to_bytes(4, "big") + a.getvalue() + b.getvalue()
+
+
+def blend(image_bytes, other_bytes, mask_bytes, grow, level, box=None):
     """The picture with its marked places replaced by those of `other` (a version of the same picture that some
-    other program made, brought to the same size if it is not). Everything else stays exactly as it was."""
+    other program made, brought to the same size if it is not). Everything else stays exactly as it was.
+    With `box` (x, y, width, height), `other` is a version of that part of the picture only."""
     import numpy as np
     from PIL import Image, ImageFilter, ImageOps
     with Image.open(io.BytesIO(image_bytes)) as im:
@@ -364,9 +393,18 @@ def blend(image_bytes, other_bytes, mask_bytes, grow, level):
     H, W = rgb.shape[:2]
     with Image.open(io.BytesIO(other_bytes)) as o:
         o = o.convert("RGB")
-        if o.size != (W, H):
-            o = o.resize((W, H), Image.LANCZOS)
-        new = np.asarray(o, np.float32)
+        if box:
+            bx, by, bw, bh = box
+            if bw <= 0 or bh <= 0 or bx < 0 or by < 0 or bx + bw > W or by + bh > H:
+                raise ValueError("The part does not lie inside the picture.")
+            if o.size != (bw, bh):
+                o = o.resize((bw, bh), Image.LANCZOS)
+            new = rgb.copy()
+            new[by:by + bh, bx:bx + bw] = np.asarray(o, np.float32)
+        else:
+            if o.size != (W, H):
+                o = o.resize((W, H), Image.LANCZOS)
+            new = np.asarray(o, np.float32)
     with Image.open(io.BytesIO(mask_bytes)) as m:
         m = m.convert("RGBA").getchannel("R")
         if m.size != (W, H):
@@ -441,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
         _state["heard"] = time.monotonic()
         _state["busy"] += 1
         try:
-            if url.path not in ("/tag", "/erase", "/blend"):
+            if url.path not in ("/tag", "/erase", "/blend", "/cut"):
                 return self._text(404, "Not found")
             n = int(self.headers.get("Content-Length", "0") or 0)
             if n <= 0 or n > MAX_BODY:
@@ -453,10 +491,21 @@ class Handler(BaseHTTPRequestHandler):
                 if a <= 0 or b <= 0 or 8 + a + b >= len(body):
                     return self._text(400, "Send the picture, its other version and the mask.")
                 try:
-                    out = blend(body[4:4 + a], body[8 + a:8 + a + b], body[8 + a + b:], int(q.get("grow", 6)), int(q.get("level", 6)))
-                except (OSError, SyntaxError) as e:
+                    box = [int(v) for v in q["box"].split(",")] if q.get("box") else None
+                    out = blend(body[4:4 + a], body[8 + a:8 + a + b], body[8 + a + b:], int(q.get("grow", 6)), int(q.get("level", 6)), box)
+                except (OSError, SyntaxError, ValueError) as e:
                     return self._text(415, f"One of the pictures could not be read ({type(e).__name__}).")
                 return self._send(200, out, "image/png")
+            if url.path == "/cut":
+                body = self.rfile.read(n)
+                size = int.from_bytes(body[:4], "big")
+                if size <= 0 or 4 + size >= len(body):
+                    return self._text(400, "Send the picture's length, the picture and the mask.")
+                try:
+                    out = cut(body[4:4 + size], body[4 + size:], max(0, min(4096, int(q.get("pad", 160)))))
+                except (OSError, SyntaxError) as e:
+                    return self._text(415, f"That picture could not be read ({type(e).__name__}).")
+                return self._send(200, out, "application/octet-stream")
             if url.path == "/erase":
                 body = self.rfile.read(n)
                 size = int.from_bytes(body[:4], "big")

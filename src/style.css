@@ -446,3 +446,5 @@ button.linkish{background:none;border-color:transparent;padding:0 2px;color:#9cc
 .hintbar[hidden]{display:none} .hintbar .t{flex:1 1 200px;min-width:0;color:#cfe0ff} .hintbar button{padding:3px 9px;font-size:var(--fs-n)}
 #gnSeedRow{margin:4px 0} #gnSeedRow label.c{flex:1 1 auto;display:flex;gap:6px;align-items:center;min-width:0} #gnSeedRow input{flex:1 1 auto;min-width:0} #gnSeedRow select{flex:0 0 auto}
 #popGen .c.two .row{flex:1 1 auto;min-width:0} #popGen select.bad{border-color:var(--bad)}
+#gnModels{display:grid;gap:6px;min-width:0} #gnModels:empty{display:none}
+#gnModels .c>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px} #popGen #gnSeedRow{padding:0}

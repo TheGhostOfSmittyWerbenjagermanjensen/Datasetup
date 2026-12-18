@@ -219,7 +219,7 @@ async function inpGenerate() {
     const pend = inpPending && inpPending.rel === e.rel ? inpPending : null, again = pend && pend.genFrom && pend.genMarks && pend.genMarks.length === area.length && pend.genMarks.every((v, i) => v === area[i]);
     const from = again ? pend.genFrom : pend ? { blob: pend.blob, png: true } : { blob: await backend.readImage(e), png: false };
     const img = from.blob, mask = await gnMask(area, d.w, d.h), marks = area.slice();
-    const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, seed, grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: from.png ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
+    const meta = new TextEncoder().encode(JSON.stringify({ prompt: S.gnPrompt, negative: S.gnNeg, seed, crop: !!S.gnCrop, pad: Math.max(0, S.gnPad | 0), grow: S.inpGrow | 0, level: S.pngLevel | 0, blend: !!S.gnBlend, ext: from.png ? '.png' : splitExt(e.name)[1], w: d.iw, h: d.ih }));
     const ib = new Uint8Array(await img.arrayBuffer()), mb = new Uint8Array(await mask.arrayBuffer()), body = new Uint8Array(8 + meta.length + ib.length + mb.length), dv = new DataView(body.buffer);
     dv.setUint32(0, meta.length); body.set(meta, 4); dv.setUint32(4 + meta.length, ib.length); body.set(ib, 8 + meta.length); body.set(mb, 8 + meta.length + ib.length);
     const r = await fetch('/api/generate', { method: 'POST', headers: { 'X-MS-Token': MS.token }, body });
